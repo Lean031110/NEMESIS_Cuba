@@ -833,6 +833,27 @@ async function sceneCanvasBox(canvas) {
   return previous;
 }
 
+// Los controles DOM pueden desplazar el teléfono entre la rueda y cada
+// arrastre. Un gesto sobre el panel no prueba la cámara aunque no haya POST.
+async function dragScene(page, canvas, dx, dy, steps) {
+  const box = await sceneCanvasBox(canvas);
+  assert.ok(box, 'canvas disponible para arrastrar');
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const onCanvas = await canvas.evaluate(
+    (element, points) => points.every(([px, py]) => document.elementFromPoint(px, py) === element),
+    [
+      [x, y],
+      [x + dx, y + dy],
+    ],
+  );
+  assert.ok(onCanvas, 'el inicio y el final del arrastre deben alcanzar el canvas');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps });
+  await page.mouse.up();
+}
+
 function scenePointOffset(box, point) {
   // El canvas se estira al tamaño real del elemento (960 × 640 de escena):
   // cada eje se escala por su propio ancho o alto. Suponer franjas FIT
@@ -2008,10 +2029,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const wheelFrom = network.length;
       await page.getByTestId('camera-mode').click();
       await page.getByTestId('camera-follow').waitFor({ timeout: 5_000 });
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2 + 90, box.y + box.height / 2 + 40, { steps: 6 });
-      await page.mouse.up();
+      await dragScene(page, canvas, 90, 40, 6);
       await sleep(400);
       const afterDrag = await settleMovement(page);
       assert.deepEqual(afterDrag, before, 'arrastrar la cámara no mueve al personaje');
@@ -2046,12 +2064,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.match((await page.getByTestId('camera-mode').textContent()) ?? '', /Cámara libre/);
       const followBefore = await settleMovement(page);
       const followFrom = network.length;
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 30, {
-        steps: 5,
-      });
-      await page.mouse.up();
+      await dragScene(page, canvas, 80, 30, 5);
       await sleep(400);
       assert.deepEqual(
         await settleMovement(page),
