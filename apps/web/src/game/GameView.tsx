@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
+import { AUTHORITATIVE_NEIGHBORHOODS, FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 import { Badge, Button, Section } from '../../../../packages/design-system';
 import type { LifeSnapshot, NpcView } from '../api/types';
 import { havanaTime } from '../phone/format';
@@ -121,6 +122,17 @@ export function GameView({
   }, []);
   const [status, setStatus] = useState('sincronizando…');
   const [havana, setHavana] = useState(() => havanaTime());
+  /** Zona confirmada por el servidor; el selector no la adelanta. */
+  const [confirmedZoneId, setConfirmedZoneId] = useState<string>(FIRST_NEIGHBORHOOD.id);
+
+  useEffect(() => {
+    const zoneId = state?.zoneId;
+    if (zoneId === undefined) return;
+    setConfirmedZoneId(zoneId);
+    // La escena se reconstruye solo cuando el servidor confirma la zona: la
+    // posición que dibuja sigue siendo la confirmada, nunca una pedida.
+    sceneRef.current?.setZone(zoneId);
+  }, [state?.zoneId]);
 
   useEffect(() => {
     const timer = setInterval(() => setHavana(havanaTime()), 30_000);
@@ -262,6 +274,24 @@ export function GameView({
           <span data-testid="hud-havana">🇨🇺 {havana}</span>
           <span data-testid="hud-world-clock">{worldClockLabel(clockMs)}</span>
           <span data-testid="hud-location">{locationName}</span>
+          <span className="zone-selector" data-testid="zone-selector" aria-label="Zona jugable">
+            {AUTHORITATIVE_NEIGHBORHOODS.map((zone) => (
+              <Button
+                key={zone.id}
+                type="button"
+                variant="quiet"
+                className="small"
+                data-testid={`zone-${zone.id}`}
+                aria-pressed={confirmedZoneId === zone.id}
+                disabled={confirmedZoneId === zone.id}
+                onClick={() => {
+                  void clientRef.current?.changeZone(zone.id);
+                }}
+              >
+                {zone.name}
+              </Button>
+            ))}
+          </span>
           <span data-testid="hud-life">
             ⚡ {energy === null ? '—' : Math.round(energy)} · 🍽{' '}
             {hunger === null ? '—' : Math.round(hunger)}

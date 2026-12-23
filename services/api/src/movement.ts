@@ -7,6 +7,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
+  AUTHORITATIVE_NEIGHBORHOODS,
   FIRST_NEIGHBORHOOD,
   isMovementDirection,
   type MovementDirection,
@@ -33,6 +34,12 @@ export interface DestinationRouteView {
 export interface PlayerStateView {
   readonly worldId: string;
   readonly playerId: string;
+  /**
+   * Zona autoritativa del jugador (`AUTHORITATIVE_NEIGHBORHOODS` del dominio).
+   * El servidor la persiste por jugador (migración 0033) y valida el
+   * movimiento contra ella; el cliente solo la muestra y la pide.
+   */
+  readonly zoneId: string;
   readonly x: number;
   readonly y: number;
   readonly facing: MovementDirection;
@@ -91,12 +98,37 @@ export type DestinationOutcome =
 export interface MovementService {
   /** Crea el estado inicial en el punto de aparición si aún no existe. */
   getState(worldId: string, playerId: string, nowMs: number): Promise<PlayerStateView>;
+  /**
+   * Traslada al jugador a otra zona autoritativa registrada: cancela la ruta
+   * activa, coloca al personaje en el spawn de la zona destino y devuelve el
+   * estado confirmado. Idempotente por clave; una zona no registrada es
+   * `invalid`. Opcional en servicios heredados/de prueba.
+   */
+  changeZone?(request: ChangeZoneRequest): Promise<ChangeZoneOutcome>;
   move(request: MovementRequest): Promise<MoveOutcome>;
   /** Crea o sustituye atómicamente la ruta activa (NC-103). */
   setDestination?(request: DestinationRequest): Promise<DestinationOutcome>;
   /** Cancela la ruta activa sin mover al personaje. */
   cancelDestination?(request: CancelDestinationRequest): Promise<DestinationOutcome>;
 }
+
+export interface ChangeZoneRequest {
+  readonly worldId: string;
+  readonly principal: PlayerPrincipal;
+  /** Id de zona del registro cerrado del dominio; el cliente no inventa zonas. */
+  readonly zoneId: string;
+  readonly sequence: number;
+  readonly expectedVersion: number;
+  readonly idempotencyKey: string;
+  readonly nowMs: number;
+}
+
+export type ChangeZoneOutcome =
+  | { readonly kind: 'ok'; readonly state: PlayerStateView; readonly replayed: boolean }
+  | { readonly kind: 'version_conflict'; readonly state: PlayerStateView }
+  | { readonly kind: 'sequence_conflict'; readonly state: PlayerStateView }
+  | { readonly kind: 'idempotency_conflict' }
+  | { readonly kind: 'invalid'; readonly reason: string };
 
 export interface MovementRouteOptions {
   readonly service: MovementService;
@@ -230,6 +262,7 @@ function sendState(reply: FastifyReply, state: PlayerStateView, replayed: boolea
     .send({
       worldId: state.worldId,
       playerId: state.playerId,
+      zoneId: state.zoneId,
       x: state.x,
       y: state.y,
       facing: state.facing,
@@ -238,6 +271,23 @@ function sendState(reply: FastifyReply, state: PlayerStateView, replayed: boolea
       updatedAtMs: state.updatedAtMs,
       ...(state.route === undefined ? {} : { route: state.route }),
     });
+}
+
+export function parseChangeZoneBody(body: unknown): {
+  zoneId: string;
+  sequence: number;
+} | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+  const record = body as Record<string, unknown>;
+  const keys = Object.keys(record).sort();
+  if (keys.length !== 2 || keys[0] !== 'sequence' || keys[1] !== 'zoneId') return null;
+  const zoneId = record['zoneId'];
+  const sequence = record['sequence'];
+  if (typeof zoneId !== 'string' || zoneId.length === 0 || zoneId.length > 64) return null;
+  if (typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1) {
+    return null;
+  }
+  return { zoneId, sequence };
 }
 
 function sendOutcome(reply: FastifyReply, outcome: MoveOutcome | DestinationOutcome): FastifyReply {
@@ -305,17 +355,76 @@ export function registerMovementRoutes(app: FastifyInstance, options: MovementRo
           .code(auth.status)
           .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
       }
+      // Sin `?zone=` se devuelve el piloto (comportamiento histórico). Con
+      // `?zone=<id>` se devuelve la zona registrada con ese id; una zona no
+      // registrada es 404: el registro cerrado del dominio es la autoridad.
+      const query = request.query as { zone?: unknown } | null;
+      const requested = typeof query?.zone === 'string' ? query.zone : undefined;
+      const zone =
+        requested === undefined
+          ? FIRST_NEIGHBORHOOD
+          : AUTHORITATIVE_NEIGHBORHOODS.find((entry) => entry.id === requested);
+      if (zone === undefined) {
+        return reply.code(404).send({ error: 'zone_not_found' });
+      }
       return reply.header('Cache-Control', 'private, max-age=60').send({
-        id: FIRST_NEIGHBORHOOD.id,
-        name: FIRST_NEIGHBORHOOD.name,
-        municipality: FIRST_NEIGHBORHOOD.municipality,
-        testOnly: FIRST_NEIGHBORHOOD.testOnly,
-        width: FIRST_NEIGHBORHOOD.width,
-        height: FIRST_NEIGHBORHOOD.height,
-        spawn: FIRST_NEIGHBORHOOD.spawn,
-        obstacles: FIRST_NEIGHBORHOOD.obstacles,
-        places: FIRST_NEIGHBORHOOD.places,
+        id: zone.id,
+        name: zone.name,
+        municipality: zone.municipality,
+        testOnly: zone.testOnly,
+        width: zone.width,
+        height: zone.height,
+        spawn: zone.spawn,
+        obstacles: zone.obstacles,
+        places: zone.places,
       });
+    },
+  );
+
+  app.post<{ Params: { worldId: string }; Body: unknown }>(
+    '/worlds/:worldId/players/me/zone',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      if (!WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const auth = await authorize(request, options.principals, worldId);
+      if (!auth.ok) {
+        return reply
+          .code(auth.status)
+          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
+      }
+      if (options.service.changeZone === undefined) {
+        return reply.code(503).send({ error: 'movement_zone_unavailable' });
+      }
+      const ifMatch = parseIfMatch(request.headers['if-match']);
+      if (ifMatch.kind === 'missing') {
+        return reply.code(428).send({ error: 'precondition_required' });
+      }
+      if (ifMatch.kind === 'invalid') {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const idempotencyKey = parseIdempotencyKey(request.headers['idempotency-key']);
+      if (idempotencyKey === null) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const body = parseChangeZoneBody(request.body);
+      if (body === null) {
+        return reply.code(400).send({
+          error: 'invalid_request',
+          reason: 'se esperaba {zoneId, sequence} con zona registrada y secuencia entera >= 1',
+        });
+      }
+      const outcome = await options.service.changeZone({
+        worldId,
+        principal: auth.principal,
+        zoneId: body.zoneId,
+        sequence: body.sequence,
+        expectedVersion: ifMatch.version,
+        idempotencyKey,
+        nowMs: readNow(),
+      });
+      return sendOutcome(reply, outcome);
     },
   );
 

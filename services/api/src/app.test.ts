@@ -57,6 +57,7 @@ function applied(...migrations: readonly MigrationIdentity[]) {
 const STATE: PlayerStateView = {
   worldId: 'test-zone-01',
   playerId: 'player-1',
+  zoneId: 'barrio-primer-encuentro',
   x: 2_000,
   y: 2_000,
   facing: 'south',
@@ -451,6 +452,84 @@ describe('services/api — identidad y contrato de movimiento', () => {
     });
     expect(response.json().places.length).toBeGreaterThanOrEqual(5);
     expect(response.json().places[0]).toMatchObject({ kind: 'bodega', app: 'economy' });
+  });
+
+  it('GET neighborhood?zone= devuelve la zona registrada pedida', async () => {
+    const app = movementApp();
+    const response = await app.inject({
+      method: 'GET',
+      url: '/worlds/test-zone-01/neighborhood?zone=barrio-camaguey-sintetico',
+      headers: { authorization: 'Bearer test-token' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      id: 'barrio-camaguey-sintetico',
+      width: 480,
+      height: 360,
+    });
+    expect(response.json().places.length).toBe(7);
+
+    const unknown = await app.inject({
+      method: 'GET',
+      url: '/worlds/test-zone-01/neighborhood?zone=no-existe',
+      headers: { authorization: 'Bearer test-token' },
+    });
+    expect(unknown.statusCode).toBe(404);
+    expect(unknown.json()).toEqual({ error: 'zone_not_found' });
+  });
+
+  it('POST zone exige sesión, precondiciones y cuerpo válido', async () => {
+    const seen: unknown[] = [];
+    const app = movementApp({
+      async changeZone(request) {
+        seen.push(request);
+        return {
+          kind: 'ok',
+          state: { ...STATE, zoneId: request.zoneId, version: 2, sequence: 1 },
+          replayed: false,
+        };
+      },
+    });
+    const headers = {
+      authorization: 'Bearer test-token',
+      'if-match': '"1"',
+      'idempotency-key': 'zone-0001',
+    };
+    const denied = await app.inject({
+      method: 'POST',
+      url: '/worlds/test-zone-01/players/me/zone',
+      headers: { ...headers, authorization: 'Bearer desconocido' },
+      payload: { zoneId: 'barrio-camaguey-sintetico', sequence: 1 },
+    });
+    expect(denied.statusCode).toBe(401);
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/worlds/test-zone-01/players/me/zone',
+      headers,
+      payload: { zoneId: 'barrio-camaguey-sintetico', sequence: 1 },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      zoneId: 'barrio-camaguey-sintetico',
+      version: 2,
+      sequence: 1,
+    });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({
+      worldId: 'test-zone-01',
+      zoneId: 'barrio-camaguey-sintetico',
+      sequence: 1,
+      expectedVersion: 1,
+    });
+
+    const badBody = await app.inject({
+      method: 'POST',
+      url: '/worlds/test-zone-01/players/me/zone',
+      headers: { ...headers, 'idempotency-key': 'zone-0002' },
+      payload: { zoneId: 'barrio-camaguey-sintetico', sequence: 1, playerId: 'otro' },
+    });
+    expect(badBody.statusCode).toBe(400);
   });
 });
 

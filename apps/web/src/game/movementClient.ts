@@ -46,6 +46,11 @@ export interface DestinationRoute {
 export interface AuthoritativeState {
   readonly worldId: string;
   readonly playerId: string;
+  /**
+   * Zona autoritativa confirmada por el servidor. Puede faltar en respuestas
+   * de servicios heredados; la escena asume entonces el piloto.
+   */
+  readonly zoneId?: string;
   readonly x: number;
   readonly y: number;
   readonly facing: MovementDirection;
@@ -85,6 +90,17 @@ export interface MovementApi {
     readonly signal: AbortSignal;
   }): Promise<MoveApiResult>;
   cancelDestination?(input: {
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult>;
+  /**
+   * Pide trasladar al jugador a otra zona registrada. Opcional: sin él, la
+   * escena no puede abrir una segunda zona.
+   */
+  changeZone?(input: {
+    readonly zoneId: string;
     readonly sequence: number;
     readonly expectedVersion: number;
     readonly idempotencyKey: string;
@@ -348,6 +364,61 @@ export class AuthoritativeMovementClient {
               })
             : Promise.resolve({ kind: 'invalid' as const, reason: 'unavailable' }),
         );
+        if (result.kind === 'ok') {
+          this.#accept(result.state);
+          return;
+        }
+        if (result.kind === 'conflict') {
+          this.#accept(result.state);
+          retries += 1;
+          await this.#syncQuiet();
+          continue;
+        }
+        this.#onRejected?.(result.kind === 'invalid' ? result.reason : result.kind);
+        return;
+      }
+    };
+    return this.#serialize(run);
+  }
+
+  /**
+   * Pide el traslado a otra zona registrada (D/E2). Pasa por la misma cadena
+   * única de mutaciones: espera a lo que haya en vuelo, cancela cualquier
+   * destino pendiente y usa la versión/secuencia confirmadas. Si el servidor
+   * confirma otra zona, el estado aceptado lleva su `zoneId` y la escena se
+   * reconstruye; si rechaza, la zona vigente no cambia.
+   */
+  changeZone(zoneId: string): Promise<void> {
+    if (this.#disposed) return Promise.resolve();
+    if (this.#state === null) {
+      this.#onRejected?.('not_synchronized');
+      return Promise.resolve();
+    }
+    if (this.#api.changeZone === undefined) {
+      this.#onRejected?.('zone_unavailable');
+      return Promise.resolve();
+    }
+    // Cambiar de zona sustituye cualquier destino o intención en cola.
+    this.#destinationRequest = null;
+    this.#destinationCounter += 1;
+    this.#manualEpoch += 1;
+    this.#queue = [];
+    const run = async (): Promise<void> => {
+      let retries = 0;
+      while (!this.#disposed && retries <= 3 && this.#state !== null) {
+        const state = this.#state;
+        if (state.zoneId === zoneId) return;
+        this.#ordinal += 1;
+        const result = await this.#callDestination(() =>
+          this.#api.changeZone!({
+            zoneId,
+            sequence: state.sequence + 1,
+            expectedVersion: state.version,
+            idempotencyKey: this.#keyFactory(this.#ordinal),
+            signal: new AbortController().signal,
+          }),
+        );
+        if (this.#disposed) return;
         if (result.kind === 'ok') {
           this.#accept(result.state);
           return;

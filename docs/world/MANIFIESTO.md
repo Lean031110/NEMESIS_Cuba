@@ -103,7 +103,7 @@ Decisiones de uso:
       Camagüey en barrios/zonas, red de calles, plazas, edificios e interiores
       como datos del registro (sin inventar cartografía oficial).
 - [ ] **C. Generación** — assets PixelLab registrados + escenas jugables.
-- [ ] **D. Integración** — dominio + exportación + render, sin romper paridad. (D/E1: geometría autoritativa y enlace territorial de Camagüey hechos; la escena aún no es navegable en el cliente.)
+- [ ] **D. Integración** — dominio + exportación + render, sin romper paridad. (D/E1: geometría autoritativa y enlace territorial; D/E2: Camagüey navegable en cliente/servidor con zona persistida por jugador.)
 - [ ] **E. Validación** — pruebas del Prompt §14 + capturas.
 - [ ] **F. Documentación** — manifiesto y fichas por territorio.
 - [ ] **G. Entrega** — PR desde `feat/world-camaguey-pilot` siguiendo
@@ -119,7 +119,7 @@ Decisiones de uso:
    - [x] C1a Tierra seca/hierba 16px generado y registrado (2026-12-23, coste 1; ver §6).
    - [x] C1b Hierba/asfalto 16px encadenado desde la hierba de C1a, generado y registrado (2026-12-23, coste 1; ver §6).
    - [x] C1c Asfalto/acera 16px encadenado desde el asfalto de C1b, generado y registrado (2026-12-23, coste 1; ver §6). Cadena C1 cerrada: tierra seca-hierba-asfalto-acera.
-   - [ ] C1d Objetos urbanos reutilizables (arboles/palmas, farolas, mobiliario) — tras la escena piloto.
+   - [ ] C1d Objetos urbanos reutilizables (arboles/palmas, farolas, mobiliario) — es la unidad C3 de la cola; la escena piloto ya es navegable (D/E2).
    - [x] **B2/C2 Autoría de escena piloto** ✅ (2026-12-23): escena `barrio-camaguey-sintetico` en la fuente de contenido y exportada al cliente (5 escenas); sintética, `draft`, `territoryId: null` (ver §8). Sin gasto PixelLab.
 3. **B2/C2 — Escena piloto "Camagüey — barrio"** ✅ (autoría, 2026-12-23):
    escena `barrio-camaguey-sintetico` (`urban-base`, INLAND, 480x360, ppu 1)
@@ -144,15 +144,26 @@ Decisiones de uso:
    en ambas copias de `sceneLinks.ts`. Rutas verificadas con `findPath`
    del dominio: spawn → los 7 lugares, sin destino dentro de edificios.
    **Corrección de autoría:** el ancla de la plaza (250,90) caía dentro del
-   consultorio; se movió a (300,90) en dominio y contenido. La escena aún
-   no es navegable en el cliente ni válida en el servidor (la zona es
-   `testOnly` y ningún consumidor la abre todavía): eso es la unidad
-   siguiente de integración jugable.
-5. **D/E2 — Navegabilidad de la escena Camagüey** (siguiente unidad):
-   abrir la zona en cliente/servidor como segunda zona jugable (selector
-   de escena o ruta de entrada), con captura/prueba de navegación
-   reproducible antes de marcar `verified`.
-6. **C3 — Objetos y vegetación** reutilizables (árboles, farolas, mobiliario).
+   consultorio; se movió a (300,90) en dominio y contenido.
+5. **D/E2 — Navegabilidad de la escena Camagüey** ✅ (2026-12-23):
+   segunda zona jugable abierta en cliente y servidor. El servidor persiste
+   la zona por jugador (`world_player_state.zone_id`, migración 0033,
+   retrocompatible con backfill al piloto) y valida cada intención contra
+   la zona registrada del jugador; `POST /players/me/zone` traslada con la
+   misma disciplina optimista/idempotente y `GET /neighborhood?zone=<id>`
+   sirve cualquier zona registrada (404 si no existe). El cliente dibuja la
+   zona parametrizada (`NeighborhoodScene.setZone`, paridad contenido↔dominio
+   por id antes de dibujar, escala desde la config) y la cambia solo cuando
+   el servidor confirma (`GameView`: selector de zonas del registro). Prueba
+   reproducible ejecutada: `services/api/src/player-store-zones.test.mjs`
+   (Node, 3/3) — aparición en el piloto, cambio a Camagüey idempotente,
+   destino fuera de zona rechazado, ruta real a la plaza con llegada por
+   reloj del servidor, vuelta al piloto y rechazo de zona desconocida;
+   dominio Node 5/5, pipeline 190/190, territorio 17/17, paridad OK,
+   `scenes:check` al día, typecheck web OK. La escena sigue `draft` y el
+   enlace territorial `inDevelopment`: `verified` exige además la captura
+   en navegador y la suite vitest en CI (ver §8).
+6. **C3 — Objetos y vegetación** reutilizables (árboles, farolas, mobiliario) ← siguiente unidad; reutilizar los tilesets C1 ya registrados.
 7. **B3 — Interiores**: escenas interiores conectadas por portales.
 8. **Expansión**: resto de municipios de Camagüey (3001–3013) y después las
    demás provincias en el orden del catálogo, una zona validada a la vez.
@@ -177,6 +188,7 @@ Decisiones de uso:
 | 2026-12-23 07:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: unidad B1 (diseno provincial Camaguey) completada sin gasto PixelLab; ver CAMAGUEY-DISENO-PROVINCIAL.md |
 | 2026-12-23 09:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: unidad B2/C2 (autoria escena barrio-camaguey-sintetico) completada sin gasto PixelLab; pipeline 190/190, paridad OK, validate 0 errores; ver §5.3 y §8 |
 | 2026-12-23 11:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: unidad D/E1 (geometria autoritativa CAMAGUEY_NEIGHBORHOOD + enlace territorial + paridad generalizada) completada sin gasto PixelLab; dominio Node 5/5, pipeline 190/190, paridad OK, validate 0 errores; ver §5.4 y §8 |
+| 2026-12-23 13:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: unidad D/E2 (Camaguey navegable cliente/servidor: zone_id persistido, POST /players/me/zone, escena parametrizada con selector) completada sin gasto PixelLab; prueba Node de navegacion 3/3, dominio 5/5, pipeline 190/190, paridad OK; ver §5.5 y §8 |
 
 ## 8. Decisiones y limitaciones conocidas
 
@@ -191,17 +203,18 @@ Decisiones de uso:
   generación procedural de escenas; el gasto de PixelLab se reserva a
   tilesets/objetos base reutilizables. Si se requiere más volumen, hará falta
   ampliar el plan de PixelLab (decisión del propietario).
-- **Enlace territorial resuelto en D/E1, navegabilidad pendiente:** la
-  escena `barrio-camaguey-sintetico` ya declara
-  `territoryId: cu-camaguey-camaguey` y está enlazada en ambas copias de
+- **Enlace territorial (D/E1) y navegabilidad (D/E2) resueltos:** la
+  escena `barrio-camaguey-sintetico` declara
+  `territoryId: cu-camaguey-camaguey`, está enlazada en ambas copias de
   `TERRITORY_SCENE_LINKS` (`synthetic: true`, `inDevelopment: true`,
-  `published/verified: false`). La vía fue endurecer el contrato, no
-  relajarlo: solo las zonas del registro cerrado
-  `AUTHORITATIVE_NEIGHBORHOODS` del dominio pueden declarar territorio
-  siendo sintéticas, y el exportador comprueba su paridad exacta. Queda
-  pendiente D/E2: abrir la zona en cliente/servidor (hoy `testOnly`, sin
-  consumidores) con prueba de navegación reproducible antes de cualquier
-  `verified`.
+  `published/verified: false`) y ya es navegable: el servidor persiste la
+  zona por jugador (migración 0033) y valida contra ella, y el cliente la
+  dibuja tras confirmación del servidor. La vía fue endurecer el contrato,
+  no relajarlo: solo las zonas del registro cerrado
+  `AUTHORITATIVE_NEIGHBORHOODS` del dominio pueden declararse, y tanto el
+  exportador como la escena comprueban su paridad exacta. Sigue sin
+  marcarse `verified`: falta la captura en navegador y la suite vitest en
+  CI (el sandbox no puede ejecutarlas, ver abajo).
 - **vitest no ejecutable en este sandbox:** `npm test -w @nemesis/territory`
   y la suite web fallan al arrancar por `@rollup/rollup-linux-arm64-gnu`
   ausente (bug de dependencias opcionales de npm), también en HEAD limpio

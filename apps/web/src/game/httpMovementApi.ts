@@ -188,4 +188,20 @@ export class HttpMovementApi implements MovementApi {
       signal: input.signal,
     });
   }
+
+  async changeZone(input: {
+    readonly zoneId: string;
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal?: AbortSignal;
+  }): Promise<MoveApiResult> {
+    return this.#post('/players/me/zone', {
+      body: { zoneId: input.zoneId, sequence: input.sequence },
+      sequence: input.sequence,
+      expectedVersion: input.expectedVersion,
+      idempotencyKey: input.idempotencyKey,
+      signal: input.signal,
+    });
+  }
 }

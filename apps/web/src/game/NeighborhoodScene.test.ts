@@ -47,3 +47,27 @@ it.each(['cancelled', 'arrived', 'active'] as const)(
     expect(scene.hasDestination).toBe(status === 'active');
   },
 );
+
+function sceneWithClient(): NeighborhoodScene {
+  const client = {
+    state: null,
+    cancelTravel: vi.fn(async () => undefined),
+    refresh: vi.fn(async () => null),
+  };
+  return new NeighborhoodScene(client as unknown as AuthoritativeMovementClient);
+}
+
+it('abre la zona de Camagüey registrada y vuelve al piloto', () => {
+  const scene = sceneWithClient();
+  expect(scene.zoneId).toBe('barrio-primer-encuentro');
+  expect(scene.setZone('barrio-camaguey-sintetico')).toBe(true);
+  expect(scene.zoneId).toBe('barrio-camaguey-sintetico');
+  expect(scene.setZone('barrio-primer-encuentro')).toBe(true);
+  expect(scene.zoneId).toBe('barrio-primer-encuentro');
+});
+
+it('rechaza una zona no registrada sin cambiar la activa', () => {
+  const scene = sceneWithClient();
+  expect(scene.setZone('zona-inventada')).toBe(false);
+  expect(scene.zoneId).toBe('barrio-primer-encuentro');
+});
