@@ -6,6 +6,7 @@
  * nunca se envía un `characterId`.
  */
 import { readCsrfToken } from '../auth/authApi';
+import { reportTransportOutcome } from '../api/transportEvents';
 
 export const INBOX_CATEGORIES = [
   'social',
@@ -155,15 +156,24 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<InboxResul
       credentials: 'same-origin',
     });
   } catch {
+    reportTransportOutcome(
+      init.signal?.aborted === true ? { kind: 'cancelled' } : { kind: 'transport' },
+    );
     return { ok: false, status: 0, error: 'transport' };
   }
+  reportTransportOutcome({ kind: 'response', status: response.status });
   let body: unknown = null;
   try {
     body = await response.json();
   } catch {
     body = null;
   }
-  if (response.ok) return { ok: true, data: body as T };
+  if (response.ok) {
+    if (body === null) {
+      reportTransportOutcome({ kind: 'invalid_response', status: response.status });
+    }
+    return { ok: true, data: body as T };
+  }
   const error = (body as { error?: string } | null)?.error;
   return {
     ok: false,

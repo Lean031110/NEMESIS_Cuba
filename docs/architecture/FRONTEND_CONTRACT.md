@@ -127,11 +127,9 @@ POST /worlds/:worldId/players/me/rest
 GET  /worlds/:worldId/players/me/inventory
 ```
 
-`GET .../life` devuelve energía, hambre, ánimo, la ventana de siesta y `worldTimeMs`.
+`GET .../life` devuelve energía, hambre, ánimo, la ventana de siesta y `worldTimeMs`. `GET .../world-clock` devuelve `worldTimeMs`, `tick`, `tickMs` y `version`, sin campos de pausa.
 
-**Comportamiento heredado presente en main al corte:** `game-store` conserva `time_offset_ms`/`siesta_world_start_ms` y calcula una vista individual congelada durante la siesta. Esta semántica está obsoleta frente a NC-101/NC-102 y no es la regla objetivo del juego. No crear nuevas dependencias de producto sobre ese offset.
-
-**Contrato objetivo aprobado:** `worldTimeMs` debe representar el mismo reloj mundial continuo para todos los personajes; el tiempo avanza durante siesta, desconexión y mantenimiento. La siesta de 30 s es una actividad del personaje: bloquea movimiento/acciones incompatibles, el mundo y las necesidades continúan y la recuperación se aplica una sola vez al completar. La migración de campos/pausa histórica y la sustitución del contrato de tiempo requieren una migración aditiva contigua y pruebas; no se consideran completadas en main. Fuente normativa: [NC-101–NC-105](WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md) y [doc 07](../07_REAL_TIME_AND_SCHEDULING.md).
+**Reloj continuo (NC-101/NC-102):** `worldTimeMs` es el mismo reloj mundial para todos los personajes; avanza a escala 1:1 durante siesta, desconexión, reinicio y mantenimiento. La siesta de 30 s reales es una actividad del personaje: bloquea movimiento/acciones incompatibles, pero el mundo y las necesidades siguen avanzando y la recuperación se aplica una sola vez al completar. No existen endpoints de pausa ni una segunda hora por personaje (`time_offset_ms` y `siesta_world_start_ms` son columnas históricas fijadas a cero por la migración `0032` y no se devuelven). Fuente normativa: [NC-101–NC-105](WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md) y [doc 07](../07_REAL_TIME_AND_SCHEDULING.md).
 
 `POST .../rest` inicia la ventana de 30 s; repetirlo mientras está activa devuelve la misma ventana sin duplicar la recuperación.
 
@@ -160,14 +158,12 @@ El inventario devuelve solo unidades del personaje autenticado:
 }
 ```
 
-**Compatibilidad heredada:** las rutas administrativas históricas de pausa/reanudación que aparecen en ejemplos anteriores no forman parte del contrato objetivo NC-101. El reloj productivo no debe tener operación de pausa. No añadir nuevos consumidores a esas rutas; retirarlas mediante la migración/entrega aprobada, con tests de rechazo y continuidad.
+**Sin pausa (NC-101):** las rutas administrativas históricas `POST /admin/world-clock/pause` y `/resume` se retiraron. Responden 404 y la base rechaza por restricción cualquier escritura que intente fijar `paused_at_ms`. El reloj productivo no tiene operación de pausa.
 
 Administración (requiere `ADMIN_TOKEN`; sin él responde 403):
 
 ```http
 GET  /worlds/:worldId/admin/audit?limit=50&offset=0
-POST /worlds/:worldId/admin/world-clock/pause   {"reason":"evento"}
-POST /worlds/:worldId/admin/world-clock/resume
 Authorization: Bearer <ADMIN_TOKEN>
 ```
 

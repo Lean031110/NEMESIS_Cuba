@@ -60,7 +60,7 @@ El `playerId` **no se envía**; lo resuelve el servidor desde la sesión. El cli
 |---|---|---|
 | `GET` | `/worlds/:worldId/players/me/life` | `energy`, `hunger`, `mood`, `siesta`, `worldTimeMs`, `version` |
 | `GET` | `/worlds/:worldId/economy/me` | `balances: { CUP, NEM, 'CUP-R' }` en unidades menores |
-| `GET` | `/worlds/:worldId/world-clock` | `worldTimeMs`, `tick`, `paused`, `pauseReason`, `version` (los campos `paused`/`pauseReason` describen compatibilidad heredada y contradicen NC-101) |
+| `GET` | `/worlds/:worldId/world-clock` | `worldTimeMs`, `tick`, `tickMs`, `version` (sin campos de pausa: NC-101) |
 
 Las tres consultas se hacen en paralelo con el mismo `AbortSignal`. Una sección caída no oculta las demás.
 
@@ -90,7 +90,7 @@ Las tres consultas se hacen en paralelo con el mismo `AbortSignal`. Una sección
 
 | Dominio | Endpoints | Estado frontend |
 |---|---|---|
-| Vida | `POST .../players/me/rest` | `WorldApp` permite iniciar descanso; la semántica heredada de `time_offset_ms` debe migrarse según NC-101/102 |
+| Vida | `POST .../players/me/rest` | `WorldApp` inicia una siesta de 30 s reales; el mundo y las necesidades siguen avanzando (NC-101/102) |
 | Perfil | `GET/PUT .../players/me/profile` | COMPLETED (Entrega 2) |
 | Inventario | `GET .../players/me/inventory` | COMPLETED (Entrega 2), solo lectura |
 | Economía | CADECA, mercado estatal, Revolico, vivienda, transferencias | Implementado en backend y apps integradas por fases; no inferir que cada flujo tenga UI completa |

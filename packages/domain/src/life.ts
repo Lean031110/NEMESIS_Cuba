@@ -1,8 +1,9 @@
 /**
  * Reglas puras de vida del personaje (energía, hambre y siesta).
  *
- * Regla de producto obligatoria: la siesta dura 30 segundos y recupera
- * parcialmente la energía. Durante la siesta no avanza el reloj del mundo.
+ * Regla de producto obligatoria: la siesta dura 30 segundos reales y recupera
+ * parcialmente la energía. El reloj del mundo nunca se pausa: durante la siesta
+ * el tiempo real sigue avanzando y las necesidades siguen su curso.
  * Este módulo implementa el cálculo; la persistencia y la API lo consumen.
  *
  * Nada aquí lee `Date.now()` ni escribe en base de datos: recibe instantes
@@ -83,28 +84,49 @@ export function isSiestaDue(siesta: Siesta, nowMs: number): boolean {
 }
 
 /**
- * Aplica el desgaste de un intervalo **activo** (sin siestas). El llamador debe
- * pasar tiempo activo, no tiempo de pared, para que la siesta no consuma vida.
+ * Aplica el desgaste de un intervalo de tiempo real. El tiempo no se detiene
+ * durante la siesta, la desconexión ni el cierre del navegador: no existe
+ * tiempo personal congelado ni compensación posterior.
  *
  * `hunger` es saciedad: 100 significa completamente saciado. Por eso el paso
- * del tiempo activo la reduce de forma proporcional y determinista, en lugar
+ * del tiempo la reduce de forma proporcional y determinista, en lugar
  * de sumarle puntos.
  */
 export function applyPassiveDecay(
   state: LifeState,
-  activeElapsedMs: number,
+  elapsedMs: number,
   rates: Partial<LifeRates> = {},
 ): LifeState {
-  assertNonNegative(activeElapsedMs, 'activeElapsedMs');
+  assertNonNegative(elapsedMs, 'elapsedMs');
   const energyRate = rates.energyDecayPerHour ?? DEFAULT_RATES.energyDecayPerHour;
   const satietyRate =
     rates.satietyDecayPerHour ?? rates.hungerGainPerHour ?? DEFAULT_RATES.satietyDecayPerHour;
   assertNonNegative(energyRate, 'energyDecayPerHour');
   assertNonNegative(satietyRate, 'satietyDecayPerHour');
-  const hours = activeElapsedMs / 3_600_000;
+  const hours = elapsedMs / 3_600_000;
   return {
     energy: clampStat(state.energy - energyRate * hours),
     hunger: clampStat(state.hunger - satietyRate * hours),
+  };
+}
+
+/**
+ * Para registros con tres decimales se restan los contadores acumulados en
+ * milésimas. Redondear cada intervalo perdería desgaste en consultas rápidas.
+ * Los intervalos contiguos comparten exactamente la misma frontera.
+ */
+export function applyPassiveDecayBetween(
+  state: LifeState,
+  fromMs: number,
+  toMs: number,
+): LifeState {
+  assertNonNegative(fromMs, 'fromMs');
+  assertNonNegative(toMs - fromMs, 'elapsedMs');
+  const loss = (rate: number) =>
+    (Math.round((toMs * rate) / 3600) - Math.round((fromMs * rate) / 3600)) / 1000;
+  return {
+    energy: clampStat(state.energy - loss(DEFAULT_ENERGY_DECAY_PER_HOUR)),
+    hunger: clampStat(state.hunger - loss(DEFAULT_SATIETY_DECAY_PER_HOUR)),
   };
 }
 
@@ -137,33 +159,10 @@ export function completeSiesta(
   };
 }
 
-/** Tiempo activo entre dos instantes, excluyendo las ventanas de siesta. */
-export function activeElapsedMs(
-  startMs: number,
-  endMs: number,
-  siestas: readonly Siesta[],
-): number {
+/** Tiempo de mundo transcurrido: idéntico al tiempo real, sin pausas. */
+export function worldTimeAfter(worldMs: number, startMs: number, endMs: number): number {
   assertNonNegative(startMs, 'startMs');
   assertNonNegative(endMs, 'endMs');
   if (endMs < startMs) throw new LifeRuleError('endMs no puede ser anterior a startMs');
-  let paused = 0;
-  for (const siesta of siestas) {
-    const overlapStart = Math.max(startMs, siesta.startedAtMs);
-    const overlapEnd = Math.min(endMs, siesta.endsAtMs);
-    if (overlapEnd > overlapStart) paused += overlapEnd - overlapStart;
-  }
-  return Math.max(0, endMs - startMs - paused);
-}
-
-/**
- * Instante del mundo tras un intervalo de tiempo real. Si todo el intervalo
- * transcurrió dentro de una siesta, el reloj del mundo no avanza.
- */
-export function worldTimeAfter(
-  worldMs: number,
-  startMs: number,
-  endMs: number,
-  siestas: readonly Siesta[],
-): number {
-  return worldMs + activeElapsedMs(startMs, endMs, siestas);
+  return worldMs + (endMs - startMs);
 }

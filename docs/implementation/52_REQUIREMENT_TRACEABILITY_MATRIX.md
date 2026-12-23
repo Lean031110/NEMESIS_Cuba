@@ -80,6 +80,8 @@
 | REQ-E-004 | Cliente envía solo intenciones; servidor valida identidad, permiso, propiedad, ubicación, estado y límites | todos | comandos | — | — | cliente manipulado, teleport, abuso | SPECIFIED |
 | REQ-E-005 | Fallback HTTP degradado cuando WS cae; sin confirmación de economía offline | apps/web | — | — | — | pérdida de WS simulada | SPECIFIED |
 | REQ-E-006 | Stress test multisesión con desconexiones simultáneas | infra | — | — | SERVER-001 (PENDING) | carga/soak | SPECIFIED |
+| REQ-E-007 | Reloj mundial continuo 1:1 sin pausa; cuenta el tiempo de desconexión, reinicio, mantenimiento y siesta | packages/game-store | `GET /worlds/:id/world-clock` | — | REST-001 (LOCKED, siesta 30 s) | `tools/game-core/run.mjs` (reloj y siesta), `packages/game-store/tests/clock.test.ts`, `db/migrations/0032_continuous_world_clock.sql` | IN_PROGRESS (rama v0.1; no en main) |
+| REQ-E-008 | Siesta como actividad de 30 s reales: no congela necesidades ni reloj y la recuperación se aplica una sola vez | packages/domain + packages/game-store | `POST /worlds/:id/players/me/rest`, `GET .../life` | jugador | REST-001, REST-003 | `packages/domain/src/life.test.ts`, `packages/game-store/tests/life.test.ts`, `tools/game-core/run.mjs` | IN_PROGRESS (rama v0.1; no en main) |
 
 ## 7. Requisitos transversales de seguridad (SEC)
 
