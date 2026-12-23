@@ -9,7 +9,7 @@
  * Requisito: `npm run build -w @nemesis/domain` (usa la composición real del
  * catálogo de apariencia para los sprites de ciudadanos).
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { composeAvatar } from '../../packages/domain/dist/avatarSprite.js';
@@ -1870,7 +1870,7 @@ function recordAsset(spec) {
   generated.push(spec);
 }
 
-function writeAsset({
+async function writeAsset({
   id,
   name,
   category,
@@ -1881,6 +1881,8 @@ function writeAsset({
   metadata,
   integrationStatus,
   sceneUsage,
+  integrationNotes,
+  consumerChecks = [],
   licenseStatus = 'owner-review-required',
   version = 'v002',
 }) {
@@ -1888,7 +1890,7 @@ function writeAsset({
   let metadataPath = null;
   if (metadata !== null) {
     metadataPath = relativePath.replace(/\.png$/, '.json');
-    saveJson(out(metadataPath), metadata);
+    await saveJson(out(metadataPath), metadata);
   }
   recordAsset({
     id,
@@ -1904,6 +1906,8 @@ function writeAsset({
     format: 'PNG',
     status: 'draft',
     integrationStatus,
+    integrationNotes,
+    consumerChecks,
     validationStatus: 'validated',
     licenseStatus,
     licenseId: LICENSE.id,
@@ -1913,7 +1917,7 @@ function writeAsset({
     provenance:
       'Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.',
     sceneUsage:
-      integrationStatus === 'integrated'
+      integrationStatus === 'integrated' || integrationStatus === 'partially-integrated'
         ? [...new Set([...sceneUsage, 'apps/web/src/game/assets.ts'])]
         : sceneUsage,
     prompt: description,
@@ -1922,10 +1926,10 @@ function writeAsset({
   });
 }
 
-function main() {
+async function main() {
   // Terreno
   const terrain = buildTerrain();
-  writeAsset({
+  await writeAsset({
     id: 'terrain-caribbean-v002',
     name: 'Terrenos caribeños con transiciones',
     category: 'tilesets',
@@ -1958,10 +1962,16 @@ function main() {
     }),
     integrationStatus: 'integrated',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
+    integrationNotes:
+      'Centros 0-3 y las 16 máscaras de transición se consumen mediante autotiling por prioridad en la escena. El piloto INLAND usa césped, tierra, acera y asfalto; el resto de materiales (agua, arena, orilla, interiores) quedan disponibles para escenas COASTAL e interiores.',
+    consumerChecks: [
+      'apps/web/src/game/territory/terrainAutotile.test.ts',
+      'apps/web/src/game/territory/assetConsumers.test.ts',
+    ],
   });
 
   const props = buildProps();
-  writeAsset({
+  await writeAsset({
     id: 'props-urban-v002',
     name: 'Mobiliario, vegetación y ambiente urbano',
     category: 'props',
@@ -1980,12 +1990,18 @@ function main() {
       frames: props.frames,
       extra: { anchor: { x: 16, y: 46 }, origin: 'bottom-center' },
     }),
-    integrationStatus: 'integrated',
+    integrationStatus: 'partially-integrated',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
+    integrationNotes:
+      '7 de 24 frames se consumen en el piloto (palm-large, palm-small, street-lamp, laundry-line, crate, market-stall y domino-table). Los otros 17 props están producidos y validados, sin consumidor en la escena actual. La farola usa el PNG desde la corrección de drawDecorationSprite.',
+    consumerChecks: [
+      'apps/web/src/game/territory/decorationSprites.test.ts',
+      'apps/web/src/game/territory/assetConsumers.test.ts',
+    ],
   });
 
   const buildings = buildBuildings();
-  writeAsset({
+  await writeAsset({
     id: 'buildings-community-v002',
     name: 'Prefabs compartidos de servicios y vivienda VIS-001',
     category: 'buildings',
@@ -2004,12 +2020,18 @@ function main() {
       frames: buildings.frames,
       extra: { origin: 'bottom-center', anchor: { x: 32, y: 62 } },
     }),
-    integrationStatus: 'integrated',
+    integrationStatus: 'partially-integrated',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
+    integrationNotes:
+      '7 de 20 prefabs se consumen en el piloto (bodega, consultorio, escuela, mercado, casa, delegacion y parque). Son arquetipos VIS-001 compartidos, sin variantes provinciales; los otros 13 prefabs quedan preparados para más barrios y categorías de vivienda.',
+    consumerChecks: [
+      'apps/web/src/game/territory/assetConsumers.test.ts',
+      'apps/web/src/game/assets.test.ts',
+    ],
   });
 
   const citizens = buildCitizens();
-  writeAsset({
+  await writeAsset({
     id: 'characters-citizens-v002',
     name: 'Atlas de ciudadanos con animaciones',
     category: 'characters',
@@ -2033,6 +2055,8 @@ function main() {
         footBaselinePx: 23,
         directions: ['south', 'north', 'east', 'west'],
         frameLayout: CITIZEN.frames,
+        idleByFacing: { south: 0, north: 6, east: 10, west: 14 },
+        preparedStates: ['interact', 'sit', 'phone'],
         animations: CITIZEN.animations,
         priorities: { idle: 0, walk: 1, interact: 2, sit: 3, phone: 2 },
         transitions: {
@@ -2045,12 +2069,18 @@ function main() {
         events: { interact: 1, phone: 0 },
       },
     }),
-    integrationStatus: 'integrated',
+    integrationStatus: 'partially-integrated',
     sceneUsage: ['apps/web/src/game/actor.ts', 'apps/web/src/game/NeighborhoodScene.ts'],
+    integrationNotes:
+      'La máquina de estados visual consume idle y walk en cuatro direcciones con la orientación conservada en reposo. Los frames interact, sit y phone están producidos y validados, pero el juego todavía no tiene estados de actor que los activen; quedan preparados.',
+    consumerChecks: [
+      'apps/web/src/game/actorState.test.ts',
+      'apps/web/src/game/territory/assetConsumers.test.ts',
+    ],
   });
 
   const vehicles = buildVehicles();
-  writeAsset({
+  await writeAsset({
     id: 'vehicles-cuban-v001',
     name: 'Vehículos cubanos originales',
     category: 'vehicles',
@@ -2069,13 +2099,19 @@ function main() {
       frames: vehicles.frames,
       extra: { directions: ['south', 'east', 'north', 'west'], anchor: { x: 16, y: 28 } },
     }),
-    integrationStatus: 'integrated',
+    integrationStatus: 'partially-integrated',
     version: 'v001',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
+    integrationNotes:
+      'Solo el almendrón en orientaciones este/oeste se usa como decoración estática (3 coches del piloto). Los otros 7 modelos y las orientaciones norte/sur están producidos y validados; todavía no hay mecánica de vehículos con colisión ni movimiento.',
+    consumerChecks: [
+      'apps/web/src/game/territory/decorationSprites.test.ts',
+      'apps/web/src/game/territory/assetConsumers.test.ts',
+    ],
   });
 
   const furniture = buildFurniture();
-  writeAsset({
+  await writeAsset({
     id: 'interiors-furniture-v001',
     name: 'Muebles reutilizables de vivienda, comercio e institución',
     category: 'interiors',
@@ -2097,10 +2133,13 @@ function main() {
     integrationStatus: 'prepared',
     version: 'v001',
     sceneUsage: [],
+    integrationNotes:
+      'Preparado: el piloto no tiene todavía escena interior jugable. Faltan escenas de vivienda/comercio y el consumidor de mobiliario con huella y colisión.',
+    consumerChecks: [],
   });
 
   const effects = buildEffects();
-  writeAsset({
+  await writeAsset({
     id: 'effects-ambient-v001',
     name: 'Efectos ambientales ligeros',
     category: 'effects',
@@ -2126,10 +2165,13 @@ function main() {
     integrationStatus: 'prepared',
     version: 'v001',
     sceneUsage: [],
+    integrationNotes:
+      'Preparado: el piloto no activa capas de clima ni partículas. Faltan consumidores de efectos con opción de movimiento reducido antes de integrarlos.',
+    consumerChecks: [],
   });
 
   const icons = buildIcons();
-  writeAsset({
+  await writeAsset({
     id: 'ui-icons-v001',
     name: 'Iconografía de teléfono, HUD y economía',
     category: 'ui',
@@ -2151,9 +2193,12 @@ function main() {
     integrationStatus: 'prepared',
     version: 'v001',
     sceneUsage: [],
+    integrationNotes:
+      'Preparado: la interfaz usa el sistema compartido packages/design-system/Icon.tsx. Falta sustituir o complementar esos iconos SVG por la familia PNG sin romper E2E ni accesibilidad.',
+    consumerChecks: [],
   });
 
-  mergeCatalog();
+  await mergeCatalog();
   console.log(`PRODUCED ${generated.length} asset atlases.`);
   for (const asset of generated) {
     console.log(
@@ -2162,7 +2207,7 @@ function main() {
   }
 }
 
-function mergeCatalog() {
+async function mergeCatalog() {
   const manifestPath = out('tools/assets-gallery/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const legacy = manifest.assets.filter((asset) => !generated.some((item) => item.id === asset.id));
@@ -2185,7 +2230,7 @@ function mergeCatalog() {
     redistributionAllowed: false,
   }));
   manifest.assets = [...legacyWithLicense, ...generated];
-  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  await saveJson(manifestPath, manifest);
 
   const registryPath = out('tools/world-content/content/assets/registry.json');
   const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
@@ -2201,18 +2246,25 @@ function mergeCatalog() {
     file: asset.path,
     sha256: asset.sha256,
     status: 'draft',
+    integrationStatus: asset.integrationStatus,
     note: `${asset.description} Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.`,
   }));
-  const preservedWithLicense = preserved.map((asset) => ({
-    ...asset,
-    license: { ...LICENSE },
-  }));
+  const preservedWithLicense = preserved.map((asset) => {
+    const fromManifest = manifest.assets.find((entry) => entry.id === asset.assetId);
+    return {
+      ...asset,
+      license: { ...LICENSE },
+      ...(fromManifest?.integrationStatus !== undefined
+        ? { integrationStatus: fromManifest.integrationStatus }
+        : {}),
+    };
+  });
   registry.assets = [...preservedWithLicense, ...newRecords];
   registry.notice =
     'Los assets originales del proyecto se rigen por ' +
     LICENSE.id +
     '. Se permite su distribución integrada exclusivamente en el videojuego oficial; no se permite su redistribución independiente. Los assets de terceros conservan sus licencias originales.';
-  writeFileSync(registryPath, JSON.stringify(registry, null, 2) + '\n');
+  await saveJson(registryPath, registry);
 }
 
-main();
+await main();

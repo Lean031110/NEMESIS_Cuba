@@ -23,7 +23,9 @@ Producida por `tools/asset-production/produce.mjs`. Cada PNG tiene su JSON de at
 - `effects/ambient-fx-v001.png` — 16 efectos ambientales ligeros.
 - `ui/icons-v001.png` — 32 iconos de teléfono, HUD y economía.
 
-Estado: todos en `draft`, `owner-review-required`, `distributionReady=false`. La licencia está asignada, pero la revisión de derechos de cada recurso sigue pendiente. Terreno, props, edificios, ciudadanos y vehículos están integrados en Phaser con fallback geométrico. Interiores, efectos e iconos están preparados.
+Estado: todos en `draft`, `owner-review-required`, `distributionReady=false`. La licencia está asignada, pero la revisión de derechos de cada recurso sigue pendiente. Terreno está `integrated` en Phaser (autotiling real con máscaras 0–15 y fallback geométrico); props, edificios, ciudadanos y vehículos están `partially-integrated` con el alcance exacto anotado en `tools/assets-gallery/manifest.json` (`integrationNotes`); interiores, efectos e iconos están `prepared`. Los SVG de la tanda 2026-12-22 son `not-integrated`.
+
+No edites a mano los PNG, JSON ni manifiestos: se regeneran con `node tools/asset-production/produce.mjs` y se verifican con `node tools/asset-production/verify-determinism.mjs` y `node tools/assets-gallery/validate.mjs`. Procedimiento completo en [`docs/art/ASSET_PRODUCTION_GUIDE.md`](../../docs/art/ASSET_PRODUCTION_GUIDE.md).
 
 ## Tanda 2026-12-22 (SVG de legado)
 

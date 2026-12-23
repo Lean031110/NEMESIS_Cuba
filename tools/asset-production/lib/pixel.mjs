@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { PNG } from 'pngjs';
+import { format as formatPrettier, resolveConfig } from 'prettier';
 
 /** Color #rrggbb o #rrggbbaa → [r, g, b, a]. */
 export function rgba(hex) {
@@ -144,8 +145,14 @@ export function savePng(path, png) {
   return { bytes: bytes.length, sha256: sha256(bytes) };
 }
 
-export function saveJson(path, value) {
-  const text = JSON.stringify(value, null, 2) + '\n';
+/**
+ * Serializa JSON con la misma configuración de Prettier del repositorio.
+ * Así el productor no puede introducir archivos que `format:check` rechace
+ * después de regenerar (arrays cortos en una línea, comas finales, etc.).
+ */
+export async function saveJson(path, value) {
+  const options = (await resolveConfig(path)) ?? {};
+  const text = await formatPrettier(JSON.stringify(value), { ...options, parser: 'json' });
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);
   return { bytes: Buffer.byteLength(text), sha256: sha256(text) };

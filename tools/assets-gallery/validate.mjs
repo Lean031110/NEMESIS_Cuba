@@ -10,13 +10,33 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { basename, dirname, extname, resolve } from 'node:path';
+import { basename, dirname, extname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { validateAssetRegistry, blockingAssetFindings } from '../world-content/src/assets.mjs';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 export const defaultRoot = resolve(scriptDir, '../..');
+
+export const INTEGRATION_STATUSES = Object.freeze([
+  'integrated',
+  'partially-integrated',
+  'prepared',
+  'not-integrated',
+]);
+const ASSET_STATUSES = Object.freeze(['draft', 'review', 'approved', 'rejected']);
+
+function listGeneratedAssetFiles(directory) {
+  if (!existsSync(directory)) return [];
+  const files = [];
+  for (const entry of readdirSync(directory)) {
+    const full = resolve(directory, entry);
+    const info = statSync(full);
+    if (info.isDirectory()) files.push(...listGeneratedAssetFiles(full));
+    else if (/\.(png|svg|json)$/i.test(entry)) files.push(full);
+  }
+  return files;
+}
 
 function hash(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
@@ -48,6 +68,53 @@ function pixelDelta(a, b) {
 function pixelAt(png, x, y) {
   const index = (png.width * y + x) * 4;
   return [png.data[index], png.data[index + 1], png.data[index + 2], png.data[index + 3]];
+}
+
+/** Hash del contenido RGBA de una celda (detecta máscaras duplicadas). */
+function cellContentHash(png, originX, originY, width, height) {
+  const hashValue = createHash('sha256');
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const pixel = pixelAt(png, originX + x, originY + y);
+      hashValue.update(Buffer.from(pixel));
+    }
+  }
+  return hashValue.digest('hex');
+}
+
+/** Valida un punto (ancla, pivote) dentro de la celda. */
+function checkPointWithinCell(point, cell, label, errors) {
+  if (point === undefined) return;
+  if (
+    point === null ||
+    typeof point !== 'object' ||
+    !Number.isFinite(point.x) ||
+    !Number.isFinite(point.y) ||
+    point.x < 0 ||
+    point.x > cell.width ||
+    point.y < 0 ||
+    point.y > cell.height
+  ) {
+    errors.push(
+      `${label} fuera de la celda ${cell.width}×${cell.height}: ${JSON.stringify(point)}`,
+    );
+  }
+}
+
+function checkFootprintWithinCell(footprint, cell, label, errors) {
+  if (footprint === undefined) return;
+  if (
+    footprint === null ||
+    typeof footprint !== 'object' ||
+    !Number.isFinite(footprint.width) ||
+    !Number.isFinite(footprint.height) ||
+    footprint.width <= 0 ||
+    footprint.height <= 0 ||
+    footprint.width > cell.width ||
+    footprint.height > cell.height
+  ) {
+    errors.push(`${label} inválida para la celda ${cell.width}×${cell.height}`);
+  }
 }
 
 /**
@@ -178,6 +245,17 @@ export function validateAtlasMetadata(metadata, png) {
       `dimensiones de atlas incoherentes: ${png.width}x${png.height} vs ${grid.columns}×${grid.rows} de ${cell.width}×${cell.height}`,
     );
   }
+  checkPointWithinCell(metadata.anchor, cell, 'anchor', errors);
+  checkPointWithinCell(metadata.pivot, cell, 'pivot', errors);
+  if (metadata.footBaselinePx !== undefined) {
+    if (
+      !Number.isInteger(metadata.footBaselinePx) ||
+      metadata.footBaselinePx < 0 ||
+      metadata.footBaselinePx > cell.height
+    ) {
+      errors.push(`footBaselinePx fuera de rango: ${String(metadata.footBaselinePx)}`);
+    }
+  }
   const frames = metadata.frames;
   if (!Array.isArray(frames) || frames.length === 0) {
     errors.push('atlas sin frames');
@@ -191,12 +269,43 @@ export function validateAtlasMetadata(metadata, png) {
       } else {
         ids.add(frame.id);
       }
+      if (frame.frame !== undefined) {
+        if (!Number.isInteger(frame.frame)) {
+          errors.push(`frame con índice no entero: ${String(frame.id)}`);
+        } else if (frame.frame < 0 || frame.frame >= grid.columns * grid.rows) {
+          errors.push(`frame fuera de rango: ${frame.id}`);
+        }
+      }
+      if (frame.row !== undefined) {
+        if (!Number.isInteger(frame.row) || frame.row < 0 || frame.row >= grid.rows) {
+          errors.push(`frame ${frame.id}: fila fuera de rango (${String(frame.row)})`);
+        }
+      }
+      if (frame.column !== undefined) {
+        if (!Number.isInteger(frame.column) || frame.column < 0 || frame.column >= grid.columns) {
+          errors.push(`frame ${frame.id}: columna fuera de rango (${String(frame.column)})`);
+        }
+      }
       if (
         Number.isInteger(frame.frame) &&
-        (frame.frame < 0 || frame.frame >= grid.columns * grid.rows)
+        Number.isInteger(frame.row) &&
+        Number.isInteger(frame.column) &&
+        frame.frame !== frame.row * grid.columns + frame.column
       ) {
-        errors.push(`frame fuera de rango: ${frame.id}`);
+        errors.push(`frame ${frame.id}: índice no coincide con fila/columna`);
       }
+      if (frame.width !== undefined) {
+        if (!Number.isInteger(frame.width) || frame.width <= 0 || frame.width > cell.width) {
+          errors.push(`frame ${frame.id}: width fuera de la celda`);
+        }
+      }
+      if (frame.height !== undefined) {
+        if (!Number.isInteger(frame.height) || frame.height <= 0 || frame.height > cell.height) {
+          errors.push(`frame ${frame.id}: height fuera de la celda`);
+        }
+      }
+      checkPointWithinCell(frame.anchor, cell, `frame ${frame.id}: anchor`, errors);
+      checkFootprintWithinCell(frame.footprint, cell, `frame ${frame.id}: footprint`, errors);
     }
   }
   if (metadata.layout !== undefined && metadata.layout.includes('máscaras')) {
@@ -207,18 +316,40 @@ export function validateAtlasMetadata(metadata, png) {
   }
   if (Array.isArray(metadata.families)) {
     const familyIds = new Set();
+    if (metadata.maskBits !== undefined) {
+      const bits = metadata.maskBits;
+      if (
+        bits === null ||
+        typeof bits !== 'object' ||
+        bits.north !== 1 ||
+        bits.east !== 2 ||
+        bits.south !== 4 ||
+        bits.west !== 8
+      ) {
+        errors.push('maskBits debe declarar north=1, east=2, south=4, west=8');
+      }
+    }
     for (const family of metadata.families) {
       if (familyIds.has(family.id)) errors.push(`familia duplicada: ${family.id}`);
       familyIds.add(family.id);
-      if (!Array.isArray(family.centerColumns) || family.centerColumns.length < 4) {
+      if (!Number.isInteger(family.row) || family.row < 0 || family.row >= grid.rows) {
+        errors.push(`familia ${family.id}: fila fuera de rango (${String(family.row)})`);
+        continue;
+      }
+      if (!Array.isArray(family.centerColumns) || family.centerColumns.length !== 4) {
         errors.push(`familia ${family.id}: se esperan 4 variantes centrales`);
         continue;
       }
+      const centerSet = new Set();
       for (const column of family.centerColumns) {
-        if (column < 0 || column >= grid.columns) {
-          errors.push(`familia ${family.id}: centro fuera de rango`);
+        if (!Number.isInteger(column) || column < 0 || column >= grid.columns) {
+          errors.push(`familia ${family.id}: centro fuera de rango (${String(column)})`);
           continue;
         }
+        if (centerSet.has(column)) {
+          errors.push(`familia ${family.id}: centro duplicado (${column})`);
+        }
+        centerSet.add(column);
         if (family.seamless === false) continue;
         const metrics = tileSeamMetrics(png, column, family.row, cell.width, cell.height);
         if (metrics.seam > metrics.internal * 2.2 + 8) {
@@ -233,8 +364,86 @@ export function validateAtlasMetadata(metadata, png) {
         }
       }
       const masks = family.maskColumns;
-      if (!masks || Object.keys(masks).length !== 16) {
+      if (masks === null || typeof masks !== 'object' || Array.isArray(masks)) {
         errors.push(`familia ${family.id}: faltan 16 máscaras de transición`);
+        continue;
+      }
+      const expectedKeys = Array.from({ length: 16 }, (_, mask) => String(mask));
+      if (
+        Object.keys(masks).length !== 16 ||
+        expectedKeys.some((key) => !Object.hasOwn(masks, key))
+      ) {
+        errors.push(
+          `familia ${family.id}: maskColumns debe contener exactamente las máscaras 0-15`,
+        );
+      }
+      const columnsSeen = new Map();
+      const contentSeen = new Map();
+      for (let mask = 0; mask < 16; mask += 1) {
+        const column = masks[String(mask)];
+        if (column === undefined) continue;
+        if (!Number.isInteger(column) || column < 4 || column > 19 || column >= grid.columns) {
+          errors.push(
+            `familia ${family.id}: máscara ${mask} con columna fuera de rango (${String(column)}); debe estar entre 4 y 19 dentro del atlas`,
+          );
+          continue;
+        }
+        if (columnsSeen.has(column)) {
+          errors.push(
+            `familia ${family.id}: columna ${column} repetida en máscaras ${columnsSeen.get(column)} y ${mask}`,
+          );
+        } else {
+          columnsSeen.set(column, mask);
+        }
+        if (centerSet.has(column)) {
+          errors.push(
+            `familia ${family.id}: máscara ${mask} ocupa una columna central (${column})`,
+          );
+        }
+        if (grid.columns < 20 || grid.rows < metadata.families.length) {
+          errors.push(
+            `familia ${family.id}: el atlas no reserva las columnas 0-19 para centros y máscaras`,
+          );
+        }
+        const originX = column * cell.width;
+        const originY = family.row * cell.height;
+        const north = (mask & 1) !== 0;
+        const east = (mask & 2) !== 0;
+        const south = (mask & 4) !== 0;
+        const west = (mask & 8) !== 0;
+        const edgeMismatch = (x, y, expectedOpaque, side) => {
+          const alpha = pixelAt(png, originX + x, originY + y)[3];
+          if (expectedOpaque && alpha !== 255) {
+            errors.push(`familia ${family.id}: máscara ${mask} debe conservar el borde ${side}`);
+          } else if (!expectedOpaque && alpha !== 0) {
+            errors.push(`familia ${family.id}: máscara ${mask} debe recortar el borde ${side}`);
+          }
+        };
+        for (let x = 6; x <= 10; x += 1) {
+          edgeMismatch(x, 0, north, 'norte');
+          edgeMismatch(x, cell.height - 1, south, 'sur');
+        }
+        for (let y = 6; y <= 10; y += 1) {
+          edgeMismatch(0, y, west, 'oeste');
+          edgeMismatch(cell.width - 1, y, east, 'este');
+        }
+        if (
+          pixelAt(
+            png,
+            originX + Math.floor(cell.width / 2),
+            originY + Math.floor(cell.height / 2),
+          )[3] === 0
+        ) {
+          errors.push(`familia ${family.id}: máscara ${mask} tiene el centro transparente`);
+        }
+        const contentHash = cellContentHash(png, originX, originY, cell.width, cell.height);
+        if (contentSeen.has(contentHash)) {
+          errors.push(
+            `familia ${family.id}: máscara ${mask} idéntica en contenido a la máscara ${contentSeen.get(contentHash)}`,
+          );
+        } else {
+          contentSeen.set(contentHash, mask);
+        }
       }
     }
   }
@@ -345,6 +554,9 @@ export function validateRepository(root = defaultRoot) {
   if (manifest.policy?.distributionReady !== false) {
     errors.push('policy.distributionReady debe permanecer false hasta el gate de derechos');
   }
+  if (manifest.policy?.technicalValidationIsNotLegalApproval !== true) {
+    errors.push('policy debe declarar que la validación técnica no es aprobación legal');
+  }
   const sourceFiles = [
     ...listSourceFiles(resolve(root, 'apps/web/src')),
     ...listSourceFiles(resolve(root, 'tools/assets-gallery')),
@@ -370,6 +582,28 @@ export function validateRepository(root = defaultRoot) {
     }
     if (asset.redistributionAllowed !== false) {
       errors.push(`Redistribución independiente no puede permitirse: ${asset.id}`);
+    }
+    if (!INTEGRATION_STATUSES.includes(asset.integrationStatus)) {
+      errors.push(
+        `Estado de integración desconocido: ${asset.id} (${String(asset.integrationStatus)})`,
+      );
+    }
+    if (!ASSET_STATUSES.includes(asset.status)) {
+      errors.push(`Estado de recurso desconocido: ${asset.id} (${String(asset.status)})`);
+    }
+    if (asset.distributionReady === true && asset.status !== 'approved') {
+      errors.push(`distributionReady=true sin aprobación del titular: ${asset.id}`);
+    }
+    if (asset.path.endsWith('.png')) {
+      if (typeof asset.provider !== 'string' || asset.provider.trim() === '') {
+        errors.push(`Proveedor o método ausente: ${asset.id}`);
+      }
+      if (typeof asset.provenance !== 'string' || asset.provenance.trim() === '') {
+        errors.push(`Procedencia ausente: ${asset.id}`);
+      }
+      if (asset.validationStatus !== 'validated') {
+        errors.push(`Estado de validación incoherente: ${asset.id}`);
+      }
     }
 
     const file = resolve(root, asset.path);
@@ -397,9 +631,16 @@ export function validateRepository(root = defaultRoot) {
       errors.push(`Derechos declarados sin evidencia: ${asset.id}`);
     }
 
-    if (asset.integrationStatus === 'integrated') {
+    const declaredRuntime =
+      asset.integrationStatus === 'integrated' ||
+      asset.integrationStatus === 'partially-integrated';
+    const referencesAsset = (text) =>
+      text.includes(asset.id) ||
+      text.includes(basename(asset.path)) ||
+      (asset.metadataPath ? text.includes(basename(asset.metadataPath)) : false);
+    if (declaredRuntime) {
       const usages = Array.isArray(asset.sceneUsage) ? asset.sceneUsage : [];
-      if (usages.length === 0) errors.push(`Integrado sin escena declarada: ${asset.id}`);
+      if (usages.length === 0) errors.push(`Integración sin escena declarada: ${asset.id}`);
       let mentioned = false;
       for (const usage of usages) {
         const usageFile = resolve(root, usage);
@@ -408,17 +649,40 @@ export function validateRepository(root = defaultRoot) {
           continue;
         }
         const text = sourceText.get(usageFile) ?? readFileSync(usageFile, 'utf8');
-        if (
-          text.includes(asset.id) ||
-          text.includes(basename(asset.path)) ||
-          text.includes(asset.metadataPath ? basename(asset.metadataPath) : '')
-        ) {
-          mentioned = true;
-        }
+        if (referencesAsset(text)) mentioned = true;
       }
       if (!mentioned) {
         errors.push(
           `Recurso huérfano: ${asset.id} no se referencia en ningún consumidor declarado`,
+        );
+      }
+      const checks = Array.isArray(asset.consumerChecks) ? asset.consumerChecks : [];
+      if (checks.length === 0) {
+        errors.push(`Integración sin pruebas de consumidor: ${asset.id}`);
+      }
+      for (const check of checks) {
+        const checkFile = resolve(root, check);
+        if (!existsSync(checkFile)) {
+          errors.push(`Prueba de consumidor inexistente (${check}) en ${asset.id}`);
+          continue;
+        }
+        if (!referencesAsset(readFileSync(checkFile, 'utf8'))) {
+          errors.push(`La prueba de consumidor ${check} no referencia ${asset.id}`);
+        }
+      }
+      if (
+        asset.integrationStatus === 'partially-integrated' &&
+        (typeof asset.integrationNotes !== 'string' || asset.integrationNotes.trim() === '')
+      ) {
+        errors.push(`Integración parcial sin notas de alcance: ${asset.id}`);
+      }
+    } else if (asset.integrationStatus === 'prepared') {
+      if (typeof asset.integrationNotes !== 'string' || asset.integrationNotes.trim() === '') {
+        errors.push(`Recurso preparado sin explicación de qué falta: ${asset.id}`);
+      }
+      if (Array.isArray(asset.sceneUsage) && asset.sceneUsage.length > 0) {
+        errors.push(
+          `Recurso preparado con consumidor declarado (debe ser partially-integrated o integrated): ${asset.id}`,
         );
       }
     }
@@ -446,7 +710,9 @@ export function validateRepository(root = defaultRoot) {
             metadata.license?.version !== '1.0' ||
             metadata.license?.file !== 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md'
           ) {
-            errors.push(`${asset.metadataPath}: licencia ausente o distinta de la licencia de assets`);
+            errors.push(
+              `${asset.metadataPath}: licencia ausente o distinta de la licencia de assets`,
+            );
           }
           let png = null;
           try {
@@ -491,6 +757,23 @@ export function validateRepository(root = defaultRoot) {
       if (registered.status === 'approved' && registered.license?.redistribution !== true) {
         errors.push(`Registro aprobado sin redistribución: ${asset.id}`);
       }
+      if (registered.integrationStatus !== asset.integrationStatus) {
+        errors.push(`Estado de integración del registro no coincide: ${asset.id}`);
+      }
+    }
+  }
+
+  // Archivos residuales u huérfanos en la carpeta de recursos generados.
+  const referencedFiles = new Set();
+  for (const asset of manifest.assets ?? []) {
+    if (typeof asset.path === 'string') referencedFiles.add(resolve(root, asset.path));
+    if (typeof asset.metadataPath === 'string') {
+      referencedFiles.add(resolve(root, asset.metadataPath));
+    }
+  }
+  for (const file of listGeneratedAssetFiles(resolve(root, 'assets/generated'))) {
+    if (!referencedFiles.has(file)) {
+      errors.push(`Archivo huérfano en assets/generated: ${relative(root, file)}`);
     }
   }
 

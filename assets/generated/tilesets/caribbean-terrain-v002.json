@@ -1,92 +1,31 @@
 {
   "schema": "nemesis.terrain-tileset/1",
   "assetId": "terrain-caribbean-v002",
+  "license": {
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "version": "1.0",
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
+  },
   "image": "caribbean-terrain-v002.png",
-  "cell": {
-    "width": 16,
-    "height": 16
-  },
-  "grid": {
-    "columns": 20,
-    "rows": 15
-  },
+  "cell": { "width": 16, "height": 16 },
+  "grid": { "columns": 20, "rows": 15 },
   "origin": "top-left",
   "frames": [
-    {
-      "id": "grass",
-      "row": 0,
-      "label": "Césped tropical"
-    },
-    {
-      "id": "dirt",
-      "row": 1,
-      "label": "Tierra"
-    },
-    {
-      "id": "path",
-      "row": 2,
-      "label": "Camino de tierra"
-    },
-    {
-      "id": "sand",
-      "row": 3,
-      "label": "Arena"
-    },
-    {
-      "id": "shore",
-      "row": 4,
-      "label": "Orilla"
-    },
-    {
-      "id": "water",
-      "row": 5,
-      "label": "Agua"
-    },
-    {
-      "id": "cobblestone",
-      "row": 6,
-      "label": "Adoquín"
-    },
-    {
-      "id": "asphalt",
-      "row": 7,
-      "label": "Calle asfaltada"
-    },
-    {
-      "id": "sidewalk",
-      "row": 8,
-      "label": "Acera"
-    },
-    {
-      "id": "curb",
-      "row": 9,
-      "label": "Bordillo"
-    },
-    {
-      "id": "patio",
-      "row": 10,
-      "label": "Patio"
-    },
-    {
-      "id": "hydraulic",
-      "row": 11,
-      "label": "Baldosa hidráulica"
-    },
-    {
-      "id": "interior-wood",
-      "row": 12,
-      "label": "Piso interior de madera"
-    },
-    {
-      "id": "commercial-tile",
-      "row": 13,
-      "label": "Suelo comercial"
-    },
-    {
-      "id": "garden",
-      "row": 14,
-      "label": "Zona ajardinada"
-    }
+    { "id": "grass", "row": 0, "label": "Césped tropical" },
+    { "id": "dirt", "row": 1, "label": "Tierra" },
+    { "id": "path", "row": 2, "label": "Camino de tierra" },
+    { "id": "sand", "row": 3, "label": "Arena" },
+    { "id": "shore", "row": 4, "label": "Orilla" },
+    { "id": "water", "row": 5, "label": "Agua" },
+    { "id": "cobblestone", "row": 6, "label": "Adoquín" },
+    { "id": "asphalt", "row": 7, "label": "Calle asfaltada" },
+    { "id": "sidewalk", "row": 8, "label": "Acera" },
+    { "id": "curb", "row": 9, "label": "Bordillo" },
+    { "id": "patio", "row": 10, "label": "Patio" },
+    { "id": "hydraulic", "row": 11, "label": "Baldosa hidráulica" },
+    { "id": "interior-wood", "row": 12, "label": "Piso interior de madera" },
+    { "id": "commercial-tile", "row": 13, "label": "Suelo comercial" },
+    { "id": "garden", "row": 14, "label": "Zona ajardinada" }
   ],
   "tileSize": 16,
   "layout": "4 variantes de centro (columnas 0-3) + 16 máscaras (columnas 4-19; bit 1=N, 2=E, 4=S, 8=W)",
@@ -95,12 +34,7 @@
       "id": "grass",
       "label": "Césped tropical",
       "row": 0,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -126,12 +60,7 @@
       "id": "dirt",
       "label": "Tierra",
       "row": 1,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -157,12 +86,7 @@
       "id": "path",
       "label": "Camino de tierra",
       "row": 2,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -188,12 +112,7 @@
       "id": "sand",
       "label": "Arena",
       "row": 3,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -219,12 +138,7 @@
       "id": "shore",
       "label": "Orilla",
       "row": 4,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -250,12 +164,7 @@
       "id": "water",
       "label": "Agua",
       "row": 5,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -281,12 +190,7 @@
       "id": "cobblestone",
       "label": "Adoquín",
       "row": 6,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -312,12 +216,7 @@
       "id": "asphalt",
       "label": "Calle asfaltada",
       "row": 7,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -343,12 +242,7 @@
       "id": "sidewalk",
       "label": "Acera",
       "row": 8,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -374,12 +268,7 @@
       "id": "curb",
       "label": "Bordillo",
       "row": 9,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -405,12 +294,7 @@
       "id": "patio",
       "label": "Patio",
       "row": 10,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -436,12 +320,7 @@
       "id": "hydraulic",
       "label": "Baldosa hidráulica",
       "row": 11,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -467,12 +346,7 @@
       "id": "interior-wood",
       "label": "Piso interior de madera",
       "row": 12,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -498,12 +372,7 @@
       "id": "commercial-tile",
       "label": "Suelo comercial",
       "row": 13,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -529,12 +398,7 @@
       "id": "garden",
       "label": "Zona ajardinada",
       "row": 14,
-      "centerColumns": [
-        0,
-        1,
-        2,
-        3
-      ],
+      "centerColumns": [0, 1, 2, 3],
       "maskColumns": {
         "0": 4,
         "1": 5,
@@ -557,15 +421,5 @@
       "seamless": true
     }
   ],
-  "maskBits": {
-    "north": 1,
-    "east": 2,
-    "south": 4,
-    "west": 8
-  },
-  "license": {
-    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-    "version": "1.0",
-    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
-  }
+  "maskBits": { "north": 1, "east": 2, "south": 4, "west": 8 }
 }

@@ -1,188 +1,50 @@
 {
   "schema": "nemesis.asset-atlas/1",
   "assetId": "ui-icons-v001",
-  "image": "icons-v001.png",
-  "cell": {
-    "width": 16,
-    "height": 16
-  },
-  "grid": {
-    "columns": 8,
-    "rows": 4
-  },
-  "origin": "top-left",
-  "frames": [
-    {
-      "id": "home",
-      "frame": 0,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "people",
-      "frame": 1,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "chat",
-      "frame": 2,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "world",
-      "frame": 3,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "territory",
-      "frame": 4,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "wallet",
-      "frame": 5,
-      "usage": "economy"
-    },
-    {
-      "id": "inventory",
-      "frame": 6,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "missions",
-      "frame": 7,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "profile",
-      "frame": 8,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "notifications",
-      "frame": 9,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "settings",
-      "frame": 10,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "cup",
-      "frame": 11,
-      "usage": "economy"
-    },
-    {
-      "id": "nem",
-      "frame": 12,
-      "usage": "economy"
-    },
-    {
-      "id": "cup-r",
-      "frame": 13,
-      "usage": "economy"
-    },
-    {
-      "id": "bank",
-      "frame": 14,
-      "usage": "economy"
-    },
-    {
-      "id": "cadeca",
-      "frame": 15,
-      "usage": "economy"
-    },
-    {
-      "id": "transfer",
-      "frame": 16,
-      "usage": "economy"
-    },
-    {
-      "id": "market",
-      "frame": 17,
-      "usage": "economy"
-    },
-    {
-      "id": "taxes",
-      "frame": 18,
-      "usage": "economy"
-    },
-    {
-      "id": "rewards",
-      "frame": 19,
-      "usage": "economy"
-    },
-    {
-      "id": "energy",
-      "frame": 20,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "hunger",
-      "frame": 21,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "mood",
-      "frame": 22,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "reputation",
-      "frame": 23,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "connection",
-      "frame": 24,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "route",
-      "frame": 25,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "destination",
-      "frame": 26,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "phone",
-      "frame": 27,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "door",
-      "frame": 28,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "atm",
-      "frame": 29,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "container",
-      "frame": 30,
-      "usage": "phone-hud"
-    },
-    {
-      "id": "help",
-      "frame": 31,
-      "usage": "phone-hud"
-    }
-  ],
-  "sizes": [
-    16,
-    24,
-    32
-  ],
-  "scaling": "nearest-neighbor entero",
-  "textFree": true,
   "license": {
     "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
     "version": "1.0",
     "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
-  }
+  },
+  "image": "icons-v001.png",
+  "cell": { "width": 16, "height": 16 },
+  "grid": { "columns": 8, "rows": 4 },
+  "origin": "top-left",
+  "frames": [
+    { "id": "home", "frame": 0, "usage": "phone-hud" },
+    { "id": "people", "frame": 1, "usage": "phone-hud" },
+    { "id": "chat", "frame": 2, "usage": "phone-hud" },
+    { "id": "world", "frame": 3, "usage": "phone-hud" },
+    { "id": "territory", "frame": 4, "usage": "phone-hud" },
+    { "id": "wallet", "frame": 5, "usage": "economy" },
+    { "id": "inventory", "frame": 6, "usage": "phone-hud" },
+    { "id": "missions", "frame": 7, "usage": "phone-hud" },
+    { "id": "profile", "frame": 8, "usage": "phone-hud" },
+    { "id": "notifications", "frame": 9, "usage": "phone-hud" },
+    { "id": "settings", "frame": 10, "usage": "phone-hud" },
+    { "id": "cup", "frame": 11, "usage": "economy" },
+    { "id": "nem", "frame": 12, "usage": "economy" },
+    { "id": "cup-r", "frame": 13, "usage": "economy" },
+    { "id": "bank", "frame": 14, "usage": "economy" },
+    { "id": "cadeca", "frame": 15, "usage": "economy" },
+    { "id": "transfer", "frame": 16, "usage": "economy" },
+    { "id": "market", "frame": 17, "usage": "economy" },
+    { "id": "taxes", "frame": 18, "usage": "economy" },
+    { "id": "rewards", "frame": 19, "usage": "economy" },
+    { "id": "energy", "frame": 20, "usage": "phone-hud" },
+    { "id": "hunger", "frame": 21, "usage": "phone-hud" },
+    { "id": "mood", "frame": 22, "usage": "phone-hud" },
+    { "id": "reputation", "frame": 23, "usage": "phone-hud" },
+    { "id": "connection", "frame": 24, "usage": "phone-hud" },
+    { "id": "route", "frame": 25, "usage": "phone-hud" },
+    { "id": "destination", "frame": 26, "usage": "phone-hud" },
+    { "id": "phone", "frame": 27, "usage": "phone-hud" },
+    { "id": "door", "frame": 28, "usage": "phone-hud" },
+    { "id": "atm", "frame": 29, "usage": "phone-hud" },
+    { "id": "container", "frame": 30, "usage": "phone-hud" },
+    { "id": "help", "frame": 31, "usage": "phone-hud" }
+  ],
+  "sizes": [16, 24, 32],
+  "scaling": "nearest-neighbor entero",
+  "textFree": true
 }

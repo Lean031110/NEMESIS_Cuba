@@ -1,15 +1,14 @@
 {
   "schema": "nemesis.asset-atlas/1",
   "assetId": "props-urban-v002",
+  "license": {
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "version": "1.0",
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
+  },
   "image": "urban-props-v002.png",
-  "cell": {
-    "width": 32,
-    "height": 48
-  },
-  "grid": {
-    "columns": 8,
-    "rows": 3
-  },
+  "cell": { "width": 32, "height": 48 },
+  "grid": { "columns": 8, "rows": 3 },
   "origin": "bottom-center",
   "frames": [
     {
@@ -19,14 +18,8 @@
       "frame": 0,
       "width": 32,
       "height": 46,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 10,
-        "height": 6
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 10, "height": 6 }
     },
     {
       "id": "palm-small",
@@ -35,14 +28,8 @@
       "frame": 1,
       "width": 24,
       "height": 34,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 8,
-        "height": 5
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 8, "height": 5 }
     },
     {
       "id": "tropical-tree",
@@ -51,14 +38,8 @@
       "frame": 2,
       "width": 30,
       "height": 42,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 10,
-        "height": 7
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 10, "height": 7 }
     },
     {
       "id": "bush",
@@ -67,14 +48,8 @@
       "frame": 3,
       "width": 22,
       "height": 18,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 12,
-        "height": 6
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 12, "height": 6 }
     },
     {
       "id": "flower-planter",
@@ -83,14 +58,8 @@
       "frame": 4,
       "width": 24,
       "height": 18,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 16,
-        "height": 7
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 16, "height": 7 }
     },
     {
       "id": "potted-plant",
@@ -99,14 +68,8 @@
       "frame": 5,
       "width": 14,
       "height": 22,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 10,
-        "height": 5
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 10, "height": 5 }
     },
     {
       "id": "bench",
@@ -115,14 +78,8 @@
       "frame": 6,
       "width": 28,
       "height": 14,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 24,
-        "height": 7
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 24, "height": 7 }
     },
     {
       "id": "street-lamp",
@@ -131,14 +88,8 @@
       "frame": 7,
       "width": 14,
       "height": 44,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 6,
-        "height": 4
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 6, "height": 4 }
     },
     {
       "id": "trash-can",
@@ -147,14 +98,8 @@
       "frame": 8,
       "width": 14,
       "height": 16,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 10,
-        "height": 5
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 10, "height": 5 }
     },
     {
       "id": "bus-stop",
@@ -163,14 +108,8 @@
       "frame": 9,
       "width": 28,
       "height": 34,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 22,
-        "height": 6
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 22, "height": 6 }
     },
     {
       "id": "street-sign",
@@ -179,14 +118,8 @@
       "frame": 10,
       "width": 14,
       "height": 30,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 5,
-        "height": 3
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 5, "height": 3 }
     },
     {
       "id": "fence",
@@ -195,14 +128,8 @@
       "frame": 11,
       "width": 30,
       "height": 16,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 30,
-        "height": 4
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 30, "height": 4 }
     },
     {
       "id": "fountain",
@@ -211,14 +138,8 @@
       "frame": 12,
       "width": 32,
       "height": 32,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 26,
-        "height": 12
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 26, "height": 12 }
     },
     {
       "id": "mailbox",
@@ -227,14 +148,8 @@
       "frame": 13,
       "width": 14,
       "height": 22,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 8,
-        "height": 5
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 8, "height": 5 }
     },
     {
       "id": "outdoor-table",
@@ -243,14 +158,8 @@
       "frame": 14,
       "width": 22,
       "height": 16,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 18,
-        "height": 7
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 18, "height": 7 }
     },
     {
       "id": "chair",
@@ -259,14 +168,8 @@
       "frame": 15,
       "width": 10,
       "height": 16,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 8,
-        "height": 5
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 8, "height": 5 }
     },
     {
       "id": "kiosk",
@@ -275,14 +178,8 @@
       "frame": 16,
       "width": 32,
       "height": 38,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 26,
-        "height": 9
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 26, "height": 9 }
     },
     {
       "id": "market-stall",
@@ -291,14 +188,8 @@
       "frame": 17,
       "width": 32,
       "height": 32,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 28,
-        "height": 8
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 28, "height": 8 }
     },
     {
       "id": "crate",
@@ -307,14 +198,8 @@
       "frame": 18,
       "width": 16,
       "height": 14,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 14,
-        "height": 8
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 14, "height": 8 }
     },
     {
       "id": "colonial-urn",
@@ -323,14 +208,8 @@
       "frame": 19,
       "width": 12,
       "height": 16,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 8,
-        "height": 4
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 8, "height": 4 }
     },
     {
       "id": "rock",
@@ -339,14 +218,8 @@
       "frame": 20,
       "width": 18,
       "height": 12,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 16,
-        "height": 6
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 16, "height": 6 }
     },
     {
       "id": "grass-tuft",
@@ -355,14 +228,8 @@
       "frame": 21,
       "width": 12,
       "height": 10,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 10,
-        "height": 3
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 10, "height": 3 }
     },
     {
       "id": "laundry-line",
@@ -371,14 +238,8 @@
       "frame": 22,
       "width": 32,
       "height": 24,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 30,
-        "height": 3
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 30, "height": 3 }
     },
     {
       "id": "domino-table",
@@ -387,23 +248,9 @@
       "frame": 23,
       "width": 26,
       "height": 18,
-      "anchor": {
-        "x": 16,
-        "y": 46
-      },
-      "footprint": {
-        "width": 22,
-        "height": 7
-      }
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 22, "height": 7 }
     }
   ],
-  "anchor": {
-    "x": 16,
-    "y": 46
-  },
-  "license": {
-    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-    "version": "1.0",
-    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
-  }
+  "anchor": { "x": 16, "y": 46 }
 }

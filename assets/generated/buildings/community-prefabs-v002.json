@@ -1,15 +1,14 @@
 {
   "schema": "nemesis.asset-atlas/1",
   "assetId": "buildings-community-v002",
+  "license": {
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "version": "1.0",
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
+  },
   "image": "community-prefabs-v002.png",
-  "cell": {
-    "width": 64,
-    "height": 64
-  },
-  "grid": {
-    "columns": 4,
-    "rows": 5
-  },
+  "cell": { "width": 64, "height": 64 },
+  "grid": { "columns": 4, "rows": 5 },
   "origin": "bottom-center",
   "frames": [
     {
@@ -18,14 +17,8 @@
       "category": "service",
       "frame": 0,
       "archetype": "bodega",
-      "footprint": {
-        "width": 64,
-        "height": 44
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 44 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -34,14 +27,8 @@
       "category": "service",
       "frame": 1,
       "archetype": "cadeca",
-      "footprint": {
-        "width": 64,
-        "height": 44
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 44 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -50,14 +37,8 @@
       "category": "service",
       "frame": 2,
       "archetype": "mercado",
-      "footprint": {
-        "width": 64,
-        "height": 48
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 48 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -66,14 +47,8 @@
       "category": "institution",
       "frame": 3,
       "archetype": "escuela",
-      "footprint": {
-        "width": 64,
-        "height": 48
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 48 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -82,14 +57,8 @@
       "category": "institution",
       "frame": 4,
       "archetype": "consultorio",
-      "footprint": {
-        "width": 64,
-        "height": 44
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 44 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -98,14 +67,8 @@
       "category": "institution",
       "frame": 5,
       "archetype": "hospital",
-      "footprint": {
-        "width": 64,
-        "height": 52
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 52 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -114,14 +77,8 @@
       "category": "service",
       "frame": 6,
       "archetype": "farmacia",
-      "footprint": {
-        "width": 64,
-        "height": 44
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 44 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -130,14 +87,8 @@
       "category": "service",
       "frame": 7,
       "archetype": "postal",
-      "footprint": {
-        "width": 64,
-        "height": 44
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 44 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -146,14 +97,8 @@
       "category": "institution",
       "frame": 8,
       "archetype": "delegacion",
-      "footprint": {
-        "width": 64,
-        "height": 48
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 48 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -162,14 +107,8 @@
       "category": "service",
       "frame": 9,
       "archetype": "banco",
-      "footprint": {
-        "width": 64,
-        "height": 48
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 48 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -178,14 +117,8 @@
       "category": "service",
       "frame": 10,
       "archetype": "restaurante",
-      "footprint": {
-        "width": 64,
-        "height": 44
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 44 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -194,14 +127,8 @@
       "category": "service",
       "frame": 11,
       "archetype": "cafeteria",
-      "footprint": {
-        "width": 64,
-        "height": 42
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 42 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -210,14 +137,8 @@
       "category": "service",
       "frame": 12,
       "archetype": "transporte",
-      "footprint": {
-        "width": 64,
-        "height": 42
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 42 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -226,14 +147,8 @@
       "category": "environment",
       "frame": 13,
       "archetype": "parque",
-      "footprint": {
-        "width": 64,
-        "height": 44
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 44 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -242,14 +157,8 @@
       "category": "housing",
       "frame": 14,
       "archetype": "casa",
-      "footprint": {
-        "width": 64,
-        "height": 42
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 42 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -258,14 +167,8 @@
       "category": "housing",
       "frame": 15,
       "archetype": "casa",
-      "footprint": {
-        "width": 56,
-        "height": 36
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 56, "height": 36 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -274,14 +177,8 @@
       "category": "housing",
       "frame": 16,
       "archetype": "casa",
-      "footprint": {
-        "width": 60,
-        "height": 38
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 60, "height": 38 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -290,14 +187,8 @@
       "category": "housing",
       "frame": 17,
       "archetype": "casa",
-      "footprint": {
-        "width": 64,
-        "height": 42
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 42 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -306,14 +197,8 @@
       "category": "housing",
       "frame": 18,
       "archetype": "casa",
-      "footprint": {
-        "width": 64,
-        "height": 46
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 46 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     },
     {
@@ -322,24 +207,10 @@
       "category": "housing",
       "frame": 19,
       "archetype": "casa",
-      "footprint": {
-        "width": 64,
-        "height": 52
-      },
-      "anchor": {
-        "x": 32,
-        "y": 62
-      },
+      "footprint": { "width": 64, "height": 52 },
+      "anchor": { "x": 32, "y": 62 },
       "origin": "bottom-center"
     }
   ],
-  "anchor": {
-    "x": 32,
-    "y": 62
-  },
-  "license": {
-    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-    "version": "1.0",
-    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
-  }
+  "anchor": { "x": 32, "y": 62 }
 }

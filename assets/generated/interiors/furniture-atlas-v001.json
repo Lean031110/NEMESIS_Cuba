@@ -1,15 +1,14 @@
 {
   "schema": "nemesis.asset-atlas/1",
   "assetId": "interiors-furniture-v001",
+  "license": {
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "version": "1.0",
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
+  },
   "image": "furniture-atlas-v001.png",
-  "cell": {
-    "width": 32,
-    "height": 32
-  },
-  "grid": {
-    "columns": 6,
-    "rows": 4
-  },
+  "cell": { "width": 32, "height": 32 },
+  "grid": { "columns": 6, "rows": 4 },
   "origin": "top-left",
   "frames": [
     {
@@ -18,14 +17,8 @@
       "frame": 0,
       "width": 16,
       "height": 24,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 16,
-        "height": 24
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 16, "height": 24 },
       "collision": true,
       "zone": "home"
     },
@@ -35,14 +28,8 @@
       "frame": 1,
       "width": 30,
       "height": 24,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 30,
-        "height": 24
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 30, "height": 24 },
       "collision": true,
       "zone": "home"
     },
@@ -52,14 +39,8 @@
       "frame": 2,
       "width": 30,
       "height": 16,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 30,
-        "height": 16
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 30, "height": 16 },
       "collision": true,
       "zone": "home"
     },
@@ -69,14 +50,8 @@
       "frame": 3,
       "width": 16,
       "height": 14,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 16,
-        "height": 14
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 16, "height": 14 },
       "collision": true,
       "zone": "institution"
     },
@@ -86,14 +61,8 @@
       "frame": 4,
       "width": 10,
       "height": 12,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 10,
-        "height": 12
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 10, "height": 12 },
       "collision": true,
       "zone": "institution"
     },
@@ -103,14 +72,8 @@
       "frame": 5,
       "width": 18,
       "height": 24,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 18,
-        "height": 24
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 18, "height": 24 },
       "collision": true,
       "zone": "institution"
     },
@@ -120,14 +83,8 @@
       "frame": 6,
       "width": 20,
       "height": 24,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 20,
-        "height": 24
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 20, "height": 24 },
       "collision": true,
       "zone": "institution"
     },
@@ -137,14 +94,8 @@
       "frame": 7,
       "width": 18,
       "height": 18,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 18,
-        "height": 18
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 18, "height": 18 },
       "collision": true,
       "zone": "institution"
     },
@@ -154,14 +105,8 @@
       "frame": 8,
       "width": 14,
       "height": 22,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 14,
-        "height": 22
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 14, "height": 22 },
       "collision": true,
       "zone": "institution"
     },
@@ -171,14 +116,8 @@
       "frame": 9,
       "width": 14,
       "height": 14,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 14,
-        "height": 14
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 14, "height": 14 },
       "collision": true,
       "zone": "institution"
     },
@@ -188,14 +127,8 @@
       "frame": 10,
       "width": 12,
       "height": 14,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 12,
-        "height": 14
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 12, "height": 14 },
       "collision": true,
       "zone": "institution"
     },
@@ -205,14 +138,8 @@
       "frame": 11,
       "width": 18,
       "height": 12,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 18,
-        "height": 12
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 18, "height": 12 },
       "collision": true,
       "zone": "institution"
     },
@@ -222,14 +149,8 @@
       "frame": 12,
       "width": 24,
       "height": 12,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 24,
-        "height": 12
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 24, "height": 12 },
       "collision": true,
       "zone": "commerce"
     },
@@ -239,14 +160,8 @@
       "frame": 13,
       "width": 12,
       "height": 10,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 12,
-        "height": 10
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 12, "height": 10 },
       "collision": true,
       "zone": "commerce"
     },
@@ -256,14 +171,8 @@
       "frame": 14,
       "width": 14,
       "height": 20,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 14,
-        "height": 20
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 14, "height": 20 },
       "collision": true,
       "zone": "institution"
     },
@@ -273,14 +182,8 @@
       "frame": 15,
       "width": 22,
       "height": 14,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 22,
-        "height": 14
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 22, "height": 14 },
       "collision": true,
       "zone": "institution"
     },
@@ -290,14 +193,8 @@
       "frame": 16,
       "width": 12,
       "height": 18,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 12,
-        "height": 18
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 12, "height": 18 },
       "collision": true,
       "zone": "institution"
     },
@@ -307,14 +204,8 @@
       "frame": 17,
       "width": 14,
       "height": 12,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 14,
-        "height": 12
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 14, "height": 12 },
       "collision": true,
       "zone": "institution"
     },
@@ -324,14 +215,8 @@
       "frame": 18,
       "width": 28,
       "height": 14,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 28,
-        "height": 14
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 28, "height": 14 },
       "collision": true,
       "zone": "commerce"
     },
@@ -341,14 +226,8 @@
       "frame": 19,
       "width": 20,
       "height": 12,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 20,
-        "height": 12
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 20, "height": 12 },
       "collision": true,
       "zone": "institution"
     },
@@ -358,14 +237,8 @@
       "frame": 20,
       "width": 14,
       "height": 16,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 14,
-        "height": 16
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 14, "height": 16 },
       "collision": true,
       "zone": "institution"
     },
@@ -375,14 +248,8 @@
       "frame": 21,
       "width": 22,
       "height": 24,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 22,
-        "height": 24
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 22, "height": 24 },
       "collision": true,
       "zone": "institution"
     },
@@ -392,14 +259,8 @@
       "frame": 22,
       "width": 26,
       "height": 14,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 26,
-        "height": 14
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 26, "height": 14 },
       "collision": false,
       "zone": "home"
     },
@@ -409,25 +270,11 @@
       "frame": 23,
       "width": 10,
       "height": 20,
-      "anchor": {
-        "x": 16,
-        "y": 28
-      },
-      "footprint": {
-        "width": 10,
-        "height": 20
-      },
+      "anchor": { "x": 16, "y": 28 },
+      "footprint": { "width": 10, "height": 20 },
       "collision": true,
       "zone": "institution"
     }
   ],
-  "anchor": {
-    "x": 16,
-    "y": 28
-  },
-  "license": {
-    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-    "version": "1.0",
-    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
-  }
+  "anchor": { "x": 16, "y": 28 }
 }

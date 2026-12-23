@@ -1,103 +1,33 @@
 {
   "schema": "nemesis.asset-atlas/1",
   "assetId": "effects-ambient-v001",
-  "image": "ambient-fx-v001.png",
-  "cell": {
-    "width": 16,
-    "height": 16
-  },
-  "grid": {
-    "columns": 8,
-    "rows": 2
-  },
-  "origin": "top-left",
-  "frames": [
-    {
-      "id": "rain-a",
-      "frame": 0,
-      "flags": "one-shot"
-    },
-    {
-      "id": "rain-b",
-      "frame": 1,
-      "flags": "one-shot"
-    },
-    {
-      "id": "puddle",
-      "frame": 2,
-      "flags": "one-shot"
-    },
-    {
-      "id": "ripple-a",
-      "frame": 3,
-      "flags": "one-shot"
-    },
-    {
-      "id": "ripple-b",
-      "frame": 4,
-      "flags": "one-shot"
-    },
-    {
-      "id": "leaf-a",
-      "frame": 5,
-      "flags": "one-shot"
-    },
-    {
-      "id": "leaf-b",
-      "frame": 6,
-      "flags": "one-shot"
-    },
-    {
-      "id": "smoke-a",
-      "frame": 7,
-      "flags": "one-shot"
-    },
-    {
-      "id": "smoke-b",
-      "frame": 8,
-      "flags": "one-shot"
-    },
-    {
-      "id": "sparkle",
-      "frame": 9,
-      "flags": "one-shot"
-    },
-    {
-      "id": "selection-ring",
-      "frame": 10,
-      "flags": "one-shot"
-    },
-    {
-      "id": "reward-a",
-      "frame": 11,
-      "flags": "one-shot"
-    },
-    {
-      "id": "reward-b",
-      "frame": 12,
-      "flags": "one-shot"
-    },
-    {
-      "id": "leaf-pile",
-      "frame": 13,
-      "flags": "one-shot"
-    },
-    {
-      "id": "soft-shadow",
-      "frame": 14,
-      "flags": "loop"
-    },
-    {
-      "id": "dust",
-      "frame": 15,
-      "flags": "loop"
-    }
-  ],
-  "reducedMotion": "usable con movimiento reducido eligiendo flags one-shot o desactivando el bucle",
-  "loopHazards": false,
   "license": {
     "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
     "version": "1.0",
     "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
-  }
+  },
+  "image": "ambient-fx-v001.png",
+  "cell": { "width": 16, "height": 16 },
+  "grid": { "columns": 8, "rows": 2 },
+  "origin": "top-left",
+  "frames": [
+    { "id": "rain-a", "frame": 0, "flags": "one-shot" },
+    { "id": "rain-b", "frame": 1, "flags": "one-shot" },
+    { "id": "puddle", "frame": 2, "flags": "one-shot" },
+    { "id": "ripple-a", "frame": 3, "flags": "one-shot" },
+    { "id": "ripple-b", "frame": 4, "flags": "one-shot" },
+    { "id": "leaf-a", "frame": 5, "flags": "one-shot" },
+    { "id": "leaf-b", "frame": 6, "flags": "one-shot" },
+    { "id": "smoke-a", "frame": 7, "flags": "one-shot" },
+    { "id": "smoke-b", "frame": 8, "flags": "one-shot" },
+    { "id": "sparkle", "frame": 9, "flags": "one-shot" },
+    { "id": "selection-ring", "frame": 10, "flags": "one-shot" },
+    { "id": "reward-a", "frame": 11, "flags": "one-shot" },
+    { "id": "reward-b", "frame": 12, "flags": "one-shot" },
+    { "id": "leaf-pile", "frame": 13, "flags": "one-shot" },
+    { "id": "soft-shadow", "frame": 14, "flags": "loop" },
+    { "id": "dust", "frame": 15, "flags": "loop" }
+  ],
+  "reducedMotion": "usable con movimiento reducido eligiendo flags one-shot o desactivando el bucle",
+  "loopHazards": false
 }

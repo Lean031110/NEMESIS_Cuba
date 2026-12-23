@@ -504,7 +504,8 @@
       "file": "assets/generated/tilesets/caribbean-ground-v001.svg",
       "sha256": "17b9f64eecce21d0093685e0b56a84ee1a27594adb26f07bbfcad4384a92680b",
       "status": "draft",
-      "note": "Terrenos caribenos: 64 celdas de 16x16; autotile no validado. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
+      "note": "Terrenos caribenos: 64 celdas de 16x16; autotile no validado. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes.",
+      "integrationStatus": "not-integrated"
     },
     {
       "assetId": "generated-urban-props-v001",
@@ -528,7 +529,8 @@
       "file": "assets/generated/props/urban-props-v001.svg",
       "sha256": "f79a00fe0418fc58fb2b69edd1b36f1d7816ee3ed89ab9d403f1865042499313",
       "status": "draft",
-      "note": "Ocho props urbanos, palmera, farola, banco, papelera, parada, arbusto, senal y jardinera. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
+      "note": "Ocho props urbanos, palmera, farola, banco, papelera, parada, arbusto, senal y jardinera. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes.",
+      "integrationStatus": "not-integrated"
     },
     {
       "assetId": "generated-cuban-buildings-v001",
@@ -552,7 +554,8 @@
       "file": "assets/generated/buildings/community-buildings-v001.svg",
       "sha256": "1973ad899b78ca1e4437c46f1308f3ba5033ec360d3d6c29d27fc511d5b582f6",
       "status": "draft",
-      "note": "Seis fachadas conceptuales; pendientes de homologacion VIS-001. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
+      "note": "Seis fachadas conceptuales; pendientes de homologacion VIS-001. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes.",
+      "integrationStatus": "not-integrated"
     },
     {
       "assetId": "generated-citizens-v001",
@@ -576,7 +579,8 @@
       "file": "assets/generated/characters/citizens-front-v001.svg",
       "sha256": "f56ebcb69855b04513ff629a8f3778d9079d45da5e1dc94ec4a1008c9b37086d",
       "status": "draft",
-      "note": "Ocho poses idle frontales 16x32; sin ciclos de caminata. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
+      "note": "Ocho poses idle frontales 16x32; sin ciclos de caminata. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes.",
+      "integrationStatus": "not-integrated"
     },
     {
       "assetId": "terrain-caribbean-v002",
@@ -600,6 +604,7 @@
       "file": "assets/generated/tilesets/caribbean-terrain-v002.png",
       "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1",
       "status": "draft",
+      "integrationStatus": "integrated",
       "note": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     },
     {
@@ -624,6 +629,7 @@
       "file": "assets/generated/props/urban-props-v002.png",
       "sha256": "99108db81a3bc141327e37dbcb58fbb330d62b101f0fd5df3daa1429e2a56a20",
       "status": "draft",
+      "integrationStatus": "partially-integrated",
       "note": "24 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     },
     {
@@ -648,6 +654,7 @@
       "file": "assets/generated/buildings/community-prefabs-v002.png",
       "sha256": "6abebf88d4c4aa5f903b2d00f004ae1d6cfb4bfd3e886dc5b01ce5cc765c6896",
       "status": "draft",
+      "integrationStatus": "partially-integrated",
       "note": "20 prefabs originales de 64x64: 15 arquetipos compartidos y 5 categorías de vivienda (ECONOMY, STANDARD, FAMILY, UPPER, LUXURY). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     },
     {
@@ -672,6 +679,7 @@
       "file": "assets/generated/characters/citizens-atlas-v002.png",
       "sha256": "962fdce30e1e80f1958379d93976beadc2a34a2a53705ce9349321fe9f95fa49",
       "status": "draft",
+      "integrationStatus": "partially-integrated",
       "note": "8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     },
     {
@@ -696,6 +704,7 @@
       "file": "assets/generated/vehicles/vehicles-v001.png",
       "sha256": "a4e85422af04e601d6bbb3c98d67226b9c5bc16c14f3b90164272f427fc4882d",
       "status": "draft",
+      "integrationStatus": "partially-integrated",
       "note": "8 vehículos (almendrón, auto moderno, moto, bicicleta, triciclo, guagua, furgoneta, servicio) en 4 orientaciones, 32x32 por celda. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     },
     {
@@ -720,6 +729,7 @@
       "file": "assets/generated/interiors/furniture-atlas-v001.png",
       "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
       "status": "draft",
+      "integrationStatus": "prepared",
       "note": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     },
     {
@@ -744,6 +754,7 @@
       "file": "assets/generated/effects/ambient-fx-v001.png",
       "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
       "status": "draft",
+      "integrationStatus": "prepared",
       "note": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     },
     {
@@ -768,10 +779,11 @@
       "file": "assets/generated/ui/icons-v001.png",
       "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
       "status": "draft",
+      "integrationStatus": "prepared",
       "note": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     }
   ],
-  "notice": "Los assets originales creados para NÉMESIS CUBA se rigen por LicenseRef-Nemesis-Cuba-Assets-1.0. Se permite su modificación y distribución comercial únicamente integrados en el videojuego oficial y sus materiales promocionales. Se prohíbe la redistribución independiente y la reutilización en otros proyectos. Los recursos de terceros conservan sus licencias originales; los assets sin procedencia o derechos suficientes permanecen en draft.",
+  "notice": "Los assets originales del proyecto se rigen por LicenseRef-Nemesis-Cuba-Assets-1.0. Se permite su distribución integrada exclusivamente en el videojuego oficial; no se permite su redistribución independiente. Los assets de terceros conservan sus licencias originales.",
   "assetLicensePolicy": {
     "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
     "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",

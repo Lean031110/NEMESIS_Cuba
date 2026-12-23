@@ -1,15 +1,14 @@
 {
   "schema": "nemesis.character-atlas/1",
   "assetId": "characters-citizens-v002",
+  "license": {
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "version": "1.0",
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
+  },
   "image": "citizens-atlas-v002.png",
-  "cell": {
-    "width": 16,
-    "height": 24
-  },
-  "grid": {
-    "columns": 24,
-    "rows": 8
-  },
+  "cell": { "width": 16, "height": 24 },
+  "grid": { "columns": 24, "rows": 8 },
   "origin": "top-left",
   "frames": [
     {
@@ -109,177 +108,39 @@
       "row": 7
     }
   ],
-  "pivot": {
-    "x": 8,
-    "y": 23
-  },
-  "anchor": {
-    "x": 0.5,
-    "y": 1
-  },
+  "pivot": { "x": 8, "y": 23 },
+  "anchor": { "x": 0.5, "y": 1 },
   "footBaselinePx": 23,
-  "directions": [
-    "south",
-    "north",
-    "east",
-    "west"
-  ],
+  "directions": ["south", "north", "east", "west"],
   "frameLayout": {
-    "idle": [
-      0,
-      1
-    ],
-    "walk-south": [
-      2,
-      3,
-      4,
-      5
-    ],
-    "walk-north": [
-      6,
-      7,
-      8,
-      9
-    ],
-    "walk-east": [
-      10,
-      11,
-      12,
-      13
-    ],
-    "walk-west": [
-      14,
-      15,
-      16,
-      17
-    ],
-    "interact": [
-      18,
-      19
-    ],
-    "sit": [
-      20
-    ],
-    "phone": [
-      21,
-      22
-    ]
+    "idle": [0, 1],
+    "walk-south": [2, 3, 4, 5],
+    "walk-north": [6, 7, 8, 9],
+    "walk-east": [10, 11, 12, 13],
+    "walk-west": [14, 15, 16, 17],
+    "interact": [18, 19],
+    "sit": [20],
+    "phone": [21, 22]
   },
+  "idleByFacing": { "south": 0, "north": 6, "east": 10, "west": 14 },
+  "preparedStates": ["interact", "sit", "phone"],
   "animations": [
-    {
-      "name": "idle",
-      "frames": [
-        0,
-        1
-      ],
-      "fps": 2,
-      "loop": true
-    },
-    {
-      "name": "walk-south",
-      "frames": [
-        2,
-        3,
-        4,
-        5
-      ],
-      "fps": 8,
-      "loop": true
-    },
-    {
-      "name": "walk-north",
-      "frames": [
-        6,
-        7,
-        8,
-        9
-      ],
-      "fps": 8,
-      "loop": true
-    },
-    {
-      "name": "walk-east",
-      "frames": [
-        10,
-        11,
-        12,
-        13
-      ],
-      "fps": 8,
-      "loop": true
-    },
-    {
-      "name": "walk-west",
-      "frames": [
-        14,
-        15,
-        16,
-        17
-      ],
-      "fps": 8,
-      "loop": true
-    },
-    {
-      "name": "interact",
-      "frames": [
-        18,
-        19
-      ],
-      "fps": 4,
-      "loop": false
-    },
-    {
-      "name": "sit",
-      "frames": [
-        20
-      ],
-      "fps": 1,
-      "loop": false
-    },
-    {
-      "name": "phone",
-      "frames": [
-        21,
-        22
-      ],
-      "fps": 3,
-      "loop": true
-    }
+    { "name": "idle", "frames": [0, 1], "fps": 2, "loop": true },
+    { "name": "walk-south", "frames": [2, 3, 4, 5], "fps": 8, "loop": true },
+    { "name": "walk-north", "frames": [6, 7, 8, 9], "fps": 8, "loop": true },
+    { "name": "walk-east", "frames": [10, 11, 12, 13], "fps": 8, "loop": true },
+    { "name": "walk-west", "frames": [14, 15, 16, 17], "fps": 8, "loop": true },
+    { "name": "interact", "frames": [18, 19], "fps": 4, "loop": false },
+    { "name": "sit", "frames": [20], "fps": 1, "loop": false },
+    { "name": "phone", "frames": [21, 22], "fps": 3, "loop": true }
   ],
-  "priorities": {
-    "idle": 0,
-    "walk": 1,
-    "interact": 2,
-    "sit": 3,
-    "phone": 2
-  },
+  "priorities": { "idle": 0, "walk": 1, "interact": 2, "sit": 3, "phone": 2 },
   "transitions": {
-    "idle": [
-      "walk",
-      "interact",
-      "sit",
-      "phone"
-    ],
-    "walk": [
-      "idle"
-    ],
-    "interact": [
-      "idle"
-    ],
-    "sit": [
-      "idle"
-    ],
-    "phone": [
-      "idle"
-    ]
+    "idle": ["walk", "interact", "sit", "phone"],
+    "walk": ["idle"],
+    "interact": ["idle"],
+    "sit": ["idle"],
+    "phone": ["idle"]
   },
-  "events": {
-    "interact": 1,
-    "phone": 0
-  },
-  "license": {
-    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-    "version": "1.0",
-    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
-  }
+  "events": { "interact": 1, "phone": 0 }
 }

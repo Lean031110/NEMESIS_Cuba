@@ -20,12 +20,7 @@
       "description": "64 celdas de 16x16: cesped, tierra, arena, piedra, pavimento, mosaico y agua. No es autotile validado.",
       "width": 128,
       "height": 128,
-      "grid": {
-        "columns": 8,
-        "rows": 8,
-        "cellWidth": 16,
-        "cellHeight": 16
-      },
+      "grid": { "columns": 8, "rows": 8, "cellWidth": 16, "cellHeight": 16 },
       "frames": 64,
       "path": "assets/generated/tilesets/caribbean-ground-v001.svg",
       "format": "SVG",
@@ -45,12 +40,7 @@
       "description": "Palmera, farola, banco, papelera, parada, arbusto, senal y jardinera.",
       "width": 256,
       "height": 96,
-      "grid": {
-        "columns": 4,
-        "rows": 2,
-        "cellWidth": 64,
-        "cellHeight": 48
-      },
+      "grid": { "columns": 4, "rows": 2, "cellWidth": 64, "cellHeight": 48 },
       "frames": 8,
       "path": "assets/generated/props/urban-props-v001.svg",
       "format": "SVG",
@@ -70,12 +60,7 @@
       "description": "Seis fachadas conceptuales de 64x64; no son prefabs homologados.",
       "width": 192,
       "height": 128,
-      "grid": {
-        "columns": 3,
-        "rows": 2,
-        "cellWidth": 64,
-        "cellHeight": 64
-      },
+      "grid": { "columns": 3, "rows": 2, "cellWidth": 64, "cellHeight": 64 },
       "frames": 6,
       "path": "assets/generated/buildings/community-buildings-v001.svg",
       "format": "SVG",
@@ -95,12 +80,7 @@
       "description": "Ocho poses idle frontales de 16x32; no son ciclos de movimiento.",
       "width": 64,
       "height": 64,
-      "grid": {
-        "columns": 4,
-        "rows": 2,
-        "cellWidth": 16,
-        "cellHeight": 32
-      },
+      "grid": { "columns": 4, "rows": 2, "cellWidth": 16, "cellHeight": 32 },
       "frames": 8,
       "path": "assets/generated/characters/citizens-front-v001.svg",
       "format": "SVG",
@@ -118,13 +98,7 @@
       "name": "Terrenos caribeños con transiciones",
       "category": "tilesets",
       "description": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL.",
-      "tags": [
-        "ground",
-        "autotile",
-        "inland",
-        "coastal",
-        "16x16"
-      ],
+      "tags": ["ground", "autotile", "inland", "coastal", "16x16"],
       "version": "v002",
       "width": 320,
       "height": 240,
@@ -133,8 +107,16 @@
       "format": "PNG",
       "status": "draft",
       "integrationStatus": "integrated",
+      "integrationNotes": "Centros 0-3 y las 16 máscaras de transición se consumen mediante autotiling por prioridad en la escena. El piloto INLAND usa césped, tierra, acera y asfalto; el resto de materiales (agua, arena, orilla, interiores) quedan disponibles para escenas COASTAL e interiores.",
+      "consumerChecks": [
+        "apps/web/src/game/territory/terrainAutotile.test.ts",
+        "apps/web/src/game/territory/assetConsumers.test.ts"
+      ],
       "validationStatus": "validated",
       "licenseStatus": "owner-review-required",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false,
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -143,22 +125,14 @@
       ],
       "prompt": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL.",
       "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1",
-      "bytes": 91452,
-      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
-      "redistributionAllowed": false
+      "bytes": 91452
     },
     {
       "id": "props-urban-v002",
       "name": "Mobiliario, vegetación y ambiente urbano",
       "category": "props",
       "description": "24 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente).",
-      "tags": [
-        "props",
-        "vegetation",
-        "street-furniture",
-        "pixel-art"
-      ],
+      "tags": ["props", "vegetation", "street-furniture", "pixel-art"],
       "version": "v002",
       "width": 256,
       "height": 144,
@@ -166,9 +140,17 @@
       "metadataPath": "assets/generated/props/urban-props-v002.json",
       "format": "PNG",
       "status": "draft",
-      "integrationStatus": "integrated",
+      "integrationStatus": "partially-integrated",
+      "integrationNotes": "7 de 24 frames se consumen en el piloto (palm-large, palm-small, street-lamp, laundry-line, crate, market-stall y domino-table). Los otros 17 props están producidos y validados, sin consumidor en la escena actual. La farola usa el PNG desde la corrección de drawDecorationSprite.",
+      "consumerChecks": [
+        "apps/web/src/game/territory/decorationSprites.test.ts",
+        "apps/web/src/game/territory/assetConsumers.test.ts"
+      ],
       "validationStatus": "validated",
       "licenseStatus": "owner-review-required",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false,
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -177,22 +159,14 @@
       ],
       "prompt": "24 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente).",
       "sha256": "99108db81a3bc141327e37dbcb58fbb330d62b101f0fd5df3daa1429e2a56a20",
-      "bytes": 5614,
-      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
-      "redistributionAllowed": false
+      "bytes": 5614
     },
     {
       "id": "buildings-community-v002",
       "name": "Prefabs compartidos de servicios y vivienda VIS-001",
       "category": "buildings",
       "description": "20 prefabs originales de 64x64: 15 arquetipos compartidos y 5 categorías de vivienda (ECONOMY, STANDARD, FAMILY, UPPER, LUXURY).",
-      "tags": [
-        "prefabs",
-        "VIS-001",
-        "housing",
-        "buildings"
-      ],
+      "tags": ["prefabs", "VIS-001", "housing", "buildings"],
       "version": "v002",
       "width": 256,
       "height": 320,
@@ -200,9 +174,17 @@
       "metadataPath": "assets/generated/buildings/community-prefabs-v002.json",
       "format": "PNG",
       "status": "draft",
-      "integrationStatus": "integrated",
+      "integrationStatus": "partially-integrated",
+      "integrationNotes": "7 de 20 prefabs se consumen en el piloto (bodega, consultorio, escuela, mercado, casa, delegacion y parque). Son arquetipos VIS-001 compartidos, sin variantes provinciales; los otros 13 prefabs quedan preparados para más barrios y categorías de vivienda.",
+      "consumerChecks": [
+        "apps/web/src/game/territory/assetConsumers.test.ts",
+        "apps/web/src/game/assets.test.ts"
+      ],
       "validationStatus": "validated",
       "licenseStatus": "owner-review-required",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false,
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -211,23 +193,14 @@
       ],
       "prompt": "20 prefabs originales de 64x64: 15 arquetipos compartidos y 5 categorías de vivienda (ECONOMY, STANDARD, FAMILY, UPPER, LUXURY).",
       "sha256": "6abebf88d4c4aa5f903b2d00f004ae1d6cfb4bfd3e886dc5b01ce5cc765c6896",
-      "bytes": 9295,
-      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
-      "redistributionAllowed": false
+      "bytes": 9295
     },
     {
       "id": "characters-citizens-v002",
       "name": "Atlas de ciudadanos con animaciones",
       "category": "characters",
       "description": "8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono.",
-      "tags": [
-        "characters",
-        "npcs",
-        "animations",
-        "16x24",
-        "appearance-catalog"
-      ],
+      "tags": ["characters", "npcs", "animations", "16x24", "appearance-catalog"],
       "version": "v002",
       "width": 384,
       "height": 192,
@@ -235,9 +208,17 @@
       "metadataPath": "assets/generated/characters/citizens-atlas-v002.json",
       "format": "PNG",
       "status": "draft",
-      "integrationStatus": "integrated",
+      "integrationStatus": "partially-integrated",
+      "integrationNotes": "La máquina de estados visual consume idle y walk en cuatro direcciones con la orientación conservada en reposo. Los frames interact, sit y phone están producidos y validados, pero el juego todavía no tiene estados de actor que los activen; quedan preparados.",
+      "consumerChecks": [
+        "apps/web/src/game/actorState.test.ts",
+        "apps/web/src/game/territory/assetConsumers.test.ts"
+      ],
       "validationStatus": "validated",
       "licenseStatus": "owner-review-required",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false,
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -247,22 +228,14 @@
       ],
       "prompt": "8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono.",
       "sha256": "962fdce30e1e80f1958379d93976beadc2a34a2a53705ce9349321fe9f95fa49",
-      "bytes": 33941,
-      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
-      "redistributionAllowed": false
+      "bytes": 33941
     },
     {
       "id": "vehicles-cuban-v001",
       "name": "Vehículos cubanos originales",
       "category": "vehicles",
       "description": "8 vehículos (almendrón, auto moderno, moto, bicicleta, triciclo, guagua, furgoneta, servicio) en 4 orientaciones, 32x32 por celda.",
-      "tags": [
-        "vehicles",
-        "almendron",
-        "guagua",
-        "direction"
-      ],
+      "tags": ["vehicles", "almendron", "guagua", "direction"],
       "version": "v001",
       "width": 128,
       "height": 256,
@@ -270,9 +243,17 @@
       "metadataPath": "assets/generated/vehicles/vehicles-v001.json",
       "format": "PNG",
       "status": "draft",
-      "integrationStatus": "integrated",
+      "integrationStatus": "partially-integrated",
+      "integrationNotes": "Solo el almendrón en orientaciones este/oeste se usa como decoración estática (3 coches del piloto). Los otros 7 modelos y las orientaciones norte/sur están producidos y validados; todavía no hay mecánica de vehículos con colisión ni movimiento.",
+      "consumerChecks": [
+        "apps/web/src/game/territory/decorationSprites.test.ts",
+        "apps/web/src/game/territory/assetConsumers.test.ts"
+      ],
       "validationStatus": "validated",
       "licenseStatus": "owner-review-required",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false,
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -281,23 +262,14 @@
       ],
       "prompt": "8 vehículos (almendrón, auto moderno, moto, bicicleta, triciclo, guagua, furgoneta, servicio) en 4 orientaciones, 32x32 por celda.",
       "sha256": "a4e85422af04e601d6bbb3c98d67226b9c5bc16c14f3b90164272f427fc4882d",
-      "bytes": 6693,
-      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
-      "redistributionAllowed": false
+      "bytes": 6693
     },
     {
       "id": "interiors-furniture-v001",
       "name": "Muebles reutilizables de vivienda, comercio e institución",
       "category": "interiors",
       "description": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución).",
-      "tags": [
-        "interiors",
-        "furniture",
-        "home",
-        "commerce",
-        "institution"
-      ],
+      "tags": ["interiors", "furniture", "home", "commerce", "institution"],
       "version": "v001",
       "width": 192,
       "height": 128,
@@ -306,29 +278,26 @@
       "format": "PNG",
       "status": "draft",
       "integrationStatus": "prepared",
+      "integrationNotes": "Preparado: el piloto no tiene todavía escena interior jugable. Faltan escenas de vivienda/comercio y el consumidor de mobiliario con huella y colisión.",
+      "consumerChecks": [],
       "validationStatus": "validated",
       "licenseStatus": "owner-review-required",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false,
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [],
       "prompt": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución).",
       "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
-      "bytes": 2484,
-      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
-      "redistributionAllowed": false
+      "bytes": 2484
     },
     {
       "id": "effects-ambient-v001",
       "name": "Efectos ambientales ligeros",
       "category": "effects",
       "description": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave.",
-      "tags": [
-        "effects",
-        "weather",
-        "low-cost",
-        "accessibility"
-      ],
+      "tags": ["effects", "weather", "low-cost", "accessibility"],
       "version": "v001",
       "width": 128,
       "height": 32,
@@ -337,30 +306,26 @@
       "format": "PNG",
       "status": "draft",
       "integrationStatus": "prepared",
+      "integrationNotes": "Preparado: el piloto no activa capas de clima ni partículas. Faltan consumidores de efectos con opción de movimiento reducido antes de integrarlos.",
+      "consumerChecks": [],
       "validationStatus": "validated",
       "licenseStatus": "owner-review-required",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false,
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [],
       "prompt": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave.",
       "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
-      "bytes": 1563,
-      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
-      "redistributionAllowed": false
+      "bytes": 1563
     },
     {
       "id": "ui-icons-v001",
       "name": "Iconografía de teléfono, HUD y economía",
       "category": "ui",
       "description": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos.",
-      "tags": [
-        "icons",
-        "ui",
-        "phone",
-        "hud",
-        "economy"
-      ],
+      "tags": ["icons", "ui", "phone", "hud", "economy"],
       "version": "v001",
       "width": 128,
       "height": 64,
@@ -369,17 +334,19 @@
       "format": "PNG",
       "status": "draft",
       "integrationStatus": "prepared",
+      "integrationNotes": "Preparado: la interfaz usa el sistema compartido packages/design-system/Icon.tsx. Falta sustituir o complementar esos iconos SVG por la familia PNG sin romper E2E ni accesibilidad.",
+      "consumerChecks": [],
       "validationStatus": "validated",
       "licenseStatus": "owner-review-required",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false,
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [],
       "prompt": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos.",
       "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
-      "bytes": 3129,
-      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
-      "redistributionAllowed": false
+      "bytes": 3129
     }
   ],
   "updatedAt": "2026-12-23"
