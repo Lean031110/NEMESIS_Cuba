@@ -489,6 +489,7 @@ export class AuthoritativeMovementClient {
             }
           }
           if (this.#destinationRequest?.key === request.key) {
+            if (!done && !this.#disposed) this.#onRejected?.('not_synchronized');
             this.#destinationRequest = null;
           }
         }

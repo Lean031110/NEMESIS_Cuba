@@ -5,9 +5,9 @@
  * nombres de archivo dispersos: los edificios se pintan con el prefab de su
  * arquetipo (VIS-001) y las capas siguen la plantilla.
  */
+import { footDepth } from '../presentation';
 import type Phaser from 'phaser';
 import {
-  BUILDING_LABEL_PX,
   BUILDING_VISUAL_PAD_PX,
   DECORATION_FOOTPRINTS_PX,
   INTERACTION_MARKER_PX,
@@ -15,7 +15,6 @@ import {
   PARK_FOOTPRINT_PX,
   SCENE_TEMPLATES,
   blockingFindings,
-  buildingLabelText,
   interactionLabelBox,
   parseSceneConfig,
   validateSceneConfig,
@@ -229,39 +228,24 @@ function drawCoastalFeature(
 }
 
 function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void {
-  const g = scene.add.graphics().setDepth(DEPTH.buildings);
-  config.buildings.forEach((building: BuildingSpec, index: number) => {
+  config.buildings.forEach((building: BuildingSpec) => {
     const rect = {
       x: building.x * config.pixelsPerUnit,
       y: building.y * config.pixelsPerUnit,
       width: building.width * config.pixelsPerUnit,
       height: building.height * config.pixelsPerUnit,
     };
+    const g = scene.add.graphics().setDepth(footDepth(rect.y + rect.height));
     drawPrefab(g, building.archetype, rect);
-    scene.add
-      .text(
-        rect.x + rect.width / 2,
-        rect.y + rect.height + BUILDING_LABEL_PX.offsetY,
-        buildingLabelText(building, index),
-        {
-          fontFamily: 'monospace',
-          fontSize: '15px',
-          color: '#f9e7c7',
-          backgroundColor: '#1b1209aa',
-          padding: { x: 2, y: 1 },
-        },
-      )
-      .setOrigin(0.5, 0)
-      .setDepth(DEPTH['street-furniture'])
-      .setAlpha(0.8);
   });
 }
 
 function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): void {
-  const g = scene.add.graphics().setDepth(DEPTH['street-furniture']);
   for (const decoration of config.decorations) {
     const x = decoration.x * config.pixelsPerUnit;
     const y = decoration.y * config.pixelsPerUnit;
+    const footprint = DECORATION_FOOTPRINTS_PX[decoration.kind];
+    const g = scene.add.graphics().setDepth(footDepth(y + footprint.offsetY + footprint.height));
     drawDecoration(g, decoration, x, y);
   }
 }

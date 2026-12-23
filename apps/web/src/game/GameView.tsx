@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
+import { useConnectivity } from '../connectivity';
 import { Badge, Button, Section } from '../../../../packages/design-system';
 import type { LifeSnapshot, NpcView } from '../api/types';
 import { havanaTime } from '../phone/format';
@@ -43,6 +44,7 @@ export interface GameViewProps {
 
 const DESTINATION_LABELS: Readonly<Record<DestinationStatus, string>> = {
   none: 'Sin destino',
+  requesting: 'Solicitando ruta…',
   walking: 'Caminando al destino',
   arrived: 'Llegaste al destino',
   cancelling: 'Cancelando destino…',
@@ -78,12 +80,15 @@ export function GameView({
   onConfirmedPosition = () => undefined,
   onOpenPhone = () => undefined,
 }: GameViewProps): JSX.Element {
+  const { isOnline } = useConnectivity();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
   const sceneRef = useRef<NeighborhoodScene | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
   const activeRef = useRef(active);
+  const selectNpcRef = useRef(onSelectNpc);
+  selectNpcRef.current = onSelectNpc;
   const selectPlaceRef = useRef(onSelectPlace);
   const confirmedRef = useRef(onConfirmedPosition);
   unauthorizedRef.current = onUnauthorized;
@@ -154,10 +159,11 @@ export function GameView({
         setStatus(`movimiento rechazado: ${reason}`);
         sceneRef.current?.notifyDestinationRejected(reason);
       },
-      onTransportError: (message) => setStatus(`sin conexión con la API: ${message}`),
+      onTransportError: () => setStatus('sin conexión · última posición confirmada'),
     });
     clientRef.current = client;
-    void client.sync().then((synced) => {
+    void client.refresh().then((synced) => {
+      if (clientRef.current !== client) return;
       if (synced === null) {
         confirmedRef.current(null);
         setStatus((current) =>
@@ -191,7 +197,7 @@ export function GameView({
     const scene = new NeighborhoodScene(
       client,
       () => activeRef.current,
-      (npc) => onSelectNpc(npc),
+      (npc) => selectNpcRef.current(npc),
       npcs,
       (placeId) => selectPlaceRef.current(placeId),
       (nextStatus, point) => setDestination({ status: nextStatus, point }),
@@ -200,6 +206,8 @@ export function GameView({
     sceneRef.current = scene;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
+      pixelArt: true,
+      input: { activePointers: 2 },
       parent: host,
       width: 960,
       height: 640,
@@ -231,6 +239,24 @@ export function GameView({
   }, [api]);
 
   useEffect(() => {
+    if (!active) return;
+    const resume = () => {
+      const client = clientRef.current;
+      if (!client || document.hidden) return;
+      gameRef.current?.scale.refresh();
+      void client.refresh().then((snapshot) => {
+        if (snapshot && clientRef.current === client)
+          setStatus((current) =>
+            current.startsWith('sin conexión') ? 'conectado · posición del servidor' : current,
+          );
+      });
+    };
+    resume();
+    document.addEventListener('visibilitychange', resume);
+    return () => document.removeEventListener('visibilitychange', resume);
+  }, [active, isOnline]);
+
+  useEffect(() => {
     sceneRef.current?.setNpcs(npcs);
   }, [npcs]);
 
@@ -245,18 +271,20 @@ export function GameView({
 
   const energy = life?.energy ?? null;
   const hunger = life?.hunger ?? null;
-  const walking = destination.status === 'walking';
+  useEffect(() => sceneRef.current?.selectNpc(selectedNpc?.npcId ?? null), [selectedNpc]);
+  const walking = destination.status === 'walking' || destination.status === 'requesting';
 
   return (
     <Section className="game-shell">
       <div className="game-hud" data-testid="game-hud">
         <div className="hud-identity">
-          <Badge>HUD</Badge>
+          <Badge>TEST_ONLY</Badge>
           <strong data-testid="hud-player">{playerName}</strong>
-          <small data-testid="hud-connection">{status}</small>
-          <span className="hud-status" data-testid="movement-status">
-            {status}
-          </span>
+          <small data-testid="hud-connection">
+            <span className="hud-status" data-testid="movement-status">
+              {status}
+            </span>
+          </small>
         </div>
         <div className="hud-chips">
           <span data-testid="hud-havana">🇨🇺 {havana}</span>
