@@ -276,8 +276,17 @@ export function GameView({
       });
     };
     resume();
+    const landscape = window.matchMedia?.('(orientation: landscape) and (max-height: 540px)');
+    const refit = () => {
+      gameRef.current?.scale.refresh();
+      hostRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+    };
+    landscape?.addEventListener('change', refit);
     document.addEventListener('visibilitychange', resume);
-    return () => document.removeEventListener('visibilitychange', resume);
+    return () => {
+      landscape?.removeEventListener('change', refit);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, [active, isOnline]);
 
   useEffect(() => {

@@ -1476,6 +1476,31 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.ok(stats.orange > 20, 'debe verse el personaje naranja de la escena');
     });
 
+    if (viewport.width === 390) {
+      await step('giro-del-telefono', async () => {
+        const canvas = await page.locator('.game-canvas canvas').elementHandle();
+        for (const [width, height] of [
+          [844, 390],
+          [390, 844],
+        ]) {
+          await page.setViewportSize({ width, height });
+          await page.waitForFunction(
+            (original) => {
+              const area = document.querySelector('.phone__screen').getBoundingClientRect();
+              const box = original.getBoundingClientRect();
+              return (
+                original === document.querySelector('.game-canvas canvas') &&
+                box.width > 0 &&
+                box.top >= Math.max(area.top, 0) - 1 &&
+                box.bottom <= Math.min(area.bottom, window.innerHeight) + 1
+              );
+            },
+            canvas,
+            { timeout: 5000 },
+          );
+        }
+      });
+    }
     const neighborhood = await page.evaluate(async () => {
       const world = (await (await fetch('/auth/session')).json()).character.worldId;
       return (await fetch(`/worlds/${world}/neighborhood`)).json();

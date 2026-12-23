@@ -57,7 +57,13 @@ sectorStream sigue la posición confirmada y solicita la celda más los vecinos 
 
 ### Matriz reproducible
 
-Ejecutar npm ci, npm run typecheck, npm run build, npm test, npm run test:geo --prefix tools/world-content y los laboratorios indicados abajo. Contrastar los presupuestos de #121 con mediciones de navegador por separado. El E2E controla la primera tesela, el cruce hacia el consultorio, la identidad del canvas en la bodega y la vuelta después de recargar. Cubrir 360×640, 390×844, 768×1024, 1280×720 y 1366×768.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:76f68e17f70e5f508a245a2ec21ccf3185dfa933aec4caea766ff6754e0833aa -->
+
+Ejecutar npm ci, npm run typecheck, npm run build, npm test, npm run test:geo --prefix tools/world-content y los laboratorios indicados abajo. Contrastar los presupuestos de #121 con mediciones de navegador por separado. El E2E controla la primera tesela, el cruce hacia el consultorio, la identidad del canvas en la bodega y la vuelta después de recargar. Cubrir 360×640, 390×844, 768×1024, 1280×720 y 1366×768. En 390×844, girar a 844×390 y volver. El marco 3:2 se ajusta al alto útil del teléfono en horizontal y la escala se recalcula sin reemplazar el canvas. Comprobar que sus límites quedan dentro de la pantalla y del área sobre el dock.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 En Chromium registrar canvas.dataset.zone, zoneHash, actors, sceneFps y sectors (celda, visibles, pendientes, fallos actuales, cargas, aciertos, expulsiones, bytes y lastReadyMs desde la petición hasta pintar, caché incluida). Para Android físico repetir entrada, ida, cambio de aplicación, regreso y desconexión durante 15 minutos, con dispositivo, RAM, SO, navegador y red registrados; muestrear intervalos RAF, mínimo por segundo, p95, heap y texturas. Chromium virtual no certifica Android, batería ni ausencia de fugas.
 

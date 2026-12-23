@@ -1137,6 +1137,17 @@
 .scene-frame {
   position: relative;
 }
+/* En horizontal el dock y la cabecera reducen el alto útil. Mantener
+   el lienzo 3:2 dentro del área desplazable, incluido el overlay de descanso. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .world-app {
+    container-type: size;
+  }
+  .world-app .scene-frame {
+    width: min(100%, calc(150cqh - var(--nc-space-4)));
+    margin-inline: var(--nc-layout-center);
+  }
+}
 .scene-rest {
   position: absolute;
   inset: 0;
