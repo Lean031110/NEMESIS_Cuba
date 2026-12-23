@@ -122,7 +122,18 @@ describe('catálogo territorial del cliente', () => {
     expect(camaguey.selectableAsOrigin).toBe(true);
     expect(camaguey.verifiedPlayableScene).toBe(false);
     expect(camaguey.publishedContent).toBe(false);
+    // La provincia no tiene escenas propias ni enlazadas.
+    expect(camaguey.contentInDevelopment).toBe(false);
     expect(availabilityLabels(camaguey)).toEqual(['Solo registro administrativo']);
+
+    // La escena barrio-camaguey-sintetico existe en el paquete de contenido
+    // pero aún sin enlace territorial (ver sceneLinks.ts): el municipio
+    // sigue sin escenas enlazadas hasta la unidad D/E1.
+    const municipioCamaguey = availabilityOf(requireTerritory('cu-camaguey-camaguey'));
+    expect(municipioCamaguey.contentInDevelopment).toBe(false);
+    expect(municipioCamaguey.publishedContent).toBe(false);
+    expect(municipioCamaguey.verifiedPlayableScene).toBe(false);
+    expect(fichaOf('cu-camaguey-camaguey')?.scenes).toHaveLength(0);
 
     const municipality = availabilityOf(listMunicipalities('cu-camaguey')[0]!);
     expect(municipality.selectableAsOrigin).toBe(false);

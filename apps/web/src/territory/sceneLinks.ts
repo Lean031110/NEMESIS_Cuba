@@ -10,6 +10,12 @@ import type { TerritorySceneLink } from './types';
  * - `verified` solo puede ser true con pruebas reproducibles de navegación.
  *   Hoy ninguna escena lo está.
  * - El perfil ambiental se declara por escena (VIS-001), no por provincia.
+ * - La escena `barrio-camaguey-sintetico` existe en el paquete de contenido
+ *   pero aún no tiene enlace: el exportador rechaza escenas sintéticas con
+ *   territorio real (salvo el piloto histórico) y la paridad exige que el
+ *   enlace coincida con el `territoryId` canónico de la escena. El enlace a
+ *   `cu-camaguey-camaguey` se añadirá en la unidad D/E1, cuando la escena
+ *   tenga geometría autoritativa en el dominio o el contrato lo permita.
  *
  * La zona de prueba `Barrio Primer Encuentro` se declara en el dominio como
  * ficticia y con `municipality: 'La Habana'`, que en el catálogo es el nombre

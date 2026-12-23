@@ -160,6 +160,36 @@
         { "id": "mostrador-bodega", "locationId": "mostrador-bodega", "x": 4, "y": 6, "radius": 1.2, "label": "Mostrador", "app": "economy" },
         { "id": "salida-bodega", "locationId": "salida-bodega", "x": 17, "y": 12, "radius": 0.8, "label": "Salida", "app": "social" }
       ]
-    }
+    },
+    { "sceneId": "barrio-camaguey-sintetico", "templateId": "urban-base", "environmentProfile": "INLAND", "territoryId": null, "synthetic": true, "status": "draft", "size": { "width": 480, "height": 360 }, "pixelsPerUnit": 1, "ground": { "kind": "urban-earth", "dirtEdge": true }, "roads": [
+        { "id": "avenida-camaguey", "orientation": "horizontal", "at": 200, "width": 40, "sidewalk": 8 },
+        { "id": "calle-camaguey", "orientation": "vertical", "at": 300, "width": 36, "sidewalk": 8 }
+      ], "parks": [
+        { "id": "plaza-camaguey", "x": 250, "y": 90 }
+      ], "buildings": [
+        { "id": "edificio-bodega-camaguey", "archetype": "bodega", "x": 60, "y": 50, "width": 90, "height": 60 },
+        { "id": "edificio-consultorio-camaguey", "archetype": "consultorio", "x": 180, "y": 50, "width": 80, "height": 55 },
+        { "id": "edificio-escuela-camaguey", "archetype": "escuela", "x": 340, "y": 50, "width": 90, "height": 65 },
+        { "id": "edificio-mercado-camaguey", "archetype": "mercado", "x": 60, "y": 140, "width": 100, "height": 60 },
+        { "id": "edificio-casa-camaguey", "archetype": "casa", "x": 200, "y": 140, "width": 70, "height": 50 },
+        { "id": "edificio-delegacion-camaguey", "archetype": "delegacion", "x": 340, "y": 150, "width": 95, "height": 60 }
+      ], "decorations": [
+        { "kind": "palm", "x": 30, "y": 300, "variant": 1 },
+        { "kind": "palm", "x": 420, "y": 300, "variant": 2 },
+        { "kind": "lamp", "x": 300, "y": 300 },
+        { "kind": "lamp", "x": 120, "y": 190 },
+        { "kind": "car", "x": 150, "y": 240, "color": 4169100 },
+        { "kind": "crates", "x": 60, "y": 330 },
+        { "kind": "cart", "x": 200, "y": 220 },
+        { "kind": "domino", "x": 250, "y": 90 }
+      ], "coastal": [], "interactionPoints": [
+        { "id": "bodega-camaguey", "locationId": "bodega-camaguey", "x": 105, "y": 130, "radius": 28, "label": "Bodega Camaguey", "app": "economy" },
+        { "id": "consultorio-camaguey", "locationId": "consultorio-camaguey", "x": 220, "y": 125, "radius": 28, "label": "Consultorio Camaguey", "app": "profile" },
+        { "id": "escuela-camaguey", "locationId": "escuela-camaguey", "x": 385, "y": 135, "radius": 28, "label": "Escuela Camaguey", "app": "missions" },
+        { "id": "plaza-camaguey-punto", "locationId": "plaza-camaguey", "x": 250, "y": 90, "radius": 34, "label": "Plaza Camaguey", "app": "social" },
+        { "id": "mercado-camaguey", "locationId": "mercado-camaguey", "x": 110, "y": 220, "radius": 30, "label": "Mercado Camaguey", "app": "economy" },
+        { "id": "casa-camaguey", "locationId": "casa-camaguey", "x": 235, "y": 210, "radius": 28, "label": "Casa Camaguey", "app": "chat" },
+        { "id": "delegacion-camaguey", "locationId": "delegacion-camaguey", "x": 387, "y": 230, "radius": 30, "label": "Delegacion Camaguey", "app": "profile" }
+      ] }
   ]
 }

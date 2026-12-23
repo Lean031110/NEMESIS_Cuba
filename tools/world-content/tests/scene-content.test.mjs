@@ -75,8 +75,27 @@ test('exporta un paquete válido y determinista', async () => {
   const second = await bundle();
   assert.equal(first.format, CLIENT_SCENE_FORMAT);
   assert.equal(first.contentHash, second.contentHash, 'el hash no cambia sin cambios reales');
-  assert.equal(first.scenes.length, 4);
+  assert.equal(first.scenes.length, 5);
   assert.deepEqual(first.templateIds, ['coastal-base', 'interior-base', 'urban-base']);
+});
+
+test('la escena piloto de Camaguey es sintetica, draft y sin territorio real asignado', async () => {
+  const { source } = await loadInputs();
+  const scene = source.scenes.find((entry) => entry.sceneId === 'barrio-camaguey-sintetico');
+  assert.ok(scene, 'falta la escena barrio-camaguey-sintetico');
+  assert.equal(scene.synthetic, true);
+  assert.equal(scene.status, 'draft');
+  assert.equal(scene.templateId, 'urban-base');
+  assert.equal(scene.environmentProfile, 'INLAND');
+  // El exporter rechaza escenas sinteticas con territorio real (salvo el
+  // piloto historico): el enlace a cu-camaguey-camaguey vive en
+  // TERRITORY_SCENE_LINKS con synthetic:true y published:false.
+  assert.equal(scene.territoryId, null);
+  assert.ok(scene.buildings.length >= 6);
+  assert.ok(scene.interactionPoints.length >= 7);
+  const parsed = parseSceneConfig(scene);
+  assert.equal(parsed.ok, true);
+  assert.equal(blockingFindings(validateSceneConfig(parsed.config)).length, 0);
 });
 
 test('el archivo del cliente no tiene deriva', async () => {

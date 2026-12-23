@@ -120,13 +120,22 @@ Decisiones de uso:
    - [x] C1b Hierba/asfalto 16px encadenado desde la hierba de C1a, generado y registrado (2026-12-23, coste 1; ver §6).
    - [x] C1c Asfalto/acera 16px encadenado desde el asfalto de C1b, generado y registrado (2026-12-23, coste 1; ver §6). Cadena C1 cerrada: tierra seca-hierba-asfalto-acera.
    - [ ] C1d Objetos urbanos reutilizables (arboles/palmas, farolas, mobiliario) — tras la escena piloto.
-   - [ ] **B2/C2 (siguiente unidad)** Escena piloto "Camaguey — barrio" (3008) con cadena C1; sin gasto PixelLab hasta validar el formato.
-3. **B2/C2 — Escena piloto "Camagüey — barrio"**: primera escena jugable
-   asignada a `cu-camaguey-camaguey` (3008) siguiendo el formato de
-   `playable-scenes.json`, con calles, aceras, parque/plaza, edificios por
-   arquetipo, puntos de interacción y colisiones vía dominio.
-4. **D/E1 — Integración y validación** de la escena piloto (paridad, rutas,
-   entradas/salidas, capturas).
+   - [x] **B2/C2 Autoría de escena piloto** ✅ (2026-12-23): escena `barrio-camaguey-sintetico` en la fuente de contenido y exportada al cliente (5 escenas); sintética, `draft`, `territoryId: null` (ver §8). Sin gasto PixelLab.
+3. **B2/C2 — Escena piloto "Camagüey — barrio"** ✅ (autoría, 2026-12-23):
+   escena `barrio-camaguey-sintetico` (`urban-base`, INLAND, 480x360, ppu 1)
+   con avenida + calle con aceras, plaza, 6 edificios por arquetipo
+   (bodega, consultorio, escuela, mercado, casa, delegación), mobiliario y
+   7 puntos de interacción; validada por el validador del dominio (0
+   hallazgos) y exportada a `playable-scenes.json`. Es sintética con
+   `territoryId: null`: el exporter rechaza escenas sintéticas con
+   territorio real salvo el piloto histórico, y la paridad territorial
+   exige que todo enlace coincida con el `territoryId` canónico. Por eso
+   aún no hay enlace a `cu-camaguey-camaguey` en `TERRITORY_SCENE_LINKS`
+   (documentado en `apps/web/src/territory/sceneLinks.ts`).
+4. **D/E1 — Integración y validación** de la escena piloto (siguiente
+   unidad): geometría autoritativa en `@nemesis/domain` o decisión de
+   contrato para el enlace territorial, paridad, rutas, entradas/salidas y
+   capturas. La escena aún no es navegable en el cliente.`
 5. **C3 — Objetos y vegetación** reutilizables (árboles, farolas, mobiliario).
 6. **B3 — Interiores**: escenas interiores conectadas por portales.
 7. **Expansión**: resto de municipios de Camagüey (3001–3013) y después las
@@ -150,6 +159,7 @@ Decisiones de uso:
 | 2026-12-23 03:51 | — (sin cambios) | 38 / 40 (trial) | 3 | Programacion actualizada de cada 12 h a cada 2 h por instruccion del propietario, con regla de pausa diaria si Manus no tiene creditos |
 | 2026-12-23 05:32 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: paso C1c asfalto/acera encadenado desde C1b (coste 1) completado, descargado y validado; ver §6 |
 | 2026-12-23 07:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: unidad B1 (diseno provincial Camaguey) completada sin gasto PixelLab; ver CAMAGUEY-DISENO-PROVINCIAL.md |
+| 2026-12-23 09:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: unidad B2/C2 (autoria escena barrio-camaguey-sintetico) completada sin gasto PixelLab; pipeline 190/190, paridad OK, validate 0 errores; ver §5.3 y §8 |
 
 ## 8. Decisiones y limitaciones conocidas
 
@@ -164,5 +174,19 @@ Decisiones de uso:
   generación procedural de escenas; el gasto de PixelLab se reserva a
   tilesets/objetos base reutilizables. Si se requiere más volumen, hará falta
   ampliar el plan de PixelLab (decisión del propietario).
+- **Enlace territorial pendiente (B2/C2):** la escena
+  `barrio-camaguey-sintetico` no está enlazada a `cu-camaguey-camaguey` en
+  `TERRITORY_SCENE_LINKS`. Dos contratos lo impiden hoy: el exportador
+  rechaza escenas sintéticas con territorio real (salvo el piloto
+  histórico `barrio-primer-encuentro`) y `tools/territory-parity` exige
+  `link.territoryId === escena.territoryId`. La unidad D/E1 debe resolverlo
+  (geometría autoritativa en el dominio y/o ajuste de contrato con
+  pruebas), no relajar los chequeos en silencio.
+- **vitest no ejecutable en este sandbox:** `npm test -w @nemesis/territory`
+  y la suite web fallan al arrancar por `@rollup/rollup-linux-arm64-gnu`
+  ausente (bug de dependencias opcionales de npm), también en HEAD limpio
+  sin cambios de esta rama. Las validaciones ejecutadas son las de Node
+  (`node --test`), `scenes:check`, paridad territorial, `validate` del
+  pipeline y `typecheck` de web. La suite vitest debe correr en CI.
 - Concurrencia PixelLab trial: 1 job simultáneo; las generaciones tardan
   2–5 min. En cada chequeo se recoge el resultado con `wait_for_jobs`.
