@@ -21,6 +21,10 @@ Ventajas:
 
 ## 2. Niveles de detalle
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f715b9fe77d33e464867c5b6dbc6582c635919b424dc9dbe62a9a9a713a85550 -->
+
 | LOD | Modo | Tesela | `pixelsPerUnit` | Simplificación | Contenido |
 |---|---|---:|---:|---:|---|
 | `country` | administrativo | — | 0,05 | 20 m | asentamientos, lugares, agua, costa, usos del suelo |
@@ -30,10 +34,16 @@ Ventajas:
 | `neighborhood` | teselado | 512 m | 2 | 0,4 m | edificios, POI, vías, parques, agua |
 | `street` | teselado | 256 m | 4 | 0,15 m | detalle de calle y acera |
 | `building` | por elemento | — | 8 | 0,05 m | una escena por huella de edificio, sin rejilla |
-| `interior` | reservado | — | — | — | declarado sin generador; no lo devuelve `selectLod` |
+| `interior` | plano explícito TEST_ONLY | — | 16 | 0 | solo mediante acceso; no lo devuelve `selectLod` |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 `selectLod(zoom)` traduce el zoom de cámara a un LOD y solo devuelve niveles con
 generador. `LOD_PROFILES` declara el modo de cada nivel:
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:6c3eaf7e8826aebbf59926480a81a645af4008cb0fb213d44e907693e83e0933 -->
 
 - **administrativo**: `buildSceneSet` genera una escena de vista general con la
 extensión del paquete, sin rejilla de teselas, sin portales y sin navegación.
@@ -41,7 +51,9 @@ extensión del paquete, sin rejilla de teselas, sin portales y sin navegación.
 aristas del grafo.
 - **por elemento** (`building`): una escena por edificio, centrada en su huella,
 sin teselas ni portales.
-- **reservado** (`interior`): `buildSceneSet` falla de forma explícita.
+- **plano interior**: `buildSceneSet(bundle, graph, {lod: "interior", plans})` exige 1–256 planos con id único, buildingId, sourceId sintético, entryNodeId peatonal a 15 m o menos de la caja del edificio, width, height, spawn, service y obstacles en miliunidades P2. Ver ejemplo sala/almacén en geo-partition.test.mjs. La zona usa máximos inclusivos (dimensión menos uno); el render está en metros. resolveInteriorDoor requiere autorización y disponibilidad explícitas y estado del servidor. Entrada desde el nodo exacto, salida a 700 miliunidades o menos del spawn. Devuelve solo la transición propuesta: falta la transacción API y el render Phaser. Nunca aceptar planos, permisos ni posiciones del navegador.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 `planTiles(bundle, { lod })` solo acepta LOD teselados; para cualquier otro
 modo lanza `RangeError`. Así un nivel seleccionado nunca queda sin
@@ -161,6 +173,10 @@ conteo de teselas, portales y `estimateSceneBytes`, no tiempos de carga reales.
 
 ## 9. Límites conocidos
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:39483aa02164c2b071852df0e2198effe2779bcf832cc46bd0a8aa9d228516af -->
+
 - Las áreas (polígonos) no se recortan a la tesela; se incluyen completas si la
 tocan. Para edificios pequeños no importa. Para masas de agua grandes habrá
 que añadir recorte de polígonos o teselas de agua propias.
@@ -168,23 +184,31 @@ que añadir recorte de polígonos o teselas de agua propias.
 paquete; no dibujan límites oficiales de provincia o municipio porque no
 existen polígonos validados.
 - `building` genera una escena por huella; no incluye interiores ni accesos
-revisados. `interior` queda reservado.
+revisados. `interior` exige un plano.
 - No hay compresión de transporte (gzip/brotli) en el contrato; la decide el
 servidor HTTP.
 - No hay streaming binario. El formato es JSON legible y determinista; si el
   tamaño se vuelve un problema, se evaluará un formato binario con el mismo
   modelo.
 
+<!-- /coderabbit-ai-generated:v1 -->
+
 ## 10. Pruebas
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:08576c77e7e0c18abd8ca0faf429974bb3718672fd4dc5f4c576e5f5e7935642 -->
 
 `geo-partition.test.mjs` cubre, con datos sintéticos `TEST_ONLY`: cobertura
 exacta de la rejilla, recorte de líneas, portales recíprocos y
 `verifyPortalContinuity`, LOD de ciudad sin edificios, hash estable, selección de
 LOD, **transiciones de zoom hasta la escena generada para los siete niveles**,
 **vistas administrativas sin teselas ni navegación**, **escena por edificio**,
-**rechazo explícito de niveles no teselados en `planTiles` y de `interior` en
+**rechazo explícito de niveles no teselados en `planTiles` y de `interior` sin plano en
 `buildSceneSet`**, LRU, precarga, rechazo de escena manipulada, reintento
 transitorio y estimación de bytes.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 El control de las 121 escenas reales del piloto (`geo-pilot.test.mjs`) no está
 incluido: los artefactos reales están excluidos y `PENDING_SOURCE_VALIDATION`.

@@ -15,6 +15,7 @@
 // arbitraria: es el cruce real de una vía por el borde de la tesela, con el
 // mismo `world` point en ambas escenas.
 
+import { interiorZones } from './interior.mjs';
 import { canonicalize, sha256Hex } from '../canonical.mjs';
 import { createLocalFrame } from './crs.mjs';
 import { clipSegment, bboxIntersects, clipGeometryToBox, simplifyGeometry } from './geometry.mjs';
@@ -35,7 +36,7 @@ export const LOD_LEVELS = Object.freeze([
 //   administrative  una escena de vista general, sin rejilla de teselas
 //   tiled           rejilla de teselas con recorte lineal y portales
 //   feature         una escena por elemento (huella de edificio), sin tesela
-//   reserved        nivel declarado sin generador (no lo devuelve selectLod)
+//   interior        requiere plano explícito (no lo devuelve selectLod)
 export const LOD_PROFILES = Object.freeze({
   country: Object.freeze({
     mode: 'administrative',
@@ -95,7 +96,7 @@ export const LOD_PROFILES = Object.freeze({
     kinds: Object.freeze(['building']),
   }),
   interior: Object.freeze({
-    mode: 'reserved',
+    mode: 'interior',
     tileSizeMeters: null,
     pixelsPerUnit: 16,
     simplifyMeters: 0,
@@ -306,8 +307,65 @@ export function buildSceneSet(bundle, graph, options = {}) {
   const lod = options.lod ?? 'neighborhood';
   const profile = LOD_PROFILES[lod];
   if (!profile) throw new Error(`LOD desconocido: ${lod}`);
-  if (profile.mode === 'reserved') {
-    throw new RangeError(`el LOD ${lod} está reservado y no tiene generador`);
+  if (profile.mode === 'interior') {
+    const scenes = interiorZones(bundle, graph, options.plans).map((interior) => {
+      const { zone } = interior;
+      const scene = {
+        format: GEO_SCENE_FORMAT,
+        schemaVersion: GEO_SCENE_SCHEMA_VERSION,
+        sceneId: bundle.bundleId + '--interior-' + zone.id,
+        bundleId: bundle.bundleId,
+        contentVersion: bundle.contentVersion,
+        status: 'draft',
+        lod,
+        mode: profile.mode,
+        interior,
+        worldBounds: {
+          x: 0,
+          y: 0,
+          width: (zone.width + 1) / 1000,
+          height: (zone.height + 1) / 1000,
+        },
+        pixelsPerUnit: profile.pixelsPerUnit,
+        layers: [
+          {
+            kind: 'buildings',
+            features: zone.obstacles.map((o) => ({
+              id: o.visualId,
+              kind: 'fixture',
+              geometry: {
+                type: 'Polygon',
+                coordinates: [
+                  [
+                    [0, 0],
+                    [1, 0],
+                    [1, 1],
+                    [0, 1],
+                    [0, 0],
+                  ].map(([u, v]) => [(o.x + u * o.width) / 1000, (o.y + v * o.height) / 1000]),
+                ],
+              },
+            })),
+          },
+        ],
+        navigation: { graphBundleId: bundle.bundleId, nodeIds: [], edgeIds: [] },
+        portals: [],
+        neighbors: [],
+        attribution: bundle.attribution,
+        sources: [interior.sourceId],
+      };
+      scene.contentHash = hashScene(scene);
+      return scene;
+    });
+    return finalizeSceneSet({
+      bundle,
+      lod,
+      mode: profile.mode,
+      tileSizeMeters: null,
+      columns: scenes.length,
+      rows: 1,
+      scenes,
+    });
   }
   if (profile.mode === 'administrative') {
     return buildAdministrativeSceneSet(bundle, graph, lod, profile, options);
