@@ -1,3 +1,5 @@
+/* global document, window, fetch */
+
 const state = {
   assets: [],
   query: '',
