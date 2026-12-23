@@ -304,9 +304,9 @@ async function main() {
  ('upgrade','prior',gen_random_uuid()::text,'active',135,174,'[{"x":125,"y":174},{"x":135,"y":174}]',10,4,1,2)`);
     const routeHistorySql =
       "SELECT to_jsonb(r) - 'zone_id' AS original FROM player_movement_route r WHERE world_id='upgrade' ORDER BY status";
-    const before = await client.query(routeHistorySql);
+    const routesBeforeUpgrade = await client.query(routeHistorySql);
     await runMigrations(sqlClientFrom(client), files);
-    assert.deepEqual((await client.query(routeHistorySql)).rows, before.rows);
+    assert.deepEqual((await client.query(routeHistorySql)).rows, routesBeforeUpgrade.rows);
     const priorRoute = await client.query(
       "SELECT zone_id, travelled_milli::int AS progress FROM player_movement_route WHERE world_id='upgrade' ORDER BY status",
     );
