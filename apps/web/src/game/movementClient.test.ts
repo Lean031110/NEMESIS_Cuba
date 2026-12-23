@@ -852,3 +852,26 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(subject.state?.version).toBe(confirmed);
   });
 });
+
+it('procesa una nueva pulsación después de vaciar varias órdenes juntas', async () => {
+  const api = new SimServer();
+  const subject = client(api);
+  await subject.sync();
+  await Promise.all([subject.intend('east'), subject.intend('east')]);
+  await subject.intend('south');
+  expect(api.calls.map((call) => call.direction)).toEqual(['east', 'east', 'south']);
+  expect(subject.pending).toBe(0);
+});
+
+it('acepta otro destino después de agrupar dos toques rápidos', async () => {
+  const api = new SimServer();
+  const subject = client(api);
+  await subject.sync();
+  await Promise.all([
+    subject.travelTo({ x: 3000, y: 2000 }),
+    subject.travelTo({ x: 4000, y: 2000 }),
+  ]);
+  await subject.travelTo({ x: 5000, y: 2000 });
+  expect(api.destCalls.map((call) => call.x)).toEqual([4000, 5000]);
+  expect(subject.state?.route?.destination).toEqual({ x: 5000, y: 2000 });
+});
