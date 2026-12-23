@@ -2344,12 +2344,108 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('quick-inventory').click();
       await page.getByTestId('inventory-app').waitFor({ timeout: 10_000 });
       await page.getByTestId('nav-home').click();
+      const list = '**/players/me/missions';
+      const empty = page.waitForResponse(list);
       await page.getByTestId('quick-missions').click();
       const missions = page.getByRole('region', { name: 'Misiones', exact: true });
       await missions.waitFor({ timeout: 10_000 });
+      const initial = await empty;
+      assert.equal(initial.status(), 200);
+      assert.deepEqual((await initial.json()).items, []);
+      await missions.getByText('No hay misiones activas todavía.').waitFor();
       await missions.focus();
       assert.equal(await missions.and(page.locator(':focus[tabindex="0"]')).count(), 1);
       await auditAccessibility(page, 'misiones');
+      await page.getByTestId('nav-home').click();
+    });
+
+    await step('misiones-reclamacion-autenticada', async () => {
+      const { worldId, characterId } = await page.evaluate(
+        async () => (await (await fetch('/auth/session')).json()).character,
+      );
+      const id = 'paseo-' + viewport.width;
+      const list = '**/players/me/missions';
+      const claim = list + '/' + id + '/claim';
+      const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+      try {
+        // Solo se define la misión. El progreso procede de la caminata anterior.
+        await pool.query(
+          `INSERT INTO game_mission (world_id, mission_id, title, condition, reward_cup_minor)
+           VALUES ($1,$2,'Primer paseo','{"type":"movement_count","min":1}',100)`,
+          [worldId, id],
+        );
+        const loaded = page.waitForResponse(list);
+        await page.getByTestId('quick-missions').click();
+        const region = page.getByRole('region', { name: 'Misiones', exact: true });
+        const response = await loaded;
+        assert.equal(response.status(), 200);
+        const [mission] = (await response.json()).items;
+        assert.equal(mission.missionId, id);
+        assert.equal(mission.completed, true);
+        assert.equal(mission.claimStatus, 'none');
+        const button = region.getByRole('button', { name: 'Reclamar' });
+        await button.waitFor();
+        await assertNoHorizontalOverflow(page, 'misiones');
+        await auditAccessibility(page, 'misiones disponibles');
+
+        // Retener la solicitud real hasta observar el estado ocupado, sin simular la respuesta.
+        let release;
+        const gate = new Promise((resolve) => {
+          release = resolve;
+        });
+        await page.route(
+          claim,
+          async (route) => {
+            await gate;
+            await route.continue();
+          },
+          { times: 1 },
+        );
+        const result = page.waitForResponse(claim);
+        const refreshed = page.waitForResponse(list);
+        try {
+          await button.press('Enter');
+          await region.and(page.locator('[aria-busy="true"]')).waitFor({ timeout: 5000 });
+          assert.ok(await region.getByRole('button', { name: 'Pagando…' }).isDisabled());
+        } finally {
+          release();
+        }
+        const paid = await result;
+        assert.equal(paid.request().method(), 'POST');
+        assert.equal(paid.status(), 200);
+        const receipt = await paid.json();
+        assert.equal(receipt.missionId, id);
+        assert.equal(receipt.status, 'paid');
+        assert.equal(receipt.rewardCupMinor, 100);
+        assert.ok(receipt.journalId);
+        const reloaded = await refreshed;
+        assert.equal(reloaded.status(), 200);
+        const [updated] = (await reloaded.json()).items;
+        assert.equal(updated.missionId, id);
+        assert.equal(updated.claimStatus, 'paid');
+        assert.equal(updated.journalId, receipt.journalId);
+        await region
+          .getByRole('status')
+          .filter({ hasText: /Recompensa pagada: 1[.,]00 CUP/ })
+          .waitFor();
+        await region.getByText('pagada', { exact: true }).waitFor();
+        assert.equal(await button.count(), 0);
+        const stored = await pool.query(
+          `SELECT journal_id FROM game_mission_claim WHERE world_id=$1 AND character_id=$2
+            AND mission_id=$3 AND status='paid'`,
+          [worldId, characterId, id],
+        );
+        assert.deepEqual(stored.rows, [{ journal_id: receipt.journalId }]);
+        await auditAccessibility(page, 'misiones pagadas');
+        await assertNoHorizontalOverflow(page, 'misiones pagadas');
+      } finally {
+        // La base se comparte entre resoluciones. Conservar el recibo y retirar la definición.
+        await pool.query(
+          'UPDATE game_mission SET active=false WHERE world_id=$1 AND mission_id=$2',
+          [worldId, id],
+        );
+        await pool.end();
+      }
       await page.getByTestId('nav-home').click();
       await page.getByTestId('quick-chat').click();
       await page.getByTestId('chat-app').waitFor({ timeout: 10_000 });
@@ -2414,6 +2510,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('conectividad-navegacion-degradada', async () => {
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('quick-missions').click();
+      const alert = page.getByTestId('missions-app').getByRole('alert');
+      await alert.waitFor({ timeout: 10000 });
+      assert.ok((await alert.innerText()).trim());
       await page.getByTestId('nav-home').click();
       await page.getByTestId('nav-world').click();
       await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 10_000 });
