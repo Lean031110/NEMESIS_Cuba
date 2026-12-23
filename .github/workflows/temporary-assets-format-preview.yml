@@ -1,0 +1,38 @@
+name: Temporary asset gallery format preview
+
+on:
+  pull_request:
+    paths:
+      - 'tools/assets-gallery/**'
+      - '.github/workflows/temporary-assets-format-preview.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  format-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+
+      - name: Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format gallery and print formatted sources
+        run: |
+          npx prettier --write tools/assets-gallery/gallery.css tools/assets-gallery/gallery.js tools/assets-gallery/validate.mjs
+          for file in tools/assets-gallery/gallery.css tools/assets-gallery/gallery.js tools/assets-gallery/validate.mjs; do
+            printf 'BEGIN:%s\n' "$file"
+            base64 -w 0 "$file"
+            printf '\nEND:%s\n' "$file"
+          done
