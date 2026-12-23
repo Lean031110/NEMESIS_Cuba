@@ -259,14 +259,12 @@ console.log(
         : null,
       quarantine,
       excludedByExtent: imported.filter((f) => !indexed.has(f.id)).map((f) => f.id),
-      components: graph
-        .components('pedestrian')
-        .map((nodes) => ({
-          first: nodes[0],
-          size: nodes.length,
-          status: 'PENDING_SOURCE_VALIDATION',
-          nodes,
-        })),
+      components: graph.components('pedestrian').map((nodes) => ({
+        first: nodes[0],
+        size: nodes.length,
+        status: 'PENDING_SOURCE_VALIDATION',
+        nodes,
+      })),
       pairs,
       issues: validation.map((v) => ({
         ...v,
