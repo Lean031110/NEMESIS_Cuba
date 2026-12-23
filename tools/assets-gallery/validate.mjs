@@ -2,10 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  validateAssetRegistry,
-  blockingAssetFindings,
-} from '../../tools/world-content/src/assets.mjs';
+import { validateAssetRegistry, blockingAssetFindings } from '../../tools/world-content/src/assets.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const manifest = JSON.parse(
