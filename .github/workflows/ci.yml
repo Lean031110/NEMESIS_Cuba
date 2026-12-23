@@ -41,7 +41,12 @@ jobs:
       - name: Validación técnica de assets
         run: |
           node tools/assets-gallery/validate.mjs
-          node --test tools/assets-gallery/validate.test.mjs
+          node --test tools/assets-gallery/validate.test.mjs tools/assets-gallery/distribution-gate.test.mjs
+
+      - name: Determinismo del productor de assets
+        run: |
+          npm run build -w @nemesis/domain
+          node tools/asset-production/verify-determinism.mjs
 
       - name: Pruebas del verificador visual
         run: npm run test:design-system
