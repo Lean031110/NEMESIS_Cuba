@@ -22,7 +22,7 @@ import { createActor } from './actor';
 import { remainingPath, ConfirmedMotion, footDepth, smoothing } from './presentation';
 import {
   FIRST_NEIGHBORHOOD,
-  BODEGA_INTERIOR,
+  VENUES,
   type Neighborhood,
   type PlayerPosition,
 } from '@nemesis/domain';
@@ -193,12 +193,13 @@ export class NeighborhoodScene extends Phaser.Scene {
     camera.setZoom(this.#zoomTarget);
 
     // Capas y elementos vienen del config de la escena, no de este archivo.
-    if (this.zone.id === BODEGA_INTERIOR.id) {
+    const venue = VENUES.find((v) => v.room.id === this.zone.id);
+    if (venue) {
       // Mosaicos y mobiliario originales, alineados con los rectángulos P2.
       const floor = this.add.graphics();
       for (let y = 0; y < height; y += 40)
         for (let x = 0; x < width; x += 40) {
-          floor.fillStyle((x + y) % 80 === 0 ? 0xe7cb9e : 0xf6deb4).fillRect(x, y, 39, 39);
+          floor.fillStyle((x + y) % 80 === 0 ? venue.floor : 0xf6deb4).fillRect(x, y, 39, 39);
           floor.fillStyle(0xa65a3a).fillCircle(x + 20, y + 20, 3);
         }
       for (const rect of this.zone.obstacles) {
@@ -208,7 +209,12 @@ export class NeighborhoodScene extends Phaser.Scene {
           h = rect.height * SCALE;
         floor.fillStyle(0x432817, 0.35).fillRoundedRect(x + 5, y + 7, w, h, 5);
         floor.fillStyle(0x743e25).fillRoundedRect(x, y, w, h, 5);
-        floor.fillStyle(0xad6b3c).fillRoundedRect(x + 3, y + 3, w - 6, h - 14, 4);
+        floor.fillStyle(venue.furniture).fillRoundedRect(x + 3, y + 3, w - 6, h - 14, 4);
+        if (rect.visualId.startsWith('banco-')) {
+          for (let i = 8; i < w - 32; i += 40)
+            floor.fillStyle(0xdbefec).fillRoundedRect(x + i, y + 5, 31, 19, 4);
+          continue;
+        }
         for (let i = 12; i < w - 12; i += 22)
           for (let j = 10; j < h - 20; j += 28) {
             floor
@@ -218,7 +224,7 @@ export class NeighborhoodScene extends Phaser.Scene {
           }
       }
       this.add
-        .text(width / 2, 70, 'Bodega La Esquina', {
+        .text(width / 2, 70, this.zone.name.split(' · ')[0]!, {
           fontSize: '26px',
           color: '#fff3db',
           backgroundColor: '#21554c',

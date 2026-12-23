@@ -1,4 +1,4 @@
-import { BODEGA_INTERIOR } from '@nemesis/domain';
+import { VENUES } from '@nemesis/domain';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Badge, Button, Card, ErrorBoundary } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
@@ -216,7 +216,7 @@ export function WorldApp({
     setConfirmedPosition((current) => acceptConfirmedPosition(current, state));
   }, []);
 
-  const indoor = confirmedPosition?.zoneId === BODEGA_INTERIOR.id;
+  const indoor = VENUES.some((v) => v.room.id === confirmedPosition?.zoneId);
   const places = indoor ? [] : (neighborhood?.places ?? []);
   const currentPlace = findPlaceAtPosition(places, confirmedPosition)?.place ?? null;
   const selectedPlace = resolveSelectedPlace(places, placeSelection);

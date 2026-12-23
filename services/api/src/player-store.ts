@@ -14,7 +14,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import {
   AUTHORITATIVE_NEIGHBORHOODS,
-  neighborhoodDoor,
+  DOORS,
+  inDoorRange,
   FIRST_NEIGHBORHOOD,
   findPath,
   moveWithinZone,
@@ -281,13 +282,10 @@ export class PlayerStateStore implements MovementService {
           state: await this.#lastRouteView(client, current),
         };
       }
-      const door = neighborhoodDoor(current.zoneId);
-      const arrival = neighborhoodDoor(target.id);
+      const door = DOORS.find((d) => d.from === current.zoneId && d.to === target.id);
       if (
         !door ||
-        !arrival ||
-        current.zoneId === target.id ||
-        Math.hypot(current.x - door.x, current.y - door.y) > door.radius ||
+        !inDoorRange(door, current) ||
         (await isResting(client, current, request.nowMs)) ||
         (await this.#activeRouteRow(client, current))
       ) {
@@ -298,8 +296,8 @@ export class PlayerStateStore implements MovementService {
         worldId: current.worldId,
         playerId: current.playerId,
         zoneId: target.id,
-        x: arrival.x,
-        y: arrival.y,
+        x: door.arrival.x,
+        y: door.arrival.y,
         facing: 'south',
         version: current.version + 1,
         sequence: request.sequence,

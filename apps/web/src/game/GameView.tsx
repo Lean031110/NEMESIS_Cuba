@@ -1,4 +1,4 @@
-import { FIRST_NEIGHBORHOOD, BODEGA_INTERIOR, neighborhoodDoor } from '@nemesis/domain';
+import { FIRST_NEIGHBORHOOD, VENUES, DOORS, inDoorRange } from '@nemesis/domain';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { useConnectivity } from '../connectivity';
@@ -100,10 +100,13 @@ export function GameView({
   confirmedRef.current = onConfirmedPosition;
   const acceptedStateRef = useRef<AuthoritativeState | null>(null);
   const [state, setState] = useState<AuthoritativeState | null>(null);
-  const indoor = state?.zoneId === BODEGA_INTERIOR.id;
-  const zone = indoor ? BODEGA_INTERIOR : FIRST_NEIGHBORHOOD;
-  const door = neighborhoodDoor(zone.id);
-  const nearDoor = door && state && Math.hypot(state.x - door.x, state.y - door.y) <= door.radius;
+  const venue = VENUES.find((v) => v.room.id === state?.zoneId);
+  const indoor = !!venue;
+  const zone = venue?.room ?? FIRST_NEIGHBORHOOD;
+  const door = DOORS.find(
+    (d) => d.from === zone.id && (indoor || (state && inDoorRange(d, state))),
+  );
+  const nearDoor = door && state && inDoorRange(door, state);
   const [destination, setDestination] = useState<{
     status: DestinationStatus;
     point: { x: number; y: number } | null;
@@ -310,22 +313,14 @@ export function GameView({
           <span data-testid="hud-havana">🇨🇺 {havana}</span>
           <span data-testid="hud-world-clock">{worldClockLabel(clockMs)}</span>
           <span data-testid="hud-location">{indoor ? zone.name : locationName}</span>
-          {(indoor || nearDoor) && (
+          {door && (
             <Button
               type="button"
               data-testid="zone-door"
               disabled={!nearDoor || walking || !!life?.siesta || !active}
-              onClick={() =>
-                void clientRef.current?.changeZone(
-                  indoor ? FIRST_NEIGHBORHOOD.id : BODEGA_INTERIOR.id,
-                )
-              }
+              onClick={() => void clientRef.current?.changeZone(door.to)}
             >
-              {indoor
-                ? nearDoor
-                  ? 'Salir al barrio'
-                  : 'Acércate a la salida'
-                : 'Entrar a la bodega'}
+              {nearDoor ? door.label : 'Acércate a la salida'}
             </Button>
           )}
           <span data-testid="hud-life">
