@@ -254,10 +254,20 @@ vehículos usando los frames declarados en los JSON (`textureAtlas.ts`). Si un
 archivo o frame falta, cada capa conserva el dibujo geométrico anterior; el
 diagnóstico queda en `canvas.dataset.assetsLoaded` y `assetsFailed`.
 
+El terreno se construye con autotiling real (`terrainAutotile.ts`): cuadrícula
+de celdas, prioridad de materiales y máscaras de borde 0–15 estampadas en una
+`RenderTexture`; las calles se ajustan a celdas reales con acera a ambos lados.
+La farola del piloto usa el frame PNG `street-lamp`. El alcance exacto por
+familia (integrado, parcial, preparado) está en
+`docs/art/ASSET_INTEGRATION_STATUS.md` y en `integrationNotes` del manifiesto.
+
 `actor.ts` usa el atlas PNG de ciudadanos para los NPC y compone en tiempo de
 ejecución la apariencia confirmada por el servidor (`composeAvatar`) para el
 jugador. La cuadrícula es 16×24 con pivote en los pies y escala entera 2×. Los
-NPC mantienen reposo animado y el movimiento reducido desactiva la animación.
+NPC conservan la columna fija de reposo según su orientación y caminan con 4
+frames por dirección; los estados preparados de interactuar, sentarse y usar el
+teléfono no se activan mientras no exista la acción real de juego. El
+movimiento reducido desactiva la animación.
 Los marcadores, el HUD, la autoridad del servidor y la cámara no cambian.
 El paso `escena-phaser` de `tools/e2e/run.mjs` exige que el canvas tenga
 `assetsLoaded=5` y `assetsFailed=none` además de una escena real pintada.

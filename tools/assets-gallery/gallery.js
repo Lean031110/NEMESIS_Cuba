@@ -34,11 +34,22 @@ function technicalIssues(asset) {
   ) {
     issues.push('PNG sin metadatos de atlas');
   }
-  if (
-    asset.integrationStatus === 'integrated' &&
-    (!asset.sceneUsage || asset.sceneUsage.length === 0)
-  ) {
+  const runtime =
+    asset.integrationStatus === 'integrated' || asset.integrationStatus === 'partially-integrated';
+  if (runtime && (!asset.sceneUsage || asset.sceneUsage.length === 0)) {
     issues.push('Integrado sin escena declarada');
+  }
+  if (runtime && (!asset.consumerChecks || asset.consumerChecks.length === 0)) {
+    issues.push('Integración sin pruebas de consumidor');
+  }
+  if (asset.integrationStatus === 'partially-integrated' && !asset.integrationNotes) {
+    issues.push('Integración parcial sin notas de alcance');
+  }
+  if (asset.integrationStatus === 'prepared' && !asset.integrationNotes) {
+    issues.push('Preparado sin explicación de qué falta');
+  }
+  if (asset.distributionReady === true && asset.status !== 'approved') {
+    issues.push('distributionReady=true sin aprobación del titular');
   }
   if (asset.integrationStatus !== 'integrated' && asset.status === 'approved') {
     issues.push('Aprobado sin integración real');
@@ -101,6 +112,9 @@ function renderDiagnostics() {
   }
   const duplicates = [...hashes.values()].filter((ids) => ids.length > 1);
   const integrated = assets.filter((asset) => asset.integrationStatus === 'integrated').length;
+  const partial = assets.filter(
+    (asset) => asset.integrationStatus === 'partially-integrated',
+  ).length;
   const prepared = assets.filter((asset) => asset.integrationStatus === 'prepared').length;
   const drafts = assets.filter((asset) => asset.status === 'draft').length;
   const issues = assets.flatMap((asset) =>
@@ -111,6 +125,7 @@ function renderDiagnostics() {
   const chips = [
     `${assets.length} recursos`,
     `${integrated} integrados`,
+    `${partial} parcialmente integrados`,
     `${prepared} preparados`,
     `${drafts} en draft`,
     `${categories.size} categorías`,
@@ -243,50 +258,195 @@ async function startAnimationPlayer(container, asset) {
   play();
 }
 
+function maskBitsLabel(mask) {
+  const bits = [];
+  if (mask & 1) bits.push('N');
+  if (mask & 2) bits.push('E');
+  if (mask & 4) bits.push('S');
+  if (mask & 8) bits.push('W');
+  return bits.length > 0 ? bits.join(' / ') : 'ninguno (isla recortada en los 4 lados)';
+}
+
 function drawTilesetPreview(container, image, metadata) {
   container.replaceChildren();
   const families = metadata.families ?? [];
   if (families.length === 0) return;
-  container.append(createElement('h3', '', 'Repetición 3×3 sin costuras'));
-  const select = createElement('select');
-  select.setAttribute('aria-label', 'Material');
+  container.append(createElement('h3', '', 'Repetición 3×3 y máscaras de transición 0-15'));
+  const controls = createElement('div', 'player-controls');
+  const familySelect = createElement('select');
+  familySelect.setAttribute('aria-label', 'Material');
   for (const family of families) {
     const option = createElement('option', '', family.label ?? family.id);
     option.value = family.id;
-    select.append(option);
+    familySelect.append(option);
   }
+  const modeSelect = createElement('select');
+  modeSelect.setAttribute('aria-label', 'Vista del material');
+  for (const [value, label] of [
+    ['center', 'Centro (repetición 3×3)'],
+    ['mask', 'Máscara de transición'],
+  ]) {
+    const option = createElement('option', '', label);
+    option.value = value;
+    modeSelect.append(option);
+  }
+  const maskSelect = createElement('select');
+  maskSelect.setAttribute('aria-label', 'Máscara 0-15');
+  for (let mask = 0; mask < 16; mask += 1) {
+    const option = createElement('option', '', `Máscara ${mask} · ${maskBitsLabel(mask)}`);
+    option.value = String(mask);
+    maskSelect.append(option);
+  }
+  maskSelect.hidden = true;
+  controls.append(familySelect, modeSelect, maskSelect);
+  const legend = createElement('p', 'mask-legend', '');
   const canvas = createElement('canvas');
   const scale = 4;
   const tile = metadata.cell.width;
   canvas.width = tile * 3 * scale;
   canvas.height = tile * 3 * scale;
-  canvas.className = 'animation-canvas';
-  container.append(select, canvas);
+  canvas.className = 'animation-canvas checker';
+  container.append(controls, legend, canvas);
 
   function repaint() {
-    const family = families.find((entry) => entry.id === select.value) ?? families[0];
-    const column = family.centerColumns[0];
+    const family = families.find((entry) => entry.id === familySelect.value) ?? families[0];
     const context = canvas.getContext('2d');
     context.imageSmoothingEnabled = false;
     context.clearRect(0, 0, canvas.width, canvas.height);
-    for (let ty = 0; ty < 3; ty += 1) {
-      for (let tx = 0; tx < 3; tx += 1) {
+    const mode = modeSelect.value;
+    maskSelect.hidden = mode !== 'mask';
+    if (mode === 'center') {
+      for (let variant = 0; variant < family.centerColumns.length; variant += 1) {
+        context.drawImage(
+          image,
+          family.centerColumns[variant] * metadata.cell.width,
+          family.row * metadata.cell.height,
+          metadata.cell.width,
+          metadata.cell.height,
+          (variant % 3) * tile * scale,
+          Math.floor(variant / 3) * tile * scale,
+          tile * scale,
+          tile * scale,
+        );
+      }
+      legend.textContent = `Variantes de centro: ${family.centerColumns.length} (columnas ${family.centerColumns.join(', ')}).`;
+      canvas.dataset.preview = 'center:' + family.id;
+    } else {
+      const mask = Number(maskSelect.value);
+      const column = family.maskColumns?.[String(mask)];
+      if (column !== undefined) {
         context.drawImage(
           image,
           column * metadata.cell.width,
           family.row * metadata.cell.height,
           metadata.cell.width,
           metadata.cell.height,
-          tx * tile * scale,
-          ty * tile * scale,
+          0,
+          0,
           tile * scale,
           tile * scale,
         );
       }
+      legend.textContent = `Máscara ${mask}: conserva ${maskBitsLabel(mask)} (columna ${column ?? '—'}). El resto se recorta para revelar la capa inferior.`;
+      canvas.dataset.preview = 'mask:' + family.id + ':' + mask;
     }
   }
-  select.addEventListener('change', repaint);
+  for (const control of [familySelect, modeSelect, maskSelect]) {
+    control.addEventListener('change', repaint);
+  }
   repaint();
+}
+
+function drawFrameExplorer(container, image, metadata) {
+  container.replaceChildren();
+  const frames = Array.isArray(metadata.frames) ? metadata.frames : [];
+  if (frames.length === 0) return;
+  const grid = metadata.grid ?? { columns: 1, rows: 1 };
+  const cell = metadata.cell;
+  container.append(
+    createElement('h3', '', `Frames individuales (${frames.length}) · 1× / 2× / 3×`),
+  );
+  const list = createElement('div', 'frames-grid');
+  const scales = [1, 2, 3];
+  for (const frame of frames) {
+    const figure = createElement('figure', 'frame');
+    const caption = createElement(
+      'figcaption',
+      '',
+      `${frame.id}${frame.label ? ' · ' + frame.label : ''}`,
+    );
+    const rowScales = createElement('div', 'frame-scales');
+    const hasExplicitFrame = Number.isInteger(frame.frame);
+    const column = hasExplicitFrame
+      ? frame.frame % grid.columns
+      : Number.isInteger(frame.column)
+        ? frame.column
+        : (frame.centerColumns?.[0] ?? 0);
+    const row = hasExplicitFrame
+      ? Math.floor(frame.frame / grid.columns)
+      : Number.isInteger(frame.row)
+        ? frame.row
+        : 0;
+    for (const scale of scales) {
+      const wrapper = createElement('div', 'frame-scale');
+      const canvas = createElement('canvas');
+      canvas.width = cell.width * scale;
+      canvas.height = cell.height * scale;
+      canvas.className = 'checker';
+      canvas.dataset.frame = frame.id;
+      canvas.dataset.scale = String(scale);
+      const context = canvas.getContext('2d');
+      context.imageSmoothingEnabled = false;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(
+        image,
+        column * cell.width,
+        row * cell.height,
+        cell.width,
+        cell.height,
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+      );
+      wrapper.append(canvas, createElement('span', '', scale + '×'));
+      rowScales.append(wrapper);
+    }
+    figure.append(caption, rowScales);
+    list.append(figure);
+  }
+  container.append(list);
+}
+
+function drawVersionComparison(container, asset, onOpen) {
+  container.replaceChildren();
+  const versions = state.assets.filter(
+    (entry) => entry.category === asset.category && entry.id !== asset.id,
+  );
+  container.append(
+    createElement('h3', '', `Comparación de versiones y familia (${asset.category})`),
+  );
+  if (versions.length === 0) {
+    container.append(
+      createElement('p', 'muted', 'No hay otra versión o recurso en esta categoría.'),
+    );
+    return;
+  }
+  const list = createElement('ul', 'compare-list');
+  for (const entry of versions) {
+    const item = createElement('li');
+    const label = createElement(
+      'span',
+      '',
+      `${entry.name} · ${entry.version ?? 'sin versión'} · ${entry.integrationStatus} · ${entry.width}×${entry.height} · sha ${String(entry.sha256 ?? '').slice(0, 12)}`,
+    );
+    const button = createElement('button', '', 'Ver esta ficha');
+    button.type = 'button';
+    button.addEventListener('click', () => onOpen(entry));
+    item.append(label, button);
+    list.append(item);
+  }
+  container.append(list);
 }
 
 async function showDetails(asset) {
@@ -329,10 +489,20 @@ async function showDetails(asset) {
     ],
     ['Frames', asset.frames ?? '—'],
     ['Estado', asset.status],
+    ['Validación', asset.validationStatus ?? '—'],
     ['Integración', asset.integrationStatus],
     ['Escena', (asset.sceneUsage ?? []).join(', ') || '—'],
+    ['Pruebas de consumidor', (asset.consumerChecks ?? []).join(', ') || '—'],
+    ['Pendiente / alcance', asset.integrationNotes ?? '—'],
+    ['Licencia', asset.licenseId ?? '—'],
     ['Derechos', asset.licenseStatus],
-    ['Procedencia', asset.provenance ?? asset.provider],
+    [
+      'Distribución independiente',
+      asset.redistributionAllowed === false ? 'no permitida' : 'revisar',
+    ],
+    ['Proveedor', asset.provider ?? '—'],
+    ['Procedencia', asset.provenance ?? '—'],
+    ['Etiquetas', (asset.tags ?? []).join(', ') || '—'],
     ['Tamaño', formatBytes(asset.bytes)],
     ['SHA-256', asset.sha256],
     ['Metadatos', asset.metadataPath ?? '—'],
@@ -366,8 +536,20 @@ async function showDetails(asset) {
         previews.append(animationBox);
         void startAnimationPlayer(animationBox, asset);
       }
+      if (Array.isArray(metadata.frames)) {
+        const framesBox = createElement('section');
+        previews.append(framesBox);
+        drawFrameExplorer(framesBox, image, metadata);
+      }
     }
   }
+  const comparisonBox = createElement('section');
+  comparisonBox.className = 'previews';
+  drawVersionComparison(comparisonBox, asset, (entry) => {
+    getElement('detail').close();
+    void showDetails(entry);
+  });
+  content.append(comparisonBox);
   getElement('detail').showModal();
 }
 
@@ -393,10 +575,16 @@ function createAssetCard(asset) {
   tags.append(
     createElement(
       'span',
-      'tag ' + (asset.integrationStatus === 'integrated' ? 'ok' : ''),
+      'tag ' +
+        (asset.integrationStatus === 'integrated'
+          ? 'ok'
+          : asset.integrationStatus === 'partially-integrated'
+            ? 'partial'
+            : ''),
       asset.integrationStatus,
     ),
   );
+  tags.append(createElement('span', 'tag review', asset.licenseStatus));
   body.append(tags);
   body.append(createElement('h2', '', asset.name));
   body.append(createElement('p', '', asset.description));

@@ -534,32 +534,60 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
 
 ## 9. Producción de assets 2D e integración Phaser (2026-12-23)
 
-- Rama: `feat/assets-gallery-generated-foundation` (PR #122), reconciliada con
-  `main` (`387e84ac`, #123) mediante merge sin reescritura de historia.
+- Rama: `feat/assets-gallery-generated-foundation` (PR #122). Base
+  `origin/main` = `387e84ac`; partida sincronizada `dd93ecb6`. No se modificó
+  `main` ni se fusionó la PR.
 - Producidos 8 atlas PNG originales con metadatos JSON y hashes en
   `assets/generated/` mediante `tools/asset-production/produce.mjs` (Node +
-  `pngjs`, determinista, sin proveedores de IA ni recursos de terceros).
-- Integrados en Phaser con fallback geométrico: terreno, props, prefabs de
-  edificios y parques, ciudadanos animados (idle/caminar/interactuar/sentarse/
-  teléfono) y vehículos. El jugador usa la apariencia confirmada por el servidor
-  vía `composeAvatar`; los NPC usan el atlas PNG.
-- Preparados sin integrar: interiores, efectos ambientales e iconografía de
-  teléfono/HUD/economía.
-- Galería ampliada con diagnóstico, ficha técnica, reproducción de animación y
-  repetición 3×3 de tilesets.
-- Validador técnico: PNG real, alfa, cuadrícula, frames, animaciones, costuras
-  3×3, hashes, licencias/draft y recursos huérfanos. CI lo ejecuta.
-- Verificación de esta ronda: `validate.mjs` PASS (12 assets), `validate.test.mjs`
-  5/5, typecheck, lint, `design:check`, `format:check`, build y pruebas web PASS;
-  `visual-check.mjs` PASS en los cinco viewports (12/12 tarjetas, 0
-  desbordamiento, 0 imágenes rotas, 0 errores de consola; 3×3 y animación
-  comprobadas). En E2E, 360×640 completó la suite; en 1366×768 el paso
-  `escena-phaser` pasó con `assetsLoaded=5` y `assetsFailed=none`, pero la
-  ejecución falló después en una captura de `conectividad-servidor-no-disponible`
-  (timeout de `page.screenshot`). 390×844 falló en `destino-con-zoom-maximo`
-  porque un `<progress>` de `.hud-vitals` interceptó el toque de
-  `destination-cancel`. Son fallos de UI/entorno ajenos a los assets, no
-  corregidos en este corte. Evidencia en `docs/art/evidence/`.
-- Todos los recursos nuevos permanecen `draft`, con `redistribution=false`,
-  `owner-review-required` y `distributionReady=false`. La revisión legal y
-  artística sigue pendiente; este corte no declara terminado el mapa de Cuba.
+  `pngjs`, determinista, sin proveedores de IA ni recursos de terceros). La
+  serialización usa Prettier, de modo que los JSON generados pasan
+  `format:check`; `verify-determinism.mjs` confirma SHA-256 idénticos en dos
+  ejecuciones consecutivas (22 archivos) y la CI lo ejecuta.
+- Autotiling real en Phaser: `terrainAutotile.ts` construye la cuadrícula,
+  prioriza materiales y elige centro o máscara 0–15; `drawTerritoryScene.ts`
+  estampa en `RenderTexture` con fallback geométrico. La farola usa el frame
+  PNG `street-lamp`. `actorState.ts` fija la columna de reposo por orientación
+  y camina con 4 frames por dirección; `interact`, `sit` y `phone` quedan
+  preparados sin activarse artificialmente.
+- Estados honestos en manifiesto y registro: terreno `integrated`; props,
+  edificios, ciudadanos y vehículos `partially-integrated` con alcance y
+  pruebas en `integrationNotes`, `sceneUsage` y `consumerChecks`; interiores,
+  efectos e iconos `prepared`; SVG de legado `not-integrated`. Ningún recurso
+  está `approved`: todos siguen en `draft`, `owner-review-required`,
+  `redistributionAllowed=false` y `distributionReady=false`.
+- Validador reforzado (`validate.mjs`) con máscaras 0–15 y verificación de
+  píxeles de borde, frames, pivotes, huellas, procedencia, licencia,
+  consumidores, pruebas, huérfanos y desajustes con el registro; 20 pruebas
+  entre positivas y negativas. Gate de distribución independiente
+  (`distribution-gate.mjs`) ejecutado en `deploy-cloudflare.yml`: bloquea el
+  deploy oficial mientras falte aprobación; CI normal y previews no pasan por
+  él.
+- Galería ampliada: frames individuales a 1×/2×/3×, máscaras 0–15 con leyenda,
+  comparación por categoría, filtro `partially-integrated`, licencia,
+  procedencia, notas y consumidores. `visual-check.mjs` pasa en los cinco
+  viewports y `review-sheets.mjs` genera hojas `review-*.png` por familia.
+- Auditoría de dependencias: se actualizó `vitest` y `@vitest/coverage-v8` de
+  3.x a 4.1.12 y se añadió `vitest` a la raíz; `npm audit` queda en 0
+  vulnerabilidades (antes 7: 2 críticas y 5 moderadas).
+- Corrección de UI: `.hud-vitals { pointer-events: none; }` elimina la
+  intercepción del toque en `destination-cancel` sin cambiar el HUD.
+- Verificación local sobre el árbol final antes del commit: `format:check`
+  (30 archivos frente a `origin/main`), `lint`, `typecheck`, `design:check`,
+  `build`, `test:design-system` 4/4, `test:tools` 8/8, `test:edge` 10/10,
+  pruebas web 460/460, domain 49/49, runtime 75/75, `validate.mjs` PASS (12
+  assets), `assets:test` 20/20, determinismo PASS, escaneo de secretos limpio,
+  `visual-check.mjs` PASS en 5 viewports, y E2E local con
+  `E2E_VIEWPORTS=360x640,1366x768` PASS (incluye `escena-phaser` con
+  `assetsLoaded=5`, `destino-con-zoom-maximo` y
+  `conectividad-servidor-no-disponible`). El E2E remoto de cinco viewports y la
+  CI verde se confirman en la PR sobre el SHA publicado.
+- Rendimiento medido en local: `assets/generated/` 240 533 B; `apps/web/dist/`
+  2 525 981 B; PNG incluidos en el build 5 archivos / 146 995 B (89 206 B gzip);
+  JSON de atlas incluidos 4 / 25 867 B (3 831 B gzip); JS 2 221 609 B (607 960 B
+  gzip). No se probó en teléfono físico; el procedimiento está en
+  `docs/art/ASSET_SYSTEM_FINALIZATION_PLAN.md`.
+- Detalle: `docs/art/ASSET_SYSTEM_FINALIZATION_PLAN.md`,
+  `docs/art/ASSET_PRODUCTION_GUIDE.md`,
+  `docs/art/ASSET_INTEGRATION_STATUS.md` y
+  `docs/art/ASSET_RIGHTS_GENERATED_FOUNDATION.md`. La aprobación artística y
+  legal (`approved`) sigue pendiente de intervención del titular.

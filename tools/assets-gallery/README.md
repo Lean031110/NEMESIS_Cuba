@@ -16,12 +16,14 @@ python3 -m http.server 8765
 # abrir http://localhost:8765/tools/assets-gallery/
 ```
 
-La galería muestra los recursos reales del manifiesto (`manifest.json`), con filtros por categoría, estado e integración. Incluye:
+La galería muestra los recursos reales del manifiesto (`manifest.json`), con filtros por categoría, estado de integración (incluido `partially-integrated`) y búsqueda. Incluye:
 
-- Diagnóstico de hashes duplicados, recursos sin metadatos, aprobaciones prematuras y archivos que no cargan.
-- Ficha técnica por recurso: dimensiones, cuadrícula, frames, tamaño, SHA-256, procedencia, licencia, versión y escena donde se usa.
+- Diagnóstico de hashes duplicados, recursos sin metadatos, aprobaciones prematuras, integraciones sin prueba y archivos que no cargan.
+- Ficha técnica por recurso: dimensiones, cuadrícula, frames, tamaño, SHA-256, procedencia, proveedor, licencia, derechos, distribución independiente, validación, notas de alcance, consumidor, pruebas y versión.
+- Explorador de frames individuales a 1×/2×/3× sobre fondo de tablero.
+- Repetición de variantes de centro del tileset y vista de cada máscara de transición 0–15 con leyenda de bits N/E/S/W.
 - Reproducción de animaciones declaradas en el atlas.
-- Vista de repetición 3×3 de cada material del tileset.
+- Comparación con otros recursos y versiones de la misma categoría.
 
 ## Generar recursos
 
@@ -32,12 +34,18 @@ node tools/asset-production/produce.mjs
 
 El generador es determinista, aplica automáticamente `LicenseRef-Nemesis-Cuba-Assets-1.0`, reescribe `tools/assets-gallery/manifest.json` y añade fichas al registro canónico sin borrar los recursos históricos.
 
-## Validar
+## Validar y comprobar
 
 ```bash
 node tools/assets-gallery/validate.mjs
-node --test tools/assets-gallery/validate.test.mjs
+node --test tools/assets-gallery/validate.test.mjs tools/assets-gallery/distribution-gate.test.mjs
+node tools/asset-production/verify-determinism.mjs
+node tools/assets-gallery/visual-check.mjs     # 5 viewports + capturas (requiere Chromium)
+node tools/assets-gallery/review-sheets.mjs    # hojas review-*.png por familia
+node tools/assets-gallery/distribution-gate.mjs # bloquea deploy sin aprobación; rojo hasta entonces
 ```
+
+El gate de distribución se ejecuta en el workflow de deploy, no en la CI normal ni en previews. Los scripts `npm run assets:test`, `assets:distribution-gate`, `assets:reproducibility`, `assets:visual-check` y `assets:review-sheets` agrupan estos comandos.
 
 El validador comprueba que la licencia coincida en manifiesto, registro y JSON de los atlas. No sustituye la revisión legal ni artística, no demuestra titularidad y no aprueba derechos ni marca recursos como `approved`.
 

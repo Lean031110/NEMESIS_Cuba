@@ -81,6 +81,9 @@ async function main() {
       const summary = await page.locator('#summary').textContent();
       const cards = await page.locator('.card').count();
       const diagnostics = await page.locator('#diagnostics .tag').allTextContents();
+      if (!diagnostics.some((text) => text.includes('parcialmente integrados'))) {
+        throw new Error('el diagnóstico debe distinguir recursos parcialmente integrados');
+      }
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -110,16 +113,55 @@ async function main() {
     const terrainCard = page.locator('.card', { hasText: 'Terrenos caribeños' });
     await terrainCard.getByRole('button', { name: 'Ficha técnica' }).click();
     await page.locator('#detail[open]').waitFor();
-    await page.locator('.previews canvas').first().waitFor();
+    const tilesetCanvas = page.locator('#detail .previews .animation-canvas').first();
+    await tilesetCanvas.waitFor();
+    const detailText = await page.locator('#detail').textContent();
+    if (!detailText?.includes('LicenseRef-Nemesis-Cuba-Assets-1.0')) {
+      throw new Error('la ficha técnica debe mostrar la licencia de assets');
+    }
     await page.screenshot({ path: join(outDir, 'gallery-detail-tileset-3x3.png') });
+    const centerFrame = await tilesetCanvas.evaluate((canvas) => canvas.toDataURL());
+    await page.locator('#detail select[aria-label="Vista del material"]').selectOption('mask');
+    await page.locator('#detail select[aria-label="Máscara 0-15"]').selectOption('6');
+    await page.waitForFunction(() =>
+      document.querySelector('#detail .mask-legend')?.textContent?.startsWith('Máscara 6'),
+    );
+    const maskFrame = await tilesetCanvas.evaluate((canvas) => canvas.toDataURL());
+    if (maskFrame === centerFrame) {
+      throw new Error('la vista de máscara debe cambiar el canvas del tileset');
+    }
+    await page.screenshot({ path: join(outDir, 'gallery-detail-masks.png') });
+    const comparisonItems = await page.locator('#detail .compare-list li').count();
+    if (comparisonItems < 1) throw new Error('la ficha debe ofrecer comparación de versiones');
     await page.locator('#close').click();
+
+    const propsCard = page.locator('.card', { hasText: 'Mobiliario, vegetación' });
+    await propsCard.getByRole('button', { name: 'Ficha técnica' }).click();
+    await page.locator('#detail[open]').waitFor();
+    const frameCount = await page.locator('#detail canvas[data-frame]').count();
+    if (frameCount !== 24 * 3) {
+      throw new Error(`esperaba 24 frames a 1×/2×/3×; hay ${frameCount} canvases`);
+    }
+    const scales = await page
+      .locator('#detail canvas[data-frame="street-lamp"]')
+      .evaluateAll((canvases) => canvases.map((canvas) => canvas.dataset.scale).join(','));
+    if (scales !== '1,2,3') throw new Error(`escalas inesperadas en street-lamp: ${scales}`);
+    await page.screenshot({ path: join(outDir, 'gallery-detail-frames.png') });
+    await page.locator('#close').click();
+
+    await page.locator('#integration').selectOption('partially-integrated');
+    const partialCount = await page.locator('.card').count();
+    if (partialCount < 4) {
+      throw new Error(`esperaba al menos 4 recursos parcialmente integrados; hay ${partialCount}`);
+    }
+    await page.locator('#integration').selectOption('');
 
     const citizensCard = page.locator('.card', { hasText: 'Atlas de ciudadanos' });
     await citizensCard.getByRole('button', { name: 'Ficha técnica' }).click();
     await page.locator('#detail[open]').waitFor();
-    const animationCanvas = page.locator('.previews .animation-canvas').first();
+    const animationCanvas = page.locator('#detail .previews .animation-canvas').first();
     await animationCanvas.waitFor();
-    await page.locator('.previews select').selectOption('walk-south');
+    await page.locator('#detail select[aria-label="Animación"]').selectOption('walk-south');
     const frames = await animationCanvas.evaluate(async (canvas) => {
       const seen = new Set();
       for (let index = 0; index < 10; index += 1) {
@@ -131,7 +173,17 @@ async function main() {
     const animates = frames > 1;
     if (!animates) throw new Error('la vista previa de animación no cambió de frame');
     await page.screenshot({ path: join(outDir, 'gallery-detail-animation.png') });
-    results.push({ detailChecks: { tileset3x3: true, animationFramesChange: animates } });
+    results.push({
+      detailChecks: {
+        tileset3x3: true,
+        maskPreviewChanges: true,
+        frameExplorerScales: scales,
+        frameExplorerCanvases: frameCount,
+        comparisonItems,
+        partialFilterCards: partialCount,
+        animationFramesChange: animates,
+      },
+    });
     await context.close();
   } finally {
     await browser.close();
