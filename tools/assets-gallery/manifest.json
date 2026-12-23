@@ -4,6 +4,10 @@
   "createdAt": "2026-12-22",
   "artDirection": "Costumbrismo Pixel Caribeno",
   "policy": {
+    "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+    "distributionMode": "embedded-in-official-game-only",
+    "standaloneRedistributionAllowed": false,
     "distributionReady": false,
     "requireOwnerReview": true,
     "technicalValidationIsNotLegalApproval": true
@@ -29,7 +33,10 @@
       "integrationStatus": "not-integrated",
       "licenseStatus": "owner-review-required",
       "provider": "procedural-svg",
-      "sha256": "17b9f64eecce21d0093685e0b56a84ee1a27594adb26f07bbfcad4384a92680b"
+      "sha256": "17b9f64eecce21d0093685e0b56a84ee1a27594adb26f07bbfcad4384a92680b",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     },
     {
       "id": "generated-urban-props-v001",
@@ -51,7 +58,10 @@
       "integrationStatus": "not-integrated",
       "licenseStatus": "owner-review-required",
       "provider": "procedural-svg",
-      "sha256": "f79a00fe0418fc58fb2b69edd1b36f1d7816ee3ed89ab9d403f1865042499313"
+      "sha256": "f79a00fe0418fc58fb2b69edd1b36f1d7816ee3ed89ab9d403f1865042499313",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     },
     {
       "id": "generated-cuban-buildings-v001",
@@ -73,7 +83,10 @@
       "integrationStatus": "not-integrated",
       "licenseStatus": "owner-review-required",
       "provider": "procedural-svg",
-      "sha256": "1973ad899b78ca1e4437c46f1308f3ba5033ec360d3d6c29d27fc511d5b582f6"
+      "sha256": "1973ad899b78ca1e4437c46f1308f3ba5033ec360d3d6c29d27fc511d5b582f6",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     },
     {
       "id": "generated-citizens-v001",
@@ -95,14 +108,23 @@
       "integrationStatus": "not-integrated",
       "licenseStatus": "owner-review-required",
       "provider": "procedural-svg",
-      "sha256": "f56ebcb69855b04513ff629a8f3778d9079d45da5e1dc94ec4a1008c9b37086d"
+      "sha256": "f56ebcb69855b04513ff629a8f3778d9079d45da5e1dc94ec4a1008c9b37086d",
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     },
     {
       "id": "terrain-caribbean-v002",
       "name": "Terrenos caribeños con transiciones",
       "category": "tilesets",
       "description": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL.",
-      "tags": ["ground", "autotile", "inland", "coastal", "16x16"],
+      "tags": [
+        "ground",
+        "autotile",
+        "inland",
+        "coastal",
+        "16x16"
+      ],
       "version": "v002",
       "width": 320,
       "height": 240,
@@ -121,14 +143,22 @@
       ],
       "prompt": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL.",
       "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1",
-      "bytes": 91452
+      "bytes": 91452,
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     },
     {
       "id": "props-urban-v002",
       "name": "Mobiliario, vegetación y ambiente urbano",
       "category": "props",
       "description": "24 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente).",
-      "tags": ["props", "vegetation", "street-furniture", "pixel-art"],
+      "tags": [
+        "props",
+        "vegetation",
+        "street-furniture",
+        "pixel-art"
+      ],
       "version": "v002",
       "width": 256,
       "height": 144,
@@ -147,14 +177,22 @@
       ],
       "prompt": "24 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente).",
       "sha256": "99108db81a3bc141327e37dbcb58fbb330d62b101f0fd5df3daa1429e2a56a20",
-      "bytes": 5614
+      "bytes": 5614,
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     },
     {
       "id": "buildings-community-v002",
       "name": "Prefabs compartidos de servicios y vivienda VIS-001",
       "category": "buildings",
       "description": "20 prefabs originales de 64x64: 15 arquetipos compartidos y 5 categorías de vivienda (ECONOMY, STANDARD, FAMILY, UPPER, LUXURY).",
-      "tags": ["prefabs", "VIS-001", "housing", "buildings"],
+      "tags": [
+        "prefabs",
+        "VIS-001",
+        "housing",
+        "buildings"
+      ],
       "version": "v002",
       "width": 256,
       "height": 320,
@@ -173,14 +211,23 @@
       ],
       "prompt": "20 prefabs originales de 64x64: 15 arquetipos compartidos y 5 categorías de vivienda (ECONOMY, STANDARD, FAMILY, UPPER, LUXURY).",
       "sha256": "6abebf88d4c4aa5f903b2d00f004ae1d6cfb4bfd3e886dc5b01ce5cc765c6896",
-      "bytes": 9295
+      "bytes": 9295,
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     },
     {
       "id": "characters-citizens-v002",
       "name": "Atlas de ciudadanos con animaciones",
       "category": "characters",
       "description": "8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono.",
-      "tags": ["characters", "npcs", "animations", "16x24", "appearance-catalog"],
+      "tags": [
+        "characters",
+        "npcs",
+        "animations",
+        "16x24",
+        "appearance-catalog"
+      ],
       "version": "v002",
       "width": 384,
       "height": 192,
@@ -200,14 +247,22 @@
       ],
       "prompt": "8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono.",
       "sha256": "962fdce30e1e80f1958379d93976beadc2a34a2a53705ce9349321fe9f95fa49",
-      "bytes": 33941
+      "bytes": 33941,
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     },
     {
       "id": "vehicles-cuban-v001",
       "name": "Vehículos cubanos originales",
       "category": "vehicles",
       "description": "8 vehículos (almendrón, auto moderno, moto, bicicleta, triciclo, guagua, furgoneta, servicio) en 4 orientaciones, 32x32 por celda.",
-      "tags": ["vehicles", "almendron", "guagua", "direction"],
+      "tags": [
+        "vehicles",
+        "almendron",
+        "guagua",
+        "direction"
+      ],
       "version": "v001",
       "width": 128,
       "height": 256,
@@ -226,14 +281,23 @@
       ],
       "prompt": "8 vehículos (almendrón, auto moderno, moto, bicicleta, triciclo, guagua, furgoneta, servicio) en 4 orientaciones, 32x32 por celda.",
       "sha256": "a4e85422af04e601d6bbb3c98d67226b9c5bc16c14f3b90164272f427fc4882d",
-      "bytes": 6693
+      "bytes": 6693,
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     },
     {
       "id": "interiors-furniture-v001",
       "name": "Muebles reutilizables de vivienda, comercio e institución",
       "category": "interiors",
       "description": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución).",
-      "tags": ["interiors", "furniture", "home", "commerce", "institution"],
+      "tags": [
+        "interiors",
+        "furniture",
+        "home",
+        "commerce",
+        "institution"
+      ],
       "version": "v001",
       "width": 192,
       "height": 128,
@@ -249,14 +313,22 @@
       "sceneUsage": [],
       "prompt": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución).",
       "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
-      "bytes": 2484
+      "bytes": 2484,
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     },
     {
       "id": "effects-ambient-v001",
       "name": "Efectos ambientales ligeros",
       "category": "effects",
       "description": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave.",
-      "tags": ["effects", "weather", "low-cost", "accessibility"],
+      "tags": [
+        "effects",
+        "weather",
+        "low-cost",
+        "accessibility"
+      ],
       "version": "v001",
       "width": 128,
       "height": 32,
@@ -272,14 +344,23 @@
       "sceneUsage": [],
       "prompt": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave.",
       "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
-      "bytes": 1563
+      "bytes": 1563,
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     },
     {
       "id": "ui-icons-v001",
       "name": "Iconografía de teléfono, HUD y economía",
       "category": "ui",
       "description": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos.",
-      "tags": ["icons", "ui", "phone", "hud", "economy"],
+      "tags": [
+        "icons",
+        "ui",
+        "phone",
+        "hud",
+        "economy"
+      ],
       "version": "v001",
       "width": 128,
       "height": 64,
@@ -295,7 +376,10 @@
       "sceneUsage": [],
       "prompt": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos.",
       "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
-      "bytes": 3129
+      "bytes": 3129,
+      "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+      "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+      "redistributionAllowed": false
     }
   ],
   "updatedAt": "2026-12-23"
