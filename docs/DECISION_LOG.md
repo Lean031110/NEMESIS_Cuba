@@ -356,6 +356,13 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 | AUD-06 | Al interrumpir una ruta con un paso cardinal, el servidor derivaba la posición hasta `nowMs` y después volvía a aplicar `nowMs - last_move_at_ms` (el inicio de la ruta). El mismo intervalo se concedía dos veces: 6.000 de ruta + 3.000 de paso en 2 s. | Si había una ruta activa, el paso cardinal parte de la posición derivada sin crédito retroactivo (`elapsed = 0`); el paso actualiza `last_move_at_ms`, así que los pasos posteriores usan su intervalo normal una sola vez. Velocidad, límites y colisiones no cambian. La prueba P2 fija una sola aplicación del tiempo y falla con la implementación anterior. |
 | AUD-07 | `travelTo()` no esperaba a la bomba de movimiento cardinal (`#running`): un destino podía pedir la misma versión que una orden en vuelo y el reintento de la orden antigua se aplicaba después del destino, cancelándolo. | Todas las mutaciones (cardinal, destino, cancelación) pasan por una sola cadena serial; una orden cardinal con época manual anterior a un destino o a una cancelación no se reencola ni se reintenta. Las lecturas no entran en la cadena y se omiten mientras hay una mutación. |
 
+## 2026-12-21 — Reloj continuo y siesta como actividad (NC-101/NC-102)
+
+| ID | Hallazgo y corrección | Regla que queda |
+|---|---|---|
+| NC-101 | El reloj admitía pausa y reanudación global (`paused_at_ms`), con endpoints administrativos y una vista `paused` que la UI mostraba como «Pausado». El tiempo del personaje se calculaba con una segunda hora (`characterWorldTimeAt`). | El reloj avanza 1:1 con el tiempo real del servidor y no se pausa. Se retiraron `pause()`/`resume()`, los endpoints `/admin/world-clock/pause` y `/resume` (404), los campos de pausa de la API y de la UI, y la segunda hora por personaje. La migración aditiva `0032` cierra una pausa abierta en `paused_at_ms` sin descontar el intervalo, limpia los marcadores y añade restricciones que impiden nuevas pausas y offsets. |
+| NC-102 | La siesta se trataba como una operación de reloj: congelaba el tiempo del personaje y acumulaba una compensación en `time_offset_ms`/`siesta_world_start_ms`. | La siesta dura 30 s reales y bloquea solo acciones incompatibles. Las necesidades siguen decayendo durante la siesta con el tiempo real y la recuperación se aplica una sola vez al completar, también tras reinicio y en lecturas concurrentes. Los tests de `tools/game-core/run.mjs` y de `packages/game-store` fijan reloj continuo, ausencia de pausa, rechazo de escrituras de pausa, límites 29 999/30 000/31 000 ms, reinicio y concurrencia. |
+
 ## 2026-12-21 — Cierre de la revisión y llegada sin lectura previa (PR #110)
 
 | ID | Hallazgo y corrección | Regla que queda |

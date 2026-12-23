@@ -11,9 +11,6 @@ const CLOCK: ClockView = {
   worldTimeMs: 1_000,
   tick: 0,
   tickMs: 60_000,
-  paused: false,
-  pausedAtMs: null,
-  pauseReason: null,
   version: 1,
 };
 
@@ -24,8 +21,6 @@ const LIFE: LifeSnapshot = {
   hunger: 90,
   mood: 'bien',
   siesta: null,
-  timeOffsetMs: 0,
-  siestaWorldStartMs: null,
   version: 1,
   updatedAtMs: 1_000,
   worldTimeMs: 1_000,
@@ -50,8 +45,6 @@ function fakeService(): GameService {
       },
     ]),
     listAudit: vi.fn(async () => ({ items: [], total: 0 })),
-    pauseClock: vi.fn(async () => ({ ...CLOCK, paused: true, version: 2 })),
-    resumeClock: vi.fn(async () => CLOCK),
     appendAudit: vi.fn(async (input) => ({
       id: 'audit-1',
       worldId: input.worldId,
@@ -141,17 +134,20 @@ describe('services/api — rutas de juego', () => {
     await app.close();
   });
 
-  it('protege la administración y valida el motivo de pausa', async () => {
+  it('protege la administración y no expone ninguna pausa del reloj', async () => {
     const app = appWith(fakeService());
     const denied = await app.inject({ method: 'GET', url: '/worlds/cuba/admin/audit' });
     expect(denied.statusCode).toBe(403);
-    const invalid = await app.inject({
-      method: 'POST',
-      url: '/worlds/cuba/admin/world-clock/pause',
-      headers: { authorization: 'Bearer admin-token' },
-      payload: { reason: '' },
-    });
-    expect(invalid.statusCode).toBe(400);
+    // NC-101: ningún endpoint administrativo puede detener el reloj.
+    for (const path of ['pause', 'resume']) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/worlds/cuba/admin/world-clock/${path}`,
+        headers: { authorization: 'Bearer admin-token' },
+        payload: { reason: 'evento' },
+      });
+      expect(response.statusCode).toBe(404);
+    }
     const audit = await app.inject({
       method: 'GET',
       url: '/worlds/cuba/admin/audit?limit=10',
