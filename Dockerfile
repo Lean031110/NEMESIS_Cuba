@@ -35,6 +35,7 @@ RUN npm ci --no-audit --no-fund
 COPY tsconfig.base.json ./
 COPY apps ./apps
 COPY tools/world-content/data/settlements ./tools/world-content/data/settlements
+COPY tools/world-content/data/camaguey-itineraries.json ./tools/world-content/data/
 COPY packages ./packages
 COPY services ./services
 COPY db ./db
