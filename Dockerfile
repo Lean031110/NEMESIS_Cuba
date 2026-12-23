@@ -34,6 +34,7 @@ RUN npm ci --no-audit --no-fund
 # apps porque `npm run build --workspaces` las incluye.
 COPY tsconfig.base.json ./
 COPY apps ./apps
+COPY tools/world-content/data/settlements ./tools/world-content/data/settlements
 COPY packages ./packages
 COPY services ./services
 COPY db ./db
