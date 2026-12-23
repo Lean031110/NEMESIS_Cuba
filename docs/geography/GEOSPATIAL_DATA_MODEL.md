@@ -154,6 +154,32 @@ abiertos, anillos incorrectos, posiciones duplicadas, huecos fuera de la concha,
 huecos solapados, elementos fuera del territorio, bbox incoherente, extensión
 incoherente, hash, fuentes, licencias y conectividad.
 
+## 7 bis. Importador OSM endurecido
+
+`osm-import.mjs` aplica límites antes y durante la lectura y el parseo:
+
+- lectura de archivo acotada por `stat` y por una lectura máxima de
+  `límite + 1` bytes; el límite comprimido se comprueba antes de descomprimir y
+  `gunzipSync` usa `maxOutputLength` para el tamaño descomprimido;
+- límites por defecto (`DEFAULT_OSM_LIMITS`): 64 MiB comprimido, 256 MiB
+  descomprimido, 256 M caracteres XML, 1 000 000 nodos, 500 000 vías, 100 000
+  relaciones, 1 000 etiquetas por elemento, 100 000 nodos por vía y 10 000
+  miembros por relación; todos son configurables por opción;
+- rechazo de coordenadas no finitas, ausentes o fuera de rango, `bounds`
+  inválido, XML mal formado, estructuras incompletas o anidadas, ids duplicados
+  por tipo, referencias a nodos, vías o relaciones inexistentes y etiquetas o
+  miembros incompletos;
+- los huecos de multipolígono se asignan por contención geométrica real del
+  anillo completo (sin cruces de borde y con todos los vértices dentro de la
+  concha) y se elige la concha de menor área que lo contiene, no por caja
+  delimitadora ni longitud del anillo. Un hueco sin concha válida invalida la
+  relación y no se emite;
+- los anillos se ensamblan uniendo extremos en cualquier orientación, también
+  con vías invertidas o divididas.
+
+Las pruebas usan extractos sintéticos `TEST_ONLY`; no hay datos reales
+importados ni incluidos.
+
 ## 8. Cuarentena
 
 Un elemento cuya geometría normalizada no es válida se conserva con

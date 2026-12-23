@@ -31,10 +31,76 @@ export const LOD_LEVELS = Object.freeze([
   'interior',
 ]);
 
+// Contrato único de LOD. `mode` decide cómo se representa el nivel:
+//   administrative  una escena de vista general, sin rejilla de teselas
+//   tiled           rejilla de teselas con recorte lineal y portales
+//   feature         una escena por elemento (huella de edificio), sin tesela
+//   reserved        nivel declarado sin generador (no lo devuelve selectLod)
 export const LOD_PROFILES = Object.freeze({
-  city: Object.freeze({ tileSizeMeters: 2048, pixelsPerUnit: 0.5, simplifyMeters: 1.5 }),
-  neighborhood: Object.freeze({ tileSizeMeters: 512, pixelsPerUnit: 2, simplifyMeters: 0.4 }),
-  street: Object.freeze({ tileSizeMeters: 256, pixelsPerUnit: 4, simplifyMeters: 0.15 }),
+  country: Object.freeze({
+    mode: 'administrative',
+    tileSizeMeters: null,
+    pixelsPerUnit: 0.05,
+    simplifyMeters: 20,
+    kinds: Object.freeze(['settlement', 'place', 'water', 'coastline', 'landuse']),
+  }),
+  province: Object.freeze({
+    mode: 'administrative',
+    tileSizeMeters: null,
+    pixelsPerUnit: 0.125,
+    simplifyMeters: 8,
+    kinds: Object.freeze(['settlement', 'place', 'water', 'coastline', 'landuse', 'park', 'road']),
+  }),
+  municipality: Object.freeze({
+    mode: 'administrative',
+    tileSizeMeters: null,
+    pixelsPerUnit: 0.25,
+    simplifyMeters: 4,
+    kinds: Object.freeze([
+      'settlement',
+      'place',
+      'water',
+      'coastline',
+      'landuse',
+      'park',
+      'road',
+      'railway',
+      'transport-stop',
+      'address',
+    ]),
+  }),
+  city: Object.freeze({
+    mode: 'tiled',
+    tileSizeMeters: 2048,
+    pixelsPerUnit: 0.5,
+    simplifyMeters: 1.5,
+  }),
+  neighborhood: Object.freeze({
+    mode: 'tiled',
+    tileSizeMeters: 512,
+    pixelsPerUnit: 2,
+    simplifyMeters: 0.4,
+  }),
+  street: Object.freeze({
+    mode: 'tiled',
+    tileSizeMeters: 256,
+    pixelsPerUnit: 4,
+    simplifyMeters: 0.15,
+  }),
+  building: Object.freeze({
+    mode: 'feature',
+    tileSizeMeters: null,
+    pixelsPerUnit: 8,
+    simplifyMeters: 0.05,
+    kinds: Object.freeze(['building']),
+  }),
+  interior: Object.freeze({
+    mode: 'reserved',
+    tileSizeMeters: null,
+    pixelsPerUnit: 16,
+    simplifyMeters: 0,
+    kinds: Object.freeze([]),
+  }),
 });
 
 const LAYER_ORDER = Object.freeze([
@@ -88,6 +154,11 @@ export function planTiles(bundle, options = {}) {
   const lod = options.lod ?? 'neighborhood';
   const profile = LOD_PROFILES[lod];
   if (!profile) throw new Error(`LOD sin perfil de tesela: ${lod}`);
+  if (profile.mode !== 'tiled') {
+    throw new RangeError(
+      `el LOD ${lod} usa el modo ${profile.mode} y no se planifica como rejilla de teselas`,
+    );
+  }
   const tileSize = options.tileSizeMeters ?? profile.tileSizeMeters;
   const padding = options.paddingMeters ?? 0;
   const { minX, minY, maxX, maxY } = bundle.extent.local;
@@ -234,6 +305,21 @@ function bboxOfGeometry(geometry) {
 export function buildSceneSet(bundle, graph, options = {}) {
   const lod = options.lod ?? 'neighborhood';
   const profile = LOD_PROFILES[lod];
+  if (!profile) throw new Error(`LOD desconocido: ${lod}`);
+  if (profile.mode === 'reserved') {
+    throw new RangeError(`el LOD ${lod} está reservado y no tiene generador`);
+  }
+  if (profile.mode === 'administrative') {
+    return buildAdministrativeSceneSet(bundle, graph, lod, profile, options);
+  }
+  if (profile.mode === 'feature') {
+    return buildFeatureSceneSet(bundle, graph, lod, profile, options);
+  }
+  if (profile.mode !== 'tiled') throw new Error(`modo de LOD desconocido: ${profile.mode}`);
+  return buildTiledSceneSet(bundle, graph, lod, profile, options);
+}
+
+function buildTiledSceneSet(bundle, graph, lod, profile, options = {}) {
   const plan = planTiles(bundle, { ...options, lod });
   const tolerance = options.simplifyMeters ?? profile.simplifyMeters;
   const maxFeatures = options.maxFeaturesPerScene ?? 20_000;
@@ -311,6 +397,179 @@ export function buildSceneSet(bundle, graph, options = {}) {
     sceneByTile.set(tile.id, scene);
   }
 
+  return finalizeSceneSet({
+    bundle,
+    lod,
+    mode: 'tiled',
+    tileSizeMeters: plan.tileSize,
+    columns: plan.columns,
+    rows: plan.rows,
+    scenes,
+  });
+}
+
+function buildAdministrativeSceneSet(bundle, _graph, lod, profile, options = {}) {
+  const extent = bundle.extent.local;
+  const width = extent.maxX - extent.minX;
+  const height = extent.maxY - extent.minY;
+  const tolerance = options.simplifyMeters ?? profile.simplifyMeters;
+  const layers = new Map(LAYER_ORDER.map((kind) => [kind, []]));
+  for (const feature of bundle.features) {
+    if (feature.renderable === false) continue;
+    if (!profile.kinds.includes(feature.kind)) continue;
+    const layer = KIND_TO_LAYER[feature.kind];
+    if (!layer) continue;
+    const render = renderWholeFeature(feature, -extent.minX, -extent.minY, tolerance);
+    if (render) layers.get(layer).push(render);
+  }
+  for (const list of layers.values()) list.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+  const frame = createLocalFrame({ ...bundle.crs.origin, zone: bundle.crs.zone });
+  const corners = [
+    frame.toGeo({ x: extent.minX, y: extent.minY }),
+    frame.toGeo({ x: extent.maxX, y: extent.minY }),
+    frame.toGeo({ x: extent.minX, y: extent.maxY }),
+    frame.toGeo({ x: extent.maxX, y: extent.maxY }),
+  ];
+  const geoLons = corners.map((point) => point.longitude);
+  const geoLats = corners.map((point) => point.latitude);
+  const geoBounds = bundle.extent.geo
+    ? { ...bundle.extent.geo }
+    : {
+        west: Math.min(...geoLons),
+        south: Math.min(...geoLats),
+        east: Math.max(...geoLons),
+        north: Math.max(...geoLats),
+      };
+  const scene = {
+    format: GEO_SCENE_FORMAT,
+    schemaVersion: GEO_SCENE_SCHEMA_VERSION,
+    sceneId: `${bundle.bundleId}--${lod}`,
+    bundleId: bundle.bundleId,
+    contentVersion: bundle.contentVersion,
+    lod,
+    mode: profile.mode,
+    status: bundle.status,
+    geoBounds,
+    worldBounds: {
+      x: round(extent.minX),
+      y: round(extent.minY),
+      width: round(width),
+      height: round(height),
+    },
+    pixelsPerUnit: profile.pixelsPerUnit,
+    grid: { column: 0, row: 0 },
+    layers: LAYER_ORDER.map((kind) => ({ kind, features: layers.get(kind) })).filter(
+      (layer) => layer.features.length > 0,
+    ),
+    navigation: { graphBundleId: bundle.bundleId, nodeIds: [], edgeIds: [] },
+    portals: [],
+    neighbors: [],
+    attribution: bundle.attribution,
+    sources: bundle.sources.map((source) => source.id),
+  };
+  scene.contentHash = hashScene(scene);
+  return finalizeSceneSet({
+    bundle,
+    lod,
+    mode: 'administrative',
+    tileSizeMeters: null,
+    columns: 1,
+    rows: 1,
+    scenes: [scene],
+  });
+}
+
+// `building` se representa como una escena por huella, sin tesela.
+function buildFeatureSceneSet(bundle, _graph, lod, profile, options = {}) {
+  const tolerance = options.simplifyMeters ?? profile.simplifyMeters;
+  const frame = createLocalFrame({ ...bundle.crs.origin, zone: bundle.crs.zone });
+  const selected = bundle.features.filter(
+    (feature) =>
+      feature.renderable !== false &&
+      profile.kinds.includes(feature.kind) &&
+      Array.isArray(feature.bbox),
+  );
+  const scenes = selected.map((feature, index) => {
+    const [minX, minY, maxX, maxY] = feature.bbox;
+    const width = maxX - minX;
+    const height = maxY - minY;
+    const render = renderWholeFeature(feature, -minX, -minY, tolerance);
+    const layer = KIND_TO_LAYER[feature.kind];
+    const layers = render && layer ? [{ kind: layer, features: [render] }] : [];
+    const corners = [
+      frame.toGeo({ x: minX, y: minY }),
+      frame.toGeo({ x: maxX, y: minY }),
+      frame.toGeo({ x: minX, y: maxY }),
+      frame.toGeo({ x: maxX, y: maxY }),
+    ];
+    const geoLons = corners.map((point) => point.longitude);
+    const geoLats = corners.map((point) => point.latitude);
+    const scene = {
+      format: GEO_SCENE_FORMAT,
+      schemaVersion: GEO_SCENE_SCHEMA_VERSION,
+      sceneId: `${bundle.bundleId}--${lod}-${feature.id}`,
+      bundleId: bundle.bundleId,
+      contentVersion: bundle.contentVersion,
+      lod,
+      mode: profile.mode,
+      status: bundle.status,
+      geoBounds: {
+        west: Math.min(...geoLons),
+        south: Math.min(...geoLats),
+        east: Math.max(...geoLons),
+        north: Math.max(...geoLats),
+      },
+      worldBounds: { x: round(minX), y: round(minY), width: round(width), height: round(height) },
+      pixelsPerUnit: profile.pixelsPerUnit,
+      grid: { column: index, row: 0 },
+      layers,
+      navigation: { graphBundleId: bundle.bundleId, nodeIds: [], edgeIds: [] },
+      portals: [],
+      neighbors: [],
+      attribution: bundle.attribution,
+      sources: bundle.sources.map((source) => source.id),
+    };
+    scene.contentHash = hashScene(scene);
+    return scene;
+  });
+  scenes.sort((a, b) => (a.sceneId < b.sceneId ? -1 : a.sceneId > b.sceneId ? 1 : 0));
+  return finalizeSceneSet({
+    bundle,
+    lod,
+    mode: 'feature',
+    tileSizeMeters: null,
+    columns: Math.max(1, scenes.length),
+    rows: 1,
+    scenes,
+  });
+}
+
+function renderWholeFeature(feature, dx, dy, tolerance) {
+  const translated = translateGeometry(feature.normalized, dx, dy);
+  const geometry = simplifyGeometry(translated, tolerance);
+  const bbox = bboxOfGeometry(geometry);
+  if (!bbox) return null;
+  const render = {
+    id: feature.id,
+    kind: feature.kind,
+    class: feature.class,
+    name: feature.name,
+    geometry,
+    bbox,
+  };
+  if (feature.kind === 'road') {
+    render.accessibility = Object.fromEntries(
+      ROAD_ACCESSIBILITY_KEYS.filter((key) => feature.accessibility?.[key] !== undefined).map(
+        (key) => [key, feature.accessibility[key]],
+      ),
+    );
+  }
+  if (feature.address) render.address = feature.address;
+  return render;
+}
+
+function finalizeSceneSet({ bundle, lod, mode, tileSizeMeters, columns, rows, scenes }) {
   scenes.sort((a, b) => (a.sceneId < b.sceneId ? -1 : a.sceneId > b.sceneId ? 1 : 0));
   const set = {
     format: 'nemesis.geo-scene-set/1',
@@ -318,9 +577,10 @@ export function buildSceneSet(bundle, graph, options = {}) {
     bundleId: bundle.bundleId,
     contentVersion: bundle.contentVersion,
     lod,
-    tileSizeMeters: plan.tileSize,
-    columns: plan.columns,
-    rows: plan.rows,
+    mode,
+    tileSizeMeters,
+    columns,
+    rows,
     attribution: bundle.attribution,
     scenes,
     stats: {

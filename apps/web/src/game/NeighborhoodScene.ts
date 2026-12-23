@@ -9,9 +9,7 @@
  *
  * Movimiento por destino (docs 16 §1 y 47 §6.4):
  * - Tocar la calle fija un destino, nunca una posición.
- * - `planRoute` usa el mismo planificador ortogonal del dominio y cada paso se
- *   envía como intención cardinal; el servidor valida ruta, obstáculos, zona y
- *   tiempo antes de confirmar.
+ * - El plan local solo anticipa la línea. El servidor calcula y avanza la ruta.
  * - Un control direccional cancela el destino automático.
  *
  * Cámara (doc 47 §6.4):
@@ -20,6 +18,8 @@
  *   teléfono.
  */
 import Phaser from 'phaser';
+import { createActor } from './actor';
+import { remainingPath, ConfirmedMotion, footDepth, smoothing } from './presentation';
 import { FIRST_NEIGHBORHOOD, type PlayerPosition } from '@nemesis/domain';
 import type { NpcView } from '../api/types';
 import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
@@ -28,7 +28,7 @@ import { PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './territory/pilot
 import { findPlaceAtPoint, touchRadiusInWorld } from './placeInteraction';
 import { planRoute } from './routePlan';
 import {
-  clampCameraScroll,
+  DRAG_THRESHOLD_CSS_PX,
   clampZoomFactor,
   classifyPointerGesture,
   followLerp,
@@ -61,7 +61,14 @@ const DESTINATION_COLOR = 0xf97316;
 const ROUTE_COLOR = 0x7dd3fc;
 /** Resultado visible de un destino pedido por el jugador. */
 export type DestinationStatus =
-  'none' | 'walking' | 'arrived' | 'cancelled' | 'unreachable' | 'not_synchronized';
+  | 'none'
+  | 'requesting'
+  | 'cancelling'
+  | 'walking'
+  | 'arrived'
+  | 'cancelled'
+  | 'unreachable'
+  | 'not_synchronized';
 
 export type CameraMode = 'follow' | 'free';
 
@@ -115,18 +122,25 @@ export class NeighborhoodScene extends Phaser.Scene {
   readonly #onDestinationChange: (status: DestinationStatus, point: PlayerPosition | null) => void;
   readonly #onCameraChange: (state: CameraUiState) => void;
   #player?: Phaser.GameObjects.Container;
+  #actor?: ReturnType<typeof createActor>;
+  #motion = new ConfirmedMotion();
+  #lastSnapshot: AuthoritativeMovementClient['state'] = null;
+  #reduced = false;
   #playerHalo?: Phaser.GameObjects.Ellipse;
-  #status?: Phaser.GameObjects.Text;
+  #frames = 0;
+  #windowStart = 0;
   #keys?: Record<MovementDirection, Phaser.Input.Keyboard.Key[]>;
   #lastIntent = 0;
   #npcs: readonly NpcView[] = [];
   #npcSprites = new Map<string, NpcSprite>();
   #selectedNpcId: string | null = null;
+  #placeLabels: { text: Phaser.GameObjects.Text; bounds: Phaser.Geom.Rectangle }[] = [];
   #placeMarkers = new Map<string, PlaceMarker>();
   #selectedPlaceId: string | null = null;
   #placeAvailable = false;
   #destination: PlayerPosition | null = null;
   #route: readonly PlayerPosition[] = [];
+  #pendingCancel: Promise<void> | null = null;
   #shownRouteId: string | null = null;
   #routeGraphics?: Phaser.GameObjects.Graphics;
   #destinationMarker?: Phaser.GameObjects.Arc;
@@ -173,29 +187,19 @@ export class NeighborhoodScene extends Phaser.Scene {
     camera.setZoom(this.#zoomTarget);
 
     // Capas y elementos vienen del config de la escena, no de este archivo.
-    drawTerritoryScene(this, pilotNeighborhoodScene());
+    this.#placeLabels = drawTerritoryScene(this, pilotNeighborhoodScene()).map((text) => ({
+      text,
+      bounds: text.getBounds(),
+    }));
 
-    this.add
-      .text(8, 8, 'BARRIO PRIMER ENCUENTRO · FICTICIO · TEST_ONLY', {
-        fontFamily: 'monospace',
-        fontSize: '18px',
-        color: '#ffe7bf',
-        backgroundColor: '#1b1209dd',
-        padding: { x: 5, y: 3 },
-      })
-      .setDepth(30);
-
-    this.#status = this.add
-      .text(8, height - 22, 'sin posición confirmada', {
-        fontFamily: 'monospace',
-        fontSize: '18px',
-        color: '#fbbf24',
-        backgroundColor: '#1b1209dd',
-        padding: { x: 5, y: 3 },
-      })
-      .setDepth(30);
-
-    this.#routeGraphics = this.add.graphics().setDepth(19);
+    this.events.once('shutdown', () => {
+      this.#pointers.clear();
+      this.#npcSprites.clear();
+      this.#placeMarkers.clear();
+      this.#placeLabels = [];
+      this.#pendingCancel = null;
+    });
+    this.#routeGraphics = this.add.graphics().setDepth(3.4);
     this.#destinationMarker = this.add
       .circle(0, 0, 12, DESTINATION_COLOR, 0.18)
       .setStrokeStyle(2, DESTINATION_COLOR, 1)
@@ -213,14 +217,17 @@ export class NeighborhoodScene extends Phaser.Scene {
       .setDepth(31)
       .setVisible(false);
 
-    this.#player = this.#createCharacter(
+    this.#actor = createActor(
+      this,
       FIRST_NEIGHBORHOOD.spawn.x * SCALE,
       FIRST_NEIGHBORHOOD.spawn.y * SCALE,
       0xf97316,
       'Tú',
       'Tu personaje',
     );
-    this.#player.setDepth(22);
+    this.#actor.activity.setVisible(false);
+    this.#player = this.#actor.container.setVisible(false);
+    this.#reduced = prefersReducedMotion();
     this.#playerHalo = this.add
       .ellipse(
         FIRST_NEIGHBORHOOD.spawn.x * SCALE,
@@ -230,7 +237,8 @@ export class NeighborhoodScene extends Phaser.Scene {
         0xffedd5,
         0.25,
       )
-      .setDepth(21);
+      .setDepth(3.5)
+      .setVisible(false);
 
     // Seguimiento suave dentro de los límites. A 1× el barrio completo cabe en
     // la escena, así que el encuadre es estable; con zoom, la cámara acompaña.
@@ -262,7 +270,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.input.on(
       'wheel',
       (_pointer: Phaser.Input.Pointer, _objects: unknown, _dx: number, dy: number) => {
-        this.#applyContinuousZoom(zoomByWheel(this.#zoomTarget, dy));
+        if (this.#isActive()) this.#applyContinuousZoom(zoomByWheel(this.#zoomTarget, dy));
       },
     );
 
@@ -286,6 +294,17 @@ export class NeighborhoodScene extends Phaser.Scene {
         keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
       ],
     };
+    // Una pulsación breve puede empezar y terminar entre dos frames. Capturar
+    // el inicio para interrumpir la ruta; update gestiona la tecla mantenida.
+    for (const direction of ['north', 'south', 'east', 'west'] as const) {
+      for (const key of this.#keys[direction]) {
+        key.on('down', () => {
+          if (!this.#isActive() || this.#destination === null || !this.#pressedDirection()) return;
+          this.#lastIntent = this.time.now;
+          this.manualStep(direction);
+        });
+      }
+    }
   }
 
   /**
@@ -349,6 +368,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   }
 
   #handlePointerDown(pointer: Phaser.Input.Pointer): void {
+    if (!this.#isActive()) return;
     this.#pointers.set(pointer.id, {
       x: pointer.x,
       y: pointer.y,
@@ -390,6 +410,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (!tracked.dragging) {
       const gesture = classifyPointerGesture({
         pointers: this.#pointers.size,
+        threshold: DRAG_THRESHOLD_CSS_PX * this.#worldPerCssPixel(),
         start: { x: tracked.startX, y: tracked.startY },
         current: { x: pointer.x, y: pointer.y },
       });
@@ -401,21 +422,9 @@ export class NeighborhoodScene extends Phaser.Scene {
     }
     const camera = this.cameras.main;
     const zoom = camera.zoom > 0 ? camera.zoom : 1;
-    const worldWidth = FIRST_NEIGHBORHOOD.width * SCALE;
-    const worldHeight = FIRST_NEIGHBORHOOD.height * SCALE;
     camera.setScroll(
-      clampCameraScroll(
-        camera.scrollX - (pointer.x - previousX) / zoom,
-        camera.width,
-        zoom,
-        worldWidth,
-      ),
-      clampCameraScroll(
-        camera.scrollY - (pointer.y - previousY) / zoom,
-        camera.height,
-        zoom,
-        worldHeight,
-      ),
+      camera.clampX(camera.scrollX - (pointer.x - previousX) / zoom),
+      camera.clampY(camera.scrollY - (pointer.y - previousY) / zoom),
     );
   }
 
@@ -427,11 +436,12 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (this.#pointers.size > 0) return;
     const wasPinch = this.#pinchActive;
     this.#pinchActive = false;
-    if (!insideCanvas) return;
+    if (!insideCanvas || !this.#isActive()) return;
     // La decisión no depende del modo de cámara ni de que el arrastre se haya
     // procesado: un puntero que se desplazó nunca fija destino.
     const gesture = classifyPointerGesture({
       pointers: 1,
+      threshold: DRAG_THRESHOLD_CSS_PX * this.#worldPerCssPixel(),
       start: { x: tracked.startX, y: tracked.startY },
       current: { x: pointer.x, y: pointer.y },
     });
@@ -446,33 +456,30 @@ export class NeighborhoodScene extends Phaser.Scene {
     const hit = findPlaceAtPoint(FIRST_NEIGHBORHOOD.places, point, this.#placeTouchRadius());
     if (hit !== null) {
       if (this.#destination !== null) {
-        this.#clearDestination('cancelled');
-        void this.#client.cancelTravel();
+        this.setDestination(null);
       }
       this.#selectedPlaceId = hit.id;
       this.#onSelectPlace(hit.id);
       return;
     }
-    if (this.#npcNear(scenePoint)) {
+    // Seleccionar solo al soltar: arrastrar desde un NPC sigue siendo cámara.
+    let hitNpc: NpcSprite | undefined;
+    for (const sprite of this.#npcSprites.values()) {
+      const { x, y } = sprite.container;
+      if (
+        Math.abs(scenePoint.x - x) <= 11 &&
+        scenePoint.y >= y - 32 &&
+        scenePoint.y <= y + 3 &&
+        (!hitNpc || y > hitNpc.container.y)
+      )
+        hitNpc = sprite;
+    }
+    if (hitNpc) {
+      this.selectNpc(hitNpc.npcId);
+      this.#onSelect(this.#npcs.find((npc) => npc.npcId === hitNpc.npcId) ?? null);
       return;
     }
     this.setDestination(point);
-  }
-
-  /**
-   * Zona muerta alrededor de un vecino, en píxeles de escena. Es pequeña a
-   * propósito: el toque en el propio vecino ya lo selecciona por su área
-   * interactiva, y una zona grande impedía fijar destinos de calle cercanos.
-   */
-  #npcNear(point: PlayerPosition): boolean {
-    const zoom = this.cameras.main.zoom > 0 ? this.cameras.main.zoom : 1;
-    const radius = 24 / zoom;
-    for (const [, sprite] of this.#npcSprites) {
-      if (Math.hypot(sprite.container.x - point.x, sprite.container.y - point.y) < radius) {
-        return true;
-      }
-    }
-    return false;
   }
 
   /**
@@ -509,17 +516,40 @@ export class NeighborhoodScene extends Phaser.Scene {
    * cualquier recorrido automático antes de enviar la intención.
    */
   manualStep(direction: MovementDirection): void {
-    if (this.#destination !== null) {
-      this.#clearDestination('cancelled');
-    }
-    void this.#client.intend(direction);
+    if (this.resting) return;
+    const command = this.#client.intend(direction);
+    if (this.#destination !== null) this.#awaitCancellation(command);
   }
 
+  #awaitCancellation(pending: Promise<void>): void {
+    this.#clearDestination('cancelling');
+    this.#pendingCancel = pending;
+    void pending.then(() => {
+      // Otro destino puede haber sustituido esta intención durante la espera.
+      if (this.#pendingCancel !== pending) return;
+      this.#pendingCancel = null;
+      const state = this.#client.state;
+      const route = state?.route;
+      if (state && route?.status === 'active') {
+        this.#syncServerRoute(state);
+      } else if (route) {
+        this.#clearDestination(
+          route.status === 'arrived' ? 'arrived' : 'cancelled',
+          route.destination,
+        );
+      } else {
+        this.#clearDestination('not_synchronized');
+      }
+    });
+  }
+
+  resting = false;
+
   setDestination(point: PlayerPosition | null): void {
+    if (this.resting && point) return;
     if (point === null) {
-      const hadDestination = this.#destination !== null;
-      this.#clearDestination('cancelled');
-      if (hadDestination) void this.#client.cancelTravel();
+      if (this.#destination === null || this.#pendingCancel !== null) return;
+      this.#awaitCancellation(this.#client.cancelTravel());
       return;
     }
     const state = this.#client.state;
@@ -527,17 +557,20 @@ export class NeighborhoodScene extends Phaser.Scene {
     // ruta canónica al recibir la intención de destino.
     const preview = planRoute(FIRST_NEIGHBORHOOD, state, point);
     if (!preview.ok) {
+      // El servidor aún conserva el recorrido anterior; no perder su sondeo.
+      if (this.#destination !== null || this.#pendingCancel !== null) return;
       this.#clearDestination(
         preview.reason === 'not_synchronized' ? 'not_synchronized' : 'unreachable',
         point,
       );
       return;
     }
+    this.#pendingCancel = null;
     this.#destination = { x: Math.round(point.x), y: Math.round(point.y) };
     this.#route = preview.path;
     this.#shownRouteId = null;
     this.#drawDestination(state === null ? null : { x: state.x, y: state.y });
-    this.#onDestinationChange('walking', this.#destination);
+    this.#onDestinationChange('requesting', this.#destination);
     void this.#client.travelTo(this.#destination);
   }
 
@@ -547,6 +580,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     const status: DestinationStatus =
       reason === 'not_synchronized' ? 'not_synchronized' : 'unreachable';
     this.#clearDestination(status, this.#destination);
+    this.#lastSnapshot = null;
   }
 
   /** `true` mientras hay un destino activo. */
@@ -634,11 +668,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   #clampFreeCamera(): void {
     if (this.#cameraMode !== 'free') return;
     const camera = this.cameras.main;
-    const zoom = camera.zoom > 0 ? camera.zoom : 1;
-    camera.setScroll(
-      clampCameraScroll(camera.scrollX, camera.width, zoom, FIRST_NEIGHBORHOOD.width * SCALE),
-      clampCameraScroll(camera.scrollY, camera.height, zoom, FIRST_NEIGHBORHOOD.height * SCALE),
-    );
+    camera.setScroll(camera.clampX(camera.scrollX), camera.clampY(camera.scrollY));
   }
 
   #clearDestination(status: DestinationStatus, point: PlayerPosition | null = null): void {
@@ -675,6 +705,15 @@ export class NeighborhoodScene extends Phaser.Scene {
     }
   }
 
+  selectNpc(id: string | null): void {
+    this.#selectedNpcId = id;
+    for (const [npcId, sprite] of this.#npcSprites) {
+      sprite.halo.setAlpha(npcId === id ? 0.35 : 0);
+      sprite.label.setVisible(npcId === id);
+      sprite.activity.setVisible(npcId === id);
+    }
+  }
+
   setNpcs(npcs: readonly NpcView[]): void {
     this.#npcs = npcs;
     // React puede entregar la lista antes de que Phaser ejecute `create()`.
@@ -686,7 +725,8 @@ export class NeighborhoodScene extends Phaser.Scene {
     });
     for (const [npcId, sprite] of this.#npcSprites) {
       if (!seen.has(npcId)) {
-        sprite.container.destroy(true);
+        sprite.container.destroy();
+        sprite.halo.destroy();
         this.#npcSprites.delete(npcId);
       }
     }
@@ -696,101 +736,41 @@ export class NeighborhoodScene extends Phaser.Scene {
     }
   }
 
-  #createCharacter(
-    x: number,
-    y: number,
-    shirt: number,
-    name: string,
-    activity: string,
-  ): Phaser.GameObjects.Container {
-    const container = this.add.container(x, y);
-    const shadow = this.add.ellipse(0, 13, 16, 5, 0x000000, 0.35);
-    const legs = this.add.rectangle(0, 8, 8, 10, 0x2f3b4a).setOrigin(0.5, 0);
-    const body = this.add.rectangle(0, -2, 14, 15, shirt).setOrigin(0.5, 0);
-    const head = this.add.circle(0, -7, 5, 0xd6a477);
-    const hair = this.add.rectangle(0, -12, 10, 4, 0x2f2119);
-    const nameText = this.add
-      .text(0, -22, name, {
-        fontFamily: 'monospace',
-        fontSize: '15px',
-        color: '#fff1d2',
-        backgroundColor: '#1b1209aa',
-        padding: { x: 1, y: 0 },
-      })
-      .setOrigin(0.5, 1);
-    const activityText = this.add
-      .text(0, 14, activity, {
-        fontFamily: 'monospace',
-        fontSize: '12px',
-        color: '#f7d9a0',
-        backgroundColor: '#1b1209aa',
-        padding: { x: 1, y: 0 },
-      })
-      .setOrigin(0.5, 0);
-    container.add([shadow, legs, body, head, hair, nameText, activityText]);
-    container.setData('nameText', nameText);
-    container.setData('activityText', activityText);
-    container.setData('body', body);
-    // Movimiento reducido: el personaje se queda quieto, sin animación de
-    // respiración (doc 47 §12).
-    if (!prefersReducedMotion()) {
-      this.tweens.add({
-        targets: [head, hair, body],
-        y: '-=1',
-        duration: 700 + (Math.round(x) % 200),
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-    }
-    return container;
-  }
-
   #upsertNpc(npc: NpcView, index = this.#npcSprites.size): void {
     const x = npc.positionX * SCALE;
     const y = npc.positionY * SCALE;
     const existing = this.#npcSprites.get(npc.npcId);
     if (existing !== undefined) {
-      existing.container.setPosition(x, y);
+      existing.container.setPosition(x, y).setDepth(footDepth(y));
       existing.label.setText(npc.displayName);
       existing.activity.setText(npc.activityLabel);
-      existing.container.setData('activity', npc.activityLabel);
       existing.halo.setPosition(x, y - 8);
       return;
     }
-    const halo = this.add.circle(x, y - 8, 12, 0xffe7bf, 0).setDepth(18);
-    const container = this.#createCharacter(
+    const halo = this.add
+      .circle(x, y - 8, 12, 0xffe7bf, 1)
+      .setDepth(3.5)
+      .setAlpha(0);
+    const { container, label, activity } = createActor(
+      this,
       x,
       y,
       colorForNpc(index),
       npc.displayName,
       npc.activityLabel,
     );
-    container.setDepth(20);
-    container.setSize(18, 30);
-    container.setInteractive({ useHandCursor: true });
-    container.on('pointerdown', () => {
-      this.#selectedNpcId = npc.npcId;
-      const current = this.#npcs.find((item) => item.npcId === npc.npcId) ?? npc;
-      this.#onSelect(current);
-      for (const [, other] of this.#npcSprites) other.halo.setAlpha(0);
-      halo.setAlpha(0.35).setPosition(x, y - 8);
-    });
-    const label = container.getData('nameText') as Phaser.GameObjects.Text;
-    const activity = container.getData('activityText') as Phaser.GameObjects.Text;
+    activity.setVisible(this.#selectedNpcId === npc.npcId);
+    label.setVisible(this.#selectedNpcId === npc.npcId);
     this.#npcSprites.set(npc.npcId, { container, label, activity, halo, npcId: npc.npcId });
     if (this.#selectedNpcId === npc.npcId) halo.setAlpha(0.35).setPosition(x, y - 8);
   }
 
-  #layoutPlayer(x: number, y: number): void {
-    if (this.#player === undefined) return;
-    this.#player.setPosition(x, y);
-    this.#playerHalo?.setPosition(x, y + 9);
-    const activity = this.#player.getData('activityText') as Phaser.GameObjects.Text | undefined;
-    activity?.setText('Tu personaje');
-  }
-
   #pressedDirection(): MovementDirection | null {
+    if (
+      typeof document !== 'undefined' &&
+      document.activeElement?.matches('input, textarea, select, [contenteditable]')
+    )
+      return null;
     if (this.#keys === undefined) {
       return null;
     }
@@ -802,11 +782,27 @@ export class NeighborhoodScene extends Phaser.Scene {
     return null;
   }
 
-  override update(time: number): void {
+  override update(time: number, delta = 1000 / 60): void {
+    if (!this.#isActive()) {
+      this.#windowStart = 0;
+      this.#frames = 0;
+      return;
+    }
+    if (!this.#windowStart) this.#windowStart = time;
+    if (this.game?.canvas && time - this.#windowStart >= 1000) {
+      const data = this.game.canvas.dataset;
+      data['sceneFps'] = String(Math.round((this.#frames * 1000) / (time - this.#windowStart)));
+      data['actors'] = String(this.#npcSprites.size + 1);
+      this.#frames = 0;
+      this.#windowStart = time;
+    }
+    this.#frames++;
     const camera = this.cameras.main;
     const zoomDelta = this.#zoomTarget - camera.zoom;
     if (Math.abs(zoomDelta) > 0.001) {
-      camera.setZoom(prefersReducedMotion() ? this.#zoomTarget : camera.zoom + zoomDelta * 0.22);
+      camera.setZoom(
+        this.#reduced ? this.#zoomTarget : camera.zoom + zoomDelta * smoothing(delta, 0.22),
+      );
     } else if (camera.zoom !== this.#zoomTarget) {
       camera.setZoom(this.#zoomTarget);
     }
@@ -814,33 +810,41 @@ export class NeighborhoodScene extends Phaser.Scene {
 
     const state = this.#client.state;
     if (state !== null && this.#player !== undefined) {
-      const x = Phaser.Math.Linear(this.#player.x, state.x * SCALE, 0.2);
-      const y = Phaser.Math.Linear(this.#player.y, state.y * SCALE, 0.2);
-      this.#layoutPlayer(x, y);
-      this.#status?.setText(
-        `confirmado · v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y})`,
-      );
+      const pose = this.#motion.sample(state, delta, this.#reduced);
+      const x = pose.x * SCALE,
+        y = pose.y * SCALE;
+      if (!this.#player.visible || this.#player.x !== x || this.#player.y !== y) {
+        this.#player.setVisible(true).setPosition(x, y).setDepth(footDepth(y));
+        this.#playerHalo?.setVisible(true).setPosition(x, y);
+        // El rótulo es informativo. Al cruzarlo, conservar el marcador y
+        // su radio táctil sin ocultar el cuerpo ni el nombre del jugador.
+        const playerBounds = this.#player.getBounds();
+        for (const { text, bounds } of this.#placeLabels) {
+          text.setVisible(!Phaser.Geom.Intersects.RectangleToRectangle(playerBounds, bounds));
+        }
+      }
+      this.#actor?.pose(pose.facing, pose.walking && !this.#reduced, time);
     }
 
-    if (!this.#isActive() || state === null) {
+    if (state === null) {
       return;
     }
     // La ruta autoritativa viene del servidor; el cliente solo la dibuja y
     // consulta su avance a un ritmo acotado, nunca por frame.
-    this.#syncServerRoute(state);
+    if (!this.#pendingCancel && this.#lastSnapshot !== state) {
+      this.#lastSnapshot = state;
+      this.#syncServerRoute(state);
+    }
 
     // El control manual de teclado siempre manda: el servidor cancela la ruta
     // activa al recibir la intención cardinal.
     const pressed = this.#pressedDirection();
     if (pressed !== null) {
-      if (this.#destination !== null) {
-        this.#clearDestination('cancelled');
-      }
       if (time - this.#lastIntent < INTENT_INTERVAL_MS) {
         return;
       }
       this.#lastIntent = time;
-      void this.#client.intend(pressed);
+      this.manualStep(pressed);
       return;
     }
     if (this.#destination !== null && time - this.#lastRefresh >= ROUTE_REFRESH_MS) {
@@ -859,6 +863,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     readonly y: number;
     readonly route?: {
       readonly routeId: string;
+      readonly travelled?: number;
       readonly status: 'active' | 'arrived' | 'cancelled' | 'replaced';
       readonly destination: { readonly x: number; readonly y: number };
       readonly path: readonly PlayerPosition[];
@@ -870,7 +875,7 @@ export class NeighborhoodScene extends Phaser.Scene {
       if (route.status === 'active') {
         // Recarga o reconexión: se retoma la ruta persistida del servidor.
         this.#destination = { x: route.destination.x, y: route.destination.y };
-        this.#route = route.path;
+        this.#route = remainingPath(route.path, route.travelled ?? 0);
         this.#shownRouteId = route.routeId;
         this.#drawDestination({ x: state.x, y: state.y });
         this.#onDestinationChange('walking', this.#destination);
@@ -883,14 +888,21 @@ export class NeighborhoodScene extends Phaser.Scene {
       return;
     }
     if (route.routeId !== this.#shownRouteId) {
-      if (route.status !== 'active') return;
+      if (route.status !== 'active') {
+        if (
+          route.status === 'arrived' &&
+          route.destination.x === this.#destination.x &&
+          route.destination.y === this.#destination.y
+        )
+          this.#clearDestination('arrived', route.destination);
+        return;
+      }
       this.#shownRouteId = route.routeId;
-      this.#route = route.path;
       this.#destination = { x: route.destination.x, y: route.destination.y };
       this.#onDestinationChange('walking', this.#destination);
     }
     if (route.status === 'active') {
-      this.#route = route.path;
+      this.#route = remainingPath(route.path, route.travelled ?? 0);
       this.#drawDestination({ x: state.x, y: state.y });
     } else if (route.status === 'arrived') {
       this.#clearDestination('arrived', route.destination);

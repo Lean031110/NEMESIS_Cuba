@@ -41,4 +41,6 @@ node --test tools/world-content/tests/geo-*.test.mjs
 npm --prefix tools/world-content run test:geo
 ```
 
-No hay scripts de importación de OSM ni datos del piloto en esta rama.
+Existe el módulo importador `src/geo/osm-import.mjs` con límites de tamaño,
+memoria y proceso, pero no hay datos del piloto ni geometrías reales incluidas
+en esta rama. Las pruebas de importación usan extractos sintéticos `TEST_ONLY`.

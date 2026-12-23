@@ -10,8 +10,39 @@
 // El importador no decide licencias ni pertenencia territorial: el paquete
 // declara ambas. No inventa nombres, direcciones ni coordenadas.
 
-import { readFile } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
+import {
+  bboxContains,
+  boundariesCross,
+  pointInRing,
+  ringBBox,
+  ringSignedArea,
+} from './geometry.mjs';
+
+// Límites por defecto del importador. Se comprueban antes de leer, al leer y
+// durante el parseo: un extracto hostil o corrupto no puede agotar memoria.
+export const DEFAULT_OSM_LIMITS = Object.freeze({
+  maxCompressedBytes: 64 * 1024 * 1024,
+  maxUncompressedBytes: 256 * 1024 * 1024,
+  maxXmlChars: 256 * 1024 * 1024,
+  maxNodes: 1_000_000,
+  maxWays: 500_000,
+  maxRelations: 100_000,
+  maxTagsPerElement: 1_000,
+  maxWayNodes: 100_000,
+  maxRelationMembers: 10_000,
+});
+
+function resolveLimits(options = {}) {
+  const limits = { ...DEFAULT_OSM_LIMITS, ...options };
+  for (const [key, value] of Object.entries(limits)) {
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new RangeError(`OSM: límite inválido ${key}=${String(value)}`);
+    }
+  }
+  return limits;
+}
 
 const ENTITIES = Object.freeze({
   amp: '&',
@@ -48,7 +79,13 @@ function* readTags(xml) {
   }
   while (cursor < xml.length) {
     const start = xml.indexOf('<', cursor);
-    if (start === -1) return;
+    if (start === -1) {
+      if (xml.slice(cursor).trim() !== '') throw new SyntaxError('OSM: texto fuera de etiquetas');
+      return;
+    }
+    if (xml.slice(cursor, start).trim() !== '') {
+      throw new SyntaxError('OSM: texto inesperado entre etiquetas');
+    }
     cursor = start + 1;
     const terminator = xml.startsWith('!--', cursor) ? '-->' : xml[cursor] === '?' ? '?>' : null;
     if (terminator) {
@@ -85,94 +122,299 @@ function* readTags(xml) {
   }
 }
 
+function parseVersion(attributes, label) {
+  if (attributes.version === undefined || attributes.version === '') return null;
+  const version = Number(attributes.version);
+  if (!Number.isFinite(version) || version < 0) {
+    throw new SyntaxError(`OSM: versión inválida en ${label}`);
+  }
+  return version;
+}
+
+function requireId(attributes, label, seen) {
+  const raw = attributes.id;
+  if (raw === undefined || !/^-?\d+$/.test(String(raw))) {
+    throw new SyntaxError(`OSM: ${label} sin id válido`);
+  }
+  const id = String(raw);
+  if (seen.has(id)) throw new SyntaxError(`OSM: ${label} duplicado ${id}`);
+  return id;
+}
+
 /**
  * Parser de un subconjunto de OSM XML: nodos, vías, relaciones y sus etiquetas.
  *
+ * Rechaza XML incompleto, coordenadas no finitas o fuera de rango, ids
+ * duplicados, referencias inexistentes y cualquier exceso de los límites.
+ *
  * @param {string} xml
+ * @param {Partial<typeof DEFAULT_OSM_LIMITS>} [options]
  * @returns {{nodes: Map<string, object>, ways: Array<object>, relations: Array<object>, bounds: object|null}}
  */
-export function parseOsmXml(xml) {
+export function parseOsmXml(xml, options = {}) {
+  const limits = resolveLimits(options);
+  if (typeof xml !== 'string') throw new TypeError('OSM: el contenido debe ser texto');
+  if (xml.length > limits.maxXmlChars) {
+    throw new RangeError(`OSM: el XML supera el máximo de ${limits.maxXmlChars} caracteres`);
+  }
   const nodes = new Map();
   const ways = [];
   const relations = [];
+  const wayIds = new Set();
+  const relationIds = new Set();
+  const tagCounts = new WeakMap();
   let bounds = null;
   let current = null;
+  let rootSeen = false;
+  let rootClosed = false;
+  let elementCount = 0;
+
+  const checkCount = (limit, label) => {
+    if (elementCount === undefined) return;
+    if (label === 'node' && nodes.size >= limit) {
+      throw new RangeError(`OSM: se supera el máximo de ${limit} nodos`);
+    }
+    if (label === 'way' && ways.length >= limit) {
+      throw new RangeError(`OSM: se supera el máximo de ${limit} vías`);
+    }
+    if (label === 'relation' && relations.length >= limit) {
+      throw new RangeError(`OSM: se supera el máximo de ${limit} relaciones`);
+    }
+  };
+
   for (const { closing, name, attributes, selfClosing } of readTags(xml)) {
-    if (name === 'bounds' && !closing) {
-      bounds = {
-        minLat: Number(attributes.minlat),
-        minLon: Number(attributes.minlon),
-        maxLat: Number(attributes.maxlat),
-        maxLon: Number(attributes.maxlon),
-      };
+    if (!rootSeen) {
+      if (closing || name !== 'osm') {
+        throw new SyntaxError('OSM: se esperaba el elemento raíz <osm>');
+      }
+      rootSeen = true;
+      if (selfClosing) rootClosed = true;
       continue;
     }
+    if (rootClosed) throw new SyntaxError('OSM: contenido después del elemento raíz');
     if (closing) {
-      if (current && name === current.type) current = null;
+      if (current) {
+        if (name !== current.type) {
+          throw new SyntaxError(
+            `OSM: cierre inesperado </${name}>; se esperaba </${current.type}>`,
+          );
+        }
+        current = null;
+        continue;
+      }
+      if (name === 'osm') {
+        rootClosed = true;
+        continue;
+      }
+      throw new SyntaxError(`OSM: cierre inesperado </${name}>`);
+    }
+    if (name === 'osm') throw new SyntaxError('OSM: elemento raíz duplicado');
+    if (name === 'bounds') {
+      if (current) throw new SyntaxError('OSM: <bounds> dentro de un elemento');
+      const values = ['minlat', 'minlon', 'maxlat', 'maxlon'].map((key) => {
+        const value = attributes[key];
+        const numeric = value === undefined || value === '' ? NaN : Number(value);
+        if (!Number.isFinite(numeric)) throw new SyntaxError(`OSM: bounds inválido (${key})`);
+        return numeric;
+      });
+      const [minLat, minLon, maxLat, maxLon] = values;
+      if (
+        minLat < -90 ||
+        maxLat > 90 ||
+        minLon < -180 ||
+        maxLon > 180 ||
+        minLat > maxLat ||
+        minLon > maxLon
+      ) {
+        throw new SyntaxError('OSM: bounds fuera de rango o invertido');
+      }
+      bounds = { minLat, minLon, maxLat, maxLon };
       continue;
     }
-    if (name === 'node') {
-      const node = {
-        id: String(attributes.id),
-        lat: Number(attributes.lat),
-        lon: Number(attributes.lon),
-        version: attributes.version ? Number(attributes.version) : null,
-        tags: {},
-        nds: [],
-        members: [],
-      };
-      nodes.set(node.id, node);
-      current = selfClosing ? null : { type: 'node', value: node };
-      continue;
-    }
-    if (name === 'way') {
-      const way = {
-        id: String(attributes.id),
-        version: attributes.version ? Number(attributes.version) : null,
-        tags: {},
-        nds: [],
-      };
-      ways.push(way);
-      current = selfClosing ? null : { type: 'way', value: way };
-      continue;
-    }
-    if (name === 'relation') {
+    if (name === 'node' || name === 'way' || name === 'relation') {
+      if (current) throw new SyntaxError(`OSM: <${name}> anidado dentro de <${current.type}>`);
+      elementCount += 1;
+      if (name === 'node') {
+        checkCount(limits.maxNodes, 'node');
+        const id = requireId(attributes, 'nodo', nodes);
+        const lat =
+          attributes.lat === undefined || attributes.lat === '' ? NaN : Number(attributes.lat);
+        const lon =
+          attributes.lon === undefined || attributes.lon === '' ? NaN : Number(attributes.lon);
+        if (
+          !Number.isFinite(lat) ||
+          !Number.isFinite(lon) ||
+          lat < -90 ||
+          lat > 90 ||
+          lon < -180 ||
+          lon > 180
+        ) {
+          throw new SyntaxError(`OSM: coordenadas no finitas o fuera de rango en nodo ${id}`);
+        }
+        const node = {
+          id,
+          lat,
+          lon,
+          version: parseVersion(attributes, `nodo ${id}`),
+          tags: {},
+          nds: [],
+          members: [],
+        };
+        nodes.set(id, node);
+        current = selfClosing ? null : { type: 'node', value: node };
+        continue;
+      }
+      if (name === 'way') {
+        checkCount(limits.maxWays, 'way');
+        const id = requireId(attributes, 'vía', wayIds);
+        const way = {
+          id,
+          version: parseVersion(attributes, `vía ${id}`),
+          tags: {},
+          nds: [],
+        };
+        wayIds.add(id);
+        ways.push(way);
+        current = selfClosing ? null : { type: 'way', value: way };
+        continue;
+      }
+      checkCount(limits.maxRelations, 'relation');
+      const id = requireId(attributes, 'relación', relationIds);
       const relation = {
-        id: String(attributes.id),
-        version: attributes.version ? Number(attributes.version) : null,
+        id,
+        version: parseVersion(attributes, `relación ${id}`),
         tags: {},
         members: [],
       };
+      relationIds.add(id);
       relations.push(relation);
       current = selfClosing ? null : { type: 'relation', value: relation };
       continue;
     }
-    if (name === 'tag' && current) {
+    if (name === 'tag') {
+      if (!current) throw new SyntaxError('OSM: <tag> fuera de un elemento');
+      if (attributes.k === undefined || attributes.k === '' || attributes.v === undefined) {
+        throw new SyntaxError('OSM: etiqueta incompleta');
+      }
+      const count = (tagCounts.get(current.value) ?? 0) + 1;
+      if (count > limits.maxTagsPerElement) {
+        throw new RangeError(
+          `OSM: un elemento supera el máximo de ${limits.maxTagsPerElement} etiquetas`,
+        );
+      }
+      tagCounts.set(current.value, count);
       current.value.tags[attributes.k] = attributes.v;
       continue;
     }
-    if (name === 'nd' && current?.type === 'way') {
+    if (name === 'nd') {
+      if (current?.type !== 'way') throw new SyntaxError('OSM: <nd> fuera de una vía');
+      if (attributes.ref === undefined || attributes.ref === '') {
+        throw new SyntaxError('OSM: referencia de nodo ausente');
+      }
+      if (current.value.nds.length >= limits.maxWayNodes) {
+        throw new RangeError(`OSM: una vía supera el máximo de ${limits.maxWayNodes} nodos`);
+      }
       current.value.nds.push(String(attributes.ref));
       continue;
     }
-    if (name === 'member' && current?.type === 'relation') {
+    if (name === 'member') {
+      if (current?.type !== 'relation')
+        throw new SyntaxError('OSM: <member> fuera de una relación');
+      if (
+        !['node', 'way', 'relation'].includes(attributes.type) ||
+        attributes.ref === undefined ||
+        attributes.ref === ''
+      ) {
+        throw new SyntaxError('OSM: miembro de relación incompleto');
+      }
+      if (current.value.members.length >= limits.maxRelationMembers) {
+        throw new RangeError(
+          `OSM: una relación supera el máximo de ${limits.maxRelationMembers} miembros`,
+        );
+      }
       current.value.members.push({
         type: attributes.type,
         ref: String(attributes.ref),
         role: attributes.role ?? '',
       });
+      continue;
+    }
+    throw new SyntaxError(`OSM: elemento desconocido <${name}>`);
+  }
+  if (!rootSeen) throw new SyntaxError('OSM: falta el elemento raíz <osm>');
+  if (!rootClosed || current) throw new SyntaxError('OSM: estructura XML incompleta');
+
+  for (const way of ways) {
+    for (const ref of way.nds) {
+      if (!nodes.has(ref)) {
+        throw new SyntaxError(`OSM: referencia a nodo inexistente ${ref} en vía ${way.id}`);
+      }
+    }
+  }
+  for (const relation of relations) {
+    for (const member of relation.members) {
+      const exists =
+        (member.type === 'node' && nodes.has(member.ref)) ||
+        (member.type === 'way' && wayIds.has(member.ref)) ||
+        (member.type === 'relation' && relationIds.has(member.ref));
+      if (!exists) {
+        throw new SyntaxError(
+          `OSM: referencia a ${member.type} inexistente ${member.ref} en relación ${relation.id}`,
+        );
+      }
     }
   }
   return { nodes, ways, relations, bounds };
 }
 
-/** Lee un archivo `.osm` o `.osm.gz` y devuelve el modelo parseado. */
-export async function readOsmFile(filePath) {
-  const buffer = await readFile(filePath);
-  const xml = filePath.endsWith('.gz')
-    ? gunzipSync(buffer).toString('utf8')
-    : buffer.toString('utf8');
-  return parseOsmXml(xml);
+/** Lee un archivo `.osm` o `.osm.gz` con límites antes y durante la lectura. */
+export async function readOsmFile(filePath, options = {}) {
+  const limits = resolveLimits(options);
+  const compressed = filePath.endsWith('.gz');
+  const byteLimit = compressed ? limits.maxCompressedBytes : limits.maxUncompressedBytes;
+  const handle = await open(filePath, 'r');
+  let buffer;
+  try {
+    const stats = await handle.stat();
+    if (!stats.isFile()) throw new Error(`OSM: ${filePath} no es un archivo regular`);
+    if (stats.size > byteLimit) {
+      throw new RangeError(
+        `OSM: el archivo ${compressed ? 'comprimido' : 'sin comprimir'} supera ${byteLimit} bytes`,
+      );
+    }
+    // Leer como máximo un byte por encima del límite: si el archivo crece entre
+    // stat y read, se detecta sin reservar memoria ilimitada.
+    const capacity = Math.min(stats.size + 1, byteLimit + 1);
+    const raw = Buffer.alloc(capacity);
+    const { bytesRead } = await handle.read(raw, 0, capacity, 0);
+    if (bytesRead > byteLimit) {
+      throw new RangeError(`OSM: el archivo supera ${byteLimit} bytes`);
+    }
+    buffer = raw.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+  let xml;
+  if (compressed) {
+    let decompressed;
+    try {
+      decompressed = gunzipSync(buffer, { maxOutputLength: limits.maxUncompressedBytes });
+    } catch (error) {
+      if (error instanceof RangeError || error?.code === 'ERR_BUFFER_TOO_LARGE') {
+        throw new RangeError(
+          `OSM: el archivo descomprimido supera el máximo de ${limits.maxUncompressedBytes} bytes`,
+        );
+      }
+      throw error;
+    }
+    xml = decompressed.toString('utf8');
+  } else {
+    xml = buffer.toString('utf8');
+  }
+  if (xml.length > limits.maxXmlChars) {
+    throw new RangeError(`OSM: el XML supera el máximo de ${limits.maxXmlChars} caracteres`);
+  }
+  return parseOsmXml(xml, limits);
 }
 
 export const ROAD_CLASSES = Object.freeze([
@@ -363,33 +605,41 @@ function closed(nds) {
 export function assembleRings(wayGeometries) {
   const pending = wayGeometries.map((line) => line.map((position) => [...position]));
   const rings = [];
+  const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
   while (pending.length > 0) {
     let ring = pending.shift();
-    // Cada unión consume una vía; sin unión salimos del bucle.
-    while (pending.length) {
+    for (;;) {
       const first = ring[0];
       const last = ring[ring.length - 1];
-      if (first[0] === last[0] && first[1] === last[1] && ring.length >= 4) break;
+      if (same(first, last) && ring.length >= 4) break;
       let joined = false;
       for (let i = 0; i < pending.length; i += 1) {
         const candidate = pending[i];
-        let head = candidate[0];
-        let tail = candidate[candidate.length - 1];
-        if (
-          (head[0] === first[0] && head[1] === first[1]) ||
-          (tail[0] === last[0] && tail[1] === last[1])
-        ) {
-          candidate.reverse();
-          [head, tail] = [tail, head];
+        const head = candidate[0];
+        const tail = candidate[candidate.length - 1];
+        if (same(candidate[0], candidate[candidate.length - 1]) && candidate.length >= 4) {
+          continue;
         }
-        if (tail[0] === first[0] && tail[1] === first[1]) {
+        if (same(tail, first)) {
           ring = [...candidate.slice(0, -1), ...ring];
           pending.splice(i, 1);
           joined = true;
           break;
         }
-        if (head[0] === last[0] && head[1] === last[1]) {
+        if (same(head, first)) {
+          ring = [...candidate.slice().reverse().slice(0, -1), ...ring];
+          pending.splice(i, 1);
+          joined = true;
+          break;
+        }
+        if (same(head, last)) {
           ring = [...ring, ...candidate.slice(1)];
+          pending.splice(i, 1);
+          joined = true;
+          break;
+        }
+        if (same(tail, last)) {
+          ring = [...ring, ...candidate.slice().reverse().slice(1)];
           pending.splice(i, 1);
           joined = true;
           break;
@@ -399,13 +649,24 @@ export function assembleRings(wayGeometries) {
     }
     const first = ring[0];
     const last = ring[ring.length - 1];
-    if (first[0] === last[0] && first[1] === last[1] && ring.length >= 4) rings.push(ring);
+    if (same(first, last) && ring.length >= 4) rings.push(ring);
   }
   return rings;
 }
 
 function nodePosition(node) {
   return [node.lon, node.lat];
+}
+
+// Contención real de un anillo en otro: caja, ausencia de cruces de borde y
+// todos los vértices del hueco dentro de la concha.
+function ringContainsRing(shell, hole) {
+  if (!bboxContains(ringBBox(shell), ringBBox(hole))) return false;
+  if (boundariesCross(shell, hole)) return false;
+  for (const position of hole) {
+    if (!pointInRing(position, shell)) return false;
+  }
+  return true;
 }
 
 function geometryFromNodes(nodeRefs, nodes, { polygon }) {
@@ -483,6 +744,7 @@ export function osmToFeatures(osm, options) {
   const features = [];
   const wayById = new Map(osm.ways.map((way) => [way.id, way]));
   const relationMemberWayIds = new Set();
+  const emittedRelationWayIds = new Set();
 
   const base = (feature) => ({
     sourceId,
@@ -536,11 +798,12 @@ export function osmToFeatures(osm, options) {
     }
     const outerLines = [];
     const innerLines = [];
+    const relationWayRefs = [];
     for (const member of relation.members) {
       if (member.type !== 'way') continue;
       const way = wayById.get(member.ref);
       if (!way) continue;
-      relationMemberWayIds.add(member.ref);
+      relationWayRefs.push(member.ref);
       const geometry = geometryFromNodes(way.nds, osm.nodes, { polygon: false });
       if (!geometry) continue;
       if (member.role === 'inner') innerLines.push(geometry.coordinates);
@@ -550,33 +813,34 @@ export function osmToFeatures(osm, options) {
     if (outer.length === 0) continue;
     const inner = assembleRings(innerLines);
     const polygons = outer.map((ring) => [ring]);
+    let valid = true;
     for (const hole of inner) {
+      // Un hueco pertenece a la concha que lo contiene de verdad y tiene el
+      // área menor. La caja delimitadora o la longitud del anillo no deciden:
+      // un polígono cóncavo puede contener la caja de un hueco sin contenerlo.
       let best = -1;
       let bestArea = Infinity;
       polygons.forEach((rings, index) => {
-        const ring = rings[0];
-        const box = ring.reduce(
-          (acc, position) => [
-            Math.min(acc[0], position[0]),
-            Math.min(acc[1], position[1]),
-            Math.max(acc[2], position[0]),
-            Math.max(acc[3], position[1]),
-          ],
-          [Infinity, Infinity, -Infinity, -Infinity],
-        );
-        const inside = hole.every(
-          (position) =>
-            position[0] >= box[0] &&
-            position[0] <= box[2] &&
-            position[1] >= box[1] &&
-            position[1] <= box[3],
-        );
-        if (inside && ring.length < bestArea) {
-          bestArea = ring.length;
+        const shell = rings[0];
+        if (!ringContainsRing(shell, hole)) return;
+        const area = Math.abs(ringSignedArea(shell));
+        if (area < bestArea) {
+          bestArea = area;
           best = index;
         }
       });
-      if (best >= 0) polygons[best].push(hole);
+      if (best < 0) {
+        valid = false;
+        break;
+      }
+      polygons[best].push(hole);
+    }
+    // Un multipolígono con huecos sin concha válida es una geometría inválida:
+    // no se emite ni se inventa una concha.
+    if (!valid) continue;
+    for (const ref of relationWayRefs) {
+      relationMemberWayIds.add(ref);
+      emittedRelationWayIds.add(ref);
     }
     const geometry =
       polygons.length === 1
@@ -607,6 +871,7 @@ export function osmToFeatures(osm, options) {
       !(
         feature.sourceFeatureId.startsWith('way/') &&
         relationMemberWayIds.has(feature.sourceFeatureId.slice(4)) &&
+        emittedRelationWayIds.has(feature.sourceFeatureId.slice(4)) &&
         feature.kind !== 'road'
       ),
   );

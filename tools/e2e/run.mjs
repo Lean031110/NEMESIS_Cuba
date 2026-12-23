@@ -14,7 +14,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-/* global document */
+/* global document, navigator, window */
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import http from 'node:http';
@@ -217,6 +217,23 @@ async function seedInventory(databaseUrl, worldId, characterId) {
   }
 }
 
+// El mundo de pruebas (test-zone-01) no existía cuando 0028 sembró el catálogo
+// estatal. Se añade un producto para poder intentar una compra real offline.
+async function seedStateProduct(databaseUrl, worldId) {
+  const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+  try {
+    await pool.query(
+      `INSERT INTO economy_state_product
+         (world_id, product_id, display_name, category, unit, price_minor, stock_units, restock_units, max_per_buyer)
+       VALUES ($1, 'pan', 'Pan (unidad)', 'alimentos', 'u', 100, 500, 100, 5)
+       ON CONFLICT (world_id, product_id) DO NOTHING`,
+      [worldId],
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
 async function mailboxToken(base, pathname) {
   const response = await fetch(`${base}/auth/test/mailbox`);
   const body = await response.json();
@@ -302,23 +319,25 @@ function hudPosition(text) {
   return match === null ? null : { x: Number(match[1]), y: Number(match[2]) };
 }
 
-/**
- * Mantiene una tecla de movimiento hasta que el HUD confirmado cumpla una
- * condición o se agote el tiempo acotado. Devuelve si la condición se cumplió:
- * un paso largo puede sobrepasar el objetivo y la vuelta siguiente lo corrige.
- */
-async function holdKey(page, key, predicate, arg, maxMs = 8_000) {
-  await page.keyboard.down(key);
-  let reached = false;
+/** Mantiene la tecla hasta salir del radio y exige confirmación del servidor. */
+async function leavePlace(page, network, expectedWalls) {
+  const action = page.getByTestId('place-action');
+  const from = network.length;
+  const deadline = Date.now() + 15_000;
   try {
-    await page.waitForFunction(predicate, arg, { timeout: maxMs, polling: 100 });
-    reached = true;
-  } catch {
-    reached = false;
+    // Una tecla mantenida en Playwright no genera repetición del sistema.
+    // Repetir keydown con la tecla aún pulsada conserva KeyboardEvent.repeat.
+    do {
+      await page.keyboard.down('a');
+      await sleep(100);
+    } while ((await action.isEnabled()) && Date.now() < deadline);
   } finally {
-    await page.keyboard.up(key);
+    await page.keyboard.up('a');
   }
-  return reached;
+  await settleMovement(page);
+  const moves = await inspectMovements(network, from);
+  const { confirmed } = validateMovements(moves, 'lugar-al-alejarse', { expectedWalls });
+  assert.ok(confirmed > 0, 'alejarse requiere un movimiento confirmado por el servidor');
 }
 
 /** Posición confirmada actual del HUD. */
@@ -729,28 +748,30 @@ async function destinationStatusText(page) {
 }
 
 /**
- * Detiene un destino que puede llegar mientras se pulsa «Cancelar destino»:
- * si la llegada gana la carrera, también es un final válido del recorrido.
+ * Pulsa el botón con toque o ratón, sin forzar el gesto.
  */
+async function pressCancel(page) {
+  const button = page.getByTestId('destination-cancel');
+  // Playwright comprueba visibilidad, estabilidad y recepción del puntero.
+  if (page.viewportSize().width < 768) await button.tap({ timeout: 3000 });
+  else await button.click({ timeout: 3000 });
+}
+
 async function stopDestination(page) {
   const cancel = page.getByTestId('destination-cancel');
-  if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
-    await cancel.click({ timeout: 2_000 }).catch(() => undefined);
+  if (await cancel.isEnabled()) {
+    try {
+      await pressCancel(page);
+    } catch (error) {
+      if (!(await destinationStatusText(page)).includes('Llegaste')) throw error;
+    }
   }
   await page
-    .waitForFunction(
-      () => {
-        const text =
-          document.querySelector('[data-testid="destination-status"]')?.textContent ?? '';
-        return text.includes('cancelado') || text.includes('Llegaste');
-      },
-      undefined,
-      { timeout: 10_000 },
-    )
-    .catch(() => undefined);
-  const text = await destinationStatusText(page);
-  assert.match(text, /cancelado|Llegaste/);
-  return text;
+    .getByTestId('destination-status')
+    .filter({ hasText: /cancelado|Llegaste/ })
+    .waitFor({ timeout: 10000 });
+  assert.equal(await cancel.isEnabled(), false);
+  return destinationStatusText(page);
 }
 
 /** Espera un final de destino real: llegada, bloqueo o tiempo agotado. */
@@ -812,6 +833,27 @@ async function sceneCanvasBox(canvas) {
   return previous;
 }
 
+// Los controles DOM pueden desplazar el teléfono entre la rueda y cada
+// arrastre. Un gesto sobre el panel no prueba la cámara aunque no haya POST.
+async function dragScene(page, canvas, dx, dy, steps) {
+  const box = await sceneCanvasBox(canvas);
+  assert.ok(box, 'canvas disponible para arrastrar');
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const onCanvas = await canvas.evaluate(
+    (element, points) => points.every(([px, py]) => document.elementFromPoint(px, py) === element),
+    [
+      [x, y],
+      [x + dx, y + dy],
+    ],
+  );
+  assert.ok(onCanvas, 'el inicio y el final del arrastre deben alcanzar el canvas');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps });
+  await page.mouse.up();
+}
+
 function scenePointOffset(box, point) {
   // El canvas se estira al tamaño real del elemento (960 × 640 de escena):
   // cada eje se escala por su propio ancho o alto. Suponer franjas FIT
@@ -845,18 +887,13 @@ async function selectPlaceInScene(page, canvas, place) {
     // Un clic que no cae en el marcador fija un destino de calle. Se cancela
     // al instante para que el personaje no se aleje mientras se reintenta.
     for (let poll = 0; poll < 40; poll += 1) {
-      const state = await page.evaluate((name) => {
-        const selected =
-          document.querySelector('[data-testid="place-selected-name"]')?.textContent === name;
-        const cancel = document.querySelector('[data-testid="destination-cancel"]');
-        if (!selected && cancel !== null && cancel.disabled === false && cancel.click) {
-          cancel.click();
-          return { selected: false, canceled: true };
-        }
-        return { selected, canceled: false };
-      }, place.name);
+      const selected = await page.getByTestId('place-selected-name').allTextContents();
+      const state = { selected: selected.includes(place.name) };
       if (state.selected) return;
-      if (state.canceled) break;
+      if (await page.getByTestId('destination-cancel').isEnabled()) {
+        await stopDestination(page);
+        break;
+      }
       await sleep(10);
     }
     await sleep(80);
@@ -907,20 +944,7 @@ function destinationCandidates(position, extra = []) {
  * anterior no se confunde con el destino nuevo.
  */
 async function startDestination(page, canvas, point) {
-  const cancel = page.getByTestId('destination-cancel');
-  if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
-    await cancel.click();
-    await page
-      .waitForFunction(
-        () =>
-          (
-            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-          ).includes('cancelado'),
-        undefined,
-        { timeout: 5_000 },
-      )
-      .catch(() => undefined);
-  }
+  if (await page.getByTestId('destination-cancel').isEnabled()) await stopDestination(page);
   await pressScenePoint(page, canvas, point);
   const started = await page
     .waitForFunction(
@@ -976,6 +1000,9 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   const consoleErrors = [];
   /** 422 concretos que el arnés aceptó como pared o borde esperado. */
   const expectedWalls = new Set();
+  // Durante las interrupciones simuladas, el navegador registra errores de red
+  // esperados; fuera de esa ventana cualquier error de consola es un fallo.
+  let outageConsoleWindow = false;
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     baseURL: WEB_ORIGIN,
@@ -1018,9 +1045,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     }
   });
   page.on('console', (message) => {
-    if (message.type() === 'error') {
-      consoleErrors.push(message.text());
+    if (message.type() !== 'error') return;
+    const text = message.text();
+    if (
+      outageConsoleWindow &&
+      /net::ERR_(INTERNET_DISCONNECTED|NETWORK|FAILED|ABORTED|CONNECTION_)/.test(text)
+    ) {
+      return;
     }
+    consoleErrors.push(text);
   });
   page.on('pageerror', (error) => consoleErrors.push(String(error)));
 
@@ -1129,6 +1162,80 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
+    await step('conectividad-portal-publico', async () => {
+      const openSiteMenu = async () => {
+        const menu = page.getByRole('button', { name: 'Menú' });
+        if (!(await menu.isVisible())) return;
+        // El menú móvil se cierra en un efecto al cambiar de ruta; espera a que
+        // termine antes de decidir si hay que abrirlo.
+        await page.waitForFunction(
+          () => {
+            const button = [...document.querySelectorAll('button')].find(
+              (candidate) => candidate.textContent?.trim() === 'Menú',
+            );
+            return button === undefined || button.getAttribute('aria-expanded') === 'false';
+          },
+          undefined,
+          { timeout: 5_000 },
+        );
+        await menu.click();
+        await page.waitForFunction(
+          () =>
+            [...document.querySelectorAll('button')].some(
+              (candidate) =>
+                candidate.textContent?.trim() === 'Menú' &&
+                candidate.getAttribute('aria-expanded') === 'true',
+            ),
+          undefined,
+          { timeout: 5_000 },
+        );
+      };
+      const goPublic = async (name) => {
+        await openSiteMenu();
+        await page.locator('#site-nav').getByRole('link', { name, exact: true }).click();
+        await page.locator('main h1').first().waitFor({ timeout: 20_000 });
+      };
+      await page.goto('/');
+      await page.getByText('Tu vida. Tu barrio. Tu historia.').waitFor({ timeout: 20_000 });
+      // Precarga en memoria los chunks que se navegarán sin red. El servidor
+      // estático de E2E responde `no-store`, así que hay que volver al inicio
+      // con navegación interna (sin recargar el documento).
+      for (const name of ['El juego', 'Mundo', 'Novedades']) {
+        await goPublic(name);
+      }
+      await page.getByRole('link', { name: 'NÉMESIS CUBA, inicio' }).first().click();
+      await page.getByText('Tu vida. Tu barrio. Tu historia.').waitFor({ timeout: 20_000 });
+      await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
+
+      outageConsoleWindow = true;
+      await context.setOffline(true);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="connectivity-banner"]')
+            ?.getAttribute('data-status') === 'offline',
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByText('Sin conexión a Internet').waitFor({ timeout: 10_000 });
+      await auditAccessibility(page, 'portal-sin-conexion');
+
+      await goPublic('Mundo');
+      assert.match(new URL(page.url()).pathname, /\/mundo/);
+      await goPublic('El juego');
+      assert.match(new URL(page.url()).pathname, /\/el-juego/);
+      await page.getByText('Sin conexión a Internet').waitFor({ timeout: 10_000 });
+      await page.getByRole('link', { name: 'NÉMESIS CUBA, inicio' }).first().click();
+      await page.getByText('Tu vida. Tu barrio. Tu historia.').waitFor({ timeout: 20_000 });
+
+      await context.setOffline(false);
+      await page.getByText('Conexión recuperada').waitFor({ timeout: 20_000 });
+      await page.getByRole('button', { name: 'Entendido' }).click();
+      await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
+      outageConsoleWindow = false;
+    });
+
     await step('registro', async () => {
       await page.goto('/registro');
       await page.getByTestId('username').fill(username);
@@ -1223,6 +1330,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         return session.character;
       });
       await seedInventory(databaseUrl, identity.worldId, identity.characterId);
+      await seedStateProduct(databaseUrl, identity.worldId);
     });
 
     await step('estado-del-jugador', async () => {
@@ -1316,6 +1424,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
       await sleep(600);
+      // Una captura desplaza automáticamente la página. Medir antes para
+      // detectar la entrada desde un dock situado por debajo del viewport.
+      const visible = await canvas.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= window.innerHeight;
+      });
+      assert.ok(visible, 'el barrio debe abrirse dentro de la pantalla');
       const shot = await canvas.screenshot();
       const stats = pixels(shot);
       assert.ok(stats.colors > 5, `el canvas debe tener una escena real (${stats.colors} colores)`);
@@ -1451,14 +1566,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('lugar-al-alejarse', async () => {
-      const left = await holdKey(
-        page,
-        'a',
-        () => document.querySelector('[data-testid="place-action"]')?.disabled === true,
-        undefined,
-        15_000,
-      );
-      assert.equal(left, true, 'al caminar debe salir del radio del lugar');
+      await leavePlace(page, network, expectedWalls);
       assert.equal(
         await page.getByTestId('place-action').isEnabled(),
         false,
@@ -1505,21 +1613,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         // destino de calle y se cancela en el mismo instante, antes de que la
         // escena envíe un paso y aleje al personaje del lugar.
         for (let poll = 0; poll < 40 && !touched; poll += 1) {
-          const state = await page.evaluate((name) => {
-            const selected =
-              document.querySelector('[data-testid="place-selected-name"]')?.textContent === name;
-            const cancel = document.querySelector('[data-testid="destination-cancel"]');
-            if (!selected && cancel !== null && cancel.disabled === false && cancel.click) {
-              cancel.click();
-              return { selected: false, canceled: true };
-            }
-            return { selected, canceled: false };
-          }, bodega.name);
+          const selected = await page.getByTestId('place-selected-name').allTextContents();
+          const state = { selected: selected.includes(bodega.name) };
           if (state.selected) {
             touched = true;
             break;
           }
-          if (state.canceled) break;
+          if (await page.getByTestId('destination-cancel').isEnabled()) {
+            await stopDestination(page);
+            break;
+          }
           await sleep(10);
         }
         if (!touched) await sleep(80);
@@ -1528,20 +1631,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
       // Si quedó un destino de un toque anterior, se cancela antes de probar
       // el control táctil para medir solo su paso.
-      const cancelBeforeTouch = page.getByTestId('destination-cancel');
-      if (await cancelBeforeTouch.isEnabled()) {
-        await cancelBeforeTouch.click();
-        await page
-          .waitForFunction(
-            () =>
-              (
-                document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-              ).includes('cancelado'),
-            undefined,
-            { timeout: 2_000 },
-          )
-          .catch(() => undefined);
-      }
+      if (await page.getByTestId('destination-cancel').isEnabled()) await stopDestination(page);
       // Un vecino seleccionado no debe borrar el lugar elegido.
       // `npc-selection` y `npc-detail` comparten prefijo con las filas: se
       // apunta al botón de la lista, no al panel de selección.
@@ -1781,29 +1871,97 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         expectedWalls,
       });
       const cancelFrom = network.length;
-      // Un control manual cancela el desplazamiento automático.
-      await page.keyboard.down('ArrowRight');
-      await sleep(120);
-      await page.keyboard.up('ArrowRight');
-      await page.waitForFunction(
-        () =>
-          (
-            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-          ).includes('cancelado'),
-        undefined,
-        { timeout: 10_000 },
-      );
+      // La pulsación puede quedar entre frames: debe alcanzar el servidor
+      // aunque el navegador ya haya entregado keyup al pintar el siguiente.
+      await page.keyboard.press('ArrowRight', { delay: 120 });
+      const command = await waitForMovement(network, cancelFrom, 5000);
+      await command.ready;
+      assert.equal(command.status, 200);
+      assert.equal(JSON.parse(command.body).route.status, 'cancelled');
+      await page
+        .getByTestId('destination-status')
+        .filter({ hasText: 'cancelado' })
+        .waitFor({ timeout: 5000 });
       assert.equal(await page.getByTestId('destination-cancel').isEnabled(), false);
       await settleMovement(page);
-      const manualMoves = await inspectMovements(network, cancelFrom);
-      if (manualMoves.length > 0) {
-        // El paso manual puede chocar con una pared: ese 422 documentado es
-        // admisible y no debe mover al personaje.
-        validateMovements(manualMoves, 'destino-cancelado (control manual)', {
+      validateMovements(
+        await inspectMovements(network, cancelFrom),
+        'destino-cancelado (control manual)',
+        {
           allowWall: true,
           expectedWalls,
-        });
+        },
+      );
+    });
+
+    await step('destino-cancelado-puntero-real', async () => {
+      // El gesto debe alcanzar el control y cerrar la ruta en el servidor.
+      const current = await settleMovement(page);
+      assert.ok(
+        current !== null,
+        'se requiere una posición confirmada antes de la prueba de puntero',
+      );
+      const candidates = destinationCandidates(current, [
+        { x: 14_500, y: 12_000 },
+        { x: 12_500, y: 6_500 },
+        { x: 8_600, y: 7_600 },
+        { x: 3_500, y: 9_500 },
+      ]);
+      let started = false;
+      for (const candidate of candidates) {
+        if ((await startDestination(page, canvas, candidate)) !== null) {
+          started = true;
+          break;
+        }
       }
+      assert.equal(started, true, 'debe existir un destino caminable para probar el botón');
+      assert.equal(
+        await waitForHudChange(page, current, 8_000),
+        true,
+        'el servidor debe confirmar movimiento antes de pulsar cancelar',
+      );
+
+      const cancel = page.getByTestId('destination-cancel');
+      await page.waitForFunction(
+        () => {
+          const button = document.querySelector('[data-testid="destination-cancel"]');
+          return button instanceof globalThis.HTMLButtonElement && !button.disabled;
+        },
+        undefined,
+        { timeout: 5_000 },
+      );
+      const bounds = await cancel.boundingBox();
+      assert.ok(bounds !== null, 'el botón de cancelar debe tener un área visible');
+      assert.ok(
+        bounds.width >= 32 && bounds.height >= 24,
+        'el objetivo de puntero debe tener tamaño usable',
+      );
+
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (res) =>
+            res.request().method() === 'POST' &&
+            new URL(res.url()).pathname.endsWith('/players/me/movement/destination/cancel') &&
+            res.status() === 200,
+          { timeout: 5_000 },
+        ),
+        pressCancel(page),
+      ]);
+      assert.equal((await response.json()).route.status, 'cancelled');
+      await page.waitForFunction(
+        () =>
+          (document.querySelector('[data-testid="destination-status"]')?.textContent ?? '')
+            .toLowerCase()
+            .includes('cancelado'),
+        undefined,
+        { timeout: 5_000 },
+      );
+      assert.equal(
+        await cancel.isEnabled(),
+        false,
+        'tras el clic real el control debe quedar deshabilitado',
+      );
+      await settleMovement(page);
     });
 
     await step('camara-zoom', async () => {
@@ -1871,10 +2029,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const wheelFrom = network.length;
       await page.getByTestId('camera-mode').click();
       await page.getByTestId('camera-follow').waitFor({ timeout: 5_000 });
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2 + 90, box.y + box.height / 2 + 40, { steps: 6 });
-      await page.mouse.up();
+      await dragScene(page, canvas, 90, 40, 6);
       await sleep(400);
       const afterDrag = await settleMovement(page);
       assert.deepEqual(afterDrag, before, 'arrastrar la cámara no mueve al personaje');
@@ -1909,12 +2064,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.match((await page.getByTestId('camera-mode').textContent()) ?? '', /Cámara libre/);
       const followBefore = await settleMovement(page);
       const followFrom = network.length;
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 30, {
-        steps: 5,
-      });
-      await page.mouse.up();
+      await dragScene(page, canvas, 80, 30, 5);
       await sleep(400);
       assert.deepEqual(
         await settleMovement(page),
@@ -1965,7 +2115,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.equal(moved, true, 'caminar desde la lista debe confirmar al menos un paso');
       const moves = await inspectMovements(network, from);
       validateMovements(moves, 'lugar-lista-accesible (caminar)', { expectedWalls });
-      await page.getByTestId('destination-cancel').click();
+      await pressCancel(page);
       await page.waitForFunction(
         () =>
           (
@@ -2101,9 +2251,6 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       // confirma que el toque generó una ruta real controlada por el servidor.
       await stopDestination(page);
       await settleMovement(page);
-      // La cancelación en servidor puede terminar después de que el HUD ya
-      // muestre «cancelado»: se espera antes de medir los controles HTML.
-      await sleep(600);
       // Pulsar controles HTML no debe convertirse en orden de movimiento.
       const htmlFrom = network.length;
       await page.getByTestId('zoom-in').click();
@@ -2221,9 +2368,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const missions = page.getByRole('region', { name: 'Misiones', exact: true });
       await missions.waitFor({ timeout: 10_000 });
       await missions.focus();
-      assert.ok(
-        await missions.evaluate((el) => el === document.activeElement && el.tabIndex === 0),
-      );
+      assert.equal(await missions.and(page.locator(':focus[tabindex="0"]')).count(), 1);
       await auditAccessibility(page, 'misiones');
       await page.getByTestId('nav-home').click();
       await page.getByTestId('quick-chat').click();
@@ -2232,6 +2377,143 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('nav-economy').click();
       await page.getByTestId('economy-app').waitFor({ timeout: 10_000 });
       await page.getByTestId('nav-home').click();
+    });
+
+    await step('conectividad-inicio', async () => {
+      const readyResponse = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/ready',
+        { timeout: 20_000 },
+      );
+      await page.reload();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      assert.equal((await readyResponse).status(), 200);
+      assert.equal(await page.evaluate(() => navigator.onLine), true);
+      assert.equal(await page.getByTestId('connectivity-banner').count(), 0);
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-keepalive').waitFor({ timeout: 20_000 });
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="movement-status"]')
+            ?.textContent?.includes('conectado'),
+        undefined,
+        { timeout: 20_000 },
+      );
+      assert.equal(await page.getByTestId('connectivity-banner').count(), 0);
+    });
+
+    await step('conectividad-economia-offline', async () => {
+      await page.getByTestId('nav-economy').click();
+      await page.getByTestId('economy-app').waitFor({ timeout: 20_000 });
+      await page.getByRole('tab', { name: 'bodega' }).click();
+      await page.getByRole('button', { name: 'Comprar' }).first().waitFor({ timeout: 20_000 });
+      await page.evaluate(() => {
+        window.__nemesisConnectivityMarker = 'alive';
+      });
+
+      outageConsoleWindow = true;
+      await context.setOffline(true);
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="connectivity-banner"]')
+            ?.getAttribute('data-status') === 'offline',
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByText(/Última respuesta real del servidor/).waitFor({ timeout: 10_000 });
+      // Sin servidor, un saldo cacheado no aparenta estar confirmado.
+      assert.equal(await page.locator('.wallet-hero h2').textContent(), '—');
+      await page.getByTestId('wallet-unconfirmed').waitFor({ timeout: 10_000 });
+      assert.equal(
+        await page.getByRole('button', { name: 'Comprar' }).first().isDisabled(),
+        true,
+        'sin conexión no se puede iniciar una compra',
+      );
+      assert.equal(await page.locator('.inline-notice').count(), 0);
+    });
+
+    await step('conectividad-navegacion-degradada', async () => {
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 10_000 });
+      await page.locator('.game-canvas canvas').waitFor({ state: 'visible', timeout: 10_000 });
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('nav-economy').click();
+      await page.getByTestId('economy-app').waitFor({ timeout: 10_000 });
+      await page.getByText('Sin conexión a Internet').waitFor({ timeout: 10_000 });
+      await page.getByTestId('nav-home').click();
+
+      await context.setOffline(false);
+      await page.getByText('Conexión recuperada').waitFor({ timeout: 20_000 });
+      assert.equal(await page.getByText('Conexión recuperada').count(), 1);
+      assert.equal(await page.evaluate(() => window.__nemesisConnectivityMarker), 'alive');
+      await page.getByRole('button', { name: 'Entendido' }).click();
+      await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
+      await sleep(400);
+      assert.equal(await page.getByTestId('connectivity-banner').count(), 0);
+      // El saldo vuelve a mostrarse solo cuando el servidor lo confirma.
+      await page.getByTestId('nav-economy').click();
+      await page.getByTestId('economy-app').waitFor({ timeout: 10_000 });
+      await page.waitForFunction(
+        () => {
+          const text = document.querySelector('.wallet-hero h2')?.textContent?.trim() ?? '';
+          return text !== '' && text !== '—';
+        },
+        undefined,
+        { timeout: 20_000 },
+      );
+      outageConsoleWindow = false;
+    });
+
+    await step('conectividad-servidor-no-disponible', async () => {
+      const readyTimes = [];
+      const abortReady = (route) => {
+        readyTimes.push(Date.now());
+        return route.abort('failed');
+      };
+      await page.route('**/ready', abortReady);
+      outageConsoleWindow = true;
+      // El navegador sigue conectado; la API no responde.
+      await page.evaluate(() => window.dispatchEvent(new Event('online')));
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="connectivity-banner"]')
+            ?.getAttribute('data-status') === 'server_unavailable',
+        undefined,
+        { timeout: 10_000 },
+      );
+      assert.equal(await page.evaluate(() => navigator.onLine), true);
+      await page.getByText('Servicios de NÉMESIS CUBA no disponibles').waitFor({ timeout: 10_000 });
+      await page.getByText(/El problema está en los servicios/).waitFor({ timeout: 10_000 });
+      await auditAccessibility(page, 'servidor-no-disponible');
+
+      // Varios intentos con backoff, sin ráfaga de sondeos. Se espera a que
+      // existan al menos tres intentos en vez de fijar una ventana: el
+      // calendario exacto del backoff puede variar con la carga del runner.
+      const deadline = Date.now() + 15_000;
+      while (readyTimes.length < 3 && Date.now() < deadline) await sleep(100);
+      assert.ok(
+        readyTimes.length >= 3 && readyTimes.length <= 6,
+        `se esperaban entre 3 y 6 intentos de /ready, hubo ${readyTimes.length}`,
+      );
+      const gaps = readyTimes.slice(1).map((at, index) => at - readyTimes[index]);
+      assert.ok(
+        gaps.every((gap) => gap >= 400),
+        `los sondeos no deben ir en ráfaga (intervalos: ${gaps.join(', ')})`,
+      );
+
+      await page.unroute('**/ready', abortReady);
+      await page.getByRole('button', { name: 'Reintentar' }).click();
+      await page.getByText('Conexión recuperada').waitFor({ timeout: 20_000 });
+      assert.equal(await page.getByText('Conexión recuperada').count(), 1);
+      await page.getByRole('button', { name: 'Entendido' }).click();
+      await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
+      await sleep(400);
+      assert.equal(await page.getByTestId('connectivity-banner').count(), 0);
+      assert.equal(await page.evaluate(() => window.__nemesisConnectivityMarker), 'alive');
+      outageConsoleWindow = false;
     });
 
     await step('logout', async () => {
@@ -2259,8 +2541,43 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('password').fill(NEW_PASSWORD);
       await page.getByTestId('login-submit').click();
       await page.waitForURL(/\/juego/, { timeout: 20_000 });
-      await page.getByTestId('logout-button').click();
+    });
+
+    await step('conectividad-sesion-caducida', async () => {
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-home').waitFor({ timeout: 20_000 });
+      await page.evaluate(() => {
+        window.__nemesisSessionMarker = 'alive';
+      });
+      outageConsoleWindow = true;
+      await context.setOffline(true);
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="connectivity-banner"]')
+            ?.getAttribute('data-status') === 'offline',
+        undefined,
+        { timeout: 10_000 },
+      );
+      // La sesión caduca mientras no hay conexión: se elimina solo la cookie de sesión.
+      const cookies = await context.cookies();
+      assert.ok(
+        cookies.some((cookie) => cookie.name === '__Host-nemesis_session'),
+        'la cookie de sesión debe existir antes de caducar',
+      );
+      await context.clearCookies({ name: '__Host-nemesis_session' });
+      await context.setOffline(false);
+      await page.getByText('Conexión recuperada').waitFor({ timeout: 20_000 });
+      await page.getByRole('button', { name: 'Entendido' }).click();
+      await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
+
+      // Al recuperar la red, el teléfono sincroniza su bandeja: la sesión ya no
+      // existe, la API responde 401 y el flujo de autenticación existente pide
+      // entrar sin recargar la aplicación.
       await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
+      assert.ok(new URL(page.url()).pathname.startsWith('/entrar'));
+      assert.equal(await page.evaluate(() => window.__nemesisSessionMarker), 'alive');
+      outageConsoleWindow = false;
     });
 
     await step('ruta-protegida-sin-sesion', async () => {

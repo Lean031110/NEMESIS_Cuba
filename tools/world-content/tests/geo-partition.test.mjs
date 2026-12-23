@@ -6,13 +6,20 @@ import {
   buildSceneSet,
   createSceneStore,
   createLocalFrame,
+  LOD_PROFILES,
   estimateSceneBytes,
   hashScene,
   planTiles,
   selectLod,
   verifyPortalContinuity,
 } from '../src/geo/index.mjs';
-import { buildingFeature, gridFeatures, makeBundle, parkFeature } from './geo-helpers.mjs';
+import {
+  buildingFeature,
+  geoGeometry,
+  gridFeatures,
+  makeBundle,
+  parkFeature,
+} from './geo-helpers.mjs';
 
 function sceneFixture(options = {}) {
   const features = [
@@ -226,4 +233,166 @@ test('el tamaño de escena se estima para el presupuesto de memoria', () => {
   const bytes = estimateSceneBytes(scenes.scenes[0]);
   assert.ok(bytes > 0);
   assert.ok(bytes < 24 * 1024 * 1024);
+});
+
+// --- Contrato de LOD: cada zoom selecciona un nivel que el motor procesa ---
+test('cada transición de zoom produce una escena del LOD seleccionado', () => {
+  const settlement = {
+    id: 's1',
+    kind: 'settlement',
+    class: 'town',
+    name: 'Asentamiento sintético',
+    geometry: geoGeometry({ type: 'Point', coordinates: [[150, 150]] }),
+    sourceId: 'src-test-synthetic',
+    dataProvenance: 'synthetic',
+    sourceFeatureId: 'node/s1',
+    sourceVersion: 1,
+    sourceNodeIds: null,
+    tags: { place: 'town' },
+    address: null,
+  };
+  const features = [
+    ...gridFeatures(),
+    buildingFeature({
+      id: 'b1',
+      ring: [
+        [10, 10],
+        [40, 10],
+        [40, 40],
+        [10, 40],
+        [10, 10],
+      ],
+    }),
+    parkFeature({
+      id: 'p1',
+      ring: [
+        [200, 200],
+        [260, 200],
+        [260, 260],
+        [200, 260],
+        [200, 200],
+      ],
+    }),
+    settlement,
+  ];
+  const bundle = makeBundle(features);
+  const graph = buildRoadGraph(bundle);
+  const seen = new Set();
+  for (const zoom of [1, 4, 6, 7, 8, 9, 10, 12, 13, 15, 16, 17, 18, 19, 20]) {
+    const lod = selectLod(zoom);
+    seen.add(lod);
+    const profile = LOD_PROFILES[lod];
+    assert.ok(profile, `sin perfil para ${lod}`);
+    assert.notEqual(profile.mode, 'reserved', `${lod} no debe ser reservado`);
+    const set = buildSceneSet(bundle, graph, { lod });
+    assert.equal(set.lod, lod);
+    assert.equal(set.mode, profile.mode);
+    assert.ok(set.scenes.length >= 1, `${lod} sin escenas`);
+    for (const scene of set.scenes) {
+      assert.equal(scene.lod, lod);
+      assert.equal(hashScene(scene), scene.contentHash);
+    }
+    if (profile.mode === 'tiled') assert.ok(set.tileSizeMeters > 0);
+    else assert.equal(set.tileSizeMeters, null);
+    if (profile.mode === 'administrative') {
+      for (const layer of set.scenes[0].layers) {
+        for (const feature of layer.features) {
+          assert.ok(profile.kinds.includes(feature.kind), `${lod}: ${feature.kind}`);
+        }
+      }
+    }
+  }
+  for (const lod of [
+    'country',
+    'province',
+    'municipality',
+    'city',
+    'neighborhood',
+    'street',
+    'building',
+  ]) {
+    assert.ok(seen.has(lod), `el recorrido de zoom no alcanza ${lod}`);
+  }
+});
+
+test('los niveles administrativos filtran contenido y no usan teselas ni navegación', () => {
+  const features = [
+    ...gridFeatures(),
+    buildingFeature({
+      id: 'b1',
+      ring: [
+        [10, 10],
+        [40, 10],
+        [40, 40],
+        [10, 40],
+        [10, 10],
+      ],
+    }),
+    parkFeature({
+      id: 'p1',
+      ring: [
+        [200, 200],
+        [260, 200],
+        [260, 260],
+        [200, 260],
+        [200, 200],
+      ],
+    }),
+  ];
+  const bundle = makeBundle(features);
+  const graph = buildRoadGraph(bundle);
+  const country = buildSceneSet(bundle, graph, { lod: 'country' });
+  assert.equal(country.scenes.length, 1);
+  assert.equal(country.tileSizeMeters, null);
+  assert.equal(country.mode, 'administrative');
+  assert.deepEqual(country.scenes[0].navigation.edgeIds, []);
+  assert.deepEqual(country.scenes[0].portals, []);
+  const countryKinds = country.scenes[0].layers.flatMap((layer) =>
+    layer.features.map((feature) => feature.kind),
+  );
+  assert.equal(countryKinds.includes('building'), false);
+  assert.equal(countryKinds.includes('road'), false);
+
+  const province = buildSceneSet(bundle, graph, { lod: 'province' });
+  const provinceKinds = province.scenes[0].layers.flatMap((layer) =>
+    layer.features.map((feature) => feature.kind),
+  );
+  assert.equal(provinceKinds.includes('road'), true);
+  assert.equal(provinceKinds.includes('building'), false);
+
+  const municipality = buildSceneSet(bundle, graph, { lod: 'municipality' });
+  const municipalityKinds = municipality.scenes[0].layers.flatMap((layer) =>
+    layer.features.map((feature) => feature.kind),
+  );
+  assert.equal(municipalityKinds.includes('park'), true);
+  assert.equal(municipalityKinds.includes('building'), false);
+
+  for (const lod of ['country', 'province', 'municipality', 'building', 'interior']) {
+    assert.throws(() => planTiles(bundle, { lod }), RangeError, lod);
+  }
+});
+
+test('el LOD building genera una escena por huella y no una rejilla', () => {
+  const { bundle, graph } = sceneFixture();
+  const set = buildSceneSet(bundle, graph, { lod: 'building' });
+  assert.equal(set.mode, 'feature');
+  assert.equal(set.tileSizeMeters, null);
+  assert.equal(set.scenes.length, 1);
+  const [scene] = set.scenes;
+  assert.equal(scene.mode, 'feature');
+  assert.deepEqual(scene.portals, []);
+  assert.deepEqual(scene.neighbors, []);
+  assert.equal(scene.layers.length, 1);
+  assert.equal(scene.layers[0].kind, 'buildings');
+  assert.equal(scene.layers[0].features[0].id, 'b1');
+  assert.equal(hashScene(scene), scene.contentHash);
+});
+
+test('los LOD desconocidos o reservados fallan de forma explícita', () => {
+  const { bundle, graph } = sceneFixture();
+  assert.throws(() => buildSceneSet(bundle, graph, { lod: 'interior' }), RangeError);
+  assert.throws(() => buildSceneSet(bundle, graph, { lod: 'galaxia' }), /LOD desconocido/);
+  const street = buildSceneSet(bundle, graph, { lod: 'street' });
+  assert.equal(street.mode, 'tiled');
+  assert.equal(street.tileSizeMeters, 256);
 });

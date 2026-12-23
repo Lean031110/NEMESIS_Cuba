@@ -258,3 +258,82 @@ test('solapamiento real distingue bbox de polígono', () => {
   };
   assert.equal(geometryOverlaps(a, c), true);
 });
+
+test('un hueco dentro de la caja de un polígono cóncavo pero fuera de su área es inválido', () => {
+  const concave = [
+    [0, 0],
+    [10, 0],
+    [10, 3],
+    [3, 3],
+    [3, 10],
+    [0, 10],
+    [0, 0],
+  ];
+  const notch = [
+    [5, 5],
+    [6, 5],
+    [6, 6],
+    [5, 6],
+    [5, 5],
+  ];
+  const findings = validateArealTopology({ type: 'Polygon', coordinates: [concave, notch] });
+  assert.ok(findings.some((entry) => entry.code === 'GEOMETRY_HOLE_OUTSIDE_SHELL'));
+  const valid = validateArealTopology({
+    type: 'Polygon',
+    coordinates: [
+      concave,
+      [
+        [1, 1],
+        [2, 1],
+        [2, 2],
+        [1, 2],
+        [1, 1],
+      ],
+    ],
+  });
+  assert.deepEqual(valid, []);
+});
+
+test('anillos invertidos: un anillo horario se acepta y se normaliza al orientarlo', () => {
+  const clockwise = { type: 'Polygon', coordinates: [[...SQUARE].reverse()] };
+  assert.deepEqual(validateGeometry(clockwise), []);
+  assert.ok(ringSignedArea(clockwise.coordinates[0]) < 0);
+  const normalized = normalizePolygonOrientation(clockwise);
+  assert.ok(ringSignedArea(normalized.coordinates[0]) > 0);
+  const holeCrossing = validateArealTopology({
+    type: 'Polygon',
+    coordinates: [
+      SQUARE,
+      [
+        [8, 4],
+        [12, 4],
+        [12, 6],
+        [8, 6],
+        [8, 4],
+      ],
+    ],
+  });
+  assert.ok(holeCrossing.some((entry) => entry.code === 'GEOMETRY_HOLE_OUTSIDE_SHELL'));
+  const bowtie = validateGeometry({
+    type: 'Polygon',
+    coordinates: [
+      [
+        [0, 0],
+        [10, 10],
+        [10, 0],
+        [0, 10],
+        [0, 0],
+      ],
+    ],
+  });
+  assert.ok(bowtie.some((entry) => entry.code === 'GEOMETRY_SELF_INTERSECTION'));
+});
+
+test('dos huecos con un borde común no se descartan por área de caja nula', () => {
+  const adjacent = HOLE.map(([x, y]) => [x + 2, y]);
+  const findings = validateArealTopology({
+    type: 'Polygon',
+    coordinates: [SQUARE, HOLE, adjacent],
+  });
+  assert.ok(findings.some((f) => f.code === 'GEOMETRY_HOLE_OVERLAP'));
+});

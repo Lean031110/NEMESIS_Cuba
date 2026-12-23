@@ -129,8 +129,6 @@ interface ClockDbRow {
   epoch_ms: string;
   last_real_ms: string;
   tick_ms: string;
-  paused_at_ms: string | null;
-  pause_reason: string | null;
   version: string;
 }
 
@@ -176,8 +174,6 @@ function toClockRow(row: ClockDbRow): ClockRow {
     epochMs: Number(row.epoch_ms),
     lastRealMs: Number(row.last_real_ms),
     tickMs: Number(row.tick_ms),
-    pausedAtMs: row.paused_at_ms === null ? null : Number(row.paused_at_ms),
-    pauseReason: row.pause_reason,
     version: Number(row.version),
   };
 }
@@ -582,7 +578,7 @@ export class NpcAutonomyStore {
       [worldId, nowMs, this.#tickMs],
     );
     const result = await this.#pool.query<ClockDbRow>(
-      `SELECT epoch_ms, last_real_ms, tick_ms, paused_at_ms, pause_reason, version
+      `SELECT epoch_ms, last_real_ms, tick_ms, version
          FROM game_world_clock WHERE world_id = $1`,
       [worldId],
     );
@@ -811,7 +807,7 @@ export class NpcAutonomyStore {
 
   async #clockTx(client: PoolClient, worldId: string, nowMs: number): Promise<ClockRow> {
     const result = await client.query<ClockDbRow>(
-      `SELECT epoch_ms, last_real_ms, tick_ms, paused_at_ms, pause_reason, version
+      `SELECT epoch_ms, last_real_ms, tick_ms, version
          FROM game_world_clock WHERE world_id = $1 FOR UPDATE`,
       [worldId],
     );
@@ -827,8 +823,6 @@ export class NpcAutonomyStore {
       epochMs: nowMs,
       lastRealMs: nowMs,
       tickMs: this.#tickMs,
-      pausedAtMs: null,
-      pauseReason: null,
       version: 1,
     };
   }

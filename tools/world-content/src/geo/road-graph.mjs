@@ -69,10 +69,35 @@ class MinHeap {
   }
 }
 
+// Separación vertical: dos vías que comparten un nodo OSM pero están a distinta
+// elevación (layer, puente o túnel) no se conectan. Las vías a nivel (capa 0,
+// sin puente ni túnel) conservan el id `osm:<nodo>` de siempre.
+function elevationSuffix(feature) {
+  const tags = feature.tags ?? {};
+  const parsedLayer =
+    tags.layer === undefined || tags.layer === '' ? NaN : Number.parseInt(tags.layer, 10);
+  const structure =
+    tags.bridge === 'yes' || tags.bridge === 'viaduct'
+      ? 'bridge'
+      : tags.tunnel === 'yes'
+        ? 'tunnel'
+        : null;
+  const layer = Number.isFinite(parsedLayer)
+    ? parsedLayer
+    : structure === 'bridge'
+      ? 1
+      : structure === 'tunnel'
+        ? -1
+        : 0;
+  if (!structure && layer === 0) return '';
+  return `@${layer}${structure === 'bridge' ? 'b' : structure === 'tunnel' ? 't' : ''}`;
+}
+
 function nodeKeyFromSource(feature, index, position) {
+  const suffix = elevationSuffix(feature);
   const sourceId = feature.sourceNodeIds?.[index];
-  if (sourceId) return `osm:${sourceId}`;
-  return `xy:${position[0].toFixed(3)},${position[1].toFixed(3)}`;
+  if (sourceId) return `osm:${sourceId}${suffix}`;
+  return `xy:${position[0].toFixed(3)},${position[1].toFixed(3)}${suffix}`;
 }
 
 function linesOf(geometry) {

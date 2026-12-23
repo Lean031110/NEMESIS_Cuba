@@ -294,7 +294,7 @@ export function validateArealTopology(geometry, path = '$') {
         );
       }
       for (let other = r + 1; other < rings.length; other += 1) {
-        if (bboxOverlap(holeBox, ringBBox(rings[other])) <= 0) continue;
+        if (!bboxIntersects(holeBox, ringBBox(rings[other]))) continue;
         if (ringsOverlap(hole, rings[other])) {
           findings.push(
             finding(
@@ -655,7 +655,7 @@ export function ringSelfIntersections(ring) {
 export function ringsOverlap(a, b) {
   return boundariesCross(a, b) || pointInRing(a[0], b) || pointInRing(b[0], a);
 }
-function boundariesCross(a, b) {
+export function boundariesCross(a, b) {
   for (let i = 1; i < a.length; i += 1) {
     for (let j = 1; j < b.length; j += 1) {
       if (segmentsIntersect(a[i - 1], a[i], b[j - 1], b[j])) return true;

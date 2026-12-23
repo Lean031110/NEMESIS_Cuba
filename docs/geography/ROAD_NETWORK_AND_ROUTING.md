@@ -19,7 +19,11 @@ no conecta por el simple cruce geométrico.
 
 1. Divide la polilínea en segmentos entre posiciones consecutivas.
 2. Identifica cada nodo con `osm:<sourceNodeId>` cuando la fuente aporta los
-   nodos; si no, con `xy:<x>,<y>` a tres decimales.
+   nodos; si no, con `xy:<x>,<y>` a tres decimales. Si la vía está elevada
+   (`layer` distinto de 0, `bridge` o `tunnel`), se añade el sufijo vertical
+   `@<layer>b` o `@<layer>t`: dos vías que comparten un nodo OSM pero están a
+   distinta elevación no quedan conectadas. Las vías a nivel (capa 0, sin
+   puente ni túnel) conservan el id `osm:<nodo>` sin sufijo.
 3. Crea una arista `e:<featureId>:<índice>` con distancia euclidiana en metros,
    clase, nombre, accesibilidad y geometría de dos puntos.
 4. Descarta segmentos de longitud cero.
@@ -75,8 +79,10 @@ destino está a más de 30 m de la red, se rechaza.
 - Aristas y nodos prohibidos por consulta (`bannedEdges`, `bannedNodes`).
 - `foot=no`, `access=private`, `access=no`, `motor_vehicle=no`.
 - Sentido único para vehículos.
-- Puentes y túneles se modelan como aristas normales; su capa vertical se
-  conserva para evitar cruces falsos en el futuro.
+- Puentes y túneles se modelan como aristas normales separadas por elevación:
+  no conectan con la superficie aunque compartan nodo de fuente o cruce
+  geométrico. `layer=0` sin puente ni túnel conecta; distinto `layer`, puente o
+  túnel no conecta.
 - Obstáculos, agua y zonas restringidas no forman parte del grafo: si una vía
   no existe en los datos, no hay ruta. La validación de “no atravesar agua” se
   hace en el servidor al comprobar que la ruta solo usa aristas publicadas.
@@ -123,8 +129,8 @@ en 1 s se rechaza.
 ## 9. Pruebas
 
 - `geo-road-graph.test.mjs`: rejilla, un solo sentido, `foot=no`, cruce sin nodo,
-  puente, cercanía, ajuste a arista, rutas alternativas, aristas y nodos
-  prohibidos.
+  puente, **mismo nodo con distinto `layer`, puente o túnel sin conexión**,
+  cercanía, ajuste a arista, rutas alternativas, aristas y nodos prohibidos.
 - `geo-consolidacion.test.mjs`: grafo derivado de ayuda sintética, integración de
   contratos `@nemesis/world-content/geo` y cliente `geo/client`.
 - El simulador de recorrido sobre la red real (`geo-pilot.test.mjs`) no está
