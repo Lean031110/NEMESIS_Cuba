@@ -1680,7 +1680,7 @@ button.link {
   max-width: var(--nc-content-width);
 }
 @media (max-height: 680px) {
-  .phone-stage[data-world='true'] .phone {
+  .phone-stage .phone {
     min-height: var(--nc-viewport-height);
   }
 }
