@@ -8,6 +8,9 @@
 export const ASSET_STATUSES = Object.freeze(['draft', 'review', 'approved', 'rejected']);
 export const ASSET_KINDS = Object.freeze(['code-drawn-placeholder', 'sprite-sheet', 'image']);
 
+const PROJECT_ASSET_LICENSE_ID = 'LicenseRef-Nemesis-Cuba-Assets-1.0';
+const PROJECT_ASSET_LICENSE_FILE = 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md';
+
 const LICENSE_KEYS = [
   'id',
   'version',
@@ -92,6 +95,29 @@ export function validateAssetRegistry(registry) {
             severity: 'error',
             message: `${at}.license.${key} falta`,
           });
+        }
+      }
+      if (license.id === PROJECT_ASSET_LICENSE_ID) {
+        const expected = {
+          version: '1.0',
+          file: PROJECT_ASSET_LICENSE_FILE,
+          scope: 'nemesis-cuba-game-only',
+          commercialUse: true,
+          modification: true,
+          redistribution: false,
+          embeddedDistribution: true,
+          standaloneRedistribution: false,
+          thirdPartyReuse: false,
+          aiTraining: false,
+        };
+        for (const [key, value] of Object.entries(expected)) {
+          if (license[key] !== value) {
+            findings.push({
+              code: 'PROJECT_ASSET_LICENSE_MISMATCH',
+              severity: 'error',
+              message: `${at}.license.${key} debe ser ${String(value)}`,
+            });
+          }
         }
       }
     }
