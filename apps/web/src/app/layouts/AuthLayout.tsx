@@ -2,6 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import { Link, useRouter } from '../router';
 import { ROUTES } from '../routes';
 import { PROJECT } from '../../content/site';
+import { Button } from '../../ui';
 import { Brand } from './PublicLayout';
 
 export function AuthLayout({ children }: { readonly children: ReactNode }): JSX.Element {
@@ -13,12 +14,16 @@ export function AuthLayout({ children }: { readonly children: ReactNode }): JSX.
       </a>
       <header className="auth-header">
         <Brand />
-        <button type="button" className="auth-header__back" onClick={() => navigate(ROUTES.home)}>
+        <Button
+          variant="secondary"
+          className="auth-header__back"
+          onClick={() => navigate(ROUTES.home)}
+        >
           Volver al portal
-        </button>
+        </Button>
       </header>
 
-      <main id="auth-main" className="auth-main" tabIndex={-1}>
+      <main id="auth-main" className="auth-main" aria-label="Contenido de acceso" tabIndex={-1}>
         <div className="auth-form-panel">{children}</div>
         <aside className="auth-aside" aria-label="Sobre el acceso">
           <p className="auth-aside__eyebrow">{PROJECT.phase}</p>
