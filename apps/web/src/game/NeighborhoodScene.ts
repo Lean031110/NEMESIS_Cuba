@@ -134,6 +134,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   #npcs: readonly NpcView[] = [];
   #npcSprites = new Map<string, NpcSprite>();
   #selectedNpcId: string | null = null;
+  #placeLabels: { text: Phaser.GameObjects.Text; bounds: Phaser.Geom.Rectangle }[] = [];
   #placeMarkers = new Map<string, PlaceMarker>();
   #selectedPlaceId: string | null = null;
   #placeAvailable = false;
@@ -186,12 +187,16 @@ export class NeighborhoodScene extends Phaser.Scene {
     camera.setZoom(this.#zoomTarget);
 
     // Capas y elementos vienen del config de la escena, no de este archivo.
-    drawTerritoryScene(this, pilotNeighborhoodScene());
+    this.#placeLabels = drawTerritoryScene(this, pilotNeighborhoodScene()).map((text) => ({
+      text,
+      bounds: text.getBounds(),
+    }));
 
     this.events.once('shutdown', () => {
       this.#pointers.clear();
       this.#npcSprites.clear();
       this.#placeMarkers.clear();
+      this.#placeLabels = [];
       this.#pendingCancel = null;
     });
     this.#routeGraphics = this.add.graphics().setDepth(3.4);
@@ -811,6 +816,12 @@ export class NeighborhoodScene extends Phaser.Scene {
       if (!this.#player.visible || this.#player.x !== x || this.#player.y !== y) {
         this.#player.setVisible(true).setPosition(x, y).setDepth(footDepth(y));
         this.#playerHalo?.setVisible(true).setPosition(x, y);
+        // El rótulo es informativo. Al cruzarlo, conservar el marcador y
+        // su radio táctil sin ocultar el cuerpo ni el nombre del jugador.
+        const playerBounds = this.#player.getBounds();
+        for (const { text, bounds } of this.#placeLabels) {
+          text.setVisible(!Phaser.Geom.Intersects.RectangleToRectangle(playerBounds, bounds));
+        }
       }
       this.#actor?.pose(pose.facing, pose.walking && !this.#reduced, time);
     }
