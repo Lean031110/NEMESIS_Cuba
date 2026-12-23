@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { MissionProgressView } from '../api/types';
+import { Badge, Button, StatusBanner } from '../ui';
 import { formatMinor } from './format';
 
 export function MissionsApp({
@@ -51,6 +52,7 @@ export function MissionsApp({
       data-testid="missions-app"
       role="region"
       aria-labelledby="missions-title"
+      aria-busy={busy !== null || undefined}
       tabIndex={0}
     >
       <section className="page-heading">
@@ -61,45 +63,47 @@ export function MissionsApp({
           contable.
         </p>
       </section>
-      {error !== null && <p className="inline-error">{error}</p>}
-      {notice !== null && <p className="inline-notice">{notice}</p>}
-      <section className="list-stack">
+      {error !== null && <StatusBanner tone="danger">{error}</StatusBanner>}
+      {notice !== null && <StatusBanner tone="success">{notice}</StatusBanner>}
+      <section className="list-stack" aria-label="Lista de misiones">
         {missions.length === 0 && <p className="muted">No hay misiones activas todavía.</p>}
         {missions.map((mission) => {
           const percent = Math.min(
             100,
             Math.round((mission.current / Math.max(1, mission.target)) * 100),
           );
+          const titleId = `mission-title-${mission.missionId}`;
           return (
-            <article key={mission.missionId} className="mission-card">
+            <article key={mission.missionId} className="mission-card" aria-labelledby={titleId}>
               <div className="mission-card__head">
                 <div>
-                  <strong>{mission.title}</strong>
+                  <strong id={titleId}>{mission.title}</strong>
                   <p className="muted small">{mission.description}</p>
                 </div>
-                <span className="tag">{formatMinor(mission.rewardCupMinor)}</span>
+                <Badge tone="gold">{formatMinor(mission.rewardCupMinor)}</Badge>
               </div>
               <progress
                 className="meter meter--wide"
                 max={100}
                 value={percent}
                 aria-label={`Progreso de ${mission.title}`}
+                aria-valuetext={`${mission.current} de ${mission.target}`}
               />
               <div className="mission-card__foot">
                 <small>
                   {mission.current} / {mission.target}
                 </small>
                 {mission.claimStatus === 'paid' ? (
-                  <span className="tag tag--ok">pagada</span>
+                  <Badge tone="success">pagada</Badge>
                 ) : mission.completed ? (
-                  <button
-                    type="button"
-                    className="primary small"
+                  <Button
+                    variant="primary"
                     disabled={busy !== null}
+                    aria-busy={busy === mission.missionId || undefined}
                     onClick={() => void claim(mission)}
                   >
                     {busy === mission.missionId ? 'Pagando…' : 'Reclamar'}
-                  </button>
+                  </Button>
                 ) : (
                   <small>en progreso</small>
                 )}
