@@ -219,6 +219,9 @@ export const DOORS = Object.freeze(
     const outside = { x: place.x, y: place.y };
     return [
       {
+        id: `${room.id}:enter`,
+        permission: 'authenticated',
+        status: 'open',
         from: FIRST_NEIGHBORHOOD.id,
         to: room.id,
         position: outside,
@@ -227,6 +230,9 @@ export const DOORS = Object.freeze(
         label,
       },
       {
+        id: `${room.id}:exit`,
+        permission: 'authenticated',
+        status: 'open',
         from: room.id,
         to: FIRST_NEIGHBORHOOD.id,
         position: room.spawn,

@@ -300,12 +300,20 @@ async function main() {
     );
     await client.query(`INSERT INTO player_movement_route
       (world_id,player_id,route_id,status,destination_x_milli,destination_y_milli,path,route_length_milli,travelled_milli,started_at_ms,last_advanced_at_ms)
-      VALUES ('upgrade','prior','old','cancelled',125,174,'[]',10,2,0,0)`);
+      VALUES ('upgrade','prior','old','cancelled',125,174,'[]',10,2,0,0),
+ ('upgrade','prior',gen_random_uuid()::text,'active',135,174,'[{"x":125,"y":174},{"x":135,"y":174}]',10,4,1,2)`);
+    const history =
+      "SELECT to_jsonb(r) - 'zone_id' AS original FROM player_movement_route r WHERE world_id='upgrade' ORDER BY status";
+    const before = await client.query(history);
     await runMigrations(sqlClientFrom(client), files);
+    assert.deepEqual((await client.query(history)).rows, before.rows);
     const priorRoute = await client.query(
-      "SELECT zone_id, travelled_milli::int AS progress FROM player_movement_route WHERE world_id='upgrade'",
+      "SELECT zone_id, travelled_milli::int AS progress FROM player_movement_route WHERE world_id='upgrade' ORDER BY status",
     );
-    assert.deepEqual(priorRoute.rows, [{ zone_id: 'barrio-primer-encuentro', progress: 2 }]);
+    assert.deepEqual(priorRoute.rows, [
+      { zone_id: 'barrio-primer-encuentro', progress: 4 },
+      { zone_id: 'barrio-primer-encuentro', progress: 2 },
+    ]);
 
     await client.query(
       `INSERT INTO editorial_entry
