@@ -1582,12 +1582,59 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         await page.locator('canvas').first().waitFor({ state: 'visible' });
         if (zone === 'interior-bodega-la-esquina') {
           await page.getByText('Bodega La Esquina · salón', { exact: true }).first().waitFor();
+          await page
+            .getByRole('img', {
+              name: 'Interior: Bodega La Esquina · salón. Salida al sur. Usa WASD, flechas o toca el piso.',
+              exact: true,
+            })
+            .waitFor();
+          await page.getByRole('button', { name: 'Salir al barrio', exact: true }).waitFor();
           await auditAccessibility(page, 'bodega-interior');
         }
       }
       await page.getByTestId('place-action').waitFor();
       await page.locator('canvas').first().click({ trial: true });
     });
+    await step('consultorio-entrada-retorno', async () => {
+      const approach = async (id, label) => {
+        await page.getByTestId('place-select-' + id).click();
+        await page.getByTestId('place-walk').click();
+        await page.getByRole('button', { name: label, exact: true }).waitFor({ timeout: 20000 });
+      };
+      const cross = async (label, zone) => {
+        const [response] = await Promise.all([
+          page.waitForResponse(
+            (r) => r.request().method() === 'POST' && r.url().endsWith('/players/me/zone'),
+          ),
+          page.getByRole('button', { name: label, exact: true }).click(),
+        ]);
+        assert.equal(response.status(), 200);
+        const state = await response.json();
+        assert.equal(state.zoneId, zone);
+        return state;
+      };
+      await approach('consultorio-28', 'Entrar al consultorio');
+      await cross('Entrar al consultorio', 'interior-consultorio-28');
+      await page.getByText('Consultorio 28 · sala de espera', { exact: true }).first().waitFor();
+      await page.reload();
+      await page.getByTestId('nav-world').click();
+      await page.getByText('Consultorio 28 · sala de espera', { exact: true }).first().waitFor();
+      await page.locator('.game-canvas canvas').waitFor({ state: 'visible' });
+      await page
+        .getByRole('img', {
+          name: 'Interior: Consultorio 28 · sala de espera. Salida al sur. Usa WASD, flechas o toca el piso.',
+          exact: true,
+        })
+        .waitFor();
+      await page.getByRole('button', { name: 'Salir al barrio', exact: true }).waitFor();
+      await auditAccessibility(page, 'consultorio');
+      const back = await cross('Salir al barrio', 'barrio-primer-encuentro');
+      assert.deepEqual([back.x, back.y], [10600, 5900]);
+      await approach('bodega-la-esquina', 'Entrar a la bodega');
+      await page.getByTestId('place-action').waitFor();
+      await settleMovement(page);
+    });
+
     await step('lugar-al-alejarse', async () => {
       await leavePlace(page, network, expectedWalls);
       assert.equal(

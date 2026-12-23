@@ -6,7 +6,15 @@ El barrio y la sala de Bodega La Esquina son escenarios originales de prueba. No
 
 ## Integración
 
-El registro AUTHORITATIVE_NEIGHBORHOODS en packages/domain/src/neighborhood.ts contiene las zonas admitidas. El único par habilitado es el lugar bodega-la-esquina y el spawn interior. No añadir otra puerta sin declarar primero pares explícitos de origen y destino. No se importa automáticamente ningún plano GIS. La cámara, el planificador y la simulación de tiempo siguen siendo los de P2.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ff1e9f10d7bd4b1152fada2046d3b00a2ae5128dc6b845ecc49a4f61a46bbf79 -->
+
+El registro VENUES en packages/domain/src/neighborhood.ts vincula cada sala con el identificador de un lugar del barrio, su rótulo y sus colores. Incluye Bodega La Esquina y la sala de espera del Consultorio 28. Ambas son originales de prueba. DOORS genera un par de pasos inversos por lugar. El servidor comprueba tanto el origen como el destino y nunca acepta el salto directo entre interiores. El salón no concede acceso a funciones médicas, económicas ni de inventario.
+
+Para incorporar una sala del barrio, registrar el lugar exterior con coordenadas y radio validados, definir una zona Neighborhood de id único con spawn, muebles y escala P2, y añadir una entrada a VENUES. No se importa automáticamente ningún plano GIS. Comprobar los retornos y obstáculos en neighborhood.test.ts, la transición y los rechazos en test:pg-p2 y la entrada, salida y cámara en navegador. La cámara, el planificador y la simulación de tiempo siguen siendo los de P2.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 POST /worlds/:worldId/players/me/zone requiere sesión, If-Match, Idempotency-Key y únicamente zoneId y sequence. La comprobación de distancia (700 miliunidades), reposo, ruta activa, secuencia y versión se hace en servidor con bloqueo de fila. Una llegada debe estar confirmada antes de cruzar. Reintentar una respuesta perdida con la misma clave e intención. Un conflicto exige reconciliar el estado. La escena se reconstruye con la zona confirmada y el reloj sigue avanzando.
 

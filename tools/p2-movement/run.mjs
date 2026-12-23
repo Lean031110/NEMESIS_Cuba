@@ -244,6 +244,8 @@ async function main() {
             VALUES ($1,'player-a','outside','cancelled',5500,5700,'[{"x":5500,"y":5700}]',0,0,0,0)`,
             [WORLD],
           );
+          const clinic = 'interior-consultorio-28';
+          assert.equal((await app.inject(door(clinic, 1))).statusCode, 422);
           const request = door(zoneId, 1);
           const results = await Promise.all([app.inject(request), app.inject(request)]);
           for (const r of results) {
@@ -260,10 +262,22 @@ async function main() {
           assert.equal(restored.route, null);
           assert.equal(restored.y, 14500);
           assert.equal((await app.inject(door(zoneId, 2))).statusCode, 422);
+          assert.equal((await app.inject(door(clinic, 2))).statusCode, 422);
           const back = await app.inject(door('barrio-primer-encuentro', 2));
           assert.equal(back.statusCode, 200, back.body);
           assert.equal(back.json().x, 5500);
           assert.equal((await read()).json().version, 3);
+          await pool.query(
+            "UPDATE world_player_state SET x_milli=10600,y_milli=5900 WHERE player_id='player-a'",
+          );
+          const entered = await app.inject(door(clinic, 3));
+          assert.equal(entered.statusCode, 200, entered.body);
+          assert.equal((await read()).json().zoneId, clinic);
+          assert.equal((await app.inject(door(zoneId, 4))).statusCode, 422);
+          const exit = await app.inject(door('barrio-primer-encuentro', 4));
+          assert.equal(exit.statusCode, 200, exit.body);
+          assert.equal(exit.json().x, 10600);
+          assert.equal(exit.json().y, 5900);
         });
       });
       await suite.test('aparición confirmada y movimiento dentro de límites', async () => {
