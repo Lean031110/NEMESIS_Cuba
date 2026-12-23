@@ -332,7 +332,7 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
         </div>
       </header>
 
-      <div className="phone-stage">
+      <div className="phone-stage" data-world={app === 'world'}>
         <div className="phone">
           <div className="phone__notch" aria-hidden="true" />
           <div className="phone__status">
