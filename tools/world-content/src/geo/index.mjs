@@ -1,3 +1,4 @@
+export { resolveInteriorDoor } from './interior.mjs';
 // Punto de entrada del registro geográfico nacional.
 //
 // Es un paquete ES sin dependencias de runtime. Los scripts de importación

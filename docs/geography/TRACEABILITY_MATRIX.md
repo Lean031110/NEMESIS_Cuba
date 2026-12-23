@@ -5,6 +5,10 @@ consumo, su prueba y su estado real. Estados posibles: `diseñado`, `implementad
 `validado` (solo con evidencia reproducible) y `PENDING_SOURCE_VALIDATION` o
 `TEST_ONLY` para los datos.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a0056a1c940e195cb0c114ffd50554dee058562f63f2c597403b5e75a2c2e5e2 -->
+
 | # | Requisito | Documento | Modelo / dato | Código | Prueba | Estado |
 |---|---|---|---|---|---|---|
 | 3.1 | Jerarquía país → interior | [Master plan](NATIONAL_GEOGRAPHY_MASTER_PLAN.md) §3 | `territory` + `feature` | `coverage.mjs` | `geo-coverage.test.mjs` | implementado; administrativo validado; sin geometría real |
@@ -24,13 +28,13 @@ consumo, su prueba y su estado real. Estados posibles: `diseñado`, `implementad
 | 7 | Flujo de datos | Master plan §5 | pipeline en memoria | `bundle.mjs`, `validate.mjs`, `osm-import.mjs` | `geo-consolidacion.test.mjs`, `geo-osm-import.test.mjs` | implementado; importador endurecido con límites; **sin artefactos reales del piloto** |
 | 7 | Fuente de verdad | Master plan §6 | tabla de autoridades | arquitectura | revisión de diseño | diseñado |
 | 7 | PostgreSQL/PostGIS | Master plan §7 | — | — | — | **no evaluado en código** |
-| 8 | Partición y LOD | [Escenas](SCENE_PARTITIONING_AND_STREAMING.md) | `scene`, `grid`, `lod` | `partition.mjs` | `geo-partition.test.mjs` | validado con datos sintéticos; incluye vistas administrativas, edificios y transiciones de zoom; `interior` reservado |
+| 8 | Partición y LOD | [Escenas](SCENE_PARTITIONING_AND_STREAMING.md) | `scene`, `grid`, `lod` | `partition.mjs` | `geo-partition.test.mjs` | validado con datos sintéticos; incluye vistas administrativas, edificios y transiciones de zoom; `interior` solo TEST_ONLY |
 | 8 | Streaming y caché | Escenas §5-6 | `SceneStore` | `scene-store.mjs` | `geo-partition.test.mjs` | validado; verifica `contentHash` |
 | 9 | Red de navegación | Rutas §2-3 | grafo | `road-graph.mjs` | `geo-road-graph.test.mjs` | validado; separa elevación, puentes y túneles |
 | 9 | Navegación peatonal | Rutas §3 | `accessibility.pedestrian` | `road-graph.mjs` | `geo-road-graph.test.mjs` | validado (`sourceNodeIds`) |
 | 9 | Navegación por destino | [Integración](GAME_GEOGRAPHY_INTEGRATION.md) §4 | `TravelIntent` | — | dispositivo de prueba sintético | diseñado; no en producción |
 | 10 | Conexiones y transporte | Rutas §7 | nodos de transporte | — | — | diseñado; no implementado |
-| 11 | Edificios y accesos | Integración §7 | `building`, `entrance`, `interior` | — | — | diseñado |
+| 11 | Edificios y accesos | Integración §7 | `building`, `entrance`, `interior` | interior.mjs | geo-partition.test.mjs | TEST_ONLY, sin persistencia |
 | 12 | Cobertura nacional | [Cobertura](CUBA_GEOGRAPHIC_COVERAGE.md) | 16 + 168 | `coverage.mjs` | `geo-coverage.test.mjs` | 168 municipios en `reference-only`; 0 con geometría |
 | 13 | Piloto Camagüey | [Roadmap](NATIONAL_GEOGRAPHY_ROADMAP.md) §Fase 3 | paquete `cuba-camaguey-centro` | no incluido | no incluido | **`PENDING_SOURCE_VALIDATION`; no publicado ni jugable** |
 | 14 | Documentación | `docs/geography/` | 10 documentos | — | revisión | implementado |
@@ -39,6 +43,8 @@ consumo, su prueba y su estado real. Estados posibles: `diseñado`, `implementad
 | 17 | Rendimiento | Escenas §8 | teselas y presupuesto | `scene-store.mjs` | `geo-partition.test.mjs` | contrato de presupuesto; sin medición real |
 | 18 | Seguridad e integridad | Integración §4, Master plan §8 | hash, versión, autoridad | `canonical.mjs`, `partition.mjs` | `geo-partition.test.mjs` | hash verificado; servidor real pendiente |
 | 19 | Reglas de calidad | Master plan §2 | principios | revisión | revisión | cumplido con datos sintéticos |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Requisitos no cubiertos todavía
 
