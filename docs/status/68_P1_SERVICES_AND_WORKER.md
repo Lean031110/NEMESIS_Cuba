@@ -67,7 +67,13 @@ Cada iteración del bucle:
    serializada por fila. El sondeo no avanza el mundo; el retraso se recupera
    en bloques acotados sin deriva. (P1 usaba `advanceTime(1)` por iteración:
    defecto corregido en 69.)
-2. Programa el trabajo durable `world.tick` del tick alcanzado (idempotente).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f5bc5b9000ea451132e3236e6e767357f98f0fa41c5a0eef1d3f21d1c0b4b4ad -->
+
+2. La candidata del 23/12 reserva el trabajo durable `world.tick` del tick alcanzado y las ventanas económicas cruzadas dentro de la transacción del cursor. La identidad procede del tick original, aunque avance el reloj. Los nuevos ticks admiten tres intentos: reclamar consume uno. No se modifican los límites de filas existentes. Si una clave de un tick vivo tiene evento o mensaje previo, detener el relevo y conciliar con las evidencias históricas. No recrear efectos ni borrar registros. Regresión: `npm run test:pg-p1`.
+
+<!-- /coderabbit-ai-generated:v1 -->
 3. `runOnce(now)`: reclama trabajos y los ejecuta dentro de su transacción
    (handler + eventos + outbox son atómicos), con presupuesto por iteración.
 4. `drainOutboxLeased`: reclama mensajes con lease, publica fuera de la

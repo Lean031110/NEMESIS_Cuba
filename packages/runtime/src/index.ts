@@ -54,6 +54,7 @@ export type {
 } from './engine.js';
 
 export {
+  TickConflictError,
   OptimisticConcurrencyError,
   PersistenceError,
   PostgresRuntimeStore,
