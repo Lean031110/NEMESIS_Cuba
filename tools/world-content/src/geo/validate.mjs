@@ -465,7 +465,7 @@ function validBox(box) {
     box[1] <= box[3]
   );
 }
-export function buildingOverlapFindings(features) {
+export function buildingOverlapFindings(features, onPair) {
   const buildings = features.filter(
     (feature) => feature.kind === 'building' && validBox(feature.bbox),
   );
@@ -531,6 +531,7 @@ export function buildingOverlapFindings(features) {
         segmentPairs -= size(a) * size(b);
         if (segmentPairs < 0) return exhausted();
         if (!geometryOverlaps(a.normalized, b.normalized)) continue;
+        onPair?.(a.id, b.id);
         count += 1;
         if (examples.length < 10) examples.push(`${a.id} / ${b.id}`);
       }
