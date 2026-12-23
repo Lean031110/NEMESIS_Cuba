@@ -1447,7 +1447,19 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
+    const waitForSector = async (indices) =>
+      page.waitForFunction(
+        (expected) => {
+          const info = document.querySelector('.game-canvas canvas')?.dataset.sectors;
+          if (!info) return false;
+          const { current, visible, pending, errors } = JSON.parse(info);
+          return expected.includes(current) && visible >= 3 && pending === 0 && errors === 0;
+        },
+        indices,
+        { timeout: 20000 },
+      );
     await step('escena-phaser', async () => {
+      await waitForSector([0]);
       const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
       await sleep(600);
@@ -1464,6 +1476,31 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.ok(stats.orange > 20, 'debe verse el personaje naranja de la escena');
     });
 
+    if (viewport.width === 390) {
+      await step('giro-del-telefono', async () => {
+        const canvas = await page.locator('.game-canvas canvas').elementHandle();
+        for (const [width, height] of [
+          [844, 390],
+          [390, 844],
+        ]) {
+          await page.setViewportSize({ width, height });
+          await page.waitForFunction(
+            (original) => {
+              const area = document.querySelector('.phone__screen').getBoundingClientRect();
+              const box = original.getBoundingClientRect();
+              return (
+                original === document.querySelector('.game-canvas canvas') &&
+                box.width > 0 &&
+                box.top >= Math.max(area.top, 0) - 1 &&
+                box.bottom <= Math.min(area.bottom, window.innerHeight) + 1
+              );
+            },
+            canvas,
+            { timeout: 5000 },
+          );
+        }
+      });
+    }
     const neighborhood = await page.evaluate(async () => {
       const world = (await (await fetch('/auth/session')).json()).character.worldId;
       return (await fetch(`/worlds/${world}/neighborhood`)).json();
@@ -1594,6 +1631,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
 
     await step('bodega-entrada-salida', async () => {
       const door = page.getByTestId('zone-door');
+      const original = await page.locator('.game-canvas canvas').elementHandle();
       for (const [label, zone] of [
         ['Entrar a la bodega', 'interior-bodega-la-esquina'],
         ['Salir al barrio', 'barrio-primer-encuentro'],
@@ -1607,6 +1645,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         assert.equal(response.status(), 200);
         assert.equal((await response.json()).zoneId, zone);
         await page.locator('canvas').first().waitFor({ state: 'visible' });
+        await page.waitForFunction(
+          (expected) => document.querySelector('.game-canvas canvas')?.dataset.zone === expected,
+          zone,
+        );
+        assert.ok(
+          await original.evaluate((c) => c === document.querySelector('.game-canvas canvas')),
+          'cambiar de zona debe conservar el canvas',
+        );
+        assert.equal(await page.locator('.game-canvas canvas').count(), 1);
         if (zone === 'interior-bodega-la-esquina') {
           await page.getByText('Bodega La Esquina · salón', { exact: true }).first().waitFor();
           await page
@@ -1641,6 +1688,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         return state;
       };
       await approach('consultorio-28', 'Entrar al consultorio');
+      await waitForSector([1, 5]);
       await cross('Entrar al consultorio', 'interior-consultorio-28');
       await page.getByText('Consultorio 28 · sala de espera', { exact: true }).first().waitFor();
       await page.reload();
@@ -1655,8 +1703,17 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         .waitFor();
       await page.getByRole('button', { name: 'Salir al barrio', exact: true }).waitFor();
       await auditAccessibility(page, 'consultorio');
+      // El primer vecino devuelve un cuerpo corrupto con HTTP 200.
+      // La escena básica debe activarse igual y recuperar la tesela sin otro POST.
+      await page.route('**/world/*.json', (route) => route.fulfill({ json: {} }), { times: 1 });
       const back = await cross('Salir al barrio', 'barrio-primer-encuentro');
       assert.deepEqual([back.x, back.y], [10600, 5900]);
+      await waitForSector([1]);
+      const recovered = await page
+        .locator('.game-canvas canvas')
+        .evaluate((c) => JSON.parse(c.dataset.sectors));
+      assert.equal(recovered.visible, 4);
+      assert.ok(recovered.retries >= 1, 'el paquete inválido debe rechazarse y recuperarse');
       await approach('bodega-la-esquina', 'Entrar a la bodega');
       await page.getByTestId('place-action').waitFor();
       await settleMovement(page);

@@ -15,7 +15,7 @@ import type { Pool, PoolClient } from 'pg';
 import {
   AUTHORITATIVE_NEIGHBORHOODS,
   DOORS,
-  inDoorRange,
+  clearDoorAccess,
   FIRST_NEIGHBORHOOD,
   findPath,
   moveWithinZone,
@@ -282,12 +282,14 @@ export class PlayerStateStore implements MovementService {
           state: await this.#lastRouteView(client, current),
         };
       }
+      const source = this.#zoneFor(current.zoneId);
       const door = DOORS.find((d) => d.from === current.zoneId && d.to === target.id);
       if (
         !door ||
         door.status !== 'open' ||
         door.permission !== 'authenticated' ||
-        !inDoorRange(door, current) ||
+        !source ||
+        !clearDoorAccess(door, source, target, current) ||
         (await isResting(client, current, request.nowMs)) ||
         (await this.#activeRouteRow(client, current))
       ) {

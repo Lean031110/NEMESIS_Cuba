@@ -679,7 +679,7 @@ export function hashSceneSet(set) {
 }
 
 // Recorrer los intervalos de la arista, incluidos los que no contienen nodos.
-function portalsByTile(plan, graph) {
+export function portalsByTile(plan, graph) {
   const byTile = new Map(plan.tiles.map((t) => [t.id, []]));
   const origin = plan.tiles[0].bounds;
   for (const edge of graph.edges) {

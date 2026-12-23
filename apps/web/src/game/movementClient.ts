@@ -413,26 +413,44 @@ export class AuthoritativeMovementClient {
         const state = this.#state;
         if (state.zoneId === zoneId) return;
         this.#ordinal += 1;
-        const result = await this.#callDestination(() =>
-          this.#api.changeZone!({
-            zoneId,
-            sequence: state.sequence + 1,
-            expectedVersion: state.version,
-            idempotencyKey: this.#keyFactory(this.#ordinal),
-            signal: new AbortController().signal,
-          }),
-        );
-        if (this.#disposed) return;
-        if (result.kind === 'ok') {
-          this.#accept(result.state);
-          return;
+        // Si se pierde el ACK no se genera otra intención ni se recalcula la versión.
+        const transfer = {
+          zoneId,
+          sequence: state.sequence + 1,
+          expectedVersion: state.version,
+          idempotencyKey: this.#keyFactory(this.#ordinal),
+        };
+        for (let attempt = 0; !this.#disposed; attempt++) {
+          const controller = new AbortController();
+          this.#controller = controller;
+          const result = await this.#callDestination(() =>
+            this.#api.changeZone!({
+              ...transfer,
+              signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+            }),
+          );
+          this.#controller = null;
+          if (this.#disposed) return;
+          if (result.kind === 'ok' || result.kind === 'conflict') {
+            this.#accept(result.state);
+            return;
+          }
+          if (result.kind !== 'transport') {
+            this.#onRejected?.(result.kind === 'invalid' ? result.reason : result.kind);
+            return;
+          }
+          this.#onTransportError?.(result.message);
+          if (attempt >= this.#retryLimit || intent !== this.#destinationCounter) {
+            await this.#syncQuiet().catch(() => null);
+            return;
+          }
+          await delay(this.#retryDelayMs);
+          if (this.#disposed) return;
+          if (intent !== this.#destinationCounter || this.#state?.version !== state.version) {
+            await this.#syncQuiet().catch(() => null);
+            return;
+          }
         }
-        if (result.kind === 'conflict') {
-          this.#accept(result.state);
-          return;
-        }
-        this.#onRejected?.(result.kind === 'invalid' ? result.reason : result.kind);
-        return;
       }
     };
     return this.#serialize(run);

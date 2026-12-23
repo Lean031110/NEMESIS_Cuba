@@ -139,7 +139,10 @@ jobs:
         run: npm ci
 
       - name: Compilar portal público
-        run: npm run build -w @nemesis/web
+        run: |
+          npm run build -w @nemesis/domain
+          npm run build -w @nemesis/territory
+          npm run build -w @nemesis/web
 
       - name: Resolver cuenta de Cloudflare si falta el Account ID
         if: env.CLOUDFLARE_ACCOUNT_ID == ''

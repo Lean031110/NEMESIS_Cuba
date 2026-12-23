@@ -22,13 +22,15 @@ import { createActor } from './actor';
 import { remainingPath, ConfirmedMotion, footDepth, smoothing } from './presentation';
 import {
   FIRST_NEIGHBORHOOD,
-  VENUES,
+  lookupZone,
   type Neighborhood,
   type PlayerPosition,
 } from '@nemesis/domain';
 import type { NpcView } from '../api/types';
 import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
-import { drawTerritoryScene } from './territory/drawTerritoryScene';
+import { manifest } from 'virtual:pilot-world';
+import { sectorStream } from './sectorStream';
+import { drawSector, drawTerritoryScene } from './territory/drawTerritoryScene';
 import { PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './territory/pilotScene';
 import { findPlaceAtPoint, touchRadiusInWorld } from './placeInteraction';
 import { planRoute } from './routePlan';
@@ -132,6 +134,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   #lastSnapshot: AuthoritativeMovementClient['state'] = null;
   #reduced = false;
   #playerHalo?: Phaser.GameObjects.Ellipse;
+  #stream?: ReturnType<typeof sectorStream>;
   #frames = 0;
   #windowStart = 0;
   #keys?: Record<MovementDirection, Phaser.Input.Keyboard.Key[]>;
@@ -139,6 +142,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   #npcs: readonly NpcView[] = [];
   #npcSprites = new Map<string, NpcSprite>();
   #selectedNpcId: string | null = null;
+  #detail = false;
   #placeLabels: { text: Phaser.GameObjects.Text; bounds: Phaser.Geom.Rectangle }[] = [];
   #placeMarkers = new Map<string, PlaceMarker>();
   #selectedPlaceId: string | null = null;
@@ -193,7 +197,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     camera.setZoom(this.#zoomTarget);
 
     // Capas y elementos vienen del config de la escena, no de este archivo.
-    const venue = VENUES.find((v) => v.room.id === this.zone.id);
+    const venue = lookupZone(this.zone.id)?.venue;
     if (venue) {
       // Mosaicos y mobiliario originales, alineados con los rectángulos P2.
       const floor = this.add.graphics();
@@ -240,7 +244,23 @@ export class NeighborhoodScene extends Phaser.Scene {
         bounds: text.getBounds(),
       }));
 
+    const data = this.game.canvas.dataset;
+    data['zone'] = this.zone.id;
+    data['zoneHash'] = manifest.zones.find((z) => z.id === this.zone.id)?.contentHash ?? '';
+    delete data['sectors'];
+    if (this.zone.id === manifest.zoneId) {
+      const stream = sectorStream(manifest, (features) => drawSector(this, features, SCALE));
+      this.#stream = stream;
+      window.addEventListener('online', stream.reconnect);
+      const release = () => {
+        window.removeEventListener('online', stream.reconnect);
+        stream.destroy();
+      };
+      this.events.once('destroy', release);
+      this.events.once('shutdown', release);
+    }
     this.events.once('shutdown', () => {
+      this.#stream = undefined;
       this.#pointers.clear();
       this.#npcSprites.clear();
       this.#placeMarkers.clear();
@@ -832,6 +852,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (!this.#windowStart) this.#windowStart = time;
     if (this.game?.canvas && time - this.#windowStart >= 1000) {
       const data = this.game.canvas.dataset;
+      if (this.#stream) data['sectors'] = JSON.stringify(this.#stream.stats());
       data['sceneFps'] = String(Math.round((this.#frames * 1000) / (time - this.#windowStart)));
       data['actors'] = String(this.#npcSprites.size + 1);
       this.#frames = 0;
@@ -851,17 +872,31 @@ export class NeighborhoodScene extends Phaser.Scene {
 
     const state = this.#client.state;
     if (state !== null && this.#player !== undefined) {
+      if (state.zoneId && state.zoneId !== this.zone.id) return;
+      this.#stream?.follow(state.x, state.y);
       const pose = this.#motion.sample(state, delta, this.#reduced);
       const x = pose.x * SCALE,
         y = pose.y * SCALE;
-      if (!this.#player.visible || this.#player.x !== x || this.#player.y !== y) {
+      const detail = camera.zoom >= 1.5;
+      if (
+        detail !== this.#detail ||
+        !this.#player.visible ||
+        this.#player.x !== x ||
+        this.#player.y !== y
+      ) {
+        this.#detail = detail;
         this.#player.setVisible(true).setPosition(x, y).setDepth(footDepth(y));
         this.#playerHalo?.setVisible(true).setPosition(x, y);
         // El rótulo es informativo. Al cruzarlo, conservar el marcador y
         // su radio táctil sin ocultar el cuerpo ni el nombre del jugador.
         const playerBounds = this.#player.getBounds();
         for (const { text, bounds } of this.#placeLabels) {
-          text.setVisible(!Phaser.Geom.Intersects.RectangleToRectangle(playerBounds, bounds));
+          // En vista general se conservan los marcadores y los nombres cercanos.
+          const nearby = Math.hypot(bounds.centerX - x, bounds.centerY - y) <= camera.width / 2;
+          text.setVisible(
+            (detail || nearby) &&
+              !Phaser.Geom.Intersects.RectangleToRectangle(playerBounds, bounds),
+          );
         }
       }
       this.#actor?.pose(pose.facing, pose.walking && !this.#reduced, time);

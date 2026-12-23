@@ -1,4 +1,4 @@
-import type { MovementZone } from './movement.js';
+import { pathIsClear, type PlayerPosition, type MovementZone } from './movement.js';
 
 export type NeighborhoodPlaceKind =
   'bodega' | 'consultorio' | 'escuela' | 'parque' | 'mercado' | 'casa' | 'delegacion';
@@ -249,3 +249,69 @@ export function inDoorRange(
 ) {
   return Math.hypot(position.x - door.position.x, position.y - door.position.y) <= door.radius;
 }
+
+/** También valida la geometría efectiva del almacén, que puede cambiar por versión. */
+export function clearDoorAccess(
+  door: (typeof DOORS)[number],
+  from: Neighborhood,
+  to: Neighborhood,
+  player: PlayerPosition,
+) {
+  return (
+    from.id === door.from &&
+    to.id === door.to &&
+    inDoorRange(door, player) &&
+    validZonePoint(from, player) &&
+    validZonePoint(from, door.position) &&
+    pathIsClear(from, player, door.position) &&
+    validZonePoint(to, door.arrival)
+  );
+}
+
+function validZonePoint(zone: Neighborhood, point: PlayerPosition) {
+  return (
+    Number.isSafeInteger(point.x) &&
+    Number.isSafeInteger(point.y) &&
+    point.x >= 0 &&
+    point.y >= 0 &&
+    point.x <= zone.width &&
+    point.y <= zone.height &&
+    pathIsClear(zone, point, point)
+  );
+}
+
+export function indexZones(zones: readonly Neighborhood[], doors: typeof DOORS) {
+  const indexed = new Map(zones.map((zone) => [zone.id, zone]));
+  if (indexed.size !== zones.length || zones.some((z) => !z.id || !validZonePoint(z, z.spawn)))
+    throw new Error('Zona duplicada o aparición inválida');
+  const ids = new Set<string>();
+  const routes = new Set<string>();
+  for (const door of doors) {
+    const from = indexed.get(door.from),
+      to = indexed.get(door.to);
+    const key = JSON.stringify([door.from, door.to]);
+    if (
+      !from ||
+      !to ||
+      from === to ||
+      !door.id ||
+      ids.has(door.id) ||
+      routes.has(key) ||
+      !Number.isSafeInteger(door.radius) ||
+      door.radius <= 0 ||
+      !clearDoorAccess(door, from, to, door.position)
+    )
+      throw new Error('Acceso inválido: ' + door.id);
+    ids.add(door.id);
+    routes.add(key);
+  }
+  const entries = zones.map((zone) => ({
+    zone,
+    doors: doors.filter((d) => d.from === zone.id),
+    venue: VENUES.find((v) => v.room.id === zone.id),
+  }));
+  const registry = new Map(entries.map((entry) => [entry.zone.id, entry]));
+  return (id: string) => registry.get(id);
+}
+
+export const lookupZone = indexZones(AUTHORITATIVE_NEIGHBORHOODS, DOORS);
