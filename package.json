@@ -59,7 +59,12 @@
     "test:content": "node --test tools/world-content/tests/scene-content.test.mjs",
     "test:economy-world": "node tools/economy-world/run.mjs",
     "test:admin-ui": "node tools/admin-lab/ui.mjs",
-    "assets:gallery:check": "node tools/assets-gallery/validate.mjs"
+    "assets:gallery:check": "node tools/assets-gallery/validate.mjs",
+    "assets:test": "node --test tools/assets-gallery/validate.test.mjs tools/assets-gallery/distribution-gate.test.mjs",
+    "assets:distribution-gate": "node tools/assets-gallery/distribution-gate.mjs",
+    "assets:reproducibility": "node tools/asset-production/verify-determinism.mjs",
+    "assets:visual-check": "node tools/assets-gallery/visual-check.mjs",
+    "assets:review-sheets": "node tools/assets-gallery/review-sheets.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
@@ -70,6 +75,7 @@
     "pngjs": "^7.0.0",
     "prettier": "^3.0.0",
     "typescript": "^5.5.0",
-    "typescript-eslint": "^8.0.0"
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^4.1.12"
   }
 }
