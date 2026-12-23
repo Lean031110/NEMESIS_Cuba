@@ -294,7 +294,7 @@ export function validateArealTopology(geometry, path = '$') {
         );
       }
       for (let other = r + 1; other < rings.length; other += 1) {
-        if (bboxOverlap(holeBox, ringBBox(rings[other])) <= 0) continue;
+        if (!bboxIntersects(holeBox, ringBBox(rings[other]))) continue;
         if (ringsOverlap(hole, rings[other])) {
           findings.push(
             finding(
