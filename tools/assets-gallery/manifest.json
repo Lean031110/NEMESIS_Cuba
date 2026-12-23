@@ -1,0 +1,100 @@
+{
+  "schema": "nemesis.assets-gallery/1",
+  "title": "NEMESIS CUBA - Galeria inicial",
+  "createdAt": "2026-12-22",
+  "artDirection": "Costumbrismo Pixel Caribeno",
+  "policy": {
+    "distributionReady": false,
+    "requireOwnerReview": true
+  },
+  "assets": [
+    {
+      "id": "generated-ground-tileset-v001",
+      "name": "Terrenos caribenos",
+      "category": "tilesets",
+      "description": "64 celdas de 16x16: cesped, tierra, arena, piedra, pavimento, mosaico y agua. No es autotile validado.",
+      "width": 128,
+      "height": 128,
+      "grid": {
+        "columns": 8,
+        "rows": 8,
+        "cellWidth": 16,
+        "cellHeight": 16
+      },
+      "frames": 64,
+      "path": "assets/generated/tilesets/caribbean-ground-v001.svg",
+      "format": "SVG",
+      "status": "review",
+      "integrationStatus": "not-integrated",
+      "licenseStatus": "owner-review-required",
+      "provider": "procedural-svg",
+      "sha256": "2512fa4e284a5a47b0f4356535b3b0da5e7c642cdea7880162744a14c55e4fbc"
+    },
+    {
+      "id": "generated-urban-props-v001",
+      "name": "Mobiliario urbano tropical",
+      "category": "objects",
+      "description": "Palmera, farola, banco, papelera, parada, arbusto, senal y jardinera.",
+      "width": 256,
+      "height": 96,
+      "grid": {
+        "columns": 4,
+        "rows": 2,
+        "cellWidth": 64,
+        "cellHeight": 48
+      },
+      "frames": 8,
+      "path": "assets/generated/props/urban-props-v001.svg",
+      "format": "SVG",
+      "status": "review",
+      "integrationStatus": "not-integrated",
+      "licenseStatus": "owner-review-required",
+      "provider": "procedural-svg",
+      "sha256": "3cb99c23898f56b0b973c56c2b0738011723af7aa3e871afeb581fad19961140"
+    },
+    {
+      "id": "generated-cuban-buildings-v001",
+      "name": "Fachadas de servicios cubanos",
+      "category": "buildings",
+      "description": "Seis fachadas conceptuales de 64x64; no son prefabs homologados.",
+      "width": 192,
+      "height": 128,
+      "grid": {
+        "columns": 3,
+        "rows": 2,
+        "cellWidth": 64,
+        "cellHeight": 64
+      },
+      "frames": 6,
+      "path": "assets/generated/buildings/community-buildings-v001.svg",
+      "format": "SVG",
+      "status": "review",
+      "integrationStatus": "not-integrated",
+      "licenseStatus": "owner-review-required",
+      "provider": "procedural-svg",
+      "sha256": "c82583e138da8ef1401cef530a124ce5f110dee15330b42ae92a75375606d1b5"
+    },
+    {
+      "id": "generated-citizens-v001",
+      "name": "Ciudadanos poses frontales",
+      "category": "characters",
+      "description": "Ocho poses idle frontales de 16x32; no son ciclos de movimiento.",
+      "width": 64,
+      "height": 64,
+      "grid": {
+        "columns": 4,
+        "rows": 2,
+        "cellWidth": 16,
+        "cellHeight": 32
+      },
+      "frames": 8,
+      "path": "assets/generated/characters/citizens-front-v001.svg",
+      "format": "SVG",
+      "status": "review",
+      "integrationStatus": "not-integrated",
+      "licenseStatus": "owner-review-required",
+      "provider": "procedural-svg",
+      "sha256": "947e9b1236df33526052208e1bbb8140ca4f116481af7133c48a3b5fa5344e2d"
+    }
+  ]
+}
