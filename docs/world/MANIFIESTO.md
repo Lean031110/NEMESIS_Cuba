@@ -7,8 +7,13 @@
 
 ## 0. Cómo continúa este trabajo (automatización)
 
-- **Chequeo cada 12 horas en este mismo chat** (tarea programada recurrente,
-  intervalo de 43200 s, reejecuta esta tarea conservando el contexto).
+- **Chequeo cada 2 horas en este mismo chat** (tarea programada recurrente,
+  intervalo de 7200 s, reejecuta esta tarea conservando el contexto).
+  Actualizado el 2026-12-23 desde el chequeo cada 12 h inicial. **Regla de
+  créditos de Manus:** si Manus no tiene créditos/saldo para ejecutar un
+  disparo, no se insiste ni se reintenta en bucle; se deja constancia si es
+  posible y se espera al día siguiente para reanudar. Nunca se gasta PixelLab
+  en un disparo que no pueda completarse.
 - En cada disparo, el agente debe:
   1. Consultar el saldo real de PixelLab con `get_balance` (créditos USD y
      generaciones restantes) y registrarlo en la tabla §7.
@@ -133,13 +138,14 @@ Decisiones de uso:
 | 2026-12-23 | camaguey-tileset-tierra-hierba-16px — tileset Wang 16px tierra seca/hierba (16 tiles, 64x64px) | create_topdown_tileset standard | 1 generacion | assets/tilesets/camaguey-pilot/tileset-tierra-hierba-16px.png (+ .metadata.json) | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. SHA-256 a3267d5f10b7903cbbe48bd2fa750eb4269b54d3804f7cd05720fc6dc3d175da. Estado draft (pendiente revision propietario) |
 | 2026-12-23 | camaguey-tileset-hierba-asfalto-16px — tileset Wang 16px hierba/asfalto (16 tiles, 64x64px), encadenado desde C1a | create_topdown_tileset standard | 1 generacion | assets/tilesets/camaguey-pilot/tileset-hierba-asfalto-16px.png (+ .metadata.json) | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. SHA-256 d3187869bdbedfce8ec578edbaa3782ee12bf1c98a363b7b485f24cbff991988. Estado draft. Borde marron pronunciado: revisar en integracion |
 
-## 7. Registro de chequeos de créditos (cada 12 h)
+## 7. Registro de chequeos de créditos (cada 2 h desde 2026-12-23; antes cada 12 h)
 
 | Fecha/hora (UTC) | Créditos USD | Generaciones restantes | Generaciones hoy | Decisión |
 |---|---|---|---|---|
 | 2026-12-23 02:29 | $0.00 | 40 / 40 (trial) | 5 | Saldo inicial confirmado con `get_balance`; se programa el chequeo cada 12 h y se inicia la Fase B |
 | 2026-12-23 03:34 | $0.00 | 39 / 40 (trial) | 4 | Primera generacion manual: tileset tierra/hierba Camaguey (coste 1) completado, descargado y validado; ver §6 |
 | 2026-12-23 03:37 | $0.00 | 38 / 40 (trial) | 3 | Paso C1b manual: tileset hierba/asfalto encadenado desde C1a (coste 1) completado, descargado y validado; ver §6 |
+| 2026-12-23 03:51 | — (sin cambios) | 38 / 40 (trial) | 3 | Programacion actualizada de cada 12 h a cada 2 h por instruccion del propietario, con regla de pausa diaria si Manus no tiene creditos |
 
 ## 8. Decisiones y limitaciones conocidas
 
