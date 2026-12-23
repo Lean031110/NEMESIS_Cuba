@@ -246,6 +246,20 @@ async function mailboxToken(base, pathname) {
   return match[1];
 }
 
+// Solo demora el envío para observar la carga; la respuesta siempre viene de Fastify.
+async function holdNextRequest(page, pattern) {
+  const { promise, resolve } = Promise.withResolvers();
+  await page.route(
+    pattern,
+    async (route) => {
+      await promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  return resolve;
+}
+
 async function auditAccessibility(page, label) {
   await page.addScriptTag({ path: AXE_PATH });
   const result = await page.evaluate(async () => {
@@ -2345,14 +2359,25 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('inventory-app').waitFor({ timeout: 10_000 });
       await page.getByTestId('nav-home').click();
       const list = '**/players/me/missions';
+      const release = await holdNextRequest(page, list);
       const empty = page.waitForResponse(list);
-      await page.getByTestId('quick-missions').click();
       const missions = page.getByRole('region', { name: 'Misiones', exact: true });
-      await missions.waitFor({ timeout: 10_000 });
+      try {
+        await page.getByTestId('quick-missions').click();
+        await missions
+          .getByRole('status')
+          .filter({ hasText: 'Cargando misiones…' })
+          .waitFor({ timeout: 5000 });
+        assert.equal(await missions.getAttribute('aria-busy'), 'true');
+        assert.equal(await missions.getByText('No hay misiones activas todavía.').count(), 0);
+      } finally {
+        release();
+      }
       const initial = await empty;
       assert.equal(initial.status(), 200);
       assert.deepEqual((await initial.json()).items, []);
       await missions.getByText('No hay misiones activas todavía.').waitFor();
+      assert.notEqual(await missions.getAttribute('aria-busy'), 'true');
       await missions.focus();
       assert.equal(await missions.and(page.locator(':focus[tabindex="0"]')).count(), 1);
       await auditAccessibility(page, 'misiones');
@@ -2388,19 +2413,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         await assertNoHorizontalOverflow(page, 'misiones');
         await auditAccessibility(page, 'misiones disponibles');
 
-        // Retener la solicitud real hasta observar el estado ocupado, sin simular la respuesta.
-        let release;
-        const gate = new Promise((resolve) => {
-          release = resolve;
-        });
-        await page.route(
-          claim,
-          async (route) => {
-            await gate;
-            await route.continue();
-          },
-          { times: 1 },
-        );
+        const release = await holdNextRequest(page, claim);
         const result = page.waitForResponse(claim);
         const refreshed = page.waitForResponse(list);
         try {
