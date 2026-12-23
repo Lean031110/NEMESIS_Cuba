@@ -126,6 +126,28 @@ describe('MissionsApp', () => {
     render(<MissionsApp api={api} onChanged={() => undefined} />);
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('sin conexion');
+    expect(screen.queryByText('No hay misiones activas todavía.')).toBeNull();
+  });
+
+  it('muestra carga con aria-busy y no inventa el vacío antes de la respuesta', async () => {
+    let resolveLoad: (value: { items: MissionProgressView[] }) => void = () => undefined;
+    const missions = vi.fn(
+      () =>
+        new Promise<{ items: MissionProgressView[] }>((resolve) => {
+          resolveLoad = resolve;
+        }),
+    );
+    const api = { missions, claimMission: vi.fn() } as unknown as PhoneApi;
+    render(<MissionsApp api={api} onChanged={() => undefined} />);
+
+    const region = screen.getByRole('region', { name: 'Misiones' });
+    expect(region.getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByRole('status').textContent).toContain('Cargando misiones');
+    expect(screen.queryByText('No hay misiones activas todavía.')).toBeNull();
+
+    resolveLoad({ items: [] });
+    expect(await screen.findByText('No hay misiones activas todavía.')).toBeTruthy();
+    await waitFor(() => expect(region.getAttribute('aria-busy')).toBeNull());
   });
 
   it('se mantiene usable en vista móvil de 360×640', async () => {

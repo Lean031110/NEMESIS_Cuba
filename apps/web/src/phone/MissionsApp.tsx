@@ -13,16 +13,21 @@ export function MissionsApp({
   readonly onChanged: () => void;
 }): JSX.Element {
   const [missions, setMissions] = useState<MissionProgressView[]>([]);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
+    setLoading(true);
     try {
       const response = await api.missions();
       setMissions(response.items);
+      setError(null);
     } catch (caught) {
       setError(errorLabel(caught));
+    } finally {
+      setLoading(false);
     }
   }, [api]);
 
@@ -52,7 +57,7 @@ export function MissionsApp({
       data-testid="missions-app"
       role="region"
       aria-labelledby="missions-title"
-      aria-busy={busy !== null || undefined}
+      aria-busy={loading || busy !== null || undefined}
       tabIndex={0}
     >
       <section className="page-heading">
@@ -66,7 +71,12 @@ export function MissionsApp({
       {error !== null && <StatusBanner tone="danger">{error}</StatusBanner>}
       {notice !== null && <StatusBanner tone="success">{notice}</StatusBanner>}
       <section className="list-stack" aria-label="Lista de misiones">
-        {missions.length === 0 && <p className="muted">No hay misiones activas todavía.</p>}
+        {loading && missions.length === 0 && (
+          <StatusBanner tone="info">Cargando misiones…</StatusBanner>
+        )}
+        {!loading && error === null && missions.length === 0 && (
+          <p className="muted">No hay misiones activas todavía.</p>
+        )}
         {missions.map((mission) => {
           const percent = Math.min(
             100,
