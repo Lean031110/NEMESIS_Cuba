@@ -129,7 +129,7 @@ Decisiones de uso:
 
 | Fecha | Asset | Herramienta PixelLab | Coste | Destino en repo | Licencia/procedencia |
 |---|---|---|---|---|---|
-| 2026-12-23 | camaguey-tileset-tierra-hierba-16px — tileset Wang 16px tierra seca/hierba (16 tiles, 64x64px) | create_topdown_tileset standard | 1 generacion | assets/tilesets/camaguey-pilot/tileset-tierra-hierba-16px.png (+ .metadata.json) | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. SHA-256 a3267d5f10b7903cbbe48bd2fa750eb4269b54d3804f7cd05720fc6dc3d175da. Estado review |
+| 2026-12-23 | camaguey-tileset-tierra-hierba-16px — tileset Wang 16px tierra seca/hierba (16 tiles, 64x64px) | create_topdown_tileset standard | 1 generacion | assets/tilesets/camaguey-pilot/tileset-tierra-hierba-16px.png (+ .metadata.json) | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. SHA-256 a3267d5f10b7903cbbe48bd2fa750eb4269b54d3804f7cd05720fc6dc3d175da. Estado draft (pendiente revision propietario) |
 
 ## 7. Registro de chequeos de créditos (cada 12 h)
 
