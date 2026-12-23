@@ -60,6 +60,12 @@ jobs:
           npm run territory:parity
           npm run test:territory-parity
 
+      - name: Integridad del atlas y contratos geográficos
+        run: |
+          node tools/world-content/scripts/settlements.mjs
+          node tools/world-content/scripts/corridor.mjs
+          npm run test:geo --prefix tools/world-content
+
       - name: Pruebas del contenido jugable
         run: npm run test:territory-content
 

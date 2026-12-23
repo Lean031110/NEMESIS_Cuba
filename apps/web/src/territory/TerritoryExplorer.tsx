@@ -1,3 +1,4 @@
+import { SettlementAtlas } from './SettlementAtlas';
 import { useEffect, useMemo, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import {
@@ -145,6 +146,9 @@ function FichaCard({
         <p className="territory-note">Nota de la fuente: {ficha.territory.nameNote}</p>
       )}
 
+      {ficha.territory.administrativeCode && (
+        <SettlementAtlas key={ficha.territory.id} code={ficha.territory.administrativeCode} />
+      )}
       <h4 className="territory-subtitle">Escenas y disponibilidad</h4>
       {ficha.scenes.length === 0 ? (
         <p className="muted small">
@@ -252,6 +256,7 @@ function CountryView({ onOpen }: { readonly onOpen: (id: string) => void }): JSX
       <section className="page-heading">
         <p className="eyebrow">Catálogo territorial · {TERRITORY_CATALOG.contentVersion}</p>
         <h2>{country?.name ?? 'Cuba'}</h2>
+        <SettlementAtlas code="capitals" />
         <p className="muted small">
           {counts.provinces} provincias y 1 municipio especial. {counts.municipalities} municipios
           provinciales más el municipio especial: {counts.municipalitiesIncludingSpecial} en total.
