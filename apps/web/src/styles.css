@@ -1134,6 +1134,33 @@
 .hud-metrics {
   color: var(--nc-color-warning);
 }
+.scene-frame {
+  position: relative;
+}
+.scene-rest {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: var(--nc-space-2);
+  background: var(--nc-color-surface-a60);
+  border-radius: var(--nc-radius-sm);
+  pointer-events: none;
+}
+.scene-rest > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--nc-space-1) var(--nc-space-2);
+  padding: var(--nc-space-2);
+  background: var(--nc-color-surface-overlay);
+  border-radius: var(--nc-radius-sm);
+  font-size: var(--nc-font-size-sm);
+}
+.scene-rest progress {
+  grid-column: 1/-1;
+  width: 100%;
+}
 .game-canvas {
   width: 100%;
   aspect-ratio: 3 / 2;
@@ -1602,9 +1629,6 @@ button.link {
     font-size: var(--nc-font-size-2xs);
     padding: var(--nc-space-half) var(--nc-space-1);
   }
-  .game-canvas {
-    aspect-ratio: 4 / 3;
-  }
 }
 .hud-status {
   color: var(--nc-color-info);
@@ -1647,4 +1671,42 @@ button.link {
 .place-state.is-far {
   background: color-mix(in srgb, var(--nc-color-text-muted) 16%, transparent);
   color: var(--nc-color-text-muted);
+}
+
+.phone-stage[data-world='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.phone-stage[data-world='true'] .phone {
+  max-width: var(--nc-content-width);
+}
+@media (max-height: 680px) {
+  .phone-stage .phone {
+    min-height: var(--nc-viewport-height);
+  }
+}
+.world-app .game-panel {
+  margin-bottom: var(--nc-space-4);
+}
+.game-canvas canvas {
+  touch-action: none;
+  image-rendering: pixelated;
+}
+@media (min-width: 980px) {
+  .world-app {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    column-gap: var(--nc-space-4);
+    align-items: start;
+  }
+  .world-app > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .world-app .game-panel {
+    grid-column: 1;
+    grid-row: 1 / span 12;
+  }
+  .world-app .world-stats {
+    grid-template-columns: 1fr;
+  }
 }
