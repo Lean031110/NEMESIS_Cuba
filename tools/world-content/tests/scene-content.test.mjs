@@ -81,7 +81,7 @@ test('exporta un paquete válido y determinista', async () => {
   const second = await bundle();
   assert.equal(first.format, CLIENT_SCENE_FORMAT);
   assert.equal(first.contentHash, second.contentHash, 'el hash no cambia sin cambios reales');
-  assert.equal(first.scenes.length, 7);
+  assert.equal(first.scenes.length, 8);
   assert.deepEqual(first.templateIds, ['coastal-base', 'interior-base', 'urban-base']);
 });
 
@@ -123,6 +123,25 @@ test('la escena piloto de Camaguey es sintetica, draft y sin territorio real asi
   // que puede declarar su territorio real aun siendo sintetica. El enlace
   // territorial la marca synthetic:true y published:false.
   assert.equal(scene.territoryId, 'cu-camaguey-camaguey');
+  assert.ok(scene.buildings.length >= 6);
+  assert.ok(scene.interactionPoints.length >= 7);
+  const parsed = parseSceneConfig(scene);
+  assert.equal(parsed.ok, true);
+  assert.equal(blockingFindings(validateSceneConfig(parsed.config)).length, 0);
+});
+
+test('la escena de Nuevitas es costera, sintetica, draft y enlazada a su municipio', async () => {
+  const { source } = await loadInputs();
+  const scene = source.scenes.find((entry) => entry.sceneId === 'barrio-nuevitas-sintetico');
+  assert.ok(scene, 'falta la escena barrio-nuevitas-sintetico');
+  assert.equal(scene.synthetic, true);
+  assert.equal(scene.status, 'draft');
+  assert.equal(scene.templateId, 'coastal-base');
+  assert.equal(scene.environmentProfile, 'COASTAL');
+  // EXP-1: geometría autoritativa registrada (NUEVITAS_NEIGHBORHOOD) con
+  // paridad comprobada por el exportador; territorio real declarado.
+  assert.equal(scene.territoryId, 'cu-camaguey-nuevitas');
+  assert.ok(scene.coastal, 'Nuevitas declara rasgos costeros');
   assert.ok(scene.buildings.length >= 6);
   assert.ok(scene.interactionPoints.length >= 7);
   const parsed = parseSceneConfig(scene);
@@ -243,10 +262,11 @@ test('la cobertura deriva estados del contenido real', async () => {
   const coverage = buildCoverage(territoryCatalog, await bundle(), { updatedAt: '2026-01-02' });
   assert.equal(coverage.counts.registered, 184);
   assert.equal(coverage.counts.selectableAsOrigin, 16);
-  // Dos zonas sintéticas con geometría autoritativa: el piloto de La Habana
-  // (review) y Camagüey (draft, D/E1). Ninguna publicada ni verificada.
-  assert.equal(coverage.counts.inDevelopment, 2);
-  assert.equal(coverage.counts.synthetic, 2);
+  // Tres zonas sintéticas con geometría autoritativa: el piloto de La Habana
+  // (review), Camagüey (draft, D/E1) y Nuevitas (draft, EXP-1).
+  // Ninguna publicada ni verificada.
+  assert.equal(coverage.counts.inDevelopment, 3);
+  assert.equal(coverage.counts.synthetic, 3);
   assert.equal(coverage.counts.inReview, 1);
   assert.equal(coverage.counts.published, 0);
   assert.equal(coverage.counts.verified, 0);

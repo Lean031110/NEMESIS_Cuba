@@ -243,6 +243,150 @@ export const INTERIOR_CONSULTORIO_CAMAGUEY: Neighborhood = Object.freeze({
 });
 
 /**
+ * Tercera zona abierta de la provincia (EXP-1): barrio costero sintético de
+ * Nuevitas (municipio `cu-camaguey-nuevitas`, 3005), el primer perfil
+ * COASTAL con geometría jugable. Misma escala y contrato que el piloto de
+ * Camagüey (480 x 360): la franja de mar/playa/muelle vive en la escena de
+ * contenido (`coastal-base`); aquí solo van obstáculos y lugares. La
+ * geometría es **ficticia**: no reproduce el malecón ni la bahía reales.
+ * El spawn (24, 120) queda bajo la playa, fuera de todo edificio.
+ */
+export const NUEVITAS_NEIGHBORHOOD: Neighborhood = Object.freeze({
+  id: 'barrio-nuevitas-sintetico',
+  name: 'Barrio Nuevitas',
+  municipality: 'Nuevitas',
+  testOnly: true,
+  width: 480,
+  height: 360,
+  spawn: Object.freeze({ x: 24, y: 120 }),
+  obstacles: Object.freeze([
+    Object.freeze({
+      visualId: 'edificio-bodega-nuevitas',
+      x: 60,
+      y: 110,
+      width: 90,
+      height: 60,
+    }),
+    Object.freeze({
+      visualId: 'edificio-consultorio-nuevitas',
+      x: 180,
+      y: 110,
+      width: 80,
+      height: 55,
+    }),
+    Object.freeze({
+      visualId: 'edificio-escuela-nuevitas',
+      x: 340,
+      y: 110,
+      width: 90,
+      height: 65,
+    }),
+    Object.freeze({
+      visualId: 'edificio-mercado-nuevitas',
+      x: 60,
+      y: 200,
+      width: 100,
+      height: 60,
+    }),
+    Object.freeze({
+      visualId: 'edificio-casa-nuevitas',
+      x: 200,
+      y: 200,
+      width: 70,
+      height: 50,
+    }),
+    Object.freeze({
+      visualId: 'edificio-delegacion-nuevitas',
+      x: 340,
+      y: 205,
+      width: 95,
+      height: 60,
+    }),
+  ]),
+  speedPerSecond: 3_000,
+  maxStepMs: 1_000,
+  places: Object.freeze([
+    Object.freeze({
+      id: 'bodega-nuevitas',
+      name: 'Bodega Nuevitas',
+      kind: 'bodega',
+      description: 'Productos de la canasta y compras del barrio costero.',
+      x: 105,
+      y: 190,
+      radius: 28,
+      app: 'economy',
+      actionLabel: 'Abrir la bodega',
+    }),
+    Object.freeze({
+      id: 'consultorio-nuevitas',
+      name: 'Consultorio Nuevitas',
+      kind: 'consultorio',
+      description: 'Descanso y recuperación de energía.',
+      x: 220,
+      y: 185,
+      radius: 28,
+      app: 'profile',
+      actionLabel: 'Ver mi estado',
+    }),
+    Object.freeze({
+      id: 'escuela-nuevitas',
+      name: 'Escuela Nuevitas',
+      kind: 'escuela',
+      description: 'Misiones y tareas de la comunidad.',
+      x: 385,
+      y: 195,
+      radius: 28,
+      app: 'missions',
+      actionLabel: 'Ver misiones',
+    }),
+    Object.freeze({
+      id: 'malecon-nuevitas',
+      name: 'Malecon Nuevitas',
+      kind: 'parque',
+      description: 'Paseo junto al mar y punto de encuentro.',
+      x: 300,
+      y: 150,
+      radius: 34,
+      app: 'social',
+      actionLabel: 'Pasear por el malecon',
+    }),
+    Object.freeze({
+      id: 'mercado-nuevitas',
+      name: 'Mercado Nuevitas',
+      kind: 'mercado',
+      description: 'Ofertas y productos del mercado estatal.',
+      x: 110,
+      y: 280,
+      radius: 30,
+      app: 'economy',
+      actionLabel: 'Ir al mercado',
+    }),
+    Object.freeze({
+      id: 'casa-nuevitas',
+      name: 'Casa Nuevitas',
+      kind: 'casa',
+      description: 'Un espacio para conversar con otros jugadores.',
+      x: 235,
+      y: 270,
+      radius: 28,
+      app: 'chat',
+      actionLabel: 'Abrir conversaciones',
+    }),
+    Object.freeze({
+      id: 'delegacion-nuevitas',
+      name: 'Delegacion Nuevitas',
+      kind: 'delegacion',
+      description: 'Avisos oficiales y trámites del territorio.',
+      x: 387,
+      y: 285,
+      radius: 30,
+      app: 'profile',
+      actionLabel: 'Ver mi perfil',
+    }),
+  ]),
+});
+
+/**
  * Zonas autoritativas con paridad contenido↔dominio comprobada por el
  * exportador. Solo estas escenas sintéticas pueden declarar un territorio
  * real del catálogo (siguen siendo geometría ficticia, marcada
@@ -253,6 +397,7 @@ export const AUTHORITATIVE_NEIGHBORHOODS: readonly Neighborhood[] = Object.freez
   CAMAGUEY_NEIGHBORHOOD,
   INTERIOR_BODEGA_CAMAGUEY,
   INTERIOR_CONSULTORIO_CAMAGUEY,
+  NUEVITAS_NEIGHBORHOOD,
 ]);
 
 const AUTHORITATIVE_IDS: ReadonlySet<string> = new Set(

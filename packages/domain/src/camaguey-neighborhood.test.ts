@@ -3,6 +3,7 @@ import {
   CAMAGUEY_NEIGHBORHOOD,
   INTERIOR_BODEGA_CAMAGUEY,
   INTERIOR_CONSULTORIO_CAMAGUEY,
+  NUEVITAS_NEIGHBORHOOD,
   AUTHORITATIVE_NEIGHBORHOODS,
   isAuthoritativeSceneId,
   authoritativeNeighborhoodById,
@@ -52,21 +53,24 @@ describe('barrio Camagüey (geometría autoritativa sintética)', () => {
     }
   });
 
-  it('registra el piloto, Camagüey y sus interiores B3 como zonas autoritativas', () => {
+  it('registra el piloto, Camagüey, sus interiores B3 y Nuevitas como zonas autoritativas', () => {
     expect(AUTHORITATIVE_NEIGHBORHOODS.map((zone) => zone.id).sort()).toEqual(
       [
         FIRST_NEIGHBORHOOD.id,
         CAMAGUEY_NEIGHBORHOOD.id,
         INTERIOR_BODEGA_CAMAGUEY.id,
         INTERIOR_CONSULTORIO_CAMAGUEY.id,
+        NUEVITAS_NEIGHBORHOOD.id,
       ].sort(),
     );
     expect(isAuthoritativeSceneId('barrio-camaguey-sintetico')).toBe(true);
     expect(isAuthoritativeSceneId('barrio-primer-encuentro')).toBe(true);
     expect(isAuthoritativeSceneId('interior-bodega-camaguey')).toBe(true);
     expect(isAuthoritativeSceneId('interior-consultorio-camaguey')).toBe(true);
+    expect(isAuthoritativeSceneId('barrio-nuevitas-sintetico')).toBe(true);
     expect(isAuthoritativeSceneId('zona-comercial-sintetica')).toBe(false);
     expect(authoritativeNeighborhoodById('barrio-camaguey-sintetico')).toBe(CAMAGUEY_NEIGHBORHOOD);
+    expect(authoritativeNeighborhoodById('barrio-nuevitas-sintetico')).toBe(NUEVITAS_NEIGHBORHOOD);
     expect(authoritativeNeighborhoodById('interior-bodega-camaguey')).toBe(
       INTERIOR_BODEGA_CAMAGUEY,
     );
@@ -107,5 +111,22 @@ describe('barrio Camagüey (geometría autoritativa sintética)', () => {
   it('rechaza destinos dentro de un edificio', () => {
     const zone = CAMAGUEY_NEIGHBORHOOD;
     expect(findPath(zone, zone.spawn, { x: 100, y: 80 })).toBeNull();
+  });
+
+  it('Nuevitas es transitable desde su spawn hasta cada lugar', () => {
+    const zone = NUEVITAS_NEIGHBORHOOD;
+    expect(zone.id).toBe('barrio-nuevitas-sintetico');
+    expect(zone.testOnly).toBe(true);
+    expect(zone.obstacles).toHaveLength(6);
+    expect(zone.places).toHaveLength(7);
+    for (const obstacle of zone.obstacles) {
+      expect(obstacle.visualId).toBeTruthy();
+    }
+    for (const place of zone.places) {
+      const path = findPath(zone, zone.spawn, { x: place.x, y: place.y });
+      expect(path, `ruta a ${place.id}`).not.toBeNull();
+      expect(path![0]).toEqual({ x: zone.spawn.x, y: zone.spawn.y });
+      expect(path![path!.length - 1]).toEqual({ x: place.x, y: place.y });
+    }
   });
 });

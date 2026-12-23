@@ -27,7 +27,18 @@ export const TERRITORY_SCENE_LINKS: readonly TerritorySceneLink[] = Object.freez
     inDevelopment: true,
     published: false,
     verified: false,
-    note: 'Escena sintetica del piloto de Camaguey (municipio 3008) con geometria autoritativa en el dominio y paridad comprobada; no representa cartografia real. Aun no es navegable en el cliente: la ruta jugable es trabajo posterior.',
+    note: 'Escena sintetica del piloto de Camaguey (municipio 3008) con geometria autoritativa en el dominio y paridad comprobada; no representa cartografia real. Es navegable en cliente y servidor desde D/E2.',
+  }),
+  Object.freeze({
+    territoryId: 'cu-camaguey-nuevitas',
+    sceneId: 'barrio-nuevitas-sintetico',
+    label: 'Barrio Nuevitas (escena costera sintetica en desarrollo)',
+    environmentProfile: 'COASTAL',
+    synthetic: true,
+    inDevelopment: true,
+    published: false,
+    verified: false,
+    note: 'Escena sintetica costera de Nuevitas (municipio 3005) con geometria autoritativa en el dominio y paridad comprobada; mar, playa y muelle son ficticios y no representan la bahia real. Navegable como zona del registro desde EXP-1.',
   }),
 ]);
 

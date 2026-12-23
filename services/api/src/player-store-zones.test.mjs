@@ -21,6 +21,7 @@ import {
   FIRST_NEIGHBORHOOD,
   INTERIOR_BODEGA_CAMAGUEY,
   INTERIOR_CONSULTORIO_CAMAGUEY,
+  NUEVITAS_NEIGHBORHOOD,
   findPath,
 } from '../../../packages/domain/dist/index.js';
 
@@ -319,4 +320,61 @@ test('B3: entrar a los interiores de Camagüey por cambio de zona y volver', asy
     { x: consultorio.state.x, y: consultorio.state.y },
     INTERIOR_CONSULTORIO_CAMAGUEY.spawn,
   );
+});
+
+test('EXP-1: Nuevitas es alcanzable por cambio de zona y el malecón por ruta', async () => {
+  const { pool } = createFakePool();
+  const store = new PlayerStateStore({ pool });
+  await store.getState(WORLD, PLAYER, 1_000);
+
+  const zona = await store.changeZone({
+    worldId: WORLD,
+    principal: PRINCIPAL,
+    zoneId: NUEVITAS_NEIGHBORHOOD.id,
+    sequence: 1,
+    expectedVersion: 1,
+    idempotencyKey: 'zona-nuevitas-0001',
+    nowMs: 2_000,
+  });
+  assert.equal(zona.kind, 'ok');
+  assert.equal(zona.state.zoneId, NUEVITAS_NEIGHBORHOOD.id);
+  assert.deepEqual({ x: zona.state.x, y: zona.state.y }, NUEVITAS_NEIGHBORHOOD.spawn);
+
+  // Fuera de la zona costera 480×360: inválido.
+  const fuera = await store.setDestination({
+    worldId: WORLD,
+    principal: PRINCIPAL,
+    destination: { x: 5_000, y: 2_000 },
+    sequence: 2,
+    expectedVersion: 2,
+    idempotencyKey: 'destino-fuera-nuev01',
+    nowMs: 3_000,
+  });
+  assert.deepEqual(fuera, { kind: 'invalid', reason: 'out_of_bounds' });
+
+  // El malecón de Nuevitas: ruta real del dominio desde el spawn.
+  const malecon = NUEVITAS_NEIGHBORHOOD.places.find((place) => place.id === 'malecon-nuevitas');
+  assert.ok(malecon, 'falta el lugar malecon-nuevitas');
+  const expectedPath = findPath(NUEVITAS_NEIGHBORHOOD, NUEVITAS_NEIGHBORHOOD.spawn, {
+    x: malecon.x,
+    y: malecon.y,
+  });
+  assert.ok(expectedPath !== null);
+  const viaje = await store.setDestination({
+    worldId: WORLD,
+    principal: PRINCIPAL,
+    destination: { x: malecon.x, y: malecon.y },
+    sequence: 2,
+    expectedVersion: 2,
+    idempotencyKey: 'destino-malecon-01',
+    nowMs: 4_000,
+  });
+  assert.equal(viaje.kind, 'ok');
+  assert.deepEqual(viaje.state.route.path, expectedPath);
+  assert.equal(viaje.state.zoneId, NUEVITAS_NEIGHBORHOOD.id);
+
+  const arrived = await store.getState(WORLD, PLAYER, 4_000 + 60_000);
+  assert.equal(arrived.zoneId, NUEVITAS_NEIGHBORHOOD.id);
+  assert.equal(arrived.route.status, 'arrived');
+  assert.deepEqual({ x: arrived.x, y: arrived.y }, { x: malecon.x, y: malecon.y });
 });

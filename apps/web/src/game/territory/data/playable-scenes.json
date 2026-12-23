@@ -1,7 +1,7 @@
 {
   "format": "nemesis.playable-scenes/1",
   "contentVersion": "1.0.0",
-  "contentHash": "3a9b0901bed7d836fa8928f3df243f45f1794877c4a3800e67ced7ffc50673a0",
+  "contentHash": "7d4e49b53bf0e6a2c390d4424f181bb9ad65c6e98f829fd60ca2d5525e75f419",
   "notice": "Contenido jugable validado. Las escenas sintéticas no representan cartografía oficial. Estar registrado en el catálogo administrativo no implica tener escena.",
   "templateIds": [
     "coastal-base",
@@ -273,6 +273,251 @@
           "y": 111,
           "radius": 6,
           "label": "Consultorio Camaguey"
+        }
+      ]
+    },
+    {
+      "sceneId": "barrio-nuevitas-sintetico",
+      "templateId": "coastal-base",
+      "environmentProfile": "COASTAL",
+      "territoryId": "cu-camaguey-nuevitas",
+      "synthetic": true,
+      "status": "draft",
+      "size": {
+        "width": 480,
+        "height": 360
+      },
+      "pixelsPerUnit": 1,
+      "ground": {
+        "kind": "urban-earth",
+        "dirtEdge": true
+      },
+      "roads": [
+        {
+          "id": "avenida-nuevitas",
+          "orientation": "horizontal",
+          "at": 280,
+          "width": 40,
+          "sidewalk": 8
+        },
+        {
+          "id": "calle-nuevitas",
+          "orientation": "vertical",
+          "at": 300,
+          "width": 36,
+          "sidewalk": 8
+        }
+      ],
+      "parks": [
+        {
+          "id": "malecon-nuevitas-parque",
+          "x": 300,
+          "y": 150
+        }
+      ],
+      "buildings": [
+        {
+          "id": "edificio-bodega-nuevitas",
+          "archetype": "bodega",
+          "x": 60,
+          "y": 110,
+          "width": 90,
+          "height": 60
+        },
+        {
+          "id": "edificio-consultorio-nuevitas",
+          "archetype": "consultorio",
+          "x": 180,
+          "y": 110,
+          "width": 80,
+          "height": 55
+        },
+        {
+          "id": "edificio-escuela-nuevitas",
+          "archetype": "escuela",
+          "x": 340,
+          "y": 110,
+          "width": 90,
+          "height": 65
+        },
+        {
+          "id": "edificio-mercado-nuevitas",
+          "archetype": "mercado",
+          "x": 60,
+          "y": 200,
+          "width": 100,
+          "height": 60
+        },
+        {
+          "id": "edificio-casa-nuevitas",
+          "archetype": "casa",
+          "x": 200,
+          "y": 200,
+          "width": 70,
+          "height": 50
+        },
+        {
+          "id": "edificio-delegacion-nuevitas",
+          "archetype": "delegacion",
+          "x": 340,
+          "y": 205,
+          "width": 95,
+          "height": 60
+        }
+      ],
+      "decorations": [
+        {
+          "kind": "palm",
+          "x": 40,
+          "y": 120,
+          "variant": 1
+        },
+        {
+          "kind": "palm",
+          "x": 440,
+          "y": 120,
+          "variant": 2
+        },
+        {
+          "kind": "palm",
+          "x": 120,
+          "y": 100,
+          "variant": 3
+        },
+        {
+          "kind": "tree",
+          "x": 262,
+          "y": 130,
+          "variant": 1
+        },
+        {
+          "kind": "tree",
+          "x": 340,
+          "y": 132,
+          "variant": 2
+        },
+        {
+          "kind": "lamp",
+          "x": 250,
+          "y": 108
+        },
+        {
+          "kind": "lamp",
+          "x": 120,
+          "y": 270
+        },
+        {
+          "kind": "lamp",
+          "x": 300,
+          "y": 330
+        },
+        {
+          "kind": "car",
+          "x": 150,
+          "y": 300,
+          "color": 4169100
+        },
+        {
+          "kind": "crates",
+          "x": 60,
+          "y": 335
+        },
+        {
+          "kind": "cart",
+          "x": 200,
+          "y": 305
+        },
+        {
+          "kind": "domino",
+          "x": 300,
+          "y": 150
+        }
+      ],
+      "coastal": [
+        {
+          "kind": "sea",
+          "x": 0,
+          "y": 0,
+          "width": 480,
+          "height": 70
+        },
+        {
+          "kind": "beach",
+          "x": 0,
+          "y": 70,
+          "width": 480,
+          "height": 24
+        },
+        {
+          "kind": "jetty",
+          "x": 170,
+          "y": 70,
+          "length": 90
+        }
+      ],
+      "interactionPoints": [
+        {
+          "id": "bodega-nuevitas-punto",
+          "locationId": "bodega-nuevitas",
+          "x": 105,
+          "y": 190,
+          "radius": 28,
+          "label": "Bodega Nuevitas",
+          "app": "economy"
+        },
+        {
+          "id": "consultorio-nuevitas-punto",
+          "locationId": "consultorio-nuevitas",
+          "x": 220,
+          "y": 185,
+          "radius": 28,
+          "label": "Consultorio Nuevitas",
+          "app": "profile"
+        },
+        {
+          "id": "escuela-nuevitas-punto",
+          "locationId": "escuela-nuevitas",
+          "x": 385,
+          "y": 195,
+          "radius": 28,
+          "label": "Escuela Nuevitas",
+          "app": "missions"
+        },
+        {
+          "id": "malecon-nuevitas-punto",
+          "locationId": "malecon-nuevitas",
+          "x": 300,
+          "y": 150,
+          "radius": 34,
+          "label": "Malecon Nuevitas",
+          "app": "social"
+        },
+        {
+          "id": "mercado-nuevitas-punto",
+          "locationId": "mercado-nuevitas",
+          "x": 110,
+          "y": 280,
+          "radius": 30,
+          "label": "Mercado Nuevitas",
+          "app": "economy"
+        },
+        {
+          "id": "casa-nuevitas-punto",
+          "locationId": "casa-nuevitas",
+          "x": 235,
+          "y": 270,
+          "radius": 28,
+          "label": "Casa Nuevitas",
+          "app": "chat"
+        },
+        {
+          "id": "delegacion-nuevitas-punto",
+          "locationId": "delegacion-nuevitas",
+          "x": 387,
+          "y": 285,
+          "radius": 30,
+          "label": "Delegacion Nuevitas",
+          "app": "profile"
         }
       ]
     },

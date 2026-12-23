@@ -12,7 +12,8 @@ import type { TerritorySceneLink } from './types';
  * - El perfil ambiental se declara por escena (VIS-001), no por provincia.
  * - Una escena sintética solo se enlaza a un territorio real si tiene
  *   geometría autoritativa en `@nemesis/domain` con paridad comprobada por
- *   el exportador (hoy: el piloto de La Habana y `barrio-camaguey-sintetico`).
+ *   el exportador (hoy: el piloto de La Habana, `barrio-camaguey-sintetico`,
+ *   sus interiores B3 y `barrio-nuevitas-sintetico`).
  *   El enlace lo exige la paridad territorial: su `territoryId` debe ser el
  *   mismo que el `territoryId` canónico de la escena.
  *
@@ -42,7 +43,18 @@ export const TERRITORY_SCENE_LINKS: readonly TerritorySceneLink[] = Object.freez
     inDevelopment: true,
     published: false,
     verified: false,
-    note: 'Escena sintetica del piloto de Camaguey (municipio 3008) con geometria autoritativa en el dominio y paridad comprobada; no representa cartografia real. Aun no es navegable en el cliente: la ruta jugable es trabajo posterior.',
+    note: 'Escena sintetica del piloto de Camaguey (municipio 3008) con geometria autoritativa en el dominio y paridad comprobada; no representa cartografia real. Es navegable en cliente y servidor desde D/E2.',
+  }),
+  Object.freeze({
+    territoryId: 'cu-camaguey-nuevitas',
+    sceneId: 'barrio-nuevitas-sintetico',
+    label: 'Barrio Nuevitas (escena costera sintetica en desarrollo)',
+    environmentProfile: 'COASTAL',
+    synthetic: true,
+    inDevelopment: true,
+    published: false,
+    verified: false,
+    note: 'Escena sintetica costera de Nuevitas (municipio 3005) con geometria autoritativa en el dominio y paridad comprobada; mar, playa y muelle son ficticios y no representan la bahia real. Navegable como zona del registro desde EXP-1.',
   }),
 ]);
 

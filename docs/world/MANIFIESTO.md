@@ -208,7 +208,28 @@ Decisiones de uso:
    `scenes:check` al día (7 escenas), typecheck web y dominio OK;
    `validate` del catálogo demo sigue con 0 errores bloqueantes (7
    pendientes históricos). Sin gasto PixelLab.
-8. **Expansión** ← siguiente unidad: resto de municipios de Camagüey (3001–3013) y después las
+8. **EXP-1 — Nuevitas (municipio 3005, costero)** ✅ (2026-12-23): primer
+   municipio tras el piloto. Zona autoritativa `NUEVITAS_NEIGHBORHOOD`
+   (`barrio-nuevitas-sintetico`, `testOnly`, 480×360, spawn (24,120), 6
+   edificios con `visualId edificio-*-nuevitas`, 7 lugares: bodega,
+   consultorio, escuela, malecón, mercado, casa y delegación) registrada en
+   `AUTHORITATIVE_NEIGHBORHOODS` (5 zonas). Escena costera nueva en
+   `scenes.json` (`coastal-base`, perfil `COASTAL`, territorio
+   `cu-camaguey-nuevitas`, mar/playa/muelle ficticios, 12 decoraciones con
+   kinds existentes) con paridad exacta dominio↔contenido exigida por el
+   exportador. Enlace territorial en ambas copias de `sceneLinks.ts`
+   (`synthetic`, `inDevelopment`, no publicada ni verificada) y corrección de
+   la nota obsoleta de Camagüey («aún no es navegable» → navegable desde D/E2).
+   Sin interior ni portales en esta unidad. Pruebas ejecutadas: dominio Node
+   7/7 (incluye Nuevitas: spawn libre y ruta a cada lugar), navegación store
+   5/5 (cambio de zona a Nuevitas y ruta al malecón), pipeline 192/192
+   (8 escenas; cobertura 3 sintéticas en desarrollo), `scenes:export` +
+   `scenes:check` al día (8 escenas, sha256
+   7d4e49b53bf0e6a2c390d4424f181bb9ad65c6e98f829fd60ca2d5525e75f419),
+   `validateSceneConfig` con 0 bloqueantes en la escena de Nuevitas, paridad
+   territorial OK (184 ids), typecheck web OK y `validate` del catálogo demo
+   con 0 errores bloqueantes. Sin gasto PixelLab.
+9. **Expansión** ← siguiente unidad: resto de municipios de Camagüey (3001–3013, sin contar 3005 y 3008 ya hechos) y después las
    demás provincias en el orden del catálogo, una zona validada a la vez.
 
 ## 6. Registro de assets generados
@@ -237,6 +258,7 @@ Decisiones de uso:
 | 2026-12-23 15:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: consulta de saldo al inicio (37 restantes); coste confirmado con get_pro_flash_capabilities (objeto 32x32, 1 direccion = 5 generaciones) |
 | 2026-12-23 15:33 | $0.00 | 27 / 40 (trial) | 4 | Unidad C3 completada: palmera + arbol de sombra Pro Flash (5+5 generaciones), PNG verificados e integrados en registro/dominio/render/escena; quedan 27, sobre el margen de ~25 del manifiesto; ver §5.6 y §6 |
 | 2026-12-23 17:30 | $0.00 | 27 / 40 (trial) | 4 | Disparo programado 2h: saldo sin cambios (27 restantes, 0 jobs); unidad B3 (interiores por portales) completada sin gasto PixelLab; ver §5.7 |
+| 2026-12-23 19:31 | $0.00 | 27 / 40 (trial) | 4 | Disparo programado 2h: saldo sin cambios (27 restantes, 0 jobs activos); unidad EXP-1 (Nuevitas costera) completada sin gasto PixelLab; ver §5.8 |
 
 ## 8. Decisiones y limitaciones conocidas
 
