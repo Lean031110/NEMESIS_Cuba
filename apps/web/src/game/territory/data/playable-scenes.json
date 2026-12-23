@@ -1,7 +1,7 @@
 {
   "format": "nemesis.playable-scenes/1",
   "contentVersion": "1.0.0",
-  "contentHash": "4ed34f0573550a4b754e3e79210e1920bcf09a83274fa068fbcfbc0c0d1dff30",
+  "contentHash": "fa42b72d36228cd490410668943abb40315b07c86343ad8315db8f42197d3f6d",
   "notice": "Contenido jugable validado. Las escenas sintéticas no representan cartografía oficial. Estar registrado en el catálogo administrativo no implica tener escena.",
   "templateIds": [
     "coastal-base",
@@ -13,7 +13,7 @@
       "sceneId": "barrio-camaguey-sintetico",
       "templateId": "urban-base",
       "environmentProfile": "INLAND",
-      "territoryId": null,
+      "territoryId": "cu-camaguey-camaguey",
       "synthetic": true,
       "status": "draft",
       "size": {
@@ -44,7 +44,7 @@
       "parks": [
         {
           "id": "plaza-camaguey",
-          "x": 250,
+          "x": 300,
           "y": 90
         }
       ],
@@ -139,7 +139,7 @@
         },
         {
           "kind": "domino",
-          "x": 250,
+          "x": 300,
           "y": 90
         }
       ],
@@ -175,7 +175,7 @@
         {
           "id": "plaza-camaguey-punto",
           "locationId": "plaza-camaguey",
-          "x": 250,
+          "x": 300,
           "y": 90,
           "radius": 34,
           "label": "Plaza Camaguey",

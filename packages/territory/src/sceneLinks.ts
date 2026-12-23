@@ -18,6 +18,17 @@ export const TERRITORY_SCENE_LINKS: readonly TerritorySceneLink[] = Object.freez
     verified: false,
     note: 'Barrio ficticio de la primera experiencia jugable. Su geometría la valida el servidor y no representa ningún lugar real de Cuba.',
   }),
+  Object.freeze({
+    territoryId: 'cu-camaguey-camaguey',
+    sceneId: 'barrio-camaguey-sintetico',
+    label: 'Barrio Camaguey (escena sintetica en desarrollo)',
+    environmentProfile: 'INLAND',
+    synthetic: true,
+    inDevelopment: true,
+    published: false,
+    verified: false,
+    note: 'Escena sintetica del piloto de Camaguey (municipio 3008) con geometria autoritativa en el dominio y paridad comprobada; no representa cartografia real. Aun no es navegable en el cliente: la ruta jugable es trabajo posterior.',
+  }),
 ]);
 
 export function sceneLinksFor(territoryId: string): readonly TerritorySceneLink[] {

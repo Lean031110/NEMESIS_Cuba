@@ -126,14 +126,20 @@ describe('catálogo territorial del cliente', () => {
     expect(camaguey.contentInDevelopment).toBe(false);
     expect(availabilityLabels(camaguey)).toEqual(['Solo registro administrativo']);
 
-    // La escena barrio-camaguey-sintetico existe en el paquete de contenido
-    // pero aún sin enlace territorial (ver sceneLinks.ts): el municipio
-    // sigue sin escenas enlazadas hasta la unidad D/E1.
+    // D/E1: la escena sintética barrio-camaguey-sintetico tiene geometría
+    // autoritativa en el dominio y enlace territorial (ver sceneLinks.ts):
+    // el municipio declara contenido en desarrollo, no publicado ni verificado.
     const municipioCamaguey = availabilityOf(requireTerritory('cu-camaguey-camaguey'));
-    expect(municipioCamaguey.contentInDevelopment).toBe(false);
+    expect(municipioCamaguey.contentInDevelopment).toBe(true);
     expect(municipioCamaguey.publishedContent).toBe(false);
     expect(municipioCamaguey.verifiedPlayableScene).toBe(false);
-    expect(fichaOf('cu-camaguey-camaguey')?.scenes).toHaveLength(0);
+    expect(availabilityLabels(municipioCamaguey)).toEqual(['Contenido en desarrollo']);
+    const fichaMunicipio = fichaOf('cu-camaguey-camaguey');
+    expect(fichaMunicipio?.scenes).toHaveLength(1);
+    expect(fichaMunicipio?.scenes[0]?.sceneId).toBe('barrio-camaguey-sintetico');
+    expect(fichaMunicipio?.scenes[0]?.synthetic).toBe(true);
+    expect(fichaMunicipio?.scenes[0]?.published).toBe(false);
+    expect(fichaMunicipio?.scenes[0]?.verified).toBe(false);
 
     const municipality = availabilityOf(listMunicipalities('cu-camaguey')[0]!);
     expect(municipality.selectableAsOrigin).toBe(false);

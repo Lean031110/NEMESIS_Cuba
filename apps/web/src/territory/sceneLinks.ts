@@ -10,12 +10,11 @@ import type { TerritorySceneLink } from './types';
  * - `verified` solo puede ser true con pruebas reproducibles de navegación.
  *   Hoy ninguna escena lo está.
  * - El perfil ambiental se declara por escena (VIS-001), no por provincia.
- * - La escena `barrio-camaguey-sintetico` existe en el paquete de contenido
- *   pero aún no tiene enlace: el exportador rechaza escenas sintéticas con
- *   territorio real (salvo el piloto histórico) y la paridad exige que el
- *   enlace coincida con el `territoryId` canónico de la escena. El enlace a
- *   `cu-camaguey-camaguey` se añadirá en la unidad D/E1, cuando la escena
- *   tenga geometría autoritativa en el dominio o el contrato lo permita.
+ * - Una escena sintética solo se enlaza a un territorio real si tiene
+ *   geometría autoritativa en `@nemesis/domain` con paridad comprobada por
+ *   el exportador (hoy: el piloto de La Habana y `barrio-camaguey-sintetico`).
+ *   El enlace lo exige la paridad territorial: su `territoryId` debe ser el
+ *   mismo que el `territoryId` canónico de la escena.
  *
  * La zona de prueba `Barrio Primer Encuentro` se declara en el dominio como
  * ficticia y con `municipality: 'La Habana'`, que en el catálogo es el nombre
@@ -33,6 +32,17 @@ export const TERRITORY_SCENE_LINKS: readonly TerritorySceneLink[] = Object.freez
     published: false,
     verified: false,
     note: 'Barrio ficticio de la primera experiencia jugable. Su geometría la valida el servidor y no representa ningún lugar real de Cuba.',
+  }),
+  Object.freeze({
+    territoryId: 'cu-camaguey-camaguey',
+    sceneId: 'barrio-camaguey-sintetico',
+    label: 'Barrio Camaguey (escena sintetica en desarrollo)',
+    environmentProfile: 'INLAND',
+    synthetic: true,
+    inDevelopment: true,
+    published: false,
+    verified: false,
+    note: 'Escena sintetica del piloto de Camaguey (municipio 3008) con geometria autoritativa en el dominio y paridad comprobada; no representa cartografia real. Aun no es navegable en el cliente: la ruta jugable es trabajo posterior.',
   }),
 ]);
 

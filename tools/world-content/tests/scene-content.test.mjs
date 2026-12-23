@@ -15,6 +15,8 @@ import { buildCoverage } from '../src/coverage-report.mjs';
 import {
   ARCHETYPE_PREFAB_IDS,
   FIRST_NEIGHBORHOOD,
+  AUTHORITATIVE_NEIGHBORHOODS,
+  authoritativeNeighborhoodById,
   HOUSING_PREFAB_IDS,
   HOUSING_VISUAL_PROFILES,
   ORIGIN_TERRITORY_IDS,
@@ -50,6 +52,10 @@ function depsFor({ territoryCatalog, assetRegistry }) {
     validateSceneConfig,
     blockingFindings,
     FIRST_NEIGHBORHOOD,
+    AUTHORITATIVE_NEIGHBORHOODS,
+    authoritativeNeighborhoodById,
+    AUTHORITATIVE_NEIGHBORHOODS,
+    authoritativeNeighborhoodById,
     territoryCatalog,
     computeSceneContentHash,
     PREFAB_BY_ARCHETYPE,
@@ -87,10 +93,11 @@ test('la escena piloto de Camaguey es sintetica, draft y sin territorio real asi
   assert.equal(scene.status, 'draft');
   assert.equal(scene.templateId, 'urban-base');
   assert.equal(scene.environmentProfile, 'INLAND');
-  // El exporter rechaza escenas sinteticas con territorio real (salvo el
-  // piloto historico): el enlace a cu-camaguey-camaguey vive en
-  // TERRITORY_SCENE_LINKS con synthetic:true y published:false.
-  assert.equal(scene.territoryId, null);
+  // D/E1: la escena tiene geometria autoritativa registrada en el dominio
+  // (CAMAGUEY_NEIGHBORHOOD) con paridad comprobada por el exporter, por lo
+  // que puede declarar su territorio real aun siendo sintetica. El enlace
+  // territorial la marca synthetic:true y published:false.
+  assert.equal(scene.territoryId, 'cu-camaguey-camaguey');
   assert.ok(scene.buildings.length >= 6);
   assert.ok(scene.interactionPoints.length >= 7);
   const parsed = parseSceneConfig(scene);
@@ -211,8 +218,10 @@ test('la cobertura deriva estados del contenido real', async () => {
   const coverage = buildCoverage(territoryCatalog, await bundle(), { updatedAt: '2026-01-02' });
   assert.equal(coverage.counts.registered, 184);
   assert.equal(coverage.counts.selectableAsOrigin, 16);
-  assert.equal(coverage.counts.inDevelopment, 1);
-  assert.equal(coverage.counts.synthetic, 1);
+  // Dos zonas sintéticas con geometría autoritativa: el piloto de La Habana
+  // (review) y Camagüey (draft, D/E1). Ninguna publicada ni verificada.
+  assert.equal(coverage.counts.inDevelopment, 2);
+  assert.equal(coverage.counts.synthetic, 2);
   assert.equal(coverage.counts.inReview, 1);
   assert.equal(coverage.counts.published, 0);
   assert.equal(coverage.counts.verified, 0);

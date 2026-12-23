@@ -47,6 +47,8 @@ export async function buildClientSceneBundle(source, deps) {
     validateSceneConfig,
     blockingFindings,
     FIRST_NEIGHBORHOOD,
+    AUTHORITATIVE_NEIGHBORHOODS,
+    authoritativeNeighborhoodById,
     territoryCatalog,
     computeSceneContentHash,
     PREFAB_BY_ARCHETYPE,
@@ -57,6 +59,18 @@ export async function buildClientSceneBundle(source, deps) {
     blockingHousingFindings,
     assetRegistry,
   } = deps;
+
+  // Zonas autoritativas del dominio con paridad contenido↔dominio. Si el
+  // llamador no inyecta el registro (pruebas antiguas), se deriva del
+  // piloto histórico para no aceptar excepciones nuevas sin registro.
+  const authoritativeZones =
+    Array.isArray(AUTHORITATIVE_NEIGHBORHOODS) && AUTHORITATIVE_NEIGHBORHOODS.length > 0
+      ? AUTHORITATIVE_NEIGHBORHOODS
+      : [FIRST_NEIGHBORHOOD];
+  const zoneById =
+    typeof authoritativeNeighborhoodById === 'function'
+      ? (sceneId) => authoritativeNeighborhoodById(sceneId)
+      : (sceneId) => authoritativeZones.find((zone) => zone.id === sceneId);
 
   if (!source || typeof source !== 'object' || Array.isArray(source)) {
     throw new Error('la fuente de escenas debe ser un objeto');
@@ -106,13 +120,11 @@ export async function buildClientSceneBundle(source, deps) {
         errors.push(`${config.sceneId}: territorio desconocido ${config.territoryId}`);
       }
     }
-    // Solo el barrio piloto declara territorio con geometría sintética, y está
-    // documentado. Las demás escenas sintéticas no se asignan a un lugar real.
-    if (
-      config.synthetic &&
-      config.territoryId !== null &&
-      config.sceneId !== FIRST_NEIGHBORHOOD.id
-    ) {
+    // Solo una escena con geometría autoritativa registrada en el dominio
+    // (y con paridad comprobada abajo) puede declarar un territorio real
+    // siendo sintética, y sigue marcada `synthetic: true`. Las demás
+    // escenas sintéticas no se asignan a un lugar real.
+    if (config.synthetic && config.territoryId !== null && !zoneById(config.sceneId)) {
       errors.push(
         `${config.sceneId}: una escena sintética no puede declararse de un territorio real`,
       );
@@ -120,21 +132,23 @@ export async function buildClientSceneBundle(source, deps) {
     scenes.push(config);
   }
 
-  const pilot = scenes.find((scene) => scene.sceneId === FIRST_NEIGHBORHOOD.id);
-  if (!pilot) {
-    errors.push('falta la escena del barrio piloto en la fuente de contenido');
-  } else {
-    if (
-      pilot.size.width !== FIRST_NEIGHBORHOOD.width ||
-      pilot.size.height !== FIRST_NEIGHBORHOOD.height
-    ) {
-      errors.push('la escena piloto no mide lo mismo que FIRST_NEIGHBORHOOD');
+  // Paridad contenido↔dominio por id estable para cada zona autoritativa
+  // registrada. El piloto histórico la exige igual que Camagüey: ninguna
+  // zona autoritativa puede faltar en la fuente ni desviarse en silencio.
+  for (const zone of authoritativeZones) {
+    const scene = scenes.find((entry) => entry.sceneId === zone.id);
+    if (!scene) {
+      errors.push(`falta la escena autoritativa ${zone.id} en la fuente de contenido`);
+      continue;
     }
-    const obstacles = FIRST_NEIGHBORHOOD.obstacles;
-    if (pilot.buildings.length !== obstacles.length) {
-      errors.push('la escena piloto y el dominio no tienen el mismo número de edificios');
+    if (scene.size.width !== zone.width || scene.size.height !== zone.height) {
+      errors.push(`${zone.id}: la escena no mide lo mismo que su zona del dominio`);
     }
-    for (const building of pilot.buildings) {
+    const obstacles = zone.obstacles;
+    if (scene.buildings.length !== obstacles.length) {
+      errors.push(`${zone.id}: la escena y el dominio no tienen el mismo número de edificios`);
+    }
+    for (const building of scene.buildings) {
       const obstacle = obstacles.find((entry) => entry.visualId === building.id);
       if (!obstacle) {
         errors.push(`el dominio no tiene un obstáculo con visualId ${building.id}`);
@@ -152,15 +166,15 @@ export async function buildClientSceneBundle(source, deps) {
     for (const obstacle of obstacles) {
       if (!obstacle.visualId) {
         errors.push('el dominio tiene un obstáculo sin visualId');
-      } else if (!pilot.buildings.some((building) => building.id === obstacle.visualId)) {
+      } else if (!scene.buildings.some((building) => building.id === obstacle.visualId)) {
         errors.push(`el obstáculo ${obstacle.visualId} no tiene descripción de escena`);
       }
     }
-    const places = FIRST_NEIGHBORHOOD.places;
-    if (pilot.interactionPoints.length !== places.length) {
-      errors.push('la escena piloto y el dominio no tienen el mismo número de lugares');
+    const places = zone.places;
+    if (scene.interactionPoints.length !== places.length) {
+      errors.push(`${zone.id}: la escena y el dominio no tienen el mismo número de lugares`);
     }
-    for (const point of pilot.interactionPoints) {
+    for (const point of scene.interactionPoints) {
       const place = places.find((entry) => entry.id === point.locationId);
       if (!place) {
         errors.push(`el dominio no tiene un lugar con id ${point.locationId}`);

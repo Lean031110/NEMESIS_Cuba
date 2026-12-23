@@ -437,9 +437,14 @@ describe('registro de contenido jugable', () => {
     const comercial = loadPlayableScene('zona-comercial-sintetica');
     const costera = loadPlayableScene('costa-sintetica');
     const interior = loadPlayableScene('interior-bodega-sintetico');
+    const camaguey = loadPlayableScene('barrio-camaguey-sintetico');
     expect(comercial.territoryId).toBeNull();
     expect(costera.territoryId).toBeNull();
     expect(interior.territoryId).toBeNull();
+    // D/E1: con geometria autoritativa registrada en el dominio, la escena
+    // sintetica de Camaguey si declara su territorio (sigue sin ser cartografia).
+    expect(camaguey.territoryId).toBe('cu-camaguey-camaguey');
+    expect(camaguey.synthetic).toBe(true);
     expect(costera.coastal.length).toBeGreaterThan(0);
     expect(interior.buildings).toHaveLength(0);
   });
