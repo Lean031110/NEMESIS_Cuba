@@ -34,7 +34,8 @@ const seats = new Set(['PPLA', 'PPLC']);
 const kinds = new Set([...seats, 'PPLA2', 'PPLA3', 'PPL', 'PPLL', 'PPLX', 'PPLF']);
 const files = [...Object.values(provinces), 'capitals'];
 const manifestPath = join(root, 'manifest.json');
-const input = process.argv[2];
+const report = process.argv[2] === '--coverage';
+const input = report ? undefined : process.argv[2];
 const groups = Object.fromEntries(files.map((f) => [f, []]));
 const manifest = {
   source: 'https://download.geonames.org/export/dump/CU.zip',
@@ -110,6 +111,40 @@ assert.deepEqual(
   groups.capitals,
   Object.values(provinces).flatMap((f) => groups[f].filter((p) => seats.has(p.kind))),
 );
+assert.equal(byCode.size, catalog.territories.length, 'DPA duplicada');
+const municipalities = catalog.territories.filter((t) =>
+  ['municipality', 'special-municipality'].includes(t.type),
+);
+assert.equal(municipalities.length, 168);
+const rows = municipalities.map(({ administrativeCode: code, name, parentId }) => {
+  assert.match(code, /^\d{4}$/);
+  const province = code === '4001' ? code : code.slice(0, 2);
+  assert.equal(parentId, code === '4001' ? 'cu' : byCode.get(province)?.id, code);
+  const assigned = groups[province].filter((p) => p.code === code);
+  const evidence = assigned.filter((p) => p.kind === 'PPLA2').map((p) => p.id);
+  const provincialOnly = groups[province].filter((p) => p.code === null).length;
+  return {
+    code,
+    name,
+    province,
+    assigned: assigned.length,
+    provincialOnly,
+    ppla2: evidence,
+    absence: evidence.length
+      ? null
+      : assigned.length
+        ? 'Sin PPLA2 en la partición municipal'
+        : 'Sin asignación municipal',
+    status: assigned.length ? 'REFERENCE' : provincialOnly ? 'PROVINCE_ONLY' : 'MISSING',
+  };
+});
+if (report) console.log(JSON.stringify({ manifest, rows }, null, 2));
+const missing = rows.filter((r) => !r.assigned);
+assert.equal(
+  missing.length,
+  0,
+  'Sin evidencia municipal: ' + missing.map((r) => r.code).join(', '),
+);
 if (input) {
   mkdirSync(root, { recursive: true });
   for (const file of files)
@@ -119,4 +154,4 @@ if (input) {
   assert.deepEqual(JSON.parse(readFileSync(manifestPath)), manifest);
   assert.deepEqual(readdirSync(root).sort(), [...files, 'manifest'].map((f) => f + '.json').sort());
 }
-console.log(ids.size, 'referencias,', groups.capitals.length, 'capitales y cabecera especial');
+console.error(ids.size, 'referencias,', groups.capitals.length, 'capitales y cabecera especial');
