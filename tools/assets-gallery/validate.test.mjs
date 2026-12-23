@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { PNG } from 'pngjs';
+import { validateAssetRegistry } from '../world-content/src/assets.mjs';
 
 function expect(actual) {
   return {
@@ -79,6 +80,68 @@ describe('validador de assets', () => {
     expect(errors.some((error) => error.includes('frame inválido'))).toBe(true);
     expect(errors.some((error) => error.includes('fps inválido'))).toBe(true);
     expect(errors.some((error) => error.includes('loop debe ser booleano'))).toBe(true);
+  });
+
+  it('acepta la licencia propietaria de assets con distribución integrada solamente', () => {
+    const license = {
+      id: 'LicenseRef-Nemesis-Cuba-Assets-1.0',
+      version: '1.0',
+      commercialUse: true,
+      modification: true,
+      redistribution: false,
+      attribution: false,
+      file: 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md',
+      scope: 'nemesis-cuba-game-only',
+      embeddedDistribution: true,
+      standaloneRedistribution: false,
+      thirdPartyReuse: false,
+      aiTraining: false,
+    };
+    const findings = validateAssetRegistry({
+      assets: [{
+        assetId: 'sample-asset',
+        kind: 'sprite-sheet',
+        author: 'Lean031110',
+        originUrl: 'https://github.com/Lean031110/NEMESIS_Cuba',
+        license,
+        file: 'assets/generated/sample.png',
+        sha256: null,
+        status: 'draft',
+      }],
+    });
+    expect(findings.filter((finding) => finding.severity === 'error')).toEqual([]);
+  });
+
+  it('rechaza permitir redistribución independiente en la licencia propietaria', () => {
+    const license = {
+      id: 'LicenseRef-Nemesis-Cuba-Assets-1.0',
+      version: '1.0',
+      commercialUse: true,
+      modification: true,
+      redistribution: false,
+      attribution: false,
+      file: 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md',
+      scope: 'nemesis-cuba-game-only',
+      embeddedDistribution: true,
+      standaloneRedistribution: true,
+      thirdPartyReuse: false,
+      aiTraining: false,
+    };
+    const findings = validateAssetRegistry({
+      assets: [{
+        assetId: 'sample-asset',
+        kind: 'sprite-sheet',
+        author: 'Lean031110',
+        originUrl: 'https://github.com/Lean031110/NEMESIS_Cuba',
+        license,
+        file: 'assets/generated/sample.png',
+        sha256: null,
+        status: 'draft',
+      }],
+    });
+    expect(findings.some((finding) => finding.code === 'PROJECT_ASSET_LICENSE_MISMATCH')).toBe(
+      true,
+    );
   });
 
   it('detecta una costura al repetir la celda 3×3 y acepta una textura toroidal', () => {
