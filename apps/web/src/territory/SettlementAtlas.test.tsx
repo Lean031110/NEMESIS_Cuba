@@ -30,5 +30,11 @@ it('carga solo la provincia, comprueba integridad y recupera el municipio sin pe
   expect(screen.getByRole('link', { name: 'Camagüey' }).closest('li')?.textContent).toContain(
     '21.38083, -77.91694',
   );
-  expect(screen.queryByText('Florida')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Florida' })).toBeNull();
+  expect(screen.getByRole('list').textContent).not.toContain('Florida');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Referencia de destino' }), {
+    target: { value: '3558771' },
+  });
+  expect(screen.getByRole('img', { name: 'Trazado aproximado hacia Florida' })).toBeTruthy();
+  expect(screen.getByText(/41\.4 km entre vértices/).textContent).toContain('1233 m en destino');
 });

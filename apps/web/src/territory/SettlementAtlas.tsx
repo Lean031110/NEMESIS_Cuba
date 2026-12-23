@@ -1,5 +1,6 @@
 import { useEffect, useState, useId } from 'react';
 import { Button, Field } from '../../../../packages/design-system';
+import corridor from '../../../../tools/world-content/data/camaguey-itineraries.json';
 import manifest from '../../../../tools/world-content/data/settlements/manifest.json';
 
 const urls = import.meta.glob<string>(
@@ -52,6 +53,56 @@ function frame(points: Point[]) {
   }));
 }
 
+function Corridor() {
+  const [id, select] = useState(corridor.routes[0]!.id);
+  const field = useId();
+  const route = corridor.routes.find((r) => r.id === id)!;
+  const first = route.line[0]!;
+  const last = route.line[route.line.length - 1]!;
+  return (
+    <section>
+      <h5>Carretera regional desde {corridor.from}</h5>
+      <Field id={field} label="Referencia de destino">
+        {(control) => (
+          <select {...control} value={id} onChange={(event) => select(event.target.value)}>
+            {corridor.routes.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.to}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <svg
+        role="img"
+        aria-label={'Trazado aproximado hacia ' + route.to}
+        viewBox="0 0 500 220"
+        width="100%"
+      >
+        <polyline
+          points={route.line.map((p) => p.join(',')).join(' ')}
+          stroke="currentColor"
+          strokeWidth="5"
+          fill="none"
+        />
+        <circle cx={first[0]} cy={first[1]} r="9" fill="currentColor" />
+        <rect x={last[0]! - 9} y={last[1]! - 9} width="18" height="18" fill="currentColor" />
+      </svg>
+      <p role="status">
+        {(route.meters / 1000).toFixed(1)} km entre vértices. Separación de las localidades:{' '}
+        {corridor.gap} m en origen y {route.gap} m en destino.
+      </p>
+      <p className="small">
+        Trazado generalizado de{' '}
+        <a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/roads/">
+          Natural Earth
+        </a>{' '}
+        (1:10 000 000). No habilita viajes ni confirma accesos.
+      </p>
+    </section>
+  );
+}
+
 export function SettlementAtlas({ code }: { code: string }) {
   const part = code === 'capitals' || code === '4001' ? code : code.slice(0, 2);
   const [data, setData] = useState<Point[] | null>(null);
@@ -98,6 +149,7 @@ export function SettlementAtlas({ code }: { code: string }) {
         <a href="https://www.geonames.org/">GeoNames</a> · <a href={manifest.license}>CC BY 4.0</a>{' '}
         · selección adaptada {manifest.date}
       </p>
+      {(code === '30' || code === '3008') && <Corridor />}
       <Field id={id} label="Buscar en este mapa">
         {(control) => (
           <input
