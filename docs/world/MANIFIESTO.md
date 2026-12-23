@@ -119,7 +119,8 @@ Decisiones de uso:
    del asset con licencia/procedencia. Descargar PNG al repo.
    - [x] C1a Tierra seca/hierba 16px generado y registrado (2026-12-23, coste 1; ver §6).
    - [x] C1b Hierba/asfalto 16px encadenado desde la hierba de C1a, generado y registrado (2026-12-23, coste 1; ver §6).
-   - [ ] C1c Encadenar asfalto/acera desde base_tile_id upper `dd8fe80f-6daa-49e1-89db-1363ed9fc908`.
+   - [x] C1c Asfalto/acera 16px encadenado desde el asfalto de C1b, generado y registrado (2026-12-23, coste 1; ver §6). Cadena C1 cerrada: tierra seca-hierba-asfalto-acera.
+   - [ ] C1d (siguiente cola) Objetos urbanos reutilizables (arboles/palmas, farolas, mobiliario) o escena piloto B2/C2 segun §5.
 3. **B2/C2 — Escena piloto "Camagüey — barrio"**: primera escena jugable
    asignada a `cu-camaguey-camaguey` (3008) siguiendo el formato de
    `playable-scenes.json`, con calles, aceras, parque/plaza, edificios por
@@ -137,6 +138,7 @@ Decisiones de uso:
 |---|---|---|---|---|---|
 | 2026-12-23 | camaguey-tileset-tierra-hierba-16px — tileset Wang 16px tierra seca/hierba (16 tiles, 64x64px) | create_topdown_tileset standard | 1 generacion | assets/tilesets/camaguey-pilot/tileset-tierra-hierba-16px.png (+ .metadata.json) | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. SHA-256 a3267d5f10b7903cbbe48bd2fa750eb4269b54d3804f7cd05720fc6dc3d175da. Estado draft (pendiente revision propietario) |
 | 2026-12-23 | camaguey-tileset-hierba-asfalto-16px — tileset Wang 16px hierba/asfalto (16 tiles, 64x64px), encadenado desde C1a | create_topdown_tileset standard | 1 generacion | assets/tilesets/camaguey-pilot/tileset-hierba-asfalto-16px.png (+ .metadata.json) | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. SHA-256 d3187869bdbedfce8ec578edbaa3782ee12bf1c98a363b7b485f24cbff991988. Estado draft. Borde marron pronunciado: revisar en integracion |
+| 2026-12-23 | camaguey-tileset-asfalto-acera-16px — tileset Wang 16px asfalto/acera (16 tiles, 64x64px), encadenado desde C1b | create_topdown_tileset standard | 1 generacion | assets/tilesets/camaguey-pilot/tileset-asfalto-acera-16px.png (+ .metadata.json) | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. SHA-256 499bdf97145280beb961646371301ad765e145d3736bacd953dfc6fa52837ba3. Estado draft. Cadena completa tierra-hierba-asfalto-acera |
 
 ## 7. Registro de chequeos de créditos (cada 2 h desde 2026-12-23; antes cada 12 h)
 
@@ -146,6 +148,7 @@ Decisiones de uso:
 | 2026-12-23 03:34 | $0.00 | 39 / 40 (trial) | 4 | Primera generacion manual: tileset tierra/hierba Camaguey (coste 1) completado, descargado y validado; ver §6 |
 | 2026-12-23 03:37 | $0.00 | 38 / 40 (trial) | 3 | Paso C1b manual: tileset hierba/asfalto encadenado desde C1a (coste 1) completado, descargado y validado; ver §6 |
 | 2026-12-23 03:51 | — (sin cambios) | 38 / 40 (trial) | 3 | Programacion actualizada de cada 12 h a cada 2 h por instruccion del propietario, con regla de pausa diaria si Manus no tiene creditos |
+| 2026-12-23 05:32 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: paso C1c asfalto/acera encadenado desde C1b (coste 1) completado, descargado y validado; ver §6 |
 
 ## 8. Decisiones y limitaciones conocidas
 

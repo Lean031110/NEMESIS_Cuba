@@ -419,6 +419,25 @@
       "sha256": "d3187869bdbedfce8ec578edbaa3782ee12bf1c98a363b7b485f24cbff991988",
       "status": "draft",
       "note": "Tileset Wang top-down 16x16 (16 tiles) hierba/asfalto para calles del piloto Camaguey (paso C1b). PixelLab id ae02b5ba-437b-4b8b-a3d2-f49c23e29335, coste 1 generacion, 2026-12-23. Encadenado desde C1a: lower_base_tile_id 2b510533-9e38-464c-bdd2-d26d2cadd370 (hierba de cbf621d2-4124-49eb-afd6-41a9e0e6b621); upper asfalto dd8fe80f-6daa-49e1-89db-1363ed9fc908. Metadata en assets/tilesets/camaguey-pilot/tileset-hierba-asfalto-16px.metadata.json. Observacion visual: borde marron de transicion pronunciado; revisar en integracion. En draft hasta revision/aprobacion del propietario; no usar en escenas hasta integracion."
+    },
+    {
+      "assetId": "camaguey-tileset-asfalto-acera-16px",
+      "kind": "image",
+      "author": "PixelLab AI (generado para NEMESIS CUBA)",
+      "originUrl": "https://api.pixellab.ai/mcp/tilesets/2b1ce8d7-9d29-41f9-b216-3ca21a6d7b8c/image",
+      "license": {
+        "id": "PixelLab-Terms-2026-10-30",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": true,
+        "attribution": false,
+        "file": "https://www.pixellab.ai/termsofservice"
+      },
+      "file": "assets/tilesets/camaguey-pilot/tileset-asfalto-acera-16px.png",
+      "sha256": "499bdf97145280beb961646371301ad765e145d3736bacd953dfc6fa52837ba3",
+      "status": "draft",
+      "note": "Tileset Wang top-down 16x16 (16 tiles) asfalto/acera para calles del piloto Camaguey (paso C1c). PixelLab id 2b1ce8d7-9d29-41f9-b216-3ca21a6d7b8c, coste 1 generacion, 2026-12-23. Encadenado desde C1b: lower_base_tile_id dd8fe80f-6daa-49e1-89db-1363ed9fc908 (asfalto de ae02b5ba-437b-4b8b-a3d2-f49c23e29335); upper acera f9c08e0d-94a3-473a-967f-a8d3ccbf85e2. Metadata en assets/tilesets/camaguey-pilot/tileset-asfalto-acera-16px.metadata.json. Cadena completa: tierra seca-hierba-asfalto-acera. En draft hasta revision/aprobacion del propietario; no usar en escenas hasta integracion."
     }
   ],
   "notice": "Los valores de licencia describen el permiso interno del titular sobre su propio material; no conceden derechos a terceros. La licencia de distribución sigue pendiente (LICENSE, NOTICE.md)."
