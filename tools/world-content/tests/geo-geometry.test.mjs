@@ -328,3 +328,12 @@ test('anillos invertidos: un anillo horario se acepta y se normaliza al orientar
   });
   assert.ok(bowtie.some((entry) => entry.code === 'GEOMETRY_SELF_INTERSECTION'));
 });
+
+test('dos huecos con un borde común no se descartan por área de caja nula', () => {
+  const adjacent = HOLE.map(([x, y]) => [x + 2, y]);
+  const findings = validateArealTopology({
+    type: 'Polygon',
+    coordinates: [SQUARE, HOLE, adjacent],
+  });
+  assert.ok(findings.some((f) => f.code === 'GEOMETRY_HOLE_OVERLAP'));
+});

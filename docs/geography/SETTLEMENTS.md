@@ -12,7 +12,17 @@ Camagüey (30): 1343 puntos. Ciudad: GeoNames 3566067, DPA 3008. Para investigar
 
 El mapa esquemático proyecta WGS84 a una vista nacional equirectangular; no mide distancias. SVG y lista comparten páginas de 16 puntos. Vite sirve el índice (1810 bytes aproximadamente) y fragmentos por provincia de hasta 160 kB sin comprimir. Se cancela la solicitud al salir. El navegador necesita contexto seguro para comprobar SHA-256. El fallo permite reintentar y no detiene la simulación.
 
-## Actualización desde la raíz
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5c46b8fc723c28920926df3bc989874bcba3674ba0128ca21b7c6b476610dcd6 -->
+
+## Cobertura municipal
+
+`node tools/world-content/scripts/settlements.mjs --coverage > cobertura.json` verifica las 168 DPA, incluida 4001, y emite el manifiesto de GeoNames con la matriz. `assigned` cuenta puntos vinculados. `provincialOnly` se repite como contexto provincial: no sumar por municipio. `ppla2` enumera evidencias, sin inferir cabeceras de otros tipos. Una fila sin asignaciones bloquea la validación incluso si hay puntos provinciales. La envolvente nacional filtra extremos, no certifica pertenencia poligonal.
+
+## Actualización
+
+<!-- /coderabbit-ai-generated:v1 --> desde la raíz
 
 1. Descargar CU.zip, revisar licencia, fecha y diccionario; extraer CU.txt. Comparar SHA-256 con tools/world-content/data/settlements/manifest.json. Ante un corte nuevo revisar los códigos, actualizar fecha y digest en tools/world-content/scripts/settlements.mjs y conservar evidencia de los cambios.
 2. Ejecutar `node tools/world-content/scripts/settlements.mjs /ruta/CU.txt 2>conflictos.log`. Inspeccionar descartes, nuevas cabeceras y variaciones por provincia.
