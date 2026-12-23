@@ -119,7 +119,7 @@ Decisiones de uso:
    - [x] C1a Tierra seca/hierba 16px generado y registrado (2026-12-23, coste 1; ver §6).
    - [x] C1b Hierba/asfalto 16px encadenado desde la hierba de C1a, generado y registrado (2026-12-23, coste 1; ver §6).
    - [x] C1c Asfalto/acera 16px encadenado desde el asfalto de C1b, generado y registrado (2026-12-23, coste 1; ver §6). Cadena C1 cerrada: tierra seca-hierba-asfalto-acera.
-   - [ ] C1d Objetos urbanos reutilizables (arboles/palmas, farolas, mobiliario) — es la unidad C3 de la cola; la escena piloto ya es navegable (D/E2).
+   - [x] C1d Objetos urbanos reutilizables (arboles/palmas, farolas, mobiliario) ✅ — unidad C3 completada el 2026-12-23 (ver §5.6); la escena piloto ya era navegable (D/E2).
    - [x] **B2/C2 Autoría de escena piloto** ✅ (2026-12-23): escena `barrio-camaguey-sintetico` en la fuente de contenido y exportada al cliente (5 escenas); sintética, `draft`, `territoryId: null` (ver §8). Sin gasto PixelLab.
 3. **B2/C2 — Escena piloto "Camagüey — barrio"** ✅ (autoría, 2026-12-23):
    escena `barrio-camaguey-sintetico` (`urban-base`, INLAND, 480x360, ppu 1)
@@ -163,8 +163,23 @@ Decisiones de uso:
    `scenes:check` al día, typecheck web OK. La escena sigue `draft` y el
    enlace territorial `inDevelopment`: `verified` exige además la captura
    en navegador y la suite vitest en CI (ver §8).
-6. **C3 — Objetos y vegetación** reutilizables (árboles, farolas, mobiliario) ← siguiente unidad; reutilizar los tilesets C1 ya registrados.
-7. **B3 — Interiores**: escenas interiores conectadas por portales.
+6. **C3 — Objetos y vegetación** reutilizables ✅ (2026-12-23): dos objetos
+   Pro Flash 32x32 de 1 dirección generados y registrados en `draft`
+   (palmera `923b52f2…` y árbol de sombra `cfa04a21…`, 5 generaciones cada
+   uno; PNG RGBA verificados en `assets/pixellab/camaguey/`, SHA-256 en
+   §6 y en `THIRD_PARTY_NOTICES.md`). Nuevo tipo de decoración `tree`
+   (con `variant`) en `@nemesis/domain` con huella propia, dibujo
+   procedural en el renderizador y validación de variante no finita;
+   la escena Camagüey pasa de 8 a 16 decoraciones (2 palmeras nuevas y
+   6 árboles en plaza, avenida, casa y mercado) y se reexportó al
+   cliente. **Limitación honesta:** los PNG quedan como referencia de
+   arte en `draft`; el render sigue dibujando por código hasta cargar
+   texturas Phaser, así que no se marcan `verified`. Pruebas ejecutadas:
+   dominio Node 5/5, pipeline 190/190, navegación store 3/3, paridad OK,
+   `scenes:check` al día, typecheck web OK y `validateSceneConfig` sobre
+   la escena con 0 errores (solo el warning histórico de escena sintética
+   con territorio). Saldo tras el gasto: 27/40 (ver §7).
+7. **B3 — Interiores** ← siguiente unidad: escenas interiores conectadas por portales.
 8. **Expansión**: resto de municipios de Camagüey (3001–3013) y después las
    demás provincias en el orden del catálogo, una zona validada a la vez.
 
@@ -175,6 +190,8 @@ Decisiones de uso:
 | 2026-12-23 | camaguey-tileset-tierra-hierba-16px — tileset Wang 16px tierra seca/hierba (16 tiles, 64x64px) | create_topdown_tileset standard | 1 generacion | assets/tilesets/camaguey-pilot/tileset-tierra-hierba-16px.png (+ .metadata.json) | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. SHA-256 a3267d5f10b7903cbbe48bd2fa750eb4269b54d3804f7cd05720fc6dc3d175da. Estado draft (pendiente revision propietario) |
 | 2026-12-23 | camaguey-tileset-hierba-asfalto-16px — tileset Wang 16px hierba/asfalto (16 tiles, 64x64px), encadenado desde C1a | create_topdown_tileset standard | 1 generacion | assets/tilesets/camaguey-pilot/tileset-hierba-asfalto-16px.png (+ .metadata.json) | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. SHA-256 d3187869bdbedfce8ec578edbaa3782ee12bf1c98a363b7b485f24cbff991988. Estado draft. Borde marron pronunciado: revisar en integracion |
 | 2026-12-23 | camaguey-tileset-asfalto-acera-16px — tileset Wang 16px asfalto/acera (16 tiles, 64x64px), encadenado desde C1b | create_topdown_tileset standard | 1 generacion | assets/tilesets/camaguey-pilot/tileset-asfalto-acera-16px.png (+ .metadata.json) | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. SHA-256 499bdf97145280beb961646371301ad765e145d3736bacd953dfc6fa52837ba3. Estado draft. Cadena completa tierra-hierba-asfalto-acera |
+| 2026-12-23 | camaguey-palm-tree-32x32 — objeto Pro Flash 32x32, 1 direccion, vista cenital: palmera real reutilizable (unidad C3) | create_object_pro_flash | 5 generaciones | assets/pixellab/camaguey/camaguey-palm-tree-32x32.png | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. Object id 923b52f2-8ee2-426e-8fdc-d2132b158adc. SHA-256 342b8e0a9c404a09aa2d32ceb222cce17fb129b29daed26e5a77b908688bdedb. PNG RGBA 32x32 verificado. Estado draft (referencia de arte; render procedural hasta cargar texturas) |
+| 2026-12-23 | camaguey-shade-tree-32x32 — objeto Pro Flash 32x32, 1 direccion, vista cenital: arbol de sombra de copa redonda para plazas (unidad C3) | create_object_pro_flash | 5 generaciones | assets/pixellab/camaguey/camaguey-shade-tree-32x32.png | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. Object id cfa04a21-5f27-4c53-89d2-a93de9d2ff8a. SHA-256 95863e98e25b5a3bd2c22f1e6abb6daa2ab43bbfbe9c066a7fc8268ddc503555. PNG RGBA 32x32 verificado. Estado draft (referencia de arte para la decoracion tree; render procedural) |
 
 ## 7. Registro de chequeos de créditos (cada 2 h desde 2026-12-23; antes cada 12 h)
 
@@ -189,6 +206,8 @@ Decisiones de uso:
 | 2026-12-23 09:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: unidad B2/C2 (autoria escena barrio-camaguey-sintetico) completada sin gasto PixelLab; pipeline 190/190, paridad OK, validate 0 errores; ver §5.3 y §8 |
 | 2026-12-23 11:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: unidad D/E1 (geometria autoritativa CAMAGUEY_NEIGHBORHOOD + enlace territorial + paridad generalizada) completada sin gasto PixelLab; dominio Node 5/5, pipeline 190/190, paridad OK, validate 0 errores; ver §5.4 y §8 |
 | 2026-12-23 13:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: unidad D/E2 (Camaguey navegable cliente/servidor: zone_id persistido, POST /players/me/zone, escena parametrizada con selector) completada sin gasto PixelLab; prueba Node de navegacion 3/3, dominio 5/5, pipeline 190/190, paridad OK; ver §5.5 y §8 |
+| 2026-12-23 15:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: consulta de saldo al inicio (37 restantes); coste confirmado con get_pro_flash_capabilities (objeto 32x32, 1 direccion = 5 generaciones) |
+| 2026-12-23 15:33 | $0.00 | 27 / 40 (trial) | 4 | Unidad C3 completada: palmera + arbol de sombra Pro Flash (5+5 generaciones), PNG verificados e integrados en registro/dominio/render/escena; quedan 27, sobre el margen de ~25 del manifiesto; ver §5.6 y §6 |
 
 ## 8. Decisiones y limitaciones conocidas
 

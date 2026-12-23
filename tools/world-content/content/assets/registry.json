@@ -438,6 +438,44 @@
       "sha256": "499bdf97145280beb961646371301ad765e145d3736bacd953dfc6fa52837ba3",
       "status": "draft",
       "note": "Tileset Wang top-down 16x16 (16 tiles) asfalto/acera para calles del piloto Camaguey (paso C1c). PixelLab id 2b1ce8d7-9d29-41f9-b216-3ca21a6d7b8c, coste 1 generacion, 2026-12-23. Encadenado desde C1b: lower_base_tile_id dd8fe80f-6daa-49e1-89db-1363ed9fc908 (asfalto de ae02b5ba-437b-4b8b-a3d2-f49c23e29335); upper acera f9c08e0d-94a3-473a-967f-a8d3ccbf85e2. Metadata en assets/tilesets/camaguey-pilot/tileset-asfalto-acera-16px.metadata.json. Cadena completa: tierra seca-hierba-asfalto-acera. En draft hasta revision/aprobacion del propietario; no usar en escenas hasta integracion."
+    },
+    {
+      "assetId": "camaguey-palm-tree-32x32",
+      "kind": "image",
+      "author": "PixelLab AI (generado para NEMESIS CUBA)",
+      "originUrl": "https://api.pixellab.ai/mcp/objects/923b52f2-8ee2-426e-8fdc-d2132b158adc/download",
+      "license": {
+        "id": "PixelLab-Terms-2026-10-30",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": true,
+        "attribution": false,
+        "file": "https://www.pixellab.ai/termsofservice"
+      },
+      "file": "assets/pixellab/camaguey/camaguey-palm-tree-32x32.png",
+      "sha256": "342b8e0a9c404a09aa2d32ceb222cce17fb129b29daed26e5a77b908688bdedb",
+      "status": "draft",
+      "note": "Objeto Pro Flash 32x32, 1 direccion, vista cenital: palmera real para el piloto Camaguey (unidad C3). PixelLab object id 923b52f2-8ee2-426e-8fdc-d2132b158adc, coste 5 generaciones, 2026-12-23. PNG RGBA 32x32 verificado (esquinas transparentes). Referencia de arte draft para la decoracion palm existente; el render actual sigue procedural hasta cargar texturas Phaser. Terminos PixelLab 2026-10-30: el usuario es dueno de sus creaciones, uso comercial y no comercial."
+    },
+    {
+      "assetId": "camaguey-shade-tree-32x32",
+      "kind": "image",
+      "author": "PixelLab AI (generado para NEMESIS CUBA)",
+      "originUrl": "https://api.pixellab.ai/mcp/objects/cfa04a21-5f27-4c53-89d2-a93de9d2ff8a/download",
+      "license": {
+        "id": "PixelLab-Terms-2026-10-30",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": true,
+        "attribution": false,
+        "file": "https://www.pixellab.ai/termsofservice"
+      },
+      "file": "assets/pixellab/camaguey/camaguey-shade-tree-32x32.png",
+      "sha256": "95863e98e25b5a3bd2c22f1e6abb6daa2ab43bbfbe9c066a7fc8268ddc503555",
+      "status": "draft",
+      "note": "Objeto Pro Flash 32x32, 1 direccion, vista cenital: arbol de sombra de copa redonda para plazas del piloto Camaguey (unidad C3). PixelLab object id cfa04a21-5f27-4c53-89d2-a93de9d2ff8a, coste 5 generaciones, 2026-12-23. PNG RGBA 32x32 verificado (esquinas transparentes). Referencia de arte draft para la nueva decoracion tree del dominio; el render actual sigue procedural hasta cargar texturas Phaser. Terminos PixelLab 2026-10-30: el usuario es dueno de sus creaciones, uso comercial y no comercial."
     }
   ],
   "notice": "Los valores de licencia describen el permiso interno del titular sobre su propio material; no conceden derechos a terceros. La licencia de distribución sigue pendiente (LICENSE, NOTICE.md)."

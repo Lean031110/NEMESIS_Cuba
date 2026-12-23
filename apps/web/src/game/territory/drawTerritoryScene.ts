@@ -292,6 +292,22 @@ function drawDecoration(
       g.fillStyle(0x5a8f4d, 1).fillCircle(x + 1, y - height, 3);
       break;
     }
+    case 'tree': {
+      // Árbol de sombra (plaza): copa redonda vista desde arriba. El PNG
+      // PixelLab registrado en C3 es la referencia de arte aprobada en
+      // draft; el render sigue procedural hasta cargar texturas.
+      const tree = DECORATION_FOOTPRINTS_PX.tree;
+      const cx = x + tree.width / 2 + tree.offsetX;
+      const cy = y + tree.height / 2 + tree.offsetY;
+      g.fillStyle(0x1a1410, 0.3).fillEllipse(cx + 2, cy + 9, tree.width, 6);
+      g.fillStyle(0x6d4d32, 1).fillRect(cx - 1, cy + 4, 3, 6);
+      g.fillStyle(0x2f6b2e, 1).fillCircle(cx, cy, 11);
+      g.fillStyle(0x3f8a3a, 1).fillCircle(cx - 5, cy - 4, 7);
+      g.fillStyle(0x57a34c, 1).fillCircle(cx + 4, cy - 6, 5);
+      g.fillStyle(0x2f6b2e, 1).fillCircle(cx + 7, cy + 3, 4);
+      g.fillStyle(0x7cb342, 1).fillCircle(cx - 2, cy - 1, 3);
+      break;
+    }
     case 'lamp': {
       g.fillStyle(0x2c2924, 1).fillRect(x, y, 2, 14);
       g.fillStyle(0xf2c14e, 0.9).fillCircle(x + 1, y, 4);

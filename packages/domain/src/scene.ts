@@ -119,6 +119,7 @@ export interface BuildingSpec {
 
 export type Decoration =
   | { readonly kind: 'palm'; readonly x: number; readonly y: number; readonly variant: number }
+  | { readonly kind: 'tree'; readonly x: number; readonly y: number; readonly variant: number }
   | { readonly kind: 'lamp'; readonly x: number; readonly y: number }
   | { readonly kind: 'car'; readonly x: number; readonly y: number; readonly color: number }
   | { readonly kind: 'clothesline'; readonly x: number; readonly y: number }
@@ -268,6 +269,7 @@ export const PARK_FOOTPRINT_PX: PixelFootprint = Object.freeze({
 export const DECORATION_FOOTPRINTS_PX: Readonly<Record<Decoration['kind'], PixelFootprint>> =
   Object.freeze({
     palm: Object.freeze({ width: 22, height: 30, offsetX: -10, offsetY: -26 }),
+    tree: Object.freeze({ width: 24, height: 24, offsetX: -12, offsetY: -22 }),
     lamp: Object.freeze({ width: 24, height: 28, offsetX: -11, offsetY: -12 }),
     car: Object.freeze({ width: 24, height: 12, offsetX: -1, offsetY: -1 }),
     clothesline: Object.freeze({ width: 100, height: 14, offsetX: 0, offsetY: -2 }),
@@ -484,6 +486,9 @@ export function parseSceneConfig(
     requireNumber('x', decoration);
     requireNumber('y', decoration);
     if (decoration['kind'] === 'palm' && !finite(decoration['variant'])) {
+      findings.push(malformed(`decorations[${index}].variant debe ser un número`));
+    }
+    if (decoration['kind'] === 'tree' && !finite(decoration['variant'])) {
       findings.push(malformed(`decorations[${index}].variant debe ser un número`));
     }
     if (decoration['kind'] === 'car' && !finite(decoration['color'])) {
@@ -854,6 +859,13 @@ export function validateSceneConfig(config: TerritorySceneConfig): readonly Scen
         code: 'NON_FINITE_DECORATION_VARIANT',
         severity: 'error',
         message: 'palmera con variante no finita',
+      });
+    }
+    if (decoration.kind === 'tree' && !finite(decoration.variant)) {
+      findings.push({
+        code: 'NON_FINITE_DECORATION_VARIANT',
+        severity: 'error',
+        message: 'árbol con variante no finita',
       });
     }
     if (scale !== null) {
