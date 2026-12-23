@@ -181,6 +181,8 @@ async function main() {
       '0030',
       '0031',
       '0032',
+      '0033',
+      '0034',
     ]);
     await runMigrations(
       sqlClientFrom(client),
@@ -285,7 +287,25 @@ async function main() {
       [worldId],
     );
 
+    await runMigrations(
+      sqlClientFrom(client),
+      files.filter((file) => file.version < '0033'),
+    );
+    await client.query(
+      "INSERT INTO world_player_state (world_id,player_id,x_milli,y_milli,facing,last_move_at_ms) VALUES ('upgrade','prior',125,174,'north',0)",
+    );
+    await runMigrations(
+      sqlClientFrom(client),
+      files.filter((file) => file.version < '0034'),
+    );
+    await client.query(`INSERT INTO player_movement_route
+      (world_id,player_id,route_id,status,destination_x_milli,destination_y_milli,path,route_length_milli,travelled_milli,started_at_ms,last_advanced_at_ms)
+      VALUES ('upgrade','prior','old','cancelled',125,174,'[]',10,2,0,0)`);
     await runMigrations(sqlClientFrom(client), files);
+    const priorRoute = await client.query(
+      "SELECT zone_id, travelled_milli::int AS progress FROM player_movement_route WHERE world_id='upgrade'",
+    );
+    assert.deepEqual(priorRoute.rows, [{ zone_id: 'barrio-primer-encuentro', progress: 2 }]);
 
     await client.query(
       `INSERT INTO editorial_entry
@@ -605,6 +625,12 @@ async function main() {
     for (const [key, value] of Object.entries(economyTables.rows[0])) {
       assert.ok(value !== null, `0030 debe crear la tabla ${key}`);
     }
+    const oldPlayer = await client.query(
+      "SELECT zone_id,x_milli::int,y_milli::int FROM world_player_state WHERE player_id='prior'",
+    );
+    assert.deepEqual(oldPlayer.rows, [
+      { zone_id: 'barrio-primer-encuentro', x_milli: 125, y_milli: 174 },
+    ]);
     const routeTables = await client.query(
       `SELECT to_regclass('public.player_movement_route') AS route,
               to_regclass('public.player_movement_event') AS event`,
@@ -629,7 +655,7 @@ async function main() {
     );
     assert.equal(editorial.rows[0].total, 1, 'la segunda ejecución no duplica el contenido');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0032, origen cerrado por FK, portal sobre 0024, economía viva, ruta de destino persistente, reloj continuo sin pausa y actualización desde 0021 con datos preservados',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0034, origen cerrado por FK, portal sobre 0024, economía viva, ruta de destino persistente, reloj continuo sin pausa y actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();
@@ -897,7 +923,7 @@ async function legacyPortalScenario(files) {
       '0019:0019_admin_presence_editorial.sql',
     ]);
     assert.equal(report.applied[0], '0018_notifications.sql');
-    assert.equal(report.applied.at(-1), '0032_continuous_world_clock.sql');
+    assert.equal(report.applied.at(-1), '0034_route_zone.sql');
 
     const history = await client.query(
       'SELECT version, name, checksum FROM schema_migrations ORDER BY version',
@@ -1004,7 +1030,7 @@ async function legacyPortalScenario(files) {
     assert.equal(normal.pending.length, 0, 'el migrador normal queda al día tras reconciliar');
     assert.equal(normal.alreadyApplied.length, files.length);
     console.log(
-      'RESULTADO: RECONCILIACIÓN LEGADO OK — 0018/0019 legados archivados, portal 0025 reparado, historial 0001 → 0032 sin reescribir archivos',
+      'RESULTADO: RECONCILIACIÓN LEGADO OK — 0018/0019 legados archivados, portal 0025 reparado, historial 0001 → 0034 sin reescribir archivos',
     );
   } finally {
     client.release();

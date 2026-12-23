@@ -20,7 +20,12 @@
 import Phaser from 'phaser';
 import { createActor } from './actor';
 import { remainingPath, ConfirmedMotion, footDepth, smoothing } from './presentation';
-import { FIRST_NEIGHBORHOOD, type PlayerPosition } from '@nemesis/domain';
+import {
+  FIRST_NEIGHBORHOOD,
+  BODEGA_INTERIOR,
+  type Neighborhood,
+  type PlayerPosition,
+} from '@nemesis/domain';
 import type { NpcView } from '../api/types';
 import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
 import { drawTerritoryScene } from './territory/drawTerritoryScene';
@@ -164,6 +169,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     onDestinationChange: (status: DestinationStatus, point: PlayerPosition | null) => void = () =>
       undefined,
     onCameraChange: (state: CameraUiState) => void = () => undefined,
+    readonly zone: Neighborhood = FIRST_NEIGHBORHOOD,
   ) {
     super('Neighborhood');
     this.#client = client;
@@ -176,8 +182,8 @@ export class NeighborhoodScene extends Phaser.Scene {
   }
 
   create(): void {
-    const width = FIRST_NEIGHBORHOOD.width * SCALE;
-    const height = FIRST_NEIGHBORHOOD.height * SCALE;
+    const width = this.zone.width * SCALE;
+    const height = this.zone.height * SCALE;
     const camera = this.cameras.main;
     camera.setBackgroundColor('#16120f');
     // La cámara nunca muestra terreno fuera de la escena, con cualquier zoom.
@@ -187,10 +193,46 @@ export class NeighborhoodScene extends Phaser.Scene {
     camera.setZoom(this.#zoomTarget);
 
     // Capas y elementos vienen del config de la escena, no de este archivo.
-    this.#placeLabels = drawTerritoryScene(this, pilotNeighborhoodScene()).map((text) => ({
-      text,
-      bounds: text.getBounds(),
-    }));
+    if (this.zone.id === BODEGA_INTERIOR.id) {
+      // Mosaicos y mobiliario originales, alineados con los rectángulos P2.
+      const floor = this.add.graphics();
+      for (let y = 0; y < height; y += 40)
+        for (let x = 0; x < width; x += 40) {
+          floor.fillStyle((x + y) % 80 === 0 ? 0xe7cb9e : 0xf6deb4).fillRect(x, y, 39, 39);
+          floor.fillStyle(0xa65a3a).fillCircle(x + 20, y + 20, 3);
+        }
+      for (const rect of this.zone.obstacles) {
+        const x = rect.x * SCALE,
+          y = rect.y * SCALE,
+          w = rect.width * SCALE,
+          h = rect.height * SCALE;
+        floor.fillStyle(0x432817, 0.35).fillRoundedRect(x + 5, y + 7, w, h, 5);
+        floor.fillStyle(0x743e25).fillRoundedRect(x, y, w, h, 5);
+        floor.fillStyle(0xad6b3c).fillRoundedRect(x + 3, y + 3, w - 6, h - 14, 4);
+        for (let i = 12; i < w - 12; i += 22)
+          for (let j = 10; j < h - 20; j += 28) {
+            floor
+              .fillStyle(i % 3 === 0 ? 0x398377 : 0xf2be58)
+              .fillRoundedRect(x + i, y + j, 13, 16, 3);
+            floor.fillStyle(0xffefca).fillRect(x + i, y + j + 5, 13, 4);
+          }
+      }
+      this.add
+        .text(width / 2, 70, 'Bodega La Esquina', {
+          fontSize: '26px',
+          color: '#fff3db',
+          backgroundColor: '#21554c',
+          padding: { x: 16, y: 8 },
+        })
+        .setOrigin(0.5);
+      this.add
+        .text(width / 2, height - 16, '↓ Salida', { fontSize: '18px', backgroundColor: '#21554c' })
+        .setOrigin(0.5);
+    } else
+      this.#placeLabels = drawTerritoryScene(this, pilotNeighborhoodScene()).map((text) => ({
+        text,
+        bounds: text.getBounds(),
+      }));
 
     this.events.once('shutdown', () => {
       this.#pointers.clear();
@@ -219,8 +261,8 @@ export class NeighborhoodScene extends Phaser.Scene {
 
     this.#actor = createActor(
       this,
-      FIRST_NEIGHBORHOOD.spawn.x * SCALE,
-      FIRST_NEIGHBORHOOD.spawn.y * SCALE,
+      this.zone.spawn.x * SCALE,
+      this.zone.spawn.y * SCALE,
       0xf97316,
       'Tú',
       'Tu personaje',
@@ -229,14 +271,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#player = this.#actor.container.setVisible(false);
     this.#reduced = prefersReducedMotion();
     this.#playerHalo = this.add
-      .ellipse(
-        FIRST_NEIGHBORHOOD.spawn.x * SCALE,
-        FIRST_NEIGHBORHOOD.spawn.y * SCALE + 9,
-        18,
-        7,
-        0xffedd5,
-        0.25,
-      )
+      .ellipse(this.zone.spawn.x * SCALE, this.zone.spawn.y * SCALE + 9, 18, 7, 0xffedd5, 0.25)
       .setDepth(3.5)
       .setVisible(false);
 
@@ -310,13 +345,13 @@ export class NeighborhoodScene extends Phaser.Scene {
   /**
    * Marcadores visibles de los siete lugares.
    *
-   * Se dibujan con `FIRST_NEIGHBORHOOD.places` (el mismo catálogo que valida el
+   * Se dibujan con `this.zone.places` (el mismo catálogo que valida el
    * servidor y que la escena ya pinta). No hay una segunda tabla de
    * coordenadas: `pilotNeighborhoodScene()` comprueba que cada punto de
    * interacción coincide con el dominio antes de dibujar.
    */
   #createPlaceMarkers(): void {
-    for (const place of FIRST_NEIGHBORHOOD.places) {
+    for (const place of this.zone.places) {
       const x = place.x * SCALE;
       const y = place.y * SCALE;
       const radiusCircle = this.add
@@ -453,7 +488,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     // Phaser ya convierte pantalla → mundo con zoom y scroll de la cámara.
     const scenePoint = { x: pointer.worldX, y: pointer.worldY };
     const point = { x: scenePoint.x / SCALE, y: scenePoint.y / SCALE };
-    const hit = findPlaceAtPoint(FIRST_NEIGHBORHOOD.places, point, this.#placeTouchRadius());
+    const hit = findPlaceAtPoint(this.zone.places, point, this.#placeTouchRadius());
     if (hit !== null) {
       if (this.#destination !== null) {
         this.setDestination(null);
@@ -555,7 +590,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     const state = this.#client.state;
     // La ruta del cliente es solo previsualización. El servidor calcula la
     // ruta canónica al recibir la intención de destino.
-    const preview = planRoute(FIRST_NEIGHBORHOOD, state, point);
+    const preview = planRoute(this.zone, state, point);
     if (!preview.ok) {
       // El servidor aún conserva el recorrido anterior; no perder su sondeo.
       if (this.#destination !== null || this.#pendingCancel !== null) return;
