@@ -136,6 +136,7 @@ export function createGeoService(validated) {
       const byId = new Map(set.scenes.map((scene) => [scene.sceneId, scene]));
       return createSceneStore({
         ...storeOptions,
+        expectedHash: (sceneId) => byId.get(sceneId)?.contentHash,
         loadScene: async (sceneId) => {
           const scene = byId.get(sceneId);
           if (!scene) throw new Error(`escena desconocida: ${sceneId}`);

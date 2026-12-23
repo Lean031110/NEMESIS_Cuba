@@ -137,7 +137,13 @@ Política:
 
 - LRU por número de entradas y por presupuesto de bytes (12 escenas y 24 MB por
   defecto).
-- Verificación de `contentHash` antes de aceptar una escena.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ea55f0865a24b2d3269349dec7b1b3b54afcb45a9bc7d1dde1d66dbeeb4f6efc -->
+
+- Verificación de `contentHash` antes de aceptar una escena. La composición exige identidad coincidente y hash presente por defecto. Para vincular la respuesta a una versión de confianza, pasar `expectedHash(sceneId)` desde el manifiesto validado; el servicio lo configura con su índice. Un hash ausente, distinto o de otra escena no ocupa caché.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Reintento con espera exponencial (250 ms, 500 ms, …) y estado `error` sin
   bloquear el resto del mundo.
 - Una escena en error no se reintenta indefinidamente: el jugador puede seguir

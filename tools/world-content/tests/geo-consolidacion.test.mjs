@@ -87,11 +87,13 @@ for (const op of ['invalidate', 'invalidateAll'])
     store[op]('a');
     const current = store.get('a');
     await Promise.resolve();
-    pending[0]({ v: 1 });
+    const version1 = { sceneId: 'a', v: 1 };
+    pending[0]({ ...version1, contentHash: hashScene(version1) });
     await old;
     assert.equal(store.stats().inflight, 1);
     assert.equal(store.has('a'), false);
-    pending[1]({ v: 2 });
+    const version2 = { sceneId: 'a', v: 2 };
+    pending[1]({ ...version2, contentHash: hashScene(version2) });
     await current;
     assert.equal((await store.get('a')).v, 2);
   });
@@ -198,5 +200,24 @@ test('multipolígonos: vértice común e isla interior válidos; arista, cruce y
   assert.deepEqual(pair([base, square(1, 1, 8)], square(2, 2, 3)), []);
   for (const other of [square(10, 2, 3), square(3, 3, 1), square(8, 8, 5), base]) {
     assert.equal(pair([base], other)[0].code, 'GEOMETRY_COMPONENT_OVERLAP');
+  }
+});
+
+test('la caché rechaza respuestas de otra tesela, sin hash o de otra versión', async () => {
+  const scene = { sceneId: 'a', v: 1 };
+  const signed = { ...scene, contentHash: hashScene(scene) };
+  for (const [id, response, expectedHash, reason] of [
+    ['b', signed, undefined, /identificador/],
+    ['a', scene, undefined, /hash/],
+    ['a', signed, () => hashScene({ ...scene, v: 2 }), /manifiesto/],
+  ]) {
+    const cache = createSceneStore({
+      loadScene: async () => response,
+      expectedHash,
+      maxRetries: 0,
+    });
+    await assert.rejects(cache.get(id), reason);
+    assert.equal(cache.has(id), false);
+    assert.equal(cache.stats().bytes, 0);
   }
 });

@@ -3,7 +3,7 @@
 // El cliente pide teselas por id; nunca recibe toda la geometría nacional. El
 // almacén:
 // - deduplica cargas simultáneas de la misma escena,
-// - verifica el hash del paquete cuando se le entrega,
+// - verifica identidad e integridad de la escena antes de almacenarla,
 // - precarga vecinos cercanos antes de que el jugador cruce el borde,
 // - desaloja por LRU y por presupuesto de memoria,
 // - reintenta con espera creciente y deja la escena en estado `error` sin
@@ -31,6 +31,7 @@ export function createSceneStore(options) {
     now = () => Date.now(),
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     verify = true,
+    expectedHash,
   } = options;
   if (typeof loadScene !== 'function') throw new Error('loadScene es obligatorio');
 
@@ -78,10 +79,13 @@ export function createSceneStore(options) {
         stats.loads += 1;
         const scene = await loadScene(sceneId);
         if (!scene || typeof scene !== 'object') throw new Error('escena vacía');
+        if (scene.sceneId !== sceneId) throw new Error('identificador de escena inesperado');
+        if (expectedHash && (!scene.contentHash || expectedHash(sceneId) !== scene.contentHash)) {
+          throw new Error('escena ausente o distinta del manifiesto');
+        }
         if (
-          verify &&
-          scene.contentHash !== undefined &&
-          (await hashScene(scene)) !== scene.contentHash
+          (verify || expectedHash) &&
+          (!scene.contentHash || (await hashScene(scene)) !== scene.contentHash)
         ) {
           throw new Error('hash de escena inválido');
         }

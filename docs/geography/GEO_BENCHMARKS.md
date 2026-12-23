@@ -47,7 +47,17 @@ son instantáneas y el delta de heap por etapa es firmado; puede bajar con GC
 y no representa el pico de esa etapa. Las ejecuciones no fuerzan GC ni hacen
 calentamiento separado.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f97b4dbbf36080dcea3779c49dc7b27cbaa7c01fc2da8d2aecda7a0a1968b221 -->
+
+## Lecturas de caché
+
+La CLI llama a `benchmarkWithCache`: carga secuencialmente hasta doce teselas con clonación local, verificación SHA-256 y cuatro entradas LRU. `cold-load` mide el lote y `cache-hit` la última lectura, sin red ni Phaser. Los contadores son acumulativos. La API síncrona runGeoBenchmark conserva sus etapas originales.
+
 ## Presupuestos del benchmark
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 | Control | Umbral `TEST_ONLY` | Cuándo se aplica |
 | --- | --- | --- |
