@@ -99,7 +99,7 @@ Decisiones de uso:
 ## 4. Mapa de trabajo por fases (Prompt Maestro §15)
 
 - [x] **A. Investigación/auditoría** — este documento (§1–§3).
-- [ ] **B. Diseño Camagüey** — representación provincial, municipios, ciudad de
+- [x] **B. Diseño Camagüey** — ver `CAMAGUEY-DISENO-PROVINCIAL.md` (B1 provincial, 2026-12-23) — representación provincial, municipios, ciudad de
       Camagüey en barrios/zonas, red de calles, plazas, edificios e interiores
       como datos del registro (sin inventar cartografía oficial).
 - [ ] **C. Generación** — assets PixelLab registrados + escenas jugables.
@@ -111,16 +111,16 @@ Decisiones de uso:
 
 ## 5. Cola de trabajo (en orden; una unidad por chequeo si el saldo no alcanza para más)
 
-1. **B1 — Diseño provincial Camagüey**: documento de diseño con municipios,
-   localidades principales, carreteras y conexiones, marcando qué es dato
-   verificable (catálogo + fuentes del `reference/cuba-administrative`) y qué
-   es aproximación sintética documentada.
+1. **B1 — Diseño provincial Camagüey** ✅ (2026-12-23): `docs/world/CAMAGUEY-DISENO-PROVINCIAL.md`
+   — 13 municipios (3001–3013) con fuentes ONEI/Ley 110/DL-269 verificables,
+   roles de diseño y aproximación sintética documentada (sin cartografía oficial).
 2. **C1 — Tileset base top-down** (calle/acera/tierra) vía PixelLab + registro
    del asset con licencia/procedencia. Descargar PNG al repo.
    - [x] C1a Tierra seca/hierba 16px generado y registrado (2026-12-23, coste 1; ver §6).
    - [x] C1b Hierba/asfalto 16px encadenado desde la hierba de C1a, generado y registrado (2026-12-23, coste 1; ver §6).
    - [x] C1c Asfalto/acera 16px encadenado desde el asfalto de C1b, generado y registrado (2026-12-23, coste 1; ver §6). Cadena C1 cerrada: tierra seca-hierba-asfalto-acera.
-   - [ ] C1d (siguiente cola) Objetos urbanos reutilizables (arboles/palmas, farolas, mobiliario) o escena piloto B2/C2 segun §5.
+   - [ ] C1d Objetos urbanos reutilizables (arboles/palmas, farolas, mobiliario) — tras la escena piloto.
+   - [ ] **B2/C2 (siguiente unidad)** Escena piloto "Camaguey — barrio" (3008) con cadena C1; sin gasto PixelLab hasta validar el formato.
 3. **B2/C2 — Escena piloto "Camagüey — barrio"**: primera escena jugable
    asignada a `cu-camaguey-camaguey` (3008) siguiendo el formato de
    `playable-scenes.json`, con calles, aceras, parque/plaza, edificios por
@@ -149,6 +149,7 @@ Decisiones de uso:
 | 2026-12-23 03:37 | $0.00 | 38 / 40 (trial) | 3 | Paso C1b manual: tileset hierba/asfalto encadenado desde C1a (coste 1) completado, descargado y validado; ver §6 |
 | 2026-12-23 03:51 | — (sin cambios) | 38 / 40 (trial) | 3 | Programacion actualizada de cada 12 h a cada 2 h por instruccion del propietario, con regla de pausa diaria si Manus no tiene creditos |
 | 2026-12-23 05:32 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: paso C1c asfalto/acera encadenado desde C1b (coste 1) completado, descargado y validado; ver §6 |
+| 2026-12-23 07:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: unidad B1 (diseno provincial Camaguey) completada sin gasto PixelLab; ver CAMAGUEY-DISENO-PROVINCIAL.md |
 
 ## 8. Decisiones y limitaciones conocidas
 
