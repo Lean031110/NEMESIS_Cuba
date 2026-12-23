@@ -12,6 +12,7 @@ import {
   assertInputLimits,
   inputLimitViolations,
   runGeoBenchmark,
+  benchmarkWithCache,
 } from '../benchmarks/geo-benchmark.mjs';
 import { blockingFindings, parseOsmXml, validateGeoBundle } from '../src/geo/index.mjs';
 
@@ -112,4 +113,14 @@ test('la rejilla pequeña conserva escala, conectividad y continuidad', () => {
     assert.ok(Number.isFinite(step.heapDeltaBytes));
   }
   assert.deepEqual(report.violations, []);
+});
+
+test('el recorrido de carga desaloja y vuelve a usar la última escena', async () => {
+  const report = await benchmarkWithCache({ scale: 'small' });
+  assert.equal(report.status, 'PASS');
+  const [cold, warm] = report.steps.slice(-2);
+  assert.ok(cold.details.evictions > 0);
+  assert.equal(warm.details.hits, 1);
+  assert.equal(warm.details.loads, cold.details.loads);
+  assert.equal(warm.details.entries, 4);
 });
