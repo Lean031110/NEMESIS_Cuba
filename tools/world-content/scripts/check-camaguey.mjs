@@ -13,6 +13,8 @@ import {
   validateGeoBundle,
   verifyPortalContinuity,
 } from '../src/geo/index.mjs';
+import { buildingOverlapFindings } from '../src/geo/validate.mjs';
+import { pointInGeometry, pointOnSegment } from '../src/geo/geometry.mjs';
 import { gunzipSync } from 'node:zlib';
 export const PILOT = Object.freeze({
   bundleId: 'cuba-camaguey-centro',
@@ -121,6 +123,7 @@ assert.equal(
 // Solo este XML de hash fijo: el recorte de /map incluye relaciones parciales.
 // No se sintetizan miembros ni se relaja el parser general.
 const xml = gunzipSync(raw, { maxOutputLength: 16777216 }).toString();
+assert.equal(Buffer.byteLength(xml), 4461073);
 const ids = new Set(
   Array.from(xml.matchAll(/<(node|way|relation) id="(\d+)"/g), (m) => m[1] + ':' + m[2]),
 );
@@ -141,7 +144,15 @@ do {
     }
   }
 } while (changed);
-console.log('Relaciones en cuarentena y primera referencia ausente', Object.fromEntries(excluded));
+const quarantine = relations
+  .filter(([, id]) => excluded.has(id))
+  .map(([body, id]) => ({
+    id,
+    reason: 'MISSING_MEMBER',
+    missing: [...body.matchAll(/<member type="(\w+)" ref="(\d+)"/g)]
+      .map(([, type, ref]) => type + ':' + ref)
+      .filter((ref) => !ids.has(ref)),
+  }));
 const osm = parseOsmXml(xml.replace(pattern, (body, id) => (excluded.has(id) ? '' : body)));
 assert.equal(osm.relations.length + excluded.size, relations.length);
 const imported = osmToFeatures(osm, {
@@ -183,6 +194,30 @@ const bundle = buildGeoBundle({
 });
 
 const validation = validateGeoBundle(bundle, { productionMode: false });
+const indexed = new Map(bundle.features.map((f) => [f.id, f]));
+const rings = (g) => (g.type === 'Polygon' ? g.coordinates : g.coordinates.flat());
+function penetrates(a, b) {
+  const boundaries = rings(b);
+  return rings(a).some((r) =>
+    r.some(
+      (p) =>
+        pointInGeometry(p, b) &&
+        !boundaries.some((line) =>
+          line.some((end, i) => i > 0 && pointOnSegment(p, line[i - 1], end)),
+        ),
+    ),
+  );
+}
+const pairs = { interiorVertex: [], contactOrCrossing: [] };
+buildingOverlapFindings(bundle.features, (a, b) => {
+  const left = indexed.get(a).normalized,
+    right = indexed.get(b).normalized;
+  const group =
+    penetrates(left, right) || penetrates(right, left) ? 'interiorVertex' : 'contactOrCrossing';
+  pairs[group].push([a, b]);
+});
+const historical = process.argv[3] ? JSON.parse(await readFile(process.argv[3], 'utf8')) : null;
+const previous = new Set(historical?.features.map((f) => f.id));
 const graph = buildRoadGraph(bundle);
 const neighborhood = buildSceneSet(bundle, graph, { lod: 'neighborhood' });
 const city = buildSceneSet(bundle, graph, { lod: 'city' });
@@ -216,6 +251,27 @@ console.log(
       attribution: PILOT.attribution,
       license: PILOT.license,
       release: false,
+      comparison: historical
+        ? {
+            added: [...indexed.keys()].filter((k) => !previous.has(k)),
+            removed: [...previous].filter((k) => !indexed.has(k)),
+          }
+        : null,
+      quarantine,
+      excludedByExtent: imported.filter((f) => !indexed.has(f.id)).map((f) => f.id),
+      components: graph
+        .components('pedestrian')
+        .map((nodes) => ({
+          first: nodes[0],
+          size: nodes.length,
+          status: 'PENDING_SOURCE_VALIDATION',
+          nodes,
+        })),
+      pairs,
+      issues: validation.map((v) => ({
+        ...v,
+        feature: bundle.features[Number(v.path?.match(/features\[(\d+)\]/)?.[1])]?.id,
+      })),
       hash: bundle.contentHash,
       features: features.length,
       graph: graph.stats(),
