@@ -1447,7 +1447,19 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
+    const waitForSector = async (indices) =>
+      page.waitForFunction(
+        (expected) => {
+          const info = document.querySelector('.game-canvas canvas')?.dataset.sectors;
+          if (!info) return false;
+          const { current, visible, pending, errors } = JSON.parse(info);
+          return expected.includes(current) && visible >= 3 && pending === 0 && errors === 0;
+        },
+        indices,
+        { timeout: 20000 },
+      );
     await step('escena-phaser', async () => {
+      await waitForSector([0]);
       const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
       await sleep(600);
@@ -1594,6 +1606,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
 
     await step('bodega-entrada-salida', async () => {
       const door = page.getByTestId('zone-door');
+      const original = await page.locator('.game-canvas canvas').elementHandle();
       for (const [label, zone] of [
         ['Entrar a la bodega', 'interior-bodega-la-esquina'],
         ['Salir al barrio', 'barrio-primer-encuentro'],
@@ -1607,6 +1620,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         assert.equal(response.status(), 200);
         assert.equal((await response.json()).zoneId, zone);
         await page.locator('canvas').first().waitFor({ state: 'visible' });
+        await page.waitForFunction(
+          (expected) => document.querySelector('.game-canvas canvas')?.dataset.zone === expected,
+          zone,
+        );
+        assert.ok(
+          await original.evaluate((c) => c === document.querySelector('.game-canvas canvas')),
+          'cambiar de zona debe conservar el canvas',
+        );
+        assert.equal(await page.locator('.game-canvas canvas').count(), 1);
         if (zone === 'interior-bodega-la-esquina') {
           await page.getByText('Bodega La Esquina · salón', { exact: true }).first().waitFor();
           await page
@@ -1641,6 +1663,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         return state;
       };
       await approach('consultorio-28', 'Entrar al consultorio');
+      await waitForSector([1, 5]);
       await cross('Entrar al consultorio', 'interior-consultorio-28');
       await page.getByText('Consultorio 28 · sala de espera', { exact: true }).first().waitFor();
       await page.reload();

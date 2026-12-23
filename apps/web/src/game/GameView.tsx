@@ -1,4 +1,4 @@
-import { FIRST_NEIGHBORHOOD, VENUES, DOORS, inDoorRange } from '@nemesis/domain';
+import { FIRST_NEIGHBORHOOD, lookupZone, inDoorRange } from '@nemesis/domain';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { useConnectivity } from '../connectivity';
@@ -100,10 +100,11 @@ export function GameView({
   confirmedRef.current = onConfirmedPosition;
   const acceptedStateRef = useRef<AuthoritativeState | null>(null);
   const [state, setState] = useState<AuthoritativeState | null>(null);
-  const venue = VENUES.find((v) => v.room.id === state?.zoneId);
+  const entry = lookupZone(state?.zoneId ?? FIRST_NEIGHBORHOOD.id);
+  const venue = entry?.venue;
   const indoor = !!venue;
-  const zone = venue?.room ?? FIRST_NEIGHBORHOOD;
-  const door = DOORS.find(
+  const zone = entry?.zone ?? FIRST_NEIGHBORHOOD;
+  const door = entry?.doors.find(
     (d) => d.from === zone.id && (indoor || (state && inDoorRange(d, state))),
   );
   const nearDoor = door && state && inDoorRange(door, state);
@@ -191,41 +192,8 @@ export function GameView({
   }, [api]);
 
   useEffect(() => {
-    const client = clientRef.current;
-    if (!client) return;
-    setDestination({ status: 'none', point: null });
     const host = hostRef.current;
-    if (host === null) {
-      return () => {
-        client.dispose();
-        clientRef.current = null;
-      };
-    }
-
-    // Garantiza una única instancia: si ya existía un juego (StrictMode o
-    // re-montaje), se destruye antes de crear el nuevo.
-    if (gameRef.current !== null) {
-      try {
-        gameRef.current.destroy(true);
-      } catch {
-        // ignorar: el juego ya estaba destruido
-      }
-      gameRef.current = null;
-      while (host.firstChild) host.removeChild(host.firstChild);
-    }
-
-    const scene = new NeighborhoodScene(
-      client,
-      () => activeRef.current,
-      (npc) => selectNpcRef.current(npc),
-      indoor ? [] : npcs,
-      (placeId) => selectPlaceRef.current(placeId),
-      (nextStatus, point) => setDestination({ status: nextStatus, point }),
-      (cameraState) => setCamera(cameraState),
-      zone,
-    );
-    scene.resting = !!life?.siesta;
-    sceneRef.current = scene;
+    if (!host) return;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       pixelArt: true,
@@ -238,7 +206,7 @@ export function GameView({
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
-      scene,
+      scene: [],
     });
     gameRef.current = game;
 
@@ -255,7 +223,44 @@ export function GameView({
       while (host.firstChild) host.removeChild(host.firstChild);
       sceneRef.current = null;
     };
-  }, [api, zone]);
+  }, [api]);
+
+  // Solo una posición aceptada puede activar una zona. Desmontar la escena
+  // libera objetos y descargas, pero conserva renderer, canvas y texturas.
+  const confirmedZone = state && (state.zoneId ?? FIRST_NEIGHBORHOOD.id);
+  useEffect(() => {
+    const game = gameRef.current;
+    const client = clientRef.current;
+    if (!game || !client || !confirmedZone) return;
+    if (confirmedZone !== zone.id) {
+      setStatus('Zona no disponible');
+      return;
+    }
+    setDestination({ status: 'none', point: null });
+    const scene = new NeighborhoodScene(
+      client,
+      () => activeRef.current,
+      (npc) => selectNpcRef.current(npc),
+      indoor ? [] : npcs,
+      (placeId) => selectPlaceRef.current(placeId),
+      (nextStatus, point) => setDestination({ status: nextStatus, point }),
+      (cameraState) => setCamera(cameraState),
+      zone,
+    );
+    scene.resting = !!life?.siesta;
+    sceneRef.current = scene;
+    const mount = () => {
+      game.scene.add('Neighborhood', scene, true);
+      if (activeRef.current) hostRef.current?.scrollIntoView?.({ block: 'nearest' });
+    };
+    if (game.scene.isBooted) mount();
+    else game.events.once('ready', mount);
+    return () => {
+      game.events.off('ready', mount);
+      if (game.scene.getScene('Neighborhood') === scene) game.scene.remove('Neighborhood');
+      sceneRef.current = null;
+    };
+  }, [api, zone, confirmedZone]);
 
   useEffect(() => {
     if (!active) return;
