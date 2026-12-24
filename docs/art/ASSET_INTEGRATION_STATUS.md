@@ -1,32 +1,49 @@
 # Estado de integración de assets
 
-Actualizado: 2026-12-23. La presencia de un recurso en la galería no equivale
+Actualizado: 2026-12-24. La presencia de un recurso en la galería no equivale
 por sí sola a integración; esta tabla refleja el código real de la rama y los
 estados honestos de `tools/assets-gallery/manifest.json`.
 
 Estados: `produced`, `validated`, `partially-integrated`, `integrated`,
 `prepared`, `approved`. Ningún recurso está en `approved`: todos siguen en
-`draft`, `licenseStatus=owner-review-required`, `redistributionAllowed=false`.
-
-## Integrado en Phaser
-
-| Recurso | Consumidor | Evidencia |
-|---|---|---|
-| `terrain-caribbean-v002` | `apps/web/src/game/territory/drawTerritoryScene.ts` | `terrainAutotile.ts` construye la cuadrícula (30×20 celdas de 16 px a escala 2), pinta por prioridad y estampa centros o máscaras 0–15 en una `RenderTexture`; fallback `Graphics` si falta el PNG. Pruebas: `terrainAutotile.test.ts` (incluye simulación de cobertura sin huecos) y `assetConsumers.test.ts` |
+`draft`, `licenseStatus=owner-review-required`, `embeddedDistribution=true`,
+`standaloneRedistribution=false` y `distributionReady=false`.
 
 ## Parcialmente integrado
 
+### Terreno (`terrain-caribbean-v002`)
+
+`buildTerrainGrid` + `terrainAutotile.ts` construyen la cuadrícula (30×20 celdas
+de 16 px a escala 2), eligen centro o máscara 0–15 y estampan en una
+`RenderTexture`. Cada máscara recortada lleva una capa inferior opaca del
+material vecino para que el PNG real no deje huecos. Hay fallback `Graphics` si
+falta el atlas.
+
+De las 15 familias del atlas, 6 están integradas en las escenas actuales:
+
+| Estado | Familias |
+|---|---|
+| `integrated` | `grass`, `dirt`, `sidewalk`, `asphalt` (barrio urbano); `water`, `sand` (plantilla costera `costa-sintetica`) |
+| `prepared` | `shore`, `curb`, `cobblestone`, `path`, `patio`, `hydraulic`, `commercial-tile`, `interior-wood`, `garden` |
+
+El estado por familia está en los metadatos del atlas (`families[].integrationStatus`)
+y en `TERRAIN_FAMILY_STATUS`; `terrainAutotile.test.ts` comprueba que ninguna
+familia sin consumidor figure como integrada. Pruebas: `terrainAutotile.test.ts`,
+`assetConsumers.test.ts`.
+
 | Recurso | Consumidor | Alcance real | Pendiente |
 |---|---|---|---|
-| `props-urban-v002` | `drawTerritoryScene.ts`, `decorationSprites.ts` | 7 de 24 frames en el piloto: `palm-large`, `palm-small`, `street-lamp`, `laundry-line`, `crate`, `market-stall`, `domino-table`. La farola usa el PNG (`street-lamp`) tras corregir la exclusión de `lamp` | 17 props producidos y validados sin consumidor en la escena actual |
-| `buildings-community-v002` | `drawTerritoryScene.ts` | 7 de 20 arquetipos en el piloto: bodega, consultorio, escuela, mercado, casa, delegación y parque, con huella, ancla y pivote en los metadatos | 13 arquetipos/viviendas preparados; sin piezas modulares separadas ni variantes regionales |
-| `characters-citizens-v002` | `actor.ts`, `actorState.ts`, `NeighborhoodScene.ts` | `idle` con columna fija por orientación y `walk` con 4 frames por dirección en los NPC; el jugador compone su apariencia con `composeAvatar` | `interact`, `sit` y `phone` preparados sin estado de juego que los active |
-| `vehicles-cuban-v001` | `drawTerritoryScene.ts` | 3 almendrones decorativos en orientaciones este/oeste | Sin colisión, sin mecánica de conducción y sin el resto de modelos (motocicletas, bicicletas, autos, servicio) |
+| `props-urban-v002` | `drawTerritoryScene.ts`, `decorationSprites.ts` | 7 de 32 frames en el piloto: `palm-large`, `palm-small`, `street-lamp`, `laundry-line`, `crate`, `market-stall`, `domino-table`. La decisión real la toma `decorationSpritePlan` | 25 props producidos y validados sin consumidor en la escena actual |
+| `buildings-community-v002` | `drawTerritoryScene.ts` | 7 de 23 prefabs en el piloto: bodega, consultorio, escuela, mercado, casa, delegación y parque; el resto son 15 arquetipos y 8 diseños de vivienda con huella, ancla y pivote | 16 prefabs preparados; sin piezas modulares separadas ni variantes provinciales |
+| `characters-citizens-v002` | `actor.ts`, `actorState.ts`, `NeighborhoodScene.ts` | `idle` direccional con 2 poses propias por orientación (S: 0–1, N: 23–24, E: 25–26, W: 27–28) y `walk` con 4 frames por dirección; el jugador compone su apariencia con `composeAvatar` | `interact`, `sit` y `phone` preparados sin estado de juego que los active |
+| `vehicles-cuban-v001` | `drawTerritoryScene.ts` | 3 almendrones decorativos estáticos en orientaciones este/oeste (columnas 1 y 3); `decorationSpritePlan` decide el frame | Sin colisión, sin mecánica de conducción y sin el resto de 7 modelos ni orientaciones norte/sur |
 
 Cada recurso parcial tiene `integrationNotes` en el manifiesto y pruebas que
-mencionan el recurso (`decorationSprites.test.ts`, `actorState.test.ts`,
-`assetConsumers.test.ts`). El validador rechaza un estado integrado o parcial
-sin consumidor o sin prueba real.
+mencionan el recurso. `assetConsumers.test.ts` ejecuta los consumidores reales
+sobre los JSON y PNG del catálogo: registra frames en la textura Phaser,
+verifica píxeles visibles, cobertura sin huecos, posiciones, profundidad y
+fallbacks cuando falta el recurso. El validador rechaza un estado integrado o
+parcial sin consumidor o sin prueba real.
 
 ## Preparado, no integrado todavía
 
@@ -49,7 +66,8 @@ como referencia, no son autotiles, prefabs ni animaciones aprobadas.
 registra fallos en `scene.load` y publica `canvas.dataset.assetsLoaded` /
 `assetsFailed`. `textureAtlas.ts` añade frames con nombre estable a partir de
 los metadatos reales. Si un PNG, su JSON o un frame no está disponible, la capa
-correspondiente usa el dibujo geométrico anterior y la escena no se rompe.
+correspondiente usa el dibujo geométrico anterior y la escena no se rompe; el
+motor no registra como aprobados los recursos ausentes.
 
 ## Evidencia visual
 
@@ -63,12 +81,12 @@ correspondiente usa el dibujo geométrico anterior y la escena no se rompe.
   con leyenda, frames individuales a 1×/2×/3× y animación en marcha.
 - `docs/art/evidence/review-terrain.png`, `review-buildings.png`,
   `review-citizens.png`, `review-props.png`, `review-vehicles.png` y
-  `review-interiors-effects-ui.png`: hojas de revisión por familia generadas
-  por `tools/assets-gallery/review-sheets.mjs`.
+  `review-interiors-effects-ui.png`: hojas de revisión por familia con tamaño
+  nativo 1×, ampliaciones 2× y 3×, transparencia visible, frames/máscaras y
+  captura de la escena Phaser real.
 - `docs/art/evidence/game-phaser-360x640.png`,
   `game-barrio-dentro-360x640.png`, `game-phaser-1366x768.png` y
-  `game-barrio-dentro-1366x768.png`: escena Phaser real del E2E con los activos
-  generados pintados en el barrio piloto.
+  `game-barrio-dentro-1366x768.png`: escena Phaser real del E2E.
 
 La comprobación automática de la galería es `node
 tools/assets-gallery/visual-check.mjs`; la del juego es el paso
@@ -77,17 +95,23 @@ fallido.
 
 ## Licencias y distribución
 
-- `tools/assets-gallery/validate.mjs` comprueba licencia, procedencia,
-  `distributionReady`, estados y consumidores; `validate.test.mjs` incluye
-  pruebas negativas.
-- `tools/assets-gallery/distribution-gate.mjs` bloquea el deploy oficial
-  (`deploy-cloudflare.yml`) mientras algún recurso de ejecución no esté
-  `approved` con evidencia. La CI normal y los previews no pasan por el gate.
+- `validate.mjs` comprueba la licencia canónica con `embeddedDistribution=true`
+  y `standaloneRedistribution=false`, procedencia, `distributionReady`,
+  estados, consumidores, máscaras PNG 0–15 (bordes y esquinas), pivotes,
+  huellas, hashes, huérfanos y paridad con el registro.
+- `distribution-gate.mjs` bloquea el deploy oficial (`deploy-cloudflare.yml`) y
+  `npm run deploy:edge` (vía `predeploy:edge`) mientras algún recurso de
+  ejecución no esté `approved` con `licenseStatus=rights-cleared`, revisor,
+  fecha, evidencia, licencia y archivos reales coincidentes.
+- La CI normal y las previews de QA no pasan por el gate. Staging es un entorno
+  público y por eso el gate se ejecuta antes de publicar.
 - La validación técnica no es aprobación legal ni artística.
 
 ## Pendiente de revisión
 
 - Aprobación expresa del titular (`status=approved`) para cada recurso; hasta
   entonces el gate bloquea la distribución oficial.
-- Pruebas visuales y perfiles de rendimiento en teléfono físico.
-- Revisión artística de los recursos preparados antes de integrarlos.
+- Pruebas visuales, memoria y FPS en teléfono Android físico.
+- Revisión artística humana de los recursos preparados antes de integrarlos.
+- Piezas modulares de edificios, variantes por tipología y props adicionales
+  con consumidor real.

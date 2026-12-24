@@ -1,6 +1,6 @@
 # Guía de producción de assets 2D
 
-Actualizada: 2026-12-23. Esta guía explica cómo generar, ampliar, validar e
+Actualizada: 2026-12-24. Esta guía explica cómo generar, ampliar, validar e
 integrar recursos sin romper los contratos existentes. La fuente única de
 verdad de cada recurso es su ficha en `tools/assets-gallery/manifest.json` y en
 `tools/world-content/content/assets/registry.json`, siempre producidas por el
@@ -20,8 +20,10 @@ El productor:
   con la configuración del repositorio (`.prettierrc.json`), por lo que la
   salida pasa `format:check` sin formatear a mano.
 - Asigna a cada recurso `licenseId=LicenseRef-Nemesis-Cuba-Assets-1.0`,
-  `licenseFile`, `redistributionAllowed=false`, `status=draft` y
-  `licenseStatus=owner-review-required`.
+  `licenseFile`, `embeddedDistribution=true`, `standaloneRedistribution=false`,
+  `commercialUse=true`, `modification=true`, `thirdPartyReuse=false`,
+  `aiTraining=false`, `status=draft`, `licenseStatus=owner-review-required` y
+  `distributionReady=false`. No escribe el campo obsoleto `redistribution`.
 - Conserva las fichas históricas del registro y detecta archivos huérfanos.
 - No usa red ni servicios externos.
 
@@ -71,9 +73,12 @@ Para una familia nueva:
 ## 4. Animaciones y máquina de estados
 
 - Cada animación es una fila del atlas con `row`, `from`, `to`, `frames` y `fps`.
-- En ciudadanos, `idle` usa una columna fija por orientación
-  (`south:0, north:6, east:10, west:14`) para no parpadear entre direcciones;
-  `walk` recorre 4 frames de la fila de esa dirección.
+- En ciudadanos, `idle` usa dos poses propias de reposo por orientación
+  (`south: [0,1]`, `north: [23,24]`, `east: [25,26]`, `west: [27,28]`),
+  separadas de `walk` (`south: 2–5`, `north: 6–9`, `east: 10–13`,
+  `west: 14–17`). El atlas tiene 29 columnas: 18 de animaciones base y 11 de
+  reposo/estados preparados. `actorIdleColumn` y `actorIdleFrame` en
+  `actorState.ts` aplican la pose sin confundirla con un frame de caminata.
 - `actorState.ts` decide el estado visual a partir del estado real del actor.
   Los estados sin acción real (`interact`, `sit`, `phone`) solo existen como
   frames preparados y no se activan artificialmente.
@@ -92,7 +97,12 @@ Para una familia nueva:
 - Las calles se ajustan a celdas reales (`alignedBandCells`) con una fila o
   columna de acera a cada lado.
 - `drawTerritoryScene.ts` estampa los frames en una `RenderTexture` con
-  `scale=2`; si la textura falta, dibuja el fallback geométrico.
+  `scale=2`; cada máscara recortada lleva antes una capa inferior
+  (`underlayFrame`) del material vecino para no dejar huecos transparentes.
+  Solo 6 familias (`grass`, `dirt`, `sidewalk`, `asphalt`, `water`, `sand`)
+  tienen consumidor; `TERRAIN_FAMILY_STATUS` y los metadatos marcan las otras
+  9 como `prepared` y el atlas como `partially-integrated`. Si la textura
+  falta, dibuja el fallback geométrico.
 - Cualquier cambio en máscaras o prioridades exige actualizar
   `terrainAutotile.test.ts` (incluye simulación de cobertura píxel a píxel).
 
@@ -126,7 +136,8 @@ python3 -m http.server 8765   # abrir /tools/assets-gallery/
   guarda capturas en `docs/art/evidence/`. Requiere Chromium de Playwright.
 - `node tools/assets-gallery/review-sheets.mjs`: genera hojas de revisión por
   familia (`review-terrain.png`, `review-buildings.png`, `review-citizens.png`,
-  `review-props.png`, `review-vehicles.png`, `review-interiors-effects-ui.png`).
+  `review-props.png`, `review-vehicles.png`, `review-interiors-effects-ui.png`),
+  con 1×/2×/3×, transparencia y captura de la escena Phaser real.
 - `node tools/assets-gallery/distribution-gate.mjs`: falla en rojo mientras
   algún recurso de ejecución no esté `approved` con evidencia. Lo ejecuta el
   workflow de deploy; no lo ejecutan la CI normal ni los previews.
@@ -137,10 +148,15 @@ python3 -m http.server 8765   # abrir /tools/assets-gallery/
 - Todos los recursos originales usan `LicenseRef-Nemesis-Cuba-Assets-1.0`
   (`LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md`, `ASSET_LICENSE.md`). No se
   aplica MIT, CC0 ni CC BY a los recursos gráficos.
-- Campos obligatorios y coherentes: `commercialUse` (integrado en el juego),
-  `modification` (permitida al titular), `redistribution` (prohibida),
-  `redistributionAllowed=false`, `distributionReady=false`,
-  `owner-review-required`.
+- Campos obligatorios y coherentes: `embeddedDistribution=true` (distribución
+  integrada en el juego oficial), `standaloneRedistribution=false`
+  (redistribución independiente prohibida), `commercialUse=true` (solo dentro
+  del producto oficial), `modification=true` (colaboradores autorizados),
+  `thirdPartyReuse=false`, `aiTraining=false`, `distributionReady=false` y
+  `licenseStatus=owner-review-required`. El campo antiguo `redistribution` está
+  prohibido. Una aprobación futura exige además `status=approved`,
+  `licenseStatus=rights-cleared`, `distributionReady=true`, `reviewedBy`,
+  `reviewedAt` y `licenseEvidence`.
 - No se atribuye autoría humana a recursos generados por código.
 - La aprobación (`status=approved`) solo la concede el titular con evidencia;
   el agente no puede autoconcederla. Hasta entonces el gate de distribución
@@ -156,8 +172,13 @@ python3 -m http.server 8765   # abrir /tools/assets-gallery/
 - No cargar en cada escena recursos ya cargados; `sceneAssets.ts` cachea.
 - Mantener texturas pequeñas y nearest-neighbor; no usar filtros ni escalas
   no enteras.
-- Tras cambios, ejecutar `npm run build` y anotar el tamaño de
-  `apps/web/dist/assets`; el procedimiento completo de medición está en
+- Tras cambios, ejecutar `npm run build -w @nemesis/web` y
+  `npm run assets:performance` (requiere Chromium de Playwright): mide bytes y
+  gzip de los PNG/JSON de ejecución y del build, carga normal y 3G simulada,
+  memoria JS, composición de 600 celdas en canvas y fallo controlado al
+  bloquear el PNG de props. Guarda `docs/art/evidence/performance-local.json`.
+- La CI ejecuta `npm run audit:deps` (`npm audit --audit-level=high`) sin
+  actualizaciones forzadas. El procedimiento completo y los límites están en
   `ASSET_SYSTEM_FINALIZATION_PLAN.md`.
 
 ## 10. Errores frecuentes

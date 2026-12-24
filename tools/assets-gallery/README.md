@@ -42,10 +42,13 @@ node --test tools/assets-gallery/validate.test.mjs tools/assets-gallery/distribu
 node tools/asset-production/verify-determinism.mjs
 node tools/assets-gallery/visual-check.mjs     # 5 viewports + capturas (requiere Chromium)
 node tools/assets-gallery/review-sheets.mjs    # hojas review-*.png por familia
+node tools/assets-gallery/performance-check.mjs # pesos, gzip, carga, 3G y memoria local
 node tools/assets-gallery/distribution-gate.mjs # bloquea deploy sin aprobación; rojo hasta entonces
 ```
 
-El gate de distribución se ejecuta en el workflow de deploy, no en la CI normal ni en previews. Los scripts `npm run assets:test`, `assets:distribution-gate`, `assets:reproducibility`, `assets:visual-check` y `assets:review-sheets` agrupan estos comandos.
+El gate de distribución se ejecuta en el workflow de deploy y en `npm run deploy:edge` (vía `predeploy:edge`), no en la CI normal ni en previews de QA. Los scripts `npm run assets:test`, `assets:distribution-gate`, `assets:reproducibility`, `assets:visual-check`, `assets:review-sheets` y `assets:performance` agrupan estos comandos. `npm run audit:deps` comprueba vulnerabilidades altas/críticas en CI sin actualizaciones forzadas.
+
+La licencia usa `embeddedDistribution=true` y `standaloneRedistribution=false`; el campo obsoleto `redistribution` se rechaza. Una aprobación futura exige `status=approved`, `licenseStatus=rights-cleared`, `reviewedBy`, `reviewedAt` y `licenseEvidence`.
 
 El validador comprueba que la licencia coincida en manifiesto, registro y JSON de los atlas. No sustituye la revisión legal ni artística, no demuestra titularidad y no aprueba derechos ni marca recursos como `approved`.
 

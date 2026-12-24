@@ -9,6 +9,20 @@ La política de assets de NÉMESIS CUBA es propietaria y específica del videoju
 
 Los assets originales del proyecto pueden utilizarse, modificarse y distribuirse **dentro del videojuego oficial NÉMESIS CUBA**, sus clientes web/móviles/APK, actualizaciones, servicios y materiales promocionales oficiales, incluso cuando el juego se comercialice. No se concede permiso para vender, publicar, extraer, compartir como pack ni reutilizar esos archivos independientemente en otros proyectos.
 
+## Campos de permisos en manifiesto, registro y metadatos
+
+| Campo | Valor | Significado |
+|---|---|---|
+| `embeddedDistribution` | `true` | Distribución integrada dentro del videojuego oficial y sus builds/actualizaciones. |
+| `standaloneRedistribution` | `false` | Prohibido publicar, vender o compartir los archivos como recurso o pack independiente. |
+| `commercialUse` | `true` | Uso comercial lícito limitado al producto oficial. |
+| `modification` | `true` | Edición permitida a colaboradores autorizados del proyecto. |
+| `thirdPartyReuse` | `false` | Prohibido reutilizar el recurso en otros proyectos. |
+| `aiTraining` | `false` | Prohibido entrenar o alimentar sistemas de IA con estos recursos. |
+| `scope` | `nemesis-cuba-game-only` | Ámbito exclusivo del juego oficial. |
+
+El antiguo campo `license.redistribution` queda obsoleto y el validador lo rechaza: la distribución integrada se expresa con `embeddedDistribution` y la redistribución independiente con `standaloneRedistribution`. Aprobar un recurso (`status=approved`) exige `licenseStatus=rights-cleared`, `distributionReady=true`, revisor identificado (`reviewedBy`), fecha (`reviewedAt`) y evidencia de derechos (`licenseEvidence`) coherentes en manifiesto y registro.
+
 ## Regla para todo asset nuevo
 
 Todo recurso original producido para el juego debe:

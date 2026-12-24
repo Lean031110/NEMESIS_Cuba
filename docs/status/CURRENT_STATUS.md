@@ -532,36 +532,48 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
 - Detalle: `docs/frontend/CONNECTIVITY_AND_OFFLINE_UX.md`. Pendiente de revisión
   y merge de la PR; no se modificó `main` ni otras ramas o PR.
 
-## 9. Producción de assets 2D e integración Phaser (2026-12-23)
+## 9. Producción de assets 2D e integración Phaser (2026-12-24)
 
-- Rama: `feat/assets-gallery-generated-foundation` (PR #122). Base
-  `origin/main` = `387e84ac`; partida sincronizada `dd93ecb6`. No se modificó
+- Rama: `feat/assets-gallery-generated-foundation` (PR #122, Draft). Base
+  `origin/main` = `387e84ac`; referencia de partida `e91b0865`. No se modificó
   `main` ni se fusionó la PR.
+- Contratos de licencia sin contradicciones: `embeddedDistribution=true` y
+  `standaloneRedistribution=false` sustituyen al campo contradictorio
+  `redistribution`; aprobación futura exige `rights-cleared`, `reviewedBy`,
+  `reviewedAt` y `licenseEvidence`. Ningún recurso está `approved`.
 - Producidos 8 atlas PNG originales con metadatos JSON y hashes en
   `assets/generated/` mediante `tools/asset-production/produce.mjs` (Node +
   `pngjs`, determinista, sin proveedores de IA ni recursos de terceros). La
   serialización usa Prettier, de modo que los JSON generados pasan
   `format:check`; `verify-determinism.mjs` confirma SHA-256 idénticos en dos
   ejecuciones consecutivas (22 archivos) y la CI lo ejecuta.
-- Autotiling real en Phaser: `terrainAutotile.ts` construye la cuadrícula,
-  prioriza materiales y elige centro o máscara 0–15; `drawTerritoryScene.ts`
-  estampa en `RenderTexture` con fallback geométrico. La farola usa el frame
-  PNG `street-lamp`. `actorState.ts` fija la columna de reposo por orientación
-  y camina con 4 frames por dirección; `interact`, `sit` y `phone` quedan
-  preparados sin activarse artificialmente.
-- Estados honestos en manifiesto y registro: terreno `integrated`; props,
-  edificios, ciudadanos y vehículos `partially-integrated` con alcance y
-  pruebas en `integrationNotes`, `sceneUsage` y `consumerChecks`; interiores,
-  efectos e iconos `prepared`; SVG de legado `not-integrated`. Ningún recurso
-  está `approved`: todos siguen en `draft`, `owner-review-required`,
-  `redistributionAllowed=false` y `distributionReady=false`.
+- Autotiling real en Phaser con PNG reales: `terrainAutotile.ts` construye la
+  cuadrícula, prioriza materiales y elige centro o máscara 0–15;
+  `drawTerritoryScene.ts` estampa en `RenderTexture` con capa inferior opaca
+  (`underlayFrame`) bajo cada máscara recortada y fallback geométrico. 6 de 15
+  familias (`grass`, `dirt`, `sidewalk`, `asphalt`, `water`, `sand`) tienen
+  consumidor; el resto queda `prepared` y el atlas es `partially-integrated`.
+  `actorState.ts` usa 2 poses propias de reposo por orientación (columnas
+  23–28) separadas de caminata de 4 frames; `interact`, `sit` y `phone` quedan
+  preparados. 32 props y 23 prefabs (con variación determinista de fachada) se
+  producen; siguen consumiéndose 7 de cada uno en el piloto.
+- Estados honestos en manifiesto y registro: terreno, props, edificios,
+  ciudadanos y vehículos `partially-integrated` con alcance y pruebas en
+  `integrationNotes`, `sceneUsage` y `consumerChecks`; interiores, efectos e
+  iconos `prepared`; SVG de legado `not-integrated`. Ningún recurso está
+  `approved`: todos siguen en `draft`, `owner-review-required`,
+  `embeddedDistribution=true`, `standaloneRedistribution=false` y
+  `distributionReady=false`.
 - Validador reforzado (`validate.mjs`) con máscaras 0–15 y verificación de
-  píxeles de borde, frames, pivotes, huellas, procedencia, licencia,
-  consumidores, pruebas, huérfanos y desajustes con el registro; 20 pruebas
-  entre positivas y negativas. Gate de distribución independiente
-  (`distribution-gate.mjs`) ejecutado en `deploy-cloudflare.yml`: bloquea el
-  deploy oficial mientras falte aprobación; CI normal y previews no pasan por
-  él.
+  píxeles de borde, esquinas, transparencia, centro, frames, pivotes, huellas,
+  procedencia, licencia, consumidores, pruebas, huérfanos y desajustes con el
+  registro; pruebas que mutan píxeles reales del PNG. Gate de distribución
+  independiente (`distribution-gate.mjs`) que recalcula SHA-256 y decodifica
+  el PNG, valida PNG+JSON, metadatos, registro, licencia, aprobación, revisor,
+  evidencia y dimensiones; se ejecuta en `deploy-cloudflare.yml` y en
+  `predeploy:edge` (`npm run deploy:edge`). CI normal y previews de QA no
+  pasan por él. El staging público se distingue de la preview QA en
+  `docs/operations/CLOUDFLARE_DEPLOYMENT.md`.
 - Galería ampliada: frames individuales a 1×/2×/3×, máscaras 0–15 con leyenda,
   comparación por categoría, filtro `partially-integrated`, licencia,
   procedencia, notas y consumidores. `visual-check.mjs` pasa en los cinco
@@ -571,20 +583,24 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   vulnerabilidades (antes 7: 2 críticas y 5 moderadas).
 - Corrección de UI: `.hud-vitals { pointer-events: none; }` elimina la
   intercepción del toque en `destination-cancel` sin cambiar el HUD.
-- Verificación local sobre el árbol final antes del commit: `format:check`
-  (30 archivos frente a `origin/main`), `lint`, `typecheck`, `design:check`,
-  `build`, `test:design-system` 4/4, `test:tools` 8/8, `test:edge` 10/10,
-  pruebas web 460/460, domain 49/49, runtime 75/75, `validate.mjs` PASS (12
-  assets), `assets:test` 20/20, determinismo PASS, escaneo de secretos limpio,
-  `visual-check.mjs` PASS en 5 viewports, y E2E local con
-  `E2E_VIEWPORTS=360x640,1366x768` PASS (incluye `escena-phaser` con
-  `assetsLoaded=5`, `destino-con-zoom-maximo` y
-  `conectividad-servidor-no-disponible`). El E2E remoto de cinco viewports y la
-  CI verde se confirman en la PR sobre el SHA publicado.
-- Rendimiento medido en local: `assets/generated/` 240 533 B; `apps/web/dist/`
-  2 525 981 B; PNG incluidos en el build 5 archivos / 146 995 B (89 206 B gzip);
-  JSON de atlas incluidos 4 / 25 867 B (3 831 B gzip); JS 2 221 609 B (607 960 B
-  gzip). No se probó en teléfono físico; el procedimiento está en
+- Verificación local de esta revisión sobre el árbol final: `format:check`
+  (61 archivos frente a `origin/main`), `npm run build -w @nemesis/web`,
+  pruebas web 476/476, `validate.mjs` PASS (12 assets), `assets:test` 36/36,
+  determinismo PASS (22 archivos), `test:tools`, `test:edge` y
+  `test:design-system` en verde, `audit:deps` 0 vulnerabilidades,
+  `visual-check.mjs` PASS en 5 viewports con 96 frames a 1×/2×/3×,
+  `review-sheets.mjs` regenerado y `performance-check.mjs` PASS. `typecheck`
+  de la app solo falla en `vite.config.ts` por duplicidad local de Vite 7/8
+  instalada sin lockfile; el código fuente no tiene errores de tipos. El E2E
+  local/remoto (requiere PostgreSQL) y la CI verde se confirman en la PR sobre
+  el SHA publicado.
+- Rendimiento medido en local (`performance-local.json`): `assets/generated/`
+  266 393 B; `apps/web/dist/` 2 736 853 B (790 613 B gzip); PNG incluidos en el
+  build 5 archivos / 166 591 B (100 505 B gzip); JSON de atlas incluidos 5 /
+  35 058 B (5 566 B gzip); JS 2 404 075 B (662 135 B gzip). Carga normal 5/5
+  recursos en 63,4 ms; red lenta 3G simulada 6 197,5 ms; al bloquear el PNG de
+  props cargan 4/5 y el fallo queda registrado. No se probó en teléfono físico
+  ni se midieron FPS reales; el procedimiento está en
   `docs/art/ASSET_SYSTEM_FINALIZATION_PLAN.md`.
 - Detalle: `docs/art/ASSET_SYSTEM_FINALIZATION_PLAN.md`,
   `docs/art/ASSET_PRODUCTION_GUIDE.md`,

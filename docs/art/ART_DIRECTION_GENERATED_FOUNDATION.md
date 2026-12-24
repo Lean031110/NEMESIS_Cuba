@@ -17,8 +17,8 @@ Optimizado para teléfonos modestos.
 | Familia | Archivo | Formato | Estado |
 |---|---|---|---|
 | Terrenos | `assets/generated/tilesets/caribbean-terrain-v002.png` + JSON | 15 materiales, 16×16, 4 centros sin costuras y 16 máscaras de borde por material | Integrado en `drawTerritoryScene` |
-| Props y vegetación | `assets/generated/props/urban-props-v002.png` + JSON | 24 props, celdas 32×48, ancla, huella y categoría | Integrado |
-| Edificios y viviendas | `assets/generated/buildings/community-prefabs-v002.png` + JSON | 20 prefabs 64×64: 15 arquetipos y 5 categorías VIS-001 | Integrado |
+| Props y vegetación | `assets/generated/props/urban-props-v002.png` + JSON | 32 props, celdas 32×48, ancla, huella y categoría | Parcialmente integrado (7 de 32 frames con consumidor) |
+| Edificios y viviendas | `assets/generated/buildings/community-prefabs-v002.png` + JSON | 23 prefabs 64×64: 15 arquetipos y 8 diseños de vivienda (5 categorías VIS-001 + repartida, portal y escalonada) | Parcialmente integrado (7 de 23 prefabs con consumidor) |
 | Ciudadanos | `assets/generated/characters/citizens-atlas-v002.png` + JSON | 8 apariencias del catálogo real, 16×24, 24 columnas de animación | Integrado |
 | Vehículos | `assets/generated/vehicles/vehicles-v001.png` + JSON | 8 vehículos × 4 orientaciones, 32×32 | Integrado (almendrón en decoración) |
 | Interiores | `assets/generated/interiors/furniture-atlas-v001.png` + JSON | 24 muebles, 32×32, zona y colisión | Preparado |
