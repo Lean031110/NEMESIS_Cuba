@@ -21,7 +21,7 @@ Los assets originales del proyecto pueden utilizarse, modificarse y distribuirse
 | `aiTraining` | `false` | Prohibido entrenar o alimentar sistemas de IA con estos recursos. |
 | `scope` | `nemesis-cuba-game-only` | Ámbito exclusivo del juego oficial. |
 
-El antiguo campo `license.redistribution` queda obsoleto y el validador lo rechaza: la distribución integrada se expresa con `embeddedDistribution` y la redistribución independiente con `standaloneRedistribution`. Aprobar un recurso (`status=approved`) exige `licenseStatus=rights-cleared`, `distributionReady=true`, revisor identificado (`reviewedBy`), fecha (`reviewedAt`) y evidencia de derechos (`licenseEvidence`) coherentes en manifiesto y registro.
+El antiguo campo `license.redistribution` queda obsoleto y el validador lo rechaza: la distribución integrada se expresa con `embeddedDistribution` y la redistribución independiente con `standaloneRedistribution`. Aprobar un recurso (`status=approved`) exige `licenseStatus=rights-cleared`, `distributionReady=true`, `integrationStatus=integrated`, `validationStatus=validated`, revisor identificado (`reviewedBy`), fecha (`reviewedAt`) y evidencia de derechos (`licenseEvidence`) coherentes en manifiesto y registro. `approved` representa elegibilidad completa para distribución, no una simple revisión artística; los recursos `prepared` o `partially-integrated` no cumplen ese contrato.
 
 ## Regla para todo asset nuevo
 
