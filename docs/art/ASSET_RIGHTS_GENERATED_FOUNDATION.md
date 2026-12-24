@@ -30,9 +30,12 @@ El campo anterior `license.redistribution` era contradictorio con la aprobación
 Una aprobación futura (`status=approved`) exige en manifiesto y registro:
 
 - `licenseStatus=rights-cleared` y `distributionReady=true`;
+- `integrationStatus=integrated` y `validationStatus=validated`; los estados `prepared` y `partially-integrated` no cumplen todavía el contrato de aprobación;
 - `reviewedBy` (identidad de quien revisa), `reviewedAt` (fecha AAAA-MM-DD) y `licenseEvidence` (evidencia de derechos);
 - `embeddedDistribution=true`, `standaloneRedistribution=false`, `commercialUse=true`, `modification=true`;
 - archivo, SHA-256 real y metadatos coherentes con el archivo.
+
+`approved` representa elegibilidad completa para distribución, no solo aceptación artística.
 
 Ningún recurso actual está `approved`. No se ha concedido aprobación automática: todos siguen en `draft`, `licenseStatus=owner-review-required`, `distributionReady=false`.
 
