@@ -535,11 +535,13 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
 ## 9. Producción de assets 2D e integración Phaser (2026-12-24)
 
 - Rama: `feat/assets-gallery-generated-foundation` (PR #122, Draft). Base
-  `origin/main` = `387e84ac`; referencia de partida `e91b0865`. No se modificó
-  `main` ni se fusionó la PR.
+  `origin/main` = `387e84ac`; `e91b0865` fue la referencia de partida, no el HEAD
+  vigente. Para verificar el estado actual y sus checks, consultar siempre el SHA
+  visible de la PR #122. No se modificó `main` ni se fusionó la PR.
 - Contratos de licencia sin contradicciones: `embeddedDistribution=true` y
   `standaloneRedistribution=false` sustituyen al campo contradictorio
-  `redistribution`; aprobación futura exige `rights-cleared`, `reviewedBy`,
+  `redistribution`; aprobación futura exige `rights-cleared`, `distributionReady=true`,
+  `integrationStatus=integrated`, `validationStatus=validated`, `reviewedBy`,
   `reviewedAt` y `licenseEvidence`. Ningún recurso está `approved`.
 - Producidos 8 atlas PNG originales con metadatos JSON y hashes en
   `assets/generated/` mediante `tools/asset-production/produce.mjs` (Node +
@@ -583,17 +585,14 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   vulnerabilidades (antes 7: 2 críticas y 5 moderadas).
 - Corrección de UI: `.hud-vitals { pointer-events: none; }` elimina la
   intercepción del toque en `destination-cancel` sin cambiar el HUD.
-- Verificación local de esta revisión sobre el árbol final: `format:check`
-  (61 archivos frente a `origin/main`), `npm run build -w @nemesis/web`,
-  pruebas web 476/476, `validate.mjs` PASS (12 assets), `assets:test` 36/36,
-  determinismo PASS (22 archivos), `test:tools`, `test:edge` y
-  `test:design-system` en verde, `audit:deps` 0 vulnerabilidades,
-  `visual-check.mjs` PASS en 5 viewports con 96 frames a 1×/2×/3×,
-  `review-sheets.mjs` regenerado y `performance-check.mjs` PASS. `typecheck`
-  de la app solo falla en `vite.config.ts` por duplicidad local de Vite 7/8
-  instalada sin lockfile; el código fuente no tiene errores de tipos. El E2E
-  local/remoto (requiere PostgreSQL) y la CI verde se confirman en la PR sobre
-  el SHA publicado.
+- Verificación local histórica: pruebas web 476/476, `validate.mjs` PASS (12
+  assets), `assets:test` 36/36, determinismo PASS (22 archivos), `test:tools`,
+  `test:edge`, `test:design-system`, `audit:deps` (0 vulnerabilidades),
+  `visual-check.mjs` en 5 viewports con 96 frames a 1×/2×/3×, hojas de revisión
+  y `performance-check.mjs` PASS. Una instalación local sin lockfile produjo
+  duplicidad Vite 7/8 en `vite.config.ts`; eso no se reproduce en CI con `npm ci`.
+  El estado de CI/E2E debe tomarse siempre de los checks del HEAD vigente de la
+  PR; no reutilizar resultados de SHA anteriores.
 - Rendimiento medido en local (`performance-local.json`): `assets/generated/`
   266 393 B; `apps/web/dist/` 2 736 853 B (790 613 B gzip); PNG incluidos en el
   build 5 archivos / 166 591 B (100 505 B gzip); JSON de atlas incluidos 5 /
