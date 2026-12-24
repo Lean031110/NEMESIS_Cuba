@@ -29,16 +29,15 @@ import {
 import { drawPrefab, drawParkPrefab } from './prefabs';
 import {
   TERRAIN_DRAW_ORDER,
+  TERRAIN_PRIORITY,
   buildTerrainGrid,
   terrainAt,
+  terrainCenterVariant,
   terrainFrameAt,
+  type TerrainGrid,
   type TerrainMaterial,
 } from './terrainAutotile';
-import {
-  VEHICLE_DECORATION_MODEL,
-  propIdForDecoration,
-  vehicleColumnForDecoration,
-} from './decorationSprites';
+import { decorationSpritePlan } from './decorationSprites';
 
 const GROUND = 0x3d3326;
 const DIRT = 0x5b4a35;
@@ -117,14 +116,112 @@ export function drawTerritoryScene(scene: Phaser.Scene, input: unknown) {
   return labels;
 }
 
-const TILE_SCALE = 2;
-const TILE_SIZE_PX = 16;
-const TERRAIN_CELL_PX = TILE_SIZE_PX * TILE_SCALE;
+export const TILE_SCALE = 2;
+export const TILE_SIZE_PX = 16;
+export const TERRAIN_CELL_PX = TILE_SIZE_PX * TILE_SCALE;
 
-interface TerrainStamp {
+export interface TerrainStamp {
   readonly column: number;
   readonly row: number;
+  readonly material: TerrainMaterial;
   readonly frame: string;
+  /** Material inferior que rellena la celda bajo una máscara recortada. */
+  readonly underlayFrame?: string;
+}
+
+/** Material de menor prioridad entre los vecinos que la máscara deja ver. */
+function underlayFrameFor(
+  grid: TerrainGrid,
+  column: number,
+  row: number,
+  material: TerrainMaterial,
+): string | null {
+  const ownPriority = TERRAIN_PRIORITY[material];
+  let chosen: TerrainMaterial | null = null;
+  let chosenPriority = -1;
+  for (const [deltaColumn, deltaRow] of [
+    [0, -1],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+  ] as const) {
+    const neighbour = terrainAt(grid, column + deltaColumn, row + deltaRow);
+    if (neighbour === null || neighbour === material) continue;
+    const priority = TERRAIN_PRIORITY[neighbour];
+    if (priority < ownPriority && priority > chosenPriority) {
+      chosen = neighbour;
+      chosenPriority = priority;
+    }
+  }
+  if (chosen === null) return null;
+  return `${chosen}:center:${terrainCenterVariant(column, row, chosen)}`;
+}
+
+export interface TerrainStampPlan {
+  readonly grid: ReturnType<typeof buildTerrainGrid>;
+  readonly stamps: readonly TerrainStamp[];
+}
+
+/** Plan puro de estampado del terreno: una entrada por celda, en orden estable. */
+export function planTerrainStamps(
+  config: TerritorySceneConfig,
+  width: number,
+  height: number,
+): TerrainStampPlan {
+  const grid = buildTerrainGrid(config, {
+    cellPx: TERRAIN_CELL_PX,
+    widthPx: width,
+    heightPx: height,
+  });
+  const stamps: TerrainStamp[] = [];
+  for (let row = 0; row < grid.rows; row += 1) {
+    for (let column = 0; column < grid.columns; column += 1) {
+      const material = terrainAt(grid, column, row) ?? 'grass';
+      const frame = terrainFrameAt(grid, column, row);
+      const underlayFrame = frame.includes(':mask:')
+        ? underlayFrameFor(grid, column, row, material)
+        : null;
+      stamps.push({
+        column,
+        row,
+        material,
+        frame,
+        ...(underlayFrame !== null ? { underlayFrame } : {}),
+      });
+    }
+  }
+  return { grid, stamps };
+}
+
+export interface BuildingPlacement {
+  readonly building: BuildingSpec;
+  readonly archetype: BuildingSpec['archetype'];
+  readonly rect: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  readonly depth: number;
+}
+
+/** Rectángulo y profundidad de cada edificio; el más al sur se dibuja encima. */
+export function planBuildingPlacements(config: TerritorySceneConfig): readonly BuildingPlacement[] {
+  const px = (value: number): number => value * config.pixelsPerUnit;
+  return config.buildings.map((building) => {
+    const rect = {
+      x: px(building.x),
+      y: px(building.y),
+      width: px(building.width),
+      height: px(building.height),
+    };
+    return {
+      building,
+      archetype: building.archetype,
+      rect,
+      depth: footDepth(rect.y + rect.height),
+    };
+  });
 }
 
 /**
@@ -141,31 +238,33 @@ function renderTerrainTexture(
 ): boolean {
   const key = GAME_ASSETS.terrain.key;
   if (!ensureAtlasFrames(scene, key)) return false;
-  const grid = buildTerrainGrid(config, {
-    cellPx: TERRAIN_CELL_PX,
-    widthPx: width,
-    heightPx: height,
-  });
+  const { stamps } = planTerrainStamps(config, width, height);
   const texture = scene.textures.get(key);
-  const stamps = new Map<TerrainMaterial, TerrainStamp[]>();
-  for (let row = 0; row < grid.rows; row += 1) {
-    for (let column = 0; column < grid.columns; column += 1) {
-      const material = terrainAt(grid, column, row) ?? 'grass';
-      const frame = terrainFrameAt(grid, column, row);
-      if (!texture.has(frame)) return false;
-      const list = stamps.get(material);
-      if (list === undefined) stamps.set(material, [{ column, row, frame }]);
-      else list.push({ column, row, frame });
-    }
+  const stampsByMaterial = new Map<TerrainMaterial, TerrainStamp[]>();
+  for (const stamp of stamps) {
+    if (!texture.has(stamp.frame)) return false;
+    if (stamp.underlayFrame !== undefined && !texture.has(stamp.underlayFrame)) return false;
+    const list = stampsByMaterial.get(stamp.material);
+    if (list === undefined) stampsByMaterial.set(stamp.material, [stamp]);
+    else list.push(stamp);
   }
   const renderTexture = scene.add
     .renderTexture(0, 0, width, height)
     .setOrigin(0, 0)
     .setDepth(DEPTH.ground);
   for (const material of TERRAIN_DRAW_ORDER) {
-    const list = stamps.get(material);
+    const list = stampsByMaterial.get(material);
     if (list === undefined) continue;
     for (const stamp of list) {
+      if (stamp.underlayFrame !== undefined) {
+        renderTexture.stamp(
+          key,
+          stamp.underlayFrame,
+          stamp.column * TERRAIN_CELL_PX,
+          stamp.row * TERRAIN_CELL_PX,
+          { originX: 0, originY: 0, scale: TILE_SCALE },
+        );
+      }
       renderTexture.stamp(
         key,
         stamp.frame,
@@ -335,15 +434,9 @@ function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void 
   const ready = ensureAtlasFrames(scene, key);
   const atlas = readAtlas(scene, key);
   const texture = ready ? scene.textures.get(key) : null;
-  config.buildings.forEach((building: BuildingSpec) => {
-    const rect = {
-      x: building.x * config.pixelsPerUnit,
-      y: building.y * config.pixelsPerUnit,
-      width: building.width * config.pixelsPerUnit,
-      height: building.height * config.pixelsPerUnit,
-    };
-    const depth = footDepth(rect.y + rect.height);
-    const frame = frameIndexFor(atlas, building.archetype);
+  for (const placement of planBuildingPlacements(config)) {
+    const { building, rect, depth } = placement;
+    const frame = frameIndexFor(atlas, placement.archetype);
     if (texture !== null && frame !== null && texture.has(String(frame))) {
       scene.add
         .image(rect.x, rect.y, key, String(frame))
@@ -354,71 +447,53 @@ function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void 
       const g = scene.add.graphics().setDepth(depth);
       drawPrefab(g, building.archetype, rect);
     }
-  });
+  }
 }
 
 function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): void {
   const propKey = GAME_ASSETS.props.key;
   const propsReady = ensureAtlasFrames(scene, propKey);
   const propsAtlas = readAtlas(scene, propKey);
-  const levelsKey = GAME_ASSETS.vehicles.key;
-  const vehiclesReady = ensureAtlasFrames(scene, levelsKey);
-  const vehiclesAtlas = readAtlas(scene, levelsKey);
+  const propTexture = propsReady ? scene.textures.get(propKey) : null;
+  const vehicleKey = GAME_ASSETS.vehicles.key;
+  const vehiclesReady = ensureAtlasFrames(scene, vehicleKey);
+  const vehiclesAtlas = readAtlas(scene, vehicleKey);
+  const vehicleTexture = vehiclesReady ? scene.textures.get(vehicleKey) : null;
+  const lookup = {
+    propsAvailable: propsReady,
+    propFrame: (id: string) => {
+      const frame = frameIndexFor(propsAtlas, id);
+      if (frame === null || propTexture === null || !propTexture.has(String(frame))) return null;
+      return String(frame);
+    },
+    vehiclesAvailable: vehiclesReady,
+    vehicleRow: (id: string) => atlasRowFor(vehiclesAtlas, id),
+    vehicleHasFrame: (frame: string) => vehicleTexture !== null && vehicleTexture.has(frame),
+  };
   for (const decoration of config.decorations) {
     const x = decoration.x * config.pixelsPerUnit;
     const y = decoration.y * config.pixelsPerUnit;
-    if (propsReady && drawDecorationSprite(scene, decoration, x, y, propKey, propsAtlas)) {
+    const plan = decorationSpritePlan(decoration, lookup);
+    if (plan.kind === 'prop') {
+      scene.add
+        .image(x, y, propKey, plan.frame)
+        .setOrigin(0.5, 46 / 48)
+        .setScale(TILE_SCALE)
+        .setDepth(footDepth(y));
       continue;
     }
-    if (vehiclesReady && drawVehicleSprite(scene, decoration, x, y, levelsKey, vehiclesAtlas)) {
+    if (plan.kind === 'vehicle') {
+      scene.add
+        .image(x, y, vehicleKey, plan.frame)
+        .setOrigin(0.5, 28 / 32)
+        .setScale(TILE_SCALE)
+        .setDepth(footDepth(y));
       continue;
     }
     const footprint = DECORATION_FOOTPRINTS_PX[decoration.kind];
     const g = scene.add.graphics().setDepth(footDepth(y + footprint.offsetY + footprint.height));
     drawDecoration(g, decoration, x, y);
   }
-}
-
-function drawDecorationSprite(
-  scene: Phaser.Scene,
-  decoration: Decoration,
-  x: number,
-  y: number,
-  key: string,
-  atlas: ReturnType<typeof readAtlas>,
-): boolean {
-  const id = propIdForDecoration(decoration);
-  if (id === null) return false;
-  const frame = frameIndexFor(atlas, id);
-  if (frame === null || !scene.textures.get(key).has(String(frame))) return false;
-  scene.add
-    .image(x, y, key, String(frame))
-    .setOrigin(0.5, 46 / 48)
-    .setScale(TILE_SCALE)
-    .setDepth(footDepth(y));
-  return true;
-}
-
-function drawVehicleSprite(
-  scene: Phaser.Scene,
-  decoration: Decoration,
-  x: number,
-  y: number,
-  key: string,
-  atlas: ReturnType<typeof readAtlas>,
-): boolean {
-  if (decoration.kind !== 'car') return false;
-  const row = atlasRowFor(atlas, VEHICLE_DECORATION_MODEL);
-  if (row === null) return false;
-  const column = vehicleColumnForDecoration(decoration.color);
-  const frame = `${row}:${column}`;
-  if (!scene.textures.get(key).has(frame)) return false;
-  scene.add
-    .image(x, y, key, frame)
-    .setOrigin(0.5, 28 / 32)
-    .setScale(TILE_SCALE)
-    .setDepth(footDepth(y));
-  return true;
 }
 
 function drawDecoration(

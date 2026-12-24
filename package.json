@@ -46,6 +46,7 @@
     "test:portal": "node tools/portal-lab/run.mjs",
     "content:seed": "node --experimental-strip-types tools/content/seed-editorial.ts",
     "test:edge": "node --test infrastructure/cloudflare/src/proxy.test.mjs",
+    "predeploy:edge": "node tools/assets-gallery/distribution-gate.mjs",
     "deploy:edge": "npm run build -w @nemesis/web && npx -y wrangler@4 deploy",
     "test:e2e:remote": "node tools/e2e/remote.mjs",
     "territory:export": "node tools/world-content/src/territory-export.mjs",
@@ -64,7 +65,9 @@
     "assets:distribution-gate": "node tools/assets-gallery/distribution-gate.mjs",
     "assets:reproducibility": "node tools/asset-production/verify-determinism.mjs",
     "assets:visual-check": "node tools/assets-gallery/visual-check.mjs",
-    "assets:review-sheets": "node tools/assets-gallery/review-sheets.mjs"
+    "assets:review-sheets": "node tools/assets-gallery/review-sheets.mjs",
+    "assets:performance": "node tools/assets-gallery/performance-check.mjs",
+    "audit:deps": "npm audit --audit-level=high"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

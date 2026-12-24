@@ -33,6 +33,33 @@ export const TERRAIN_MATERIALS = Object.freeze([
 
 export type TerrainMaterial = (typeof TERRAIN_MATERIALS)[number];
 
+/**
+ * Estado honesto por familia del atlas `terrain-caribbean-v002`.
+ * `integrated`: buildTerrainGrid la pinta en alguna escena/configuración actual
+ * y el autotiling la estampa. `prepared`: existe en el atlas y se valida, pero
+ * ninguna escena actual la pinta todavía.
+ */
+export type TerrainFamilyStatus = 'integrated' | 'prepared';
+
+export const TERRAIN_FAMILY_STATUS: Readonly<Record<TerrainMaterial, TerrainFamilyStatus>> =
+  Object.freeze({
+    grass: 'integrated',
+    dirt: 'integrated',
+    sidewalk: 'integrated',
+    asphalt: 'integrated',
+    water: 'integrated',
+    sand: 'integrated',
+    garden: 'prepared',
+    'interior-wood': 'prepared',
+    path: 'prepared',
+    patio: 'prepared',
+    'commercial-tile': 'prepared',
+    hydraulic: 'prepared',
+    cobblestone: 'prepared',
+    curb: 'prepared',
+    shore: 'prepared',
+  });
+
 export const TERRAIN_MASK_BITS = Object.freeze({
   north: 1,
   east: 2,
@@ -126,7 +153,12 @@ export function paintTerrainRect(
   }
 }
 
-/** Convierte un rectángulo en píxeles de escena a rango de celdas. */
+/**
+ * Convierte un rectángulo en píxeles de escena a rango de celdas. Los bordes
+ * se ajustan a la celda más cercana para que dos franjas contiguas (mar y
+ * playa) no se pisen en la misma fila; un rectángulo no vacío conserva al
+ * menos una celda.
+ */
 export function cellRangeForRect(
   grid: TerrainGrid,
   startX: number,
@@ -135,11 +167,17 @@ export function cellRangeForRect(
   endY: number,
   cellPx: number,
 ): TerrainCellRange {
+  const fromColumn = Math.min(grid.columns - 1, Math.max(0, Math.round(startX / cellPx)));
+  const fromRow = Math.min(grid.rows - 1, Math.max(0, Math.round(startY / cellPx)));
+  let toColumn = Math.min(grid.columns, Math.max(0, Math.round(endX / cellPx)));
+  let toRow = Math.min(grid.rows, Math.max(0, Math.round(endY / cellPx)));
+  if (endX > startX && toColumn <= fromColumn) toColumn = Math.min(grid.columns, fromColumn + 1);
+  if (endY > startY && toRow <= fromRow) toRow = Math.min(grid.rows, fromRow + 1);
   return {
-    fromColumn: Math.max(0, Math.floor(startX / cellPx)),
-    toColumn: Math.min(grid.columns, Math.ceil(endX / cellPx)),
-    fromRow: Math.max(0, Math.floor(startY / cellPx)),
-    toRow: Math.min(grid.rows, Math.ceil(endY / cellPx)),
+    fromColumn,
+    toColumn: Math.max(toColumn, 0),
+    fromRow,
+    toRow: Math.max(toRow, 0),
   };
 }
 

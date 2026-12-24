@@ -1,8 +1,10 @@
+import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { TerritorySceneConfig } from './sceneModel';
 import {
   TERRAIN_DRAW_ORDER,
+  TERRAIN_FAMILY_STATUS,
   TERRAIN_MASK_BITS,
   TERRAIN_MATERIALS,
   TERRAIN_PRIORITY,
@@ -13,6 +15,16 @@ import {
   terrainFrameAt,
   terrainMaskAt,
 } from './terrainAutotile';
+import { planTerrainStamps } from './drawTerritoryScene';
+
+interface PngImage {
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8Array;
+}
+
+const require = createRequire(import.meta.url);
+const { PNG } = require('pngjs') as { PNG: { sync: { read: (bytes: Buffer) => PngImage } } };
 
 const CELL = 32;
 const WIDTH = 960;
@@ -112,7 +124,7 @@ describe('autotiling del terreno', () => {
     expect(terrainAt(grid, 22, 12)).toBe('sand');
   });
 
-  it('todas las celdas tienen frame válido y ningún píxel queda sin cubrir', () => {
+  it('todas las celdas tienen frame válido y el PNG real cubre cada píxel sin huecos', () => {
     const grid = buildTerrainGrid(
       pilotConfig({
         environmentProfile: 'COASTAL',
@@ -122,8 +134,32 @@ describe('autotiling del terreno', () => {
     );
     const names = new Set<string>(TERRAIN_MATERIALS);
     expect(TERRAIN_DRAW_ORDER.length).toBe(TERRAIN_MATERIALS.length);
+    const metadata = JSON.parse(
+      readFileSync(
+        new URL(
+          '../../../../../assets/generated/tilesets/caribbean-terrain-v002.json',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    ) as {
+      families: {
+        id: string;
+        row: number;
+        centerColumns: number[];
+        maskColumns: Record<string, number>;
+      }[];
+    };
+    const png = PNG.sync.read(
+      readFileSync(
+        new URL(
+          '../../../../../assets/generated/tilesets/caribbean-terrain-v002.png',
+          import.meta.url,
+        ),
+      ),
+    );
+    const families = new Map(metadata.families.map((family) => [family.id, family]));
 
-    const masks = new Map<number, number>();
     for (let row = 0; row < grid.rows; row += 1) {
       for (let column = 0; column < grid.columns; column += 1) {
         const material = terrainAt(grid, column, row);
@@ -131,54 +167,93 @@ describe('autotiling del terreno', () => {
         expect(names.has(material as string)).toBe(true);
         const frame = terrainFrameAt(grid, column, row);
         expect(frame).toMatch(/^[a-z-]+:(center:[0-3]|mask:(?:[0-9]|1[0-5]))$/);
-        masks.set(row * grid.columns + column, terrainMaskAt(grid, column, row));
       }
     }
 
-    // Simulación de cobertura: para cada píxel de cada celda debe existir al
-    // menos una celda (la de mayor prioridad que lo pinta) que lo tape.
-    for (let row = 0; row < grid.rows; row += 1) {
-      for (let column = 0; column < grid.columns; column += 1) {
+    // Cobertura real: usa el mismo plan de estampado que el renderizador y
+    // comprueba que la capa inferior + la máscara tapan los 16×16 píxeles con
+    // el alfa real del PNG.
+    const plan = planTerrainStamps(
+      pilotConfig({
+        environmentProfile: 'COASTAL',
+        coastal: [{ id: 'mar', kind: 'sea', x: 20000, y: 8000, width: 4000, height: 8000 }],
+      } as unknown as Partial<TerritorySceneConfig>),
+      WIDTH,
+      HEIGHT,
+    );
+    const cellFor = (frame: string): { row: number; column: number } => {
+      const match = /^([a-z-]+):(?:center:([0-3])|mask:(\d+))$/.exec(frame);
+      const family = families.get(match?.[1] ?? '');
+      expect(family, `familia ausente: ${frame}`).toBeDefined();
+      return {
+        row: family!.row,
+        column:
+          match?.[2] !== undefined
+            ? family!.centerColumns[Number(match[2])]!
+            : family!.maskColumns[String(match?.[3])]!,
+      };
+    };
+    for (const stamp of plan.stamps) {
+      if (stamp.frame.includes(':mask:')) {
+        expect(stamp.underlayFrame, `máscara sin capa inferior: ${stamp.frame}`).toBeDefined();
+      }
+      const covered = new Uint8Array(16 * 16);
+      for (const frame of [stamp.underlayFrame, stamp.frame]) {
+        if (frame === undefined) continue;
+        const target = cellFor(frame);
         for (let y = 0; y < 16; y += 1) {
           for (let x = 0; x < 16; x += 1) {
-            let covered = false;
-            for (const material of [...TERRAIN_DRAW_ORDER].reverse()) {
-              for (let dy = -1; dy <= 1 && !covered; dy += 1) {
-                for (let dx = -1; dx <= 1 && !covered; dx += 1) {
-                  const neighbourColumn = column + dx;
-                  const neighbourRow = row + dy;
-                  if (
-                    neighbourColumn < 0 ||
-                    neighbourRow < 0 ||
-                    neighbourColumn >= grid.columns ||
-                    neighbourRow >= grid.rows
-                  ) {
-                    continue;
-                  }
-                  if (terrainAt(grid, neighbourColumn, neighbourRow) !== material) continue;
-                  const neighbourMask = masks.get(
-                    neighbourRow * grid.columns + neighbourColumn,
-                  ) as number;
-                  const localX = x - dx * 16;
-                  const localY = y - dy * 16;
-                  if (
-                    localX < 0 ||
-                    localY < 0 ||
-                    localX >= 16 ||
-                    localY >= 16 ||
-                    tilePaintsPixel(neighbourMask, localX, localY)
-                  ) {
-                    covered = true;
-                  }
-                }
-              }
-              if (covered) break;
-            }
-            expect(covered, `hueco en la celda (${column},${row}) píxel (${x},${y})`).toBe(true);
+            const offset = ((target.row * 16 + y) * png.width + target.column * 16 + x) * 4;
+            if (png.data[offset + 3] !== 0) covered[y * 16 + x] = 1;
           }
         }
       }
+      const hole = covered.indexOf(0);
+      expect(hole, `hueco real en la celda (${stamp.column},${stamp.row})`).toBe(-1);
     }
+  });
+
+  it('solo las familias usadas por las escenas actuales figuran como integradas', () => {
+    const metadata = JSON.parse(
+      readFileSync(
+        new URL(
+          '../../../../../assets/generated/tilesets/caribbean-terrain-v002.json',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    ) as { families: { id: string; integrationStatus: string }[] };
+    expect(metadata.families).toHaveLength(TERRAIN_MATERIALS.length);
+    for (const family of metadata.families) {
+      expect(family.integrationStatus).toBe(
+        TERRAIN_FAMILY_STATUS[family.id as keyof typeof TERRAIN_FAMILY_STATUS],
+      );
+    }
+    const integrated = Object.entries(TERRAIN_FAMILY_STATUS)
+      .filter(([, status]) => status === 'integrated')
+      .map(([id]) => id);
+    expect(new Set(integrated)).toEqual(
+      new Set(['grass', 'dirt', 'sidewalk', 'asphalt', 'water', 'sand']),
+    );
+
+    const scenes = JSON.parse(
+      readFileSync(new URL('./data/playable-scenes.json', import.meta.url), 'utf8'),
+    ) as { scenes: TerritorySceneConfig[] };
+    const produced = new Set<string>();
+    for (const scene of scenes.scenes) {
+      const grid = buildTerrainGrid(scene, {
+        cellPx: CELL,
+        widthPx: scene.size.width * scene.pixelsPerUnit,
+        heightPx: scene.size.height * scene.pixelsPerUnit,
+      });
+      for (const material of grid.cells) produced.add(material);
+    }
+    for (const material of produced) {
+      expect(TERRAIN_FAMILY_STATUS[material as keyof typeof TERRAIN_FAMILY_STATUS]).toBe(
+        'integrated',
+      );
+    }
+    expect(produced.has('shore')).toBe(false);
   });
 
   it('un material de prioridad mayor no recorta hacia uno de prioridad mayor', () => {
@@ -223,22 +298,3 @@ describe('autotiling del terreno', () => {
     }
   });
 });
-
-/** Reproduce el recorte de `terrainMaskTile` del productor (borde y esquinas). */
-function tilePaintsPixel(mask: number, x: number, y: number): boolean {
-  const north = (mask & TERRAIN_MASK_BITS.north) !== 0;
-  const east = (mask & TERRAIN_MASK_BITS.east) !== 0;
-  const south = (mask & TERRAIN_MASK_BITS.south) !== 0;
-  const west = (mask & TERRAIN_MASK_BITS.west) !== 0;
-  const jag = (x + y) % 2;
-  let cut = false;
-  if (!north && y < 3 - jag) cut = true;
-  if (!south && y > 16 - 4 + jag) cut = true;
-  if (!west && x < 3 - jag) cut = true;
-  if (!east && x > 16 - 4 + jag) cut = true;
-  if (!north && !west && x + y < 5) cut = true;
-  if (!north && !east && 16 - 1 - x + y < 5) cut = true;
-  if (!south && !west && x + (16 - 1 - y) < 5) cut = true;
-  if (!south && !east && 16 - 1 - x + (16 - 1 - y) < 5) cut = true;
-  return !cut;
-}

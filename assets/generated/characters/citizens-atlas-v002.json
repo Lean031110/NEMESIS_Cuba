@@ -4,11 +4,16 @@
   "license": {
     "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
     "version": "1.0",
-    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+    "scope": "nemesis-cuba-game-only",
+    "commercialUse": true,
+    "modification": true,
+    "embeddedDistribution": true,
+    "standaloneRedistribution": false
   },
   "image": "citizens-atlas-v002.png",
   "cell": { "width": 16, "height": 24 },
-  "grid": { "columns": 24, "rows": 8 },
+  "grid": { "columns": 29, "rows": 8 },
   "origin": "top-left",
   "frames": [
     {
@@ -120,9 +125,13 @@
     "walk-west": [14, 15, 16, 17],
     "interact": [18, 19],
     "sit": [20],
-    "phone": [21, 22]
+    "phone": [21, 22],
+    "idle-north": [23, 24],
+    "idle-east": [25, 26],
+    "idle-west": [27, 28]
   },
-  "idleByFacing": { "south": 0, "north": 6, "east": 10, "west": 14 },
+  "idleByFacing": { "south": 0, "north": 23, "east": 25, "west": 27 },
+  "idleFramesByFacing": { "south": [0, 1], "north": [23, 24], "east": [25, 26], "west": [27, 28] },
   "preparedStates": ["interact", "sit", "phone"],
   "animations": [
     { "name": "idle", "frames": [0, 1], "fps": 2, "loop": true },
@@ -132,7 +141,10 @@
     { "name": "walk-west", "frames": [14, 15, 16, 17], "fps": 8, "loop": true },
     { "name": "interact", "frames": [18, 19], "fps": 4, "loop": false },
     { "name": "sit", "frames": [20], "fps": 1, "loop": false },
-    { "name": "phone", "frames": [21, 22], "fps": 3, "loop": true }
+    { "name": "phone", "frames": [21, 22], "fps": 3, "loop": true },
+    { "name": "idle-north", "frames": [23, 24], "fps": 1.5, "loop": true },
+    { "name": "idle-east", "frames": [25, 26], "fps": 1.5, "loop": true },
+    { "name": "idle-west", "frames": [27, 28], "fps": 1.5, "loop": true }
   ],
   "priorities": { "idle": 0, "walk": 1, "interact": 2, "sit": 3, "phone": 2 },
   "transitions": {

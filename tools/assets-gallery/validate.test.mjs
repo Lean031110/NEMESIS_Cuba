@@ -87,69 +87,117 @@ describe('validador de assets', () => {
   });
 
   it('acepta la licencia propietaria de assets con distribución integrada solamente', () => {
-    const license = {
-      id: 'LicenseRef-Nemesis-Cuba-Assets-1.0',
-      version: '1.0',
-      commercialUse: true,
-      modification: true,
-      redistribution: false,
-      attribution: false,
-      file: 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md',
-      scope: 'nemesis-cuba-game-only',
-      embeddedDistribution: true,
-      standaloneRedistribution: false,
-      thirdPartyReuse: false,
-      aiTraining: false,
-    };
     const findings = validateAssetRegistry({
-      assets: [
-        {
-          assetId: 'sample-asset',
-          kind: 'sprite-sheet',
-          author: 'Lean031110',
-          originUrl: 'https://github.com/Lean031110/NEMESIS_Cuba',
-          license,
-          file: 'assets/generated/sample.png',
-          sha256: null,
-          status: 'draft',
-        },
-      ],
+      assets: [registryRecord('sample-asset', 'draft')],
     });
     expect(findings.filter((finding) => finding.severity === 'error')).toEqual([]);
   });
 
   it('rechaza permitir redistribución independiente en la licencia propietaria', () => {
-    const license = {
-      id: 'LicenseRef-Nemesis-Cuba-Assets-1.0',
-      version: '1.0',
-      commercialUse: true,
-      modification: true,
-      redistribution: false,
-      attribution: false,
-      file: 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md',
-      scope: 'nemesis-cuba-game-only',
-      embeddedDistribution: true,
-      standaloneRedistribution: true,
-      thirdPartyReuse: false,
-      aiTraining: false,
-    };
+    const license = { ...LICENSE, standaloneRedistribution: true };
     const findings = validateAssetRegistry({
-      assets: [
-        {
-          assetId: 'sample-asset',
-          kind: 'sprite-sheet',
-          author: 'Lean031110',
-          originUrl: 'https://github.com/Lean031110/NEMESIS_Cuba',
-          license,
-          file: 'assets/generated/sample.png',
-          sha256: null,
-          status: 'draft',
-        },
-      ],
+      assets: [registryRecord('sample-asset', 'draft', { license })],
     });
     expect(findings.some((finding) => finding.code === 'PROJECT_ASSET_LICENSE_MISMATCH')).toBe(
       true,
     );
+  });
+
+  it('aprueba un recurso con distribución integrada autorizada y evidencia de derechos', () => {
+    const approved = registryRecord('approved-asset', 'approved', {
+      file: 'assets/generated/sample.png',
+      sha256: 'a'.repeat(64),
+      licenseStatus: 'rights-cleared',
+      distributionReady: true,
+      reviewedBy: 'Lean031110',
+      reviewedAt: '2026-12-24',
+      licenseEvidence: 'Aprobación escrita del titular, 2026-12-24.',
+    });
+    const findings = validateAssetRegistry({ assets: [approved] });
+    expect(findings.filter((finding) => finding.severity === 'error')).toEqual([]);
+  });
+
+  it('rechaza una aprobación sin evidencia de derechos, sin revisor o con fecha inválida', () => {
+    const base = {
+      file: 'assets/generated/sample.png',
+      sha256: 'a'.repeat(64),
+      licenseStatus: 'rights-cleared',
+      distributionReady: true,
+      reviewedBy: 'Lean031110',
+      reviewedAt: '2026-12-24',
+      licenseEvidence: 'Aprobación escrita del titular.',
+    };
+    const withoutEvidence = validateAssetRegistry({
+      assets: [registryRecord('approved-asset', 'approved', { ...base, licenseEvidence: null })],
+    });
+    expect(withoutEvidence.some((finding) => finding.code === 'APPROVED_WITHOUT_EVIDENCE')).toBe(
+      true,
+    );
+    const withoutReviewer = validateAssetRegistry({
+      assets: [registryRecord('approved-asset', 'approved', { ...base, reviewedBy: '' })],
+    });
+    expect(withoutReviewer.some((finding) => finding.code === 'APPROVED_WITHOUT_REVIEWER')).toBe(
+      true,
+    );
+    const badDate = validateAssetRegistry({
+      assets: [registryRecord('approved-asset', 'approved', { ...base, reviewedAt: '24/12/2026' })],
+    });
+    expect(badDate.some((finding) => finding.code === 'APPROVED_WITHOUT_REVIEW_DATE')).toBe(true);
+  });
+
+  it('rechaza redistribución independiente incluso en un recurso aprobado', () => {
+    const license = { ...LICENSE, standaloneRedistribution: true };
+    const findings = validateAssetRegistry({
+      assets: [
+        registryRecord('approved-asset', 'approved', {
+          license,
+          file: 'assets/generated/sample.png',
+          sha256: 'a'.repeat(64),
+          licenseStatus: 'rights-cleared',
+          distributionReady: true,
+          reviewedBy: 'Lean031110',
+          reviewedAt: '2026-12-24',
+          licenseEvidence: 'Evidencia.',
+        }),
+      ],
+    });
+    expect(
+      findings.some((finding) => finding.code === 'APPROVED_WITH_STANDALONE_REDISTRIBUTION'),
+    ).toBe(true);
+    expect(findings.some((finding) => finding.code === 'PROJECT_ASSET_LICENSE_MISMATCH')).toBe(
+      true,
+    );
+  });
+
+  it('rechaza aprobaciones con condiciones contradictorias', () => {
+    const contradictoryLicense = { ...LICENSE, embeddedDistribution: false };
+    const contradictions = validateAssetRegistry({
+      assets: [
+        registryRecord('approved-asset', 'approved', {
+          license: contradictoryLicense,
+          file: 'assets/generated/sample.png',
+          sha256: 'a'.repeat(64),
+          licenseStatus: 'rights-cleared',
+          distributionReady: true,
+          reviewedBy: 'Lean031110',
+          reviewedAt: '2026-12-24',
+          licenseEvidence: 'Evidencia.',
+        }),
+      ],
+    });
+    expect(
+      contradictions.some((finding) => finding.code === 'APPROVED_WITHOUT_EMBEDDED_DISTRIBUTION'),
+    ).toBe(true);
+    const legacyField = validateAssetRegistry({
+      assets: [
+        registryRecord('legacy-asset', 'draft', {
+          license: { ...LICENSE, redistribution: false },
+        }),
+      ],
+    });
+    expect(
+      legacyField.some((finding) => finding.code === 'PROJECT_ASSET_LICENSE_LEGACY_FIELD'),
+    ).toBe(true);
   });
 
   it('detecta una costura al repetir la celda 3×3 y acepta una textura toroidal', () => {
@@ -195,7 +243,6 @@ const LICENSE = Object.freeze({
   version: '1.0',
   commercialUse: true,
   modification: true,
-  redistribution: false,
   attribution: false,
   file: 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md',
   scope: 'nemesis-cuba-game-only',
@@ -204,6 +251,25 @@ const LICENSE = Object.freeze({
   thirdPartyReuse: false,
   aiTraining: false,
 });
+
+function registryRecord(assetId, status, overrides = {}) {
+  return {
+    assetId,
+    kind: 'sprite-sheet',
+    author: 'Lean031110',
+    originUrl: 'https://github.com/Lean031110/NEMESIS_Cuba',
+    license: { ...LICENSE },
+    file: null,
+    sha256: null,
+    status,
+    licenseStatus: 'owner-review-required',
+    distributionReady: false,
+    reviewedBy: null,
+    reviewedAt: null,
+    licenseEvidence: null,
+    ...overrides,
+  };
+}
 
 function fixturePng() {
   const png = new PNG({ width: 16, height: 16 });
@@ -222,12 +288,21 @@ function fixturePng() {
 
 function makeFixture(options = {}) {
   const root = mkdtempSync(join(tmpdir(), 'nemesis-assets-'));
-  const pngBytes = fixturePng();
+  const pngBytes = options.pngBytes ?? fixturePng();
   const sha256 = createHash('sha256').update(pngBytes).digest('hex');
   const metadata = {
     schema: 'nemesis.asset-atlas/1',
     assetId: 'sample-asset',
-    license: { id: LICENSE.id, version: LICENSE.version, file: LICENSE.file },
+    license: {
+      id: LICENSE.id,
+      version: LICENSE.version,
+      file: LICENSE.file,
+      scope: LICENSE.scope,
+      commercialUse: LICENSE.commercialUse,
+      modification: LICENSE.modification,
+      embeddedDistribution: LICENSE.embeddedDistribution,
+      standaloneRedistribution: LICENSE.standaloneRedistribution,
+    },
     image: 'sample.png',
     cell: { width: 16, height: 16 },
     grid: { columns: 1, rows: 1 },
@@ -255,13 +330,18 @@ function makeFixture(options = {}) {
     sceneUsage: [],
     validationStatus: 'validated',
     licenseStatus: 'owner-review-required',
+    distributionReady: false,
+    reviewedBy: null,
+    reviewedAt: null,
+    licenseEvidence: null,
     provider: 'procedural-png',
     provenance: 'Arte original de prueba sin terceros.',
     sha256,
     bytes: pngBytes.length,
     licenseId: LICENSE.id,
     licenseFile: LICENSE.file,
-    redistributionAllowed: false,
+    embeddedDistribution: true,
+    standaloneRedistribution: false,
     ...(options.asset ?? {}),
   };
   if (options.asset?.sha256 === undefined) asset.sha256 = sha256;
@@ -274,6 +354,11 @@ function makeFixture(options = {}) {
     file: asset.path,
     sha256: asset.sha256,
     status: asset.status,
+    licenseStatus: asset.licenseStatus,
+    distributionReady: asset.distributionReady ?? false,
+    reviewedBy: asset.reviewedBy ?? null,
+    reviewedAt: asset.reviewedAt ?? null,
+    licenseEvidence: asset.licenseEvidence ?? null,
     integrationStatus: asset.integrationStatus,
     note: 'Ficha de prueba.',
     ...(options.record ?? {}),
@@ -427,6 +512,121 @@ describe('validador de assets — casos negativos', () => {
     );
   });
 
+  it('acepta un recurso aprobado con distribución integrada autorizada y evidencia completa', () => {
+    withFixture(
+      {
+        ...integratedEvidence,
+        asset: {
+          ...integratedEvidence.asset,
+          status: 'approved',
+          licenseStatus: 'rights-cleared',
+          distributionReady: true,
+          reviewedBy: 'Lean031110',
+          reviewedAt: '2026-12-24',
+          licenseEvidence: 'Aprobación escrita del titular, 2026-12-24.',
+        },
+        record: {
+          ...integratedEvidence.record,
+          status: 'approved',
+          licenseStatus: 'rights-cleared',
+          distributionReady: true,
+          reviewedBy: 'Lean031110',
+          reviewedAt: '2026-12-24',
+          licenseEvidence: 'Aprobación escrita del titular, 2026-12-24.',
+        },
+      },
+      (result) => {
+        expect(result.errors).toEqual([]);
+      },
+    );
+  });
+
+  it('rechaza un recurso aprobado sin evidencia de derechos o con redistribución independiente', () => {
+    const approvedAsset = {
+      ...integratedEvidence.asset,
+      status: 'approved',
+      licenseStatus: 'rights-cleared',
+      distributionReady: true,
+      reviewedBy: 'Lean031110',
+      reviewedAt: '2026-12-24',
+      licenseEvidence: 'Aprobación escrita del titular.',
+    };
+    const approvedRecord = {
+      ...integratedEvidence.record,
+      status: 'approved',
+      licenseStatus: 'rights-cleared',
+      distributionReady: true,
+      reviewedBy: 'Lean031110',
+      reviewedAt: '2026-12-24',
+      licenseEvidence: 'Aprobación escrita del titular.',
+    };
+    withFixture(
+      {
+        ...integratedEvidence,
+        asset: { ...approvedAsset, licenseEvidence: null },
+        record: { ...approvedRecord, licenseEvidence: null },
+      },
+      (result) => {
+        expect(result.errors.some((error) => error.includes('Aprobación sin evidencia'))).toBe(
+          true,
+        );
+        expect(result.errors.some((error) => error.includes('APPROVED_WITHOUT_EVIDENCE'))).toBe(
+          true,
+        );
+      },
+    );
+    withFixture(
+      {
+        ...integratedEvidence,
+        asset: { ...approvedAsset, standaloneRedistribution: true },
+        record: {
+          ...approvedRecord,
+          license: { ...LICENSE, standaloneRedistribution: true },
+        },
+      },
+      (result) => {
+        expect(
+          result.errors.some((error) => error.includes('prohibir redistribución independiente')),
+        ).toBe(true);
+        expect(
+          result.errors.some((error) => error.includes('Alcance de licencia incorrecto')),
+        ).toBe(true);
+      },
+    );
+    withFixture(
+      {
+        ...integratedEvidence,
+        asset: { ...approvedAsset, embeddedDistribution: false },
+        record: {
+          ...approvedRecord,
+          license: { ...LICENSE, embeddedDistribution: false },
+        },
+      },
+      (result) => {
+        expect(result.errors.some((error) => error.includes('distribución integrada'))).toBe(true);
+        expect(
+          result.errors.some((error) => error.includes('Alcance de licencia incorrecto')),
+        ).toBe(true);
+      },
+    );
+  });
+
+  it('rechaza un recurso draft con el campo obsoleto redistribution', () => {
+    withFixture(
+      {
+        record: { license: { ...LICENSE, redistribution: false } },
+      },
+      (result) => {
+        expect(result.errors.some((error) => error.includes('Campo obsoleto redistribution'))).toBe(
+          true,
+        );
+        expect(
+          result.errors.some((error) => error.includes('PROJECT_ASSET_LICENSE_LEGACY_FIELD')),
+        ).toBe(true);
+      },
+    );
+  });
+
   it('rechaza aprobaciones prematuras, distributionReady sin aprobar y estados incoherentes', () => {
     withFixture({ asset: { status: 'approved' } }, (result) => {
       expect(result.errors.some((error) => error.includes('Aprobación prematura'))).toBe(true);
@@ -456,6 +656,155 @@ describe('validador de assets — casos negativos', () => {
         expect(
           result.errors.some((error) => error.includes('preparado con consumidor declarado')),
         ).toBe(true);
+      },
+    );
+  });
+
+  it('detecta metadatos incoherentes: imagen, licencia, cuadrícula o dimensiones', () => {
+    withFixture({ metadata: { image: 'otra.png' } }, (result) => {
+      expect(result.errors.some((error) => error.includes('image no coincide'))).toBe(true);
+    });
+    withFixture(
+      { metadata: { license: { id: 'MIT', version: '1', file: 'LICENSE' } } },
+      (result) => {
+        expect(result.errors.some((error) => error.includes('licencia ausente o distinta'))).toBe(
+          true,
+        );
+      },
+    );
+    withFixture({ metadata: { grid: { columns: 2, rows: 1 } } }, (result) => {
+      expect(
+        result.errors.some((error) => error.includes('dimensiones de atlas incoherentes')),
+      ).toBe(true);
+    });
+    withFixture({ asset: { width: 32, height: 32 } }, (result) => {
+      expect(result.errors.some((error) => error.includes('dimensiones declaradas'))).toBe(true);
+    });
+  });
+
+  it('detecta mutaciones de píxeles reales del PNG de terreno en los cuatro bordes y esquinas', () => {
+    const sourcePng = PNG.sync.read(
+      readFileSync(join(defaultRoot, 'assets/generated/tilesets/caribbean-terrain-v002.png')),
+    );
+    const sourceMetadata = JSON.parse(
+      readFileSync(
+        join(defaultRoot, 'assets/generated/tilesets/caribbean-terrain-v002.json'),
+        'utf8',
+      ),
+    );
+    const clonePng = () => PNG.sync.read(PNG.sync.write(sourcePng));
+    const cloneMetadata = () => structuredClone(sourceMetadata);
+    const setPixelAlpha = (png, column, row, x, y, alpha) => {
+      const index = ((row * 16 + y) * png.width + column * 16 + x) * 4;
+      png.data[index] = 255;
+      png.data[index + 1] = 0;
+      png.data[index + 2] = 255;
+      png.data[index + 3] = alpha;
+    };
+
+    // Recorre las 16 máscaras reales de una familia y rompe el borde norte.
+    const family = sourceMetadata.families[0];
+    for (let mask = 0; mask < 16; mask += 1) {
+      const column = family.maskColumns[String(mask)];
+      const keepsNorth = (mask & 1) !== 0;
+      const png = clonePng();
+      setPixelAlpha(png, column, family.row, 8, 0, keepsNorth ? 0 : 255);
+      const errors = validateAtlasMetadata(cloneMetadata(), png);
+      expect(
+        errors.some((error) =>
+          error.includes(
+            keepsNorth ? 'debe conservar el borde norte' : 'debe recortar el borde norte',
+          ),
+        ),
+        `máscara ${mask} no detectada`,
+      ).toBe(true);
+    }
+
+    // Borde sur, este y oeste de una máscara que conserva todos los bordes.
+    for (const edge of [
+      { x: 8, y: 15, label: 'sur' },
+      { x: 15, y: 8, label: 'este' },
+      { x: 0, y: 8, label: 'oeste' },
+    ]) {
+      const png = clonePng();
+      const column = family.maskColumns['15'];
+      setPixelAlpha(png, column, family.row, edge.x, edge.y, 0);
+      const errors = validateAtlasMetadata(cloneMetadata(), png);
+      expect(errors.some((error) => error.includes(`debe conservar el borde ${edge.label}`))).toBe(
+        true,
+      );
+    }
+
+    // Esquinas: la máscara 15 conserva las cuatro; la 0 las recorta todas.
+    const cornerPng = clonePng();
+    setPixelAlpha(cornerPng, family.maskColumns['15'], family.row, 0, 0, 0);
+    expect(
+      validateAtlasMetadata(cloneMetadata(), cornerPng).some((error) =>
+        error.includes('conservar la esquina noroeste'),
+      ),
+    ).toBe(true);
+    const cutCornerPng = clonePng();
+    setPixelAlpha(cutCornerPng, family.maskColumns['0'], family.row, 15, 0, 255);
+    expect(
+      validateAtlasMetadata(cloneMetadata(), cutCornerPng).some((error) =>
+        error.includes('recortar la esquina noreste'),
+      ),
+    ).toBe(true);
+    const oppositeCornerPng = clonePng();
+    setPixelAlpha(oppositeCornerPng, family.maskColumns['0'], family.row, 15, 15, 255);
+    expect(
+      validateAtlasMetadata(cloneMetadata(), oppositeCornerPng).some((error) =>
+        error.includes('recortar la esquina sureste'),
+      ),
+    ).toBe(true);
+    const alphaPng = clonePng();
+    setPixelAlpha(alphaPng, family.maskColumns['15'], family.row, 8, 0, 128);
+    expect(
+      validateAtlasMetadata(cloneMetadata(), alphaPng).some((error) =>
+        error.includes('debe conservar el borde norte'),
+      ),
+    ).toBe(true);
+    const centerPng = clonePng();
+    setPixelAlpha(centerPng, family.maskColumns['15'], family.row, 8, 8, 0);
+    expect(
+      validateAtlasMetadata(cloneMetadata(), centerPng).some((error) =>
+        error.includes('centro transparente'),
+      ),
+    ).toBe(true);
+  });
+
+  it('el repositorio rechaza un PNG de terreno con una máscara mal dibujada', () => {
+    const sourcePng = PNG.sync.read(
+      readFileSync(join(defaultRoot, 'assets/generated/tilesets/caribbean-terrain-v002.png')),
+    );
+    const sourceMetadata = JSON.parse(
+      readFileSync(
+        join(defaultRoot, 'assets/generated/tilesets/caribbean-terrain-v002.json'),
+        'utf8',
+      ),
+    );
+    const mutatedPng = PNG.sync.read(PNG.sync.write(sourcePng));
+    const family = sourceMetadata.families[0];
+    const column = family.maskColumns['15'];
+    const index = ((family.row * 16 + 0) * mutatedPng.width + column * 16 + 8) * 4;
+    mutatedPng.data[index + 3] = 0;
+    const metadata = { ...structuredClone(sourceMetadata), image: 'sample.png' };
+    withFixture(
+      {
+        pngBytes: PNG.sync.write(mutatedPng),
+        metadata,
+        asset: {
+          width: 320,
+          height: 240,
+          grid: { columns: 20, rows: 15, cellWidth: 16, cellHeight: 16 },
+          frames: 15,
+        },
+        record: { kind: 'sprite-sheet' },
+      },
+      (result) => {
+        expect(result.errors.some((error) => error.includes('debe conservar el borde norte'))).toBe(
+          true,
+        );
       },
     );
   });

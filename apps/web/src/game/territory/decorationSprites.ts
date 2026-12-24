@@ -37,3 +37,55 @@ export function propIdForDecoration(decoration: {
 export function vehicleColumnForDecoration(color: number): number {
   return Math.abs(Math.trunc(color)) % 2 === 0 ? 1 : 3;
 }
+
+export interface DecorationSpriteLookup {
+  readonly propsAvailable: boolean;
+  readonly propFrame: (id: string) => string | null;
+  readonly vehiclesAvailable: boolean;
+  readonly vehicleRow: (id: string) => number | null;
+  readonly vehicleHasFrame: (frame: string) => boolean;
+}
+
+export type DecorationSpritePlan =
+  | { readonly kind: 'prop'; readonly atlas: 'props'; readonly id: string; readonly frame: string }
+  | {
+      readonly kind: 'vehicle';
+      readonly atlas: 'vehicles';
+      readonly model: string;
+      readonly column: number;
+      readonly frame: string;
+    }
+  | { readonly kind: 'fallback' };
+
+/**
+ * Decide qué sprite real (props o vehículos) usa una decoración y, si falta
+ * el atlas, la textura o el frame, devuelve `fallback` para el dibujo
+ * geométrico. Es la misma decisión que ejecuta `drawTerritoryScene`.
+ */
+export function decorationSpritePlan(
+  decoration: { readonly kind: string; readonly variant?: number; readonly color?: number },
+  lookup: DecorationSpriteLookup,
+): DecorationSpritePlan {
+  const propId = propIdForDecoration(decoration);
+  if (lookup.propsAvailable && propId !== null) {
+    const frame = lookup.propFrame(propId);
+    if (frame !== null) return { kind: 'prop', atlas: 'props', id: propId, frame };
+  }
+  if (decoration.kind === 'car' && lookup.vehiclesAvailable) {
+    const row = lookup.vehicleRow(VEHICLE_DECORATION_MODEL);
+    if (row !== null) {
+      const column = vehicleColumnForDecoration(decoration.color ?? 0);
+      const frame = `${row}:${column}`;
+      if (lookup.vehicleHasFrame(frame)) {
+        return {
+          kind: 'vehicle',
+          atlas: 'vehicles',
+          model: VEHICLE_DECORATION_MODEL,
+          column,
+          frame,
+        };
+      }
+    }
+  }
+  return { kind: 'fallback' };
+}

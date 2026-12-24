@@ -10,7 +10,7 @@ const WIDTH = 20;
 const HEIGHT = 32;
 const CITIZEN_WIDTH = 16;
 const CITIZEN_HEIGHT = 24;
-const CITIZEN_COLUMNS = 24;
+const CITIZEN_COLUMNS = 29;
 const CITIZEN_SCALE = 2;
 
 /** Arte de emergencia del piloto TEST_ONLY si el atlas no está disponible. */
@@ -153,6 +153,23 @@ function mirrorGrid(grid: Grid): Grid {
   return grid.map((row) => row.slice().reverse());
 }
 
+/** Pose de reposo propia de una orientación; distinta del primer frame de caminar. */
+function idleGrid(base: Grid, frame: number): Grid {
+  const grid = cloneGrid(base);
+  if (frame === 0) {
+    for (const y of [11, 12, 13]) {
+      if (base[y]?.[3] !== '.') setCell(grid, 2, y, 'O');
+      if (base[y]?.[12] !== '.') setCell(grid, 13, y, 'O');
+    }
+  } else {
+    for (const y of [10, 11]) {
+      if (base[y]?.[3] !== '.') setCell(grid, 2, y, 'S');
+      if (base[y]?.[12] !== '.') setCell(grid, 13, y, 'S');
+    }
+  }
+  return grid;
+}
+
 function citizenColumns(appearance: CharacterAppearance): {
   readonly frames: readonly Grid[];
   readonly palette: Readonly<Record<string, string>>;
@@ -160,13 +177,8 @@ function citizenColumns(appearance: CharacterAppearance): {
   const sprite = composeAvatar(appearance);
   const base = fromSprite(sprite);
   const frames: Grid[] = Array.from({ length: CITIZEN_COLUMNS }, () => blankGrid());
-  frames[0] = cloneGrid(base);
-  const idle1 = cloneGrid(base);
-  for (const y of [10, 11, 12]) {
-    if (base[y]?.[3] !== '.') setCell(idle1, 2, y, 'O');
-    if (base[y]?.[12] !== '.') setCell(idle1, 13, y, 'O');
-  }
-  frames[1] = idle1;
+  frames[0] = idleGrid(base, 0);
+  frames[1] = idleGrid(base, 1);
   const north = northGrid(base);
   frames[6] = north;
   frames[7] = shiftLeg(north, (x) => x <= 7, -1, 0);
@@ -221,6 +233,15 @@ function citizenColumns(appearance: CharacterAppearance): {
   setCell(phone2, 14, 8, 'D');
   setCell(phone2, 14, 9, 'S');
   frames[22] = phone2;
+  const idleNorth = northGrid(base);
+  frames[23] = idleGrid(idleNorth, 0);
+  frames[24] = idleGrid(idleNorth, 1);
+  const idleEast = eastGrid(base);
+  frames[25] = idleGrid(idleEast, 0);
+  frames[26] = idleGrid(idleEast, 1);
+  const idleWest = mirrorGrid(idleEast);
+  frames[27] = idleGrid(idleWest, 0);
+  frames[28] = idleGrid(idleWest, 1);
   return { frames, palette: sprite.palette };
 }
 

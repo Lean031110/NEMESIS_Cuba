@@ -39,7 +39,6 @@ const LICENSE = Object.freeze({
   version: '1.0',
   commercialUse: true,
   modification: true,
-  redistribution: false,
   attribution: false,
   file: 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md',
   scope: 'nemesis-cuba-game-only',
@@ -87,6 +86,25 @@ const TERRAIN = [
 
 const TERRAIN_COLUMNS = 20;
 const TILE = 16;
+
+/** Familias que buildTerrainGrid pinta hoy en las escenas/configuraciones actuales. */
+const TERRAIN_FAMILY_STATUS = Object.freeze({
+  grass: 'integrated',
+  dirt: 'integrated',
+  sidewalk: 'integrated',
+  asphalt: 'integrated',
+  water: 'integrated',
+  sand: 'integrated',
+  garden: 'prepared',
+  'interior-wood': 'prepared',
+  path: 'prepared',
+  patio: 'prepared',
+  'commercial-tile': 'prepared',
+  hydraulic: 'prepared',
+  cobblestone: 'prepared',
+  curb: 'prepared',
+  shore: 'prepared',
+});
 
 function terrainTileBase(material, variant) {
   const colors = PALETTE[material];
@@ -199,6 +217,7 @@ function buildTerrain() {
       ),
       collision,
       seamless: id !== 'asphalt',
+      integrationStatus: TERRAIN_FAMILY_STATUS[id],
     });
   });
   return { png, families };
@@ -229,6 +248,14 @@ const PROPS = [
   ['grass-tuft', 'Mata de césped', 'nature', 12, 10, 10, 3],
   ['laundry-line', 'Tendedera', 'ambient', 32, 24, 30, 3],
   ['domino-table', 'Mesa de dominó', 'ambient', 26, 18, 22, 7],
+  ['fire-hydrant', 'Hidrante', 'furniture', 12, 18, 6, 4],
+  ['park-swing', 'Columpio', 'furniture', 30, 40, 24, 7],
+  ['slide', 'Tobogán', 'furniture', 28, 38, 22, 8],
+  ['picnic-table', 'Mesa de picnic', 'furniture', 30, 22, 26, 8],
+  ['bicycle-rack', 'Soporte de bicicletas', 'furniture', 28, 20, 24, 5],
+  ['potted-tree', 'Árbol en maceta', 'nature', 22, 38, 12, 6],
+  ['newspaper-stand', 'Puesto de prensa', 'furniture', 24, 34, 20, 7],
+  ['clothes-basket', 'Cesta de ropa', 'object', 18, 16, 14, 6],
 ];
 
 function drawProp(png, ox, oy, kind) {
@@ -478,6 +505,91 @@ function drawProp(png, ox, oy, kind) {
       }
       box(1, 8, 10, 2, '#3f6a38');
       break;
+    case 'fire-hydrant':
+      box(4, 4, 4, 12, '#c94f3f');
+      box(3, 3, 6, 2, '#9b6b3f');
+      box(5, 2, 2, 2, '#e8a33d');
+      box(2, 8, 8, 2, '#b4473f');
+      box(2, 15, 8, 2, '#8a3d35');
+      break;
+    case 'park-swing': {
+      box(2, 3, 26, 2, '#5b6a72');
+      box(3, 4, 2, 34, '#4a5a62');
+      box(25, 4, 2, 34, '#4a5a62');
+      box(8, 5, 1, 18, '#9a9a8a');
+      box(21, 5, 1, 18, '#9a9a8a');
+      box(7, 23, 16, 3, '#9a6b42');
+      box(7, 26, 16, 1, '#6d4a2d');
+      box(7, 22, 2, 3, '#5b6a72');
+      box(21, 22, 2, 3, '#5b6a72');
+      break;
+    }
+    case 'slide': {
+      box(4, 6, 4, 30, '#4d7fae');
+      box(4, 5, 10, 3, '#3b6a96');
+      for (const [x, y, w] of [
+        [7, 8, 14],
+        [12, 12, 12],
+        [16, 16, 9],
+        [19, 20, 7],
+        [21, 24, 5],
+      ]) {
+        box(x, y, w, 2, '#d9b44a');
+      }
+      box(4, 33, 18, 3, '#5b6a72');
+      box(9, 6, 2, 8, '#5b6a72');
+      break;
+    }
+    case 'picnic-table': {
+      box(2, 5, 26, 3, '#9a6b42');
+      box(2, 8, 26, 1, '#6d4a2d');
+      box(1, 12, 12, 2, '#8a5a3a');
+      box(17, 12, 12, 2, '#8a5a3a');
+      box(7, 8, 2, 12, '#3f3a35');
+      box(21, 8, 2, 12, '#3f3a35');
+      box(4, 2, 5, 3, '#e06b4f');
+      break;
+    }
+    case 'bicycle-rack': {
+      box(2, 16, 24, 2, '#5b6a72');
+      for (let i = 0; i < 4; i += 1) {
+        const x = 3 + i * 6;
+        box(x, 4, 2, 13, '#7d8a8f');
+        box(x, 4, 5, 2, '#7d8a8f');
+      }
+      box(1, 14, 26, 1, '#3f4a50');
+      break;
+    }
+    case 'potted-tree': {
+      box(7, 26, 4, 11, '#6d4a2d');
+      box(6, 35, 6, 2, '#5b3a22');
+      ellipse(png, ox + 11, oy + 18, 10, 9, '#3f7d3b');
+      ellipse(png, ox + 8, oy + 16, 6, 6, '#5a9b4b');
+      ellipse(png, ox + 14, oy + 17, 5, 5, '#4f8a42');
+      box(6, 38, 8, 1, '#8a5a3a');
+      px(11, 15, '#c94f3f');
+      break;
+    }
+    case 'newspaper-stand': {
+      box(3, 10, 18, 22, '#8a6a4a');
+      box(2, 8, 20, 4, '#5b6a72');
+      box(4, 12, 16, 8, '#f4e6c8');
+      box(5, 14, 14, 1, '#3f3a35');
+      box(5, 16, 11, 1, '#6d6a60');
+      box(5, 22, 6, 8, '#4d7fae');
+      box(12, 22, 6, 8, '#d9b44a');
+      box(5, 31, 3, 5, '#3f3a35');
+      box(16, 31, 3, 5, '#3f3a35');
+      break;
+    }
+    case 'clothes-basket': {
+      box(2, 6, 14, 9, '#b98f6c');
+      box(1, 5, 16, 2, '#d0a780');
+      box(4, 3, 4, 3, '#e06b4f');
+      box(9, 2, 4, 4, '#4f9ad6');
+      box(4, 9, 10, 1, '#8a5a3a');
+      break;
+    }
     case 'laundry-line':
       hLine(png, ox + 1, oy + 2, 30, '#c9c0aa');
       box(1, 2, 2, 20, '#6d4a2d');
@@ -506,7 +618,7 @@ function buildProps() {
   const cellWidth = 32;
   const cellHeight = 48;
   const columns = 8;
-  const rows = 3;
+  const rows = Math.ceil(PROPS.length / columns);
   const png = createCanvas(columns * cellWidth, rows * cellHeight);
   const frames = PROPS.map(
     ([id, label, category, width, height, footprintWidth, footprintHeight], index) => {
@@ -549,6 +661,9 @@ const BUILDINGS = [
   ['vivienda-family', 'Vivienda familiar', 'housing', '#cf9b84', 64, 42],
   ['vivienda-upper', 'Vivienda alta', 'housing', '#d9ac90', 64, 46],
   ['vivienda-luxury', 'Vivienda de lujo', 'housing', '#e0bd9e', 64, 52],
+  ['vivienda-repartida', 'Vivienda repartida', 'housing', '#c9866a', 64, 46],
+  ['vivienda-portal', 'Vivienda con portal', 'housing', '#d49a7a', 62, 40],
+  ['vivienda-escalonada', 'Vivienda escalonada', 'housing', '#caa07e', 64, 50],
 ];
 
 function shade(hex, factor) {
@@ -562,11 +677,14 @@ function shade(hex, factor) {
   return '#' + channels.map((channel) => channel.toString(16).padStart(2, '0')).join('');
 }
 
-function drawBuilding(png, ox, oy, kind, category, baseColor, width, height) {
+function drawBuilding(png, ox, oy, kind, category, baseColor, width, height, index = 0) {
   const box = (x, y, w, h, color, alpha) => rect(png, ox + x, oy + y, w, h, color, alpha);
   const outline = (x, y, w, h, color) => outlineRect(png, ox + x, oy + y, w, h, color);
+  const px = (x, y, color) => setPixel(png, ox + x, oy + y, color);
   const trim = '#f5e6c8';
-  const roof = '#8a4a34';
+  const roofTones = ['#8a4a34', '#7b3f2d', '#9a5a3e', '#6d4636'];
+  const roof = roofTones[(kind.length + index) % roofTones.length];
+  const variant = (kind.charCodeAt(0) + kind.charCodeAt(1) + index) % 3;
   const wood = '#5b3824';
   const glass = '#9bc7cd';
   const cx = 32;
@@ -595,6 +713,11 @@ function drawBuilding(png, ox, oy, kind, category, baseColor, width, height) {
   box(left + width - 12, top - 4, 5, 5, '#3b3f45');
   box(left + 4, top - 3, 1, 5, '#2c2924');
   box(left + 2, top - 5, 6, 2, '#b4473f');
+  // Cornisa, bajante y zócalo comunes con variación de tono y posición.
+  box(left - 2, top + 6, width + 4, 1, shade(roof, 0.7));
+  box(left + width - 2 - variant, top + 8, 1, height - 10, shade(baseColor, 0.72));
+  box(left, 58, width, 4, shade(baseColor, 0.78));
+  box(left + 4, 60, width - 8, 2, '#b9ab93');
   if (category === 'housing') {
     fillPolygon(
       png,
@@ -608,15 +731,41 @@ function drawBuilding(png, ox, oy, kind, category, baseColor, width, height) {
     for (let i = 0; i < 4; i += 1) {
       box(left + 4 + i * ((width - 8) / 4), top + 1, (width - 8) / 4 - 1, 3, '#c26a50');
     }
+    for (let row = 0; row < 2; row += 1) {
+      for (let x = left - 2 + row; x < left + width + 2; x += 4) {
+        box(x, top + 2 + row * 2, 2, 1, row % 2 === 0 ? '#8a4a34' : '#c26a50');
+      }
+    }
     box(cx - 5, 62 - 14, 10, 14, wood);
     box(cx - 6, 62 - 15, 12, 2, '#7a4a30');
+    box(cx + 3, 62 - 10, 2, 2, '#e8c25a');
     box(left + 6, top + 16, 9, 8, '#f5c76b');
     box(left + width - 15, top + 16, 9, 8, '#f5c76b');
     outline(left + 6, top + 16, 9, 8, '#3d2a1e');
     outline(left + width - 15, top + 16, 9, 8, '#3d2a1e');
+    box(left + 5, top + 24, 11, 1, '#e8dcc3');
+    box(left + width - 16, top + 24, 11, 1, '#e8dcc3');
     box(left + 5, top + 30, width - 10, 2, '#8f6b4f');
     box(left + 5, top + 32, width - 10, 2, '#d7b184');
-    if (kind === 'vivienda-upper' || kind === 'vivienda-luxury' || kind === 'vivienda-family') {
+    if (variant !== 1) {
+      // Persianas / rejas de ventana.
+      box(left + 6, top + 17, 2, 6, '#b06a48');
+      box(left + width - 8, top + 17, 2, 6, '#b06a48');
+    }
+    if (variant === 2) {
+      // Macetas bajo las ventanas.
+      box(left + 6, top + 25, 9, 2, '#5a8f4d');
+      box(left + width - 15, top + 25, 9, 2, '#5a8f4d');
+      px(left + 8, top + 24, '#e8764f');
+      px(left + width - 13, top + 24, '#e8c25a');
+    }
+    if (
+      kind === 'vivienda-upper' ||
+      kind === 'vivienda-luxury' ||
+      kind === 'vivienda-family' ||
+      kind === 'vivienda-escalonada' ||
+      kind === 'vivienda-repartida'
+    ) {
       box(left + 4, top + 27, width - 8, 3, '#6d4a2d');
       for (let i = 0; i < 5; i += 1)
         box(left + 6 + i * ((width - 12) / 5), top + 25, 2, 3, '#6d4a2d');
@@ -624,6 +773,42 @@ function drawBuilding(png, ox, oy, kind, category, baseColor, width, height) {
     if (kind === 'vivienda-luxury') {
       box(left, top - 2, width, 2, '#d9b44a');
       for (let i = 0; i < 3; i += 1) box(left + 12 + i * 14, top + 28, 4, 6, trim);
+    }
+    if (kind === 'vivienda-repartida') {
+      // Portón lateral y ventanas adicionales de vivienda compartida.
+      box(left + width - 13, 62 - 16, 8, 16, wood);
+      box(left + width - 12, 62 - 15, 6, 14, '#7a4a30');
+      box(left + 4, top + 34, 8, 6, '#9bc7cd');
+      outline(left + 4, top + 34, 8, 6, '#3d2a1e');
+    }
+    if (kind === 'vivienda-portal') {
+      // Portal con arco y banco lateral.
+      fillPolygon(
+        png,
+        [
+          [ox + cx - 9, oy + 62 - 14],
+          [ox + cx - 6, oy + 62 - 20],
+          [ox + cx, oy + 62 - 22],
+          [ox + cx + 6, oy + 62 - 20],
+          [ox + cx + 9, oy + 62 - 14],
+        ],
+        trim,
+      );
+      box(cx - 4, 62 - 14, 8, 14, wood);
+      box(left + 3, 56, 10, 2, '#9a6b42');
+      box(left + 4, 58, 2, 4, '#3f3a35');
+      box(left + 10, 58, 2, 4, '#3f3a35');
+    }
+    if (kind === 'vivienda-escalonada') {
+      // Segunda planta escalonada y barandilla corrida.
+      box(left + width * 0.5, top - 3, width * 0.5, 5, shade(baseColor, 0.86));
+      for (let i = 0; i < 4; i += 1) {
+        box(left + width * 0.5 + 3 + i * 7, top - 1, 4, 3, '#9bc7cd');
+      }
+      box(left + 2, top + 33, width - 4, 2, '#6d4a2d');
+      for (let x = left + 4; x < left + width - 3; x += 5) {
+        box(x, top + 30, 1, 4, '#6d4a2d');
+      }
     }
     return;
   }
@@ -713,17 +898,46 @@ function drawBuilding(png, ox, oy, kind, category, baseColor, width, height) {
     box(cx - 9, 62 - 15, 18, 5, '#d9b44a');
   }
   box(left + 3, top + 34, width - 6, 2, '#d7b184');
+  // Detalles de fachada de servicio/institución según variante.
+  if (variant !== 0) {
+    box(left + width - 11, top + 28, 7, 5, '#d8d1c2');
+    box(left + width - 10, top + 29, 5, 1, '#a9a49a');
+    box(left + width - 10, top + 31, 5, 1, '#a9a49a');
+  }
+  if (
+    kind === 'bodega' ||
+    kind === 'mercado' ||
+    kind === 'cafeteria' ||
+    kind === 'restaurante' ||
+    kind === 'farmacia'
+  ) {
+    // Toldo corto con franjas.
+    for (let i = 0; i < 6; i += 1) {
+      box(
+        left + 4 + i * ((width - 8) / 6),
+        top + 17,
+        (width - 8) / 6,
+        2,
+        i % 2 === 0 ? '#b4473f' : '#f4e6c8',
+      );
+    }
+  }
+  if (variant === 2) {
+    // Farol y buzón de fachada.
+    box(left + width - 7, top + 17, 2, 2, '#e8c25a');
+    box(left + 4, top + 28, 5, 4, '#4d7fae');
+  }
 }
 
 function buildBuildings() {
   const cell = 64;
   const columns = 4;
-  const rows = 5;
+  const rows = Math.ceil(BUILDINGS.length / columns);
   const png = createCanvas(columns * cell, rows * cell);
   const frames = BUILDINGS.map(([id, label, category, color, width, height], index) => {
     const column = index % columns;
     const row = Math.floor(index / columns);
-    drawBuilding(png, column * cell, row * cell, id, category, color, width, height);
+    drawBuilding(png, column * cell, row * cell, id, category, color, width, height, index);
     return {
       id,
       label,
@@ -733,6 +947,7 @@ function buildBuildings() {
       footprint: { width, height },
       anchor: { x: 32, y: 62 },
       origin: 'bottom-center',
+      variant: (id.length + index) % 3,
     };
   });
   return { png, frames, columns, rows, cellWidth: cell, cellHeight: cell };
@@ -800,7 +1015,7 @@ const NPC_APPEARANCES = [
 export const CITIZEN = {
   frameWidth: 16,
   frameHeight: 24,
-  columns: 24,
+  columns: 29,
   frames: {
     idle: [0, 1],
     'walk-south': [2, 3, 4, 5],
@@ -810,6 +1025,9 @@ export const CITIZEN = {
     interact: [18, 19],
     sit: [20],
     phone: [21, 22],
+    'idle-north': [23, 24],
+    'idle-east': [25, 26],
+    'idle-west': [27, 28],
   },
   animations: [
     { name: 'idle', frames: [0, 1], fps: 2, loop: true },
@@ -820,6 +1038,9 @@ export const CITIZEN = {
     { name: 'interact', frames: [18, 19], fps: 4, loop: false },
     { name: 'sit', frames: [20], fps: 1, loop: false },
     { name: 'phone', frames: [21, 22], fps: 3, loop: true },
+    { name: 'idle-north', frames: [23, 24], fps: 1.5, loop: true },
+    { name: 'idle-east', frames: [25, 26], fps: 1.5, loop: true },
+    { name: 'idle-west', frames: [27, 28], fps: 1.5, loop: true },
   ],
 };
 
@@ -895,18 +1116,30 @@ function mirrorGrid(grid) {
   return grid.map((row) => row.slice().reverse());
 }
 
+/** Pose de reposo propia de una orientación; distinta del primer frame de caminar. */
+function idleGrid(base, frame) {
+  const grid = cloneGrid(base);
+  if (frame === 0) {
+    for (const y of [11, 12, 13]) {
+      if (base[y]?.[3] !== '.') setGrid(grid, 2, y, 'O');
+      if (base[y]?.[12] !== '.') setGrid(grid, 13, y, 'O');
+    }
+  } else {
+    for (const y of [10, 11]) {
+      if (base[y]?.[3] !== '.') setGrid(grid, 2, y, 'S');
+      if (base[y]?.[12] !== '.') setGrid(grid, 13, y, 'S');
+    }
+  }
+  return grid;
+}
+
 function citizenFrames(appearance) {
   const sprite = composeAvatar(appearance);
   const base = fromSprite(sprite);
   const palette = sprite.palette;
   const frames = Array.from({ length: CITIZEN.columns }, blankGrid);
-  frames[0] = cloneGrid(base);
-  const idle1 = cloneGrid(base);
-  for (const y of [10, 11, 12]) {
-    if (base[y][3] !== '.') setGrid(idle1, 2, y, 'O');
-    if (base[y][12] !== '.') setGrid(idle1, 13, y, 'O');
-  }
-  frames[1] = idle1;
+  frames[0] = idleGrid(base, 0);
+  frames[1] = idleGrid(base, 1);
   const north = northGrid(base);
   frames[6] = north;
   frames[7] = shiftLeg(north, (x) => x <= 7, -1, 0);
@@ -967,6 +1200,15 @@ function citizenFrames(appearance) {
   setGrid(phone2, 14, 8, 'D');
   setGrid(phone2, 14, 9, 'S');
   frames[22] = phone2;
+  const idleNorth = northGrid(base);
+  frames[23] = idleGrid(idleNorth, 0);
+  frames[24] = idleGrid(idleNorth, 1);
+  const idleEast = eastGrid(base);
+  frames[25] = idleGrid(idleEast, 0);
+  frames[26] = idleGrid(idleEast, 1);
+  const idleWest = mirrorGrid(idleEast);
+  frames[27] = idleGrid(idleWest, 0);
+  frames[28] = idleGrid(idleWest, 1);
   return { frames, palette };
 }
 
@@ -1064,11 +1306,24 @@ function drawVehicle(png, ox, oy, kind, color, orientation) {
     box(startX + (isBus ? 18 : 13), 14, isBus ? 7 : 6, 5, glass);
     box(startX + 3, 22, 5, 4, wheel);
     box(startX + length - 8, 22, 5, 4, wheel);
-    if (isBus) box(startX, 18, length, 2, '#f4e6c8');
+    box(startX + 4, 23, 3, 2, '#c9c6bd');
+    box(startX + length - 7, 23, 3, 2, '#c9c6bd');
+    box(startX - 1, 17, 2, 3, '#f2c14e');
+    box(startX + length - 1, 17, 2, 2, '#c94f3f');
+    box(startX, 24, length, 1, '#1f2933');
+    box(startX + length / 2 - 1, 13, 3, 2, '#2f3338');
+    if (isBus) {
+      box(startX, 18, length, 2, '#f4e6c8');
+      for (let i = 0; i < 4; i += 1) box(startX + 3 + i * 6, 13, 4, 3, glass);
+    }
     if (kind === 'service-vehicle') box(startX + 10, 9, 6, 3, '#e8a33d');
+    if (kind === 'car-modern') box(startX + 2, 18, length - 4, 1, shade(color, 1.25));
     if (kind === 'almendron') {
       box(startX + 5, 9, length - 12, 3, shade(color, 1.15));
       box(startX + 1, 19, length - 2, 1, '#f4e6c8');
+      box(startX + 1, 22, 2, 4, '#d8d1c2');
+      box(startX + length - 3, 22, 2, 4, '#d8d1c2');
+      box(startX + 9, 8, 5, 1, '#d8d1c2');
     }
   } else {
     const length = isBus ? 28 : isVan ? 24 : 22;
@@ -1083,11 +1338,19 @@ function drawVehicle(png, ox, oy, kind, color, orientation) {
     box(21, startY + 3, 3, 5, wheel);
     box(8, startY + length - 8, 3, 5, wheel);
     box(21, startY + length - 8, 3, 5, wheel);
+    box(13, startY - 1, 3, 2, '#f2c14e');
+    box(16, startY - 1, 3, 2, '#f2c14e');
+    box(13, startY + length - 1, 3, 2, '#c94f3f');
+    box(16, startY + length - 1, 3, 2, '#c94f3f');
+    box(10, startY + Math.round(length / 2), 2, 2, '#2f3338');
+    box(20, startY + Math.round(length / 2), 2, 2, '#2f3338');
     if (isBus) box(11, startY + length - 4, 10, 2, '#f4e6c8');
     if (kind === 'service-vehicle') box(12, startY + 1, 8, 3, '#e8a33d');
+    if (kind === 'car-modern') box(13, startY + 2, 1, length - 4, shade(color, 1.25));
     if (kind === 'almendron') {
       box(13, startY + 6, 6, 2, shade(color, 1.15));
       box(12, startY + 1, 8, 1, '#f4e6c8');
+      box(12, startY + length - 3, 8, 2, '#d8d1c2');
     }
   }
 }
@@ -1854,7 +2117,16 @@ function atlasMetadata({
   return {
     schema: 'nemesis.asset-atlas/1',
     assetId,
-    license: { id: LICENSE.id, version: LICENSE.version, file: LICENSE.file },
+    license: {
+      id: LICENSE.id,
+      version: LICENSE.version,
+      file: LICENSE.file,
+      scope: LICENSE.scope,
+      commercialUse: LICENSE.commercialUse,
+      modification: LICENSE.modification,
+      embeddedDistribution: LICENSE.embeddedDistribution,
+      standaloneRedistribution: LICENSE.standaloneRedistribution,
+    },
     image,
     cell: { width: cellWidth, height: cellHeight },
     grid: { columns, rows },
@@ -1912,7 +2184,12 @@ async function writeAsset({
     licenseStatus,
     licenseId: LICENSE.id,
     licenseFile: LICENSE.file,
-    redistributionAllowed: false,
+    embeddedDistribution: true,
+    standaloneRedistribution: false,
+    distributionReady: false,
+    reviewedBy: null,
+    reviewedAt: null,
+    licenseEvidence: null,
     provider: PRODUCER,
     provenance:
       'Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.',
@@ -1960,10 +2237,10 @@ async function main() {
         maskBits: { north: 1, east: 2, south: 4, west: 8 },
       },
     }),
-    integrationStatus: 'integrated',
+    integrationStatus: 'partially-integrated',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
     integrationNotes:
-      'Centros 0-3 y las 16 máscaras de transición se consumen mediante autotiling por prioridad en la escena. El piloto INLAND usa césped, tierra, acera y asfalto; el resto de materiales (agua, arena, orilla, interiores) quedan disponibles para escenas COASTAL e interiores.',
+      '6 de 15 familias están integradas en el autotiling actual: grass, dirt, sidewalk y asphalt en el piloto urbano; water y sand en la plantilla costera. Las otras 9 (shore, curb, cobblestone, path, patio, hydraulic, commercial-tile, interior-wood, garden) están producidas y validadas pero ninguna escena actual las pinta. Cada familia declara integrationStatus en los metadatos.',
     consumerChecks: [
       'apps/web/src/game/territory/terrainAutotile.test.ts',
       'apps/web/src/game/territory/assetConsumers.test.ts',
@@ -1976,7 +2253,7 @@ async function main() {
     name: 'Mobiliario, vegetación y ambiente urbano',
     category: 'props',
     description:
-      '24 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente).',
+      '32 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente).',
     tags: ['props', 'vegetation', 'street-furniture', 'pixel-art'],
     relativePath: 'assets/generated/props/urban-props-v002.png',
     png: props.png,
@@ -1993,7 +2270,7 @@ async function main() {
     integrationStatus: 'partially-integrated',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
     integrationNotes:
-      '7 de 24 frames se consumen en el piloto (palm-large, palm-small, street-lamp, laundry-line, crate, market-stall y domino-table). Los otros 17 props están producidos y validados, sin consumidor en la escena actual. La farola usa el PNG desde la corrección de drawDecorationSprite.',
+      '7 de 32 frames se consumen en el piloto (palm-large, palm-small, street-lamp, laundry-line, crate, market-stall y domino-table). Los otros 25 props (mobiliario de parque, hidrante, soporte de bicicletas, prensa, cesta de ropa y demás) están producidos y validados, sin consumidor en la escena actual. La farola usa el PNG desde la corrección de drawDecorationSprite.',
     consumerChecks: [
       'apps/web/src/game/territory/decorationSprites.test.ts',
       'apps/web/src/game/territory/assetConsumers.test.ts',
@@ -2006,7 +2283,7 @@ async function main() {
     name: 'Prefabs compartidos de servicios y vivienda VIS-001',
     category: 'buildings',
     description:
-      '20 prefabs originales de 64x64: 15 arquetipos compartidos y 5 categorías de vivienda (ECONOMY, STANDARD, FAMILY, UPPER, LUXURY).',
+      '23 prefabs originales de 64x64: 15 arquetipos compartidos y 8 diseños de vivienda (cinco categorías VIS-001 ECONOMY, STANDARD, FAMILY, UPPER, LUXURY y tres tipologías adicionales: repartida, portal y escalonada).',
     tags: ['prefabs', 'VIS-001', 'housing', 'buildings'],
     relativePath: 'assets/generated/buildings/community-prefabs-v002.png',
     png: buildings.png,
@@ -2023,7 +2300,7 @@ async function main() {
     integrationStatus: 'partially-integrated',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
     integrationNotes:
-      '7 de 20 prefabs se consumen en el piloto (bodega, consultorio, escuela, mercado, casa, delegacion y parque). Son arquetipos VIS-001 compartidos, sin variantes provinciales; los otros 13 prefabs quedan preparados para más barrios y categorías de vivienda.',
+      '7 de 23 prefabs se consumen en el piloto (bodega, consultorio, escuela, mercado, casa, delegacion y parque). Son arquetipos VIS-001 compartidos con variación de fachada determinista, sin variantes provinciales; los otros 16 prefabs quedan preparados para más barrios y tipologías de vivienda.',
     consumerChecks: [
       'apps/web/src/game/territory/assetConsumers.test.ts',
       'apps/web/src/game/assets.test.ts',
@@ -2055,7 +2332,13 @@ async function main() {
         footBaselinePx: 23,
         directions: ['south', 'north', 'east', 'west'],
         frameLayout: CITIZEN.frames,
-        idleByFacing: { south: 0, north: 6, east: 10, west: 14 },
+        idleByFacing: { south: 0, north: 23, east: 25, west: 27 },
+        idleFramesByFacing: {
+          south: [0, 1],
+          north: [23, 24],
+          east: [25, 26],
+          west: [27, 28],
+        },
         preparedStates: ['interact', 'sit', 'phone'],
         animations: CITIZEN.animations,
         priorities: { idle: 0, walk: 1, interact: 2, sit: 3, phone: 2 },
@@ -2072,7 +2355,7 @@ async function main() {
     integrationStatus: 'partially-integrated',
     sceneUsage: ['apps/web/src/game/actor.ts', 'apps/web/src/game/NeighborhoodScene.ts'],
     integrationNotes:
-      'La máquina de estados visual consume idle y walk en cuatro direcciones con la orientación conservada en reposo. Los frames interact, sit y phone están producidos y validados, pero el juego todavía no tiene estados de actor que los activen; quedan preparados.',
+      'La máquina de estados visual consume idle y walk en cuatro direcciones. Cada orientación tiene dos poses de reposo propias (columnas 0-1, 23-24, 25-26, 27-28) distintas del primer frame de caminar. Los frames interact, sit y phone están producidos y validados, pero el juego todavía no tiene estados de actor que los activen; quedan preparados.',
     consumerChecks: [
       'apps/web/src/game/actorState.test.ts',
       'apps/web/src/game/territory/assetConsumers.test.ts',
@@ -2227,7 +2510,12 @@ async function mergeCatalog() {
     ...asset,
     licenseId: LICENSE.id,
     licenseFile: LICENSE.file,
-    redistributionAllowed: false,
+    embeddedDistribution: true,
+    standaloneRedistribution: false,
+    distributionReady: false,
+    reviewedBy: null,
+    reviewedAt: null,
+    licenseEvidence: null,
   }));
   manifest.assets = [...legacyWithLicense, ...generated];
   await saveJson(manifestPath, manifest);
@@ -2246,6 +2534,11 @@ async function mergeCatalog() {
     file: asset.path,
     sha256: asset.sha256,
     status: 'draft',
+    licenseStatus: 'owner-review-required',
+    distributionReady: false,
+    reviewedBy: null,
+    reviewedAt: null,
+    licenseEvidence: null,
     integrationStatus: asset.integrationStatus,
     note: `${asset.description} Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.`,
   }));
@@ -2254,6 +2547,11 @@ async function mergeCatalog() {
     return {
       ...asset,
       license: { ...LICENSE },
+      licenseStatus: asset.licenseStatus ?? 'owner-review-required',
+      distributionReady: asset.distributionReady ?? false,
+      reviewedBy: asset.reviewedBy ?? null,
+      reviewedAt: asset.reviewedAt ?? null,
+      licenseEvidence: asset.licenseEvidence ?? null,
       ...(fromManifest?.integrationStatus !== undefined
         ? { integrationStatus: fromManifest.integrationStatus }
         : {}),
@@ -2263,7 +2561,7 @@ async function mergeCatalog() {
   registry.notice =
     'Los assets originales del proyecto se rigen por ' +
     LICENSE.id +
-    '. Se permite su distribución integrada exclusivamente en el videojuego oficial; no se permite su redistribución independiente. Los assets de terceros conservan sus licencias originales.';
+    '. La licencia autoriza la distribución integrada exclusivamente dentro del videojuego oficial (embeddedDistribution=true) y prohíbe la redistribución independiente de los archivos (standaloneRedistribution=false). Los assets de terceros conservan sus licencias originales.';
   await saveJson(registryPath, registry);
 }
 

@@ -427,6 +427,19 @@ export function validateAtlasMetadata(metadata, png) {
           edgeMismatch(0, y, west, 'oeste');
           edgeMismatch(cell.width - 1, y, east, 'este');
         }
+        for (const [cornerX, cornerY, expectedOpaque, cornerLabel] of [
+          [0, 0, north && west, 'esquina noroeste'],
+          [cell.width - 1, 0, north && east, 'esquina noreste'],
+          [0, cell.height - 1, south && west, 'esquina suroeste'],
+          [cell.width - 1, cell.height - 1, south && east, 'esquina sureste'],
+        ]) {
+          const alpha = pixelAt(png, originX + cornerX, originY + cornerY)[3];
+          if (expectedOpaque && alpha !== 255) {
+            errors.push(`familia ${family.id}: máscara ${mask} debe conservar la ${cornerLabel}`);
+          } else if (!expectedOpaque && alpha !== 0) {
+            errors.push(`familia ${family.id}: máscara ${mask} debe recortar la ${cornerLabel}`);
+          }
+        }
         if (
           pixelAt(
             png,
@@ -580,8 +593,14 @@ export function validateRepository(root = defaultRoot) {
     if (asset.licenseFile !== 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md') {
       errors.push(`Archivo de licencia incorrecto o ausente: ${asset.id}`);
     }
-    if (asset.redistributionAllowed !== false) {
+    if (asset.redistributionAllowed !== undefined && asset.redistributionAllowed !== false) {
       errors.push(`Redistribución independiente no puede permitirse: ${asset.id}`);
+    }
+    if (asset.embeddedDistribution !== true) {
+      errors.push(`El recurso debe autorizar distribución integrada: ${asset.id}`);
+    }
+    if (asset.standaloneRedistribution !== false) {
+      errors.push(`El recurso debe prohibir redistribución independiente: ${asset.id}`);
     }
     if (!INTEGRATION_STATUSES.includes(asset.integrationStatus)) {
       errors.push(
@@ -618,16 +637,33 @@ export function validateRepository(root = defaultRoot) {
     hashes.set(digest, asset.id);
 
     if (asset.status === 'approved') {
-      if (asset.licenseStatus !== 'redistribution-cleared')
+      if (asset.licenseStatus !== 'rights-cleared')
         errors.push(`Aprobación prematura (derechos): ${asset.id}`);
       if (asset.integrationStatus !== 'integrated')
         errors.push(`Aprobación prematura (integración): ${asset.id}`);
       if (asset.validationStatus !== 'validated')
         errors.push(`Aprobación prematura (validación): ${asset.id}`);
-      if (asset.reviewedBy === undefined || asset.reviewedBy === null)
-        errors.push(`Aprobación sin revisión: ${asset.id}`);
+      if (typeof asset.reviewedBy !== 'string' || asset.reviewedBy.trim() === '')
+        errors.push(`Aprobación sin revisor identificado: ${asset.id}`);
+      if (typeof asset.reviewedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(asset.reviewedAt))
+        errors.push(`Aprobación sin fecha de revisión válida: ${asset.id}`);
+      if (
+        asset.licenseEvidence === undefined ||
+        asset.licenseEvidence === null ||
+        (typeof asset.licenseEvidence === 'string' && asset.licenseEvidence.trim() === '')
+      )
+        errors.push(`Aprobación sin evidencia de derechos: ${asset.id}`);
+      if (asset.distributionReady !== true)
+        errors.push(`Aprobación sin distributionReady=true: ${asset.id}`);
+      if (asset.embeddedDistribution !== true || asset.standaloneRedistribution !== false)
+        errors.push(`Aprobación con alcance de distribución contradictorio: ${asset.id}`);
     }
-    if (asset.licenseStatus === 'redistribution-cleared' && asset.licenseEvidence === undefined) {
+    if (
+      asset.licenseStatus === 'rights-cleared' &&
+      (asset.licenseEvidence === undefined ||
+        asset.licenseEvidence === null ||
+        (typeof asset.licenseEvidence === 'string' && asset.licenseEvidence.trim() === ''))
+    ) {
       errors.push(`Derechos declarados sin evidencia: ${asset.id}`);
     }
 
@@ -708,7 +744,12 @@ export function validateRepository(root = defaultRoot) {
           if (
             metadata.license?.id !== 'LicenseRef-Nemesis-Cuba-Assets-1.0' ||
             metadata.license?.version !== '1.0' ||
-            metadata.license?.file !== 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md'
+            metadata.license?.file !== 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md' ||
+            metadata.license?.scope !== 'nemesis-cuba-game-only' ||
+            metadata.license?.embeddedDistribution !== true ||
+            metadata.license?.standaloneRedistribution !== false ||
+            metadata.license?.commercialUse !== true ||
+            metadata.license?.modification !== true
           ) {
             errors.push(
               `${asset.metadataPath}: licencia ausente o distinta de la licencia de assets`,
@@ -750,12 +791,31 @@ export function validateRepository(root = defaultRoot) {
       if (
         registered.license?.embeddedDistribution !== true ||
         registered.license?.standaloneRedistribution !== false ||
-        registered.license?.scope !== 'nemesis-cuba-game-only'
+        registered.license?.scope !== 'nemesis-cuba-game-only' ||
+        registered.license?.commercialUse !== true ||
+        registered.license?.modification !== true ||
+        registered.license?.thirdPartyReuse !== false ||
+        registered.license?.aiTraining !== false
       ) {
         errors.push(`Alcance de licencia incorrecto en el registro: ${asset.id}`);
       }
-      if (registered.status === 'approved' && registered.license?.redistribution !== true) {
-        errors.push(`Registro aprobado sin redistribución: ${asset.id}`);
+      if (registered.license?.redistribution !== undefined) {
+        errors.push(`Campo obsoleto redistribution en la licencia del registro: ${asset.id}`);
+      }
+      if (registered.licenseStatus !== asset.licenseStatus) {
+        errors.push(`Estado de licencia del registro no coincide: ${asset.id}`);
+      }
+      if ((registered.distributionReady ?? false) !== (asset.distributionReady ?? false)) {
+        errors.push(`distributionReady del registro no coincide: ${asset.id}`);
+      }
+      if ((registered.reviewedBy ?? null) !== (asset.reviewedBy ?? null)) {
+        errors.push(`Revisor del registro no coincide: ${asset.id}`);
+      }
+      if ((registered.reviewedAt ?? null) !== (asset.reviewedAt ?? null)) {
+        errors.push(`Fecha de revisión del registro no coincide: ${asset.id}`);
+      }
+      if ((registered.licenseEvidence ?? null) !== (asset.licenseEvidence ?? null)) {
+        errors.push(`Evidencia de derechos del registro no coincide: ${asset.id}`);
       }
       if (registered.integrationStatus !== asset.integrationStatus) {
         errors.push(`Estado de integración del registro no coincide: ${asset.id}`);

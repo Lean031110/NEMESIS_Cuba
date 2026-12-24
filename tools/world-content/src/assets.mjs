@@ -1,25 +1,70 @@
 // Asset registry validation (tercera pasada, D3).
 //
 // El registro cataloga activos visuales y su licencia. No contiene binarios.
-// Un activo `approved` debe tener archivo, licencia y SHA-256; un placeholder
-// dibujado por código puede estar `draft` sin archivo, y nunca se presenta como
-// arte final aprobado.
+// Un activo `approved` debe tener archivo, licencia, SHA-256, distribución
+// integrada autorizada, prohibición de redistribución independiente, revisor y
+// evidencia de derechos. Un placeholder dibujado por código puede estar `draft`
+// sin archivo, y nunca se presenta como arte final aprobado.
+//
+// Modelo de permisos (sin contradicciones):
+// - `embeddedDistribution`: el recurso puede distribuirse dentro del videojuego
+//   oficial y sus builds/actualizaciones/materiales oficiales.
+// - `standaloneRedistribution`: el recurso puede publicarse o venderse como
+//   archivo o pack independiente. La licencia del proyecto lo prohíbe (false).
+// - `commercialUse`: uso comercial lícito dentro del producto oficial.
+// - `modification`: edición por colaboradores autorizados del proyecto.
+// - `thirdPartyReuse` / `aiTraining`: reutilización ajena y entrenamiento de IA,
+//   ambos prohibidos para la licencia del proyecto.
 
 export const ASSET_STATUSES = Object.freeze(['draft', 'review', 'approved', 'rejected']);
 export const ASSET_KINDS = Object.freeze(['code-drawn-placeholder', 'sprite-sheet', 'image']);
+export const LICENSE_STATUSES = Object.freeze(['owner-review-required', 'rights-cleared']);
 
-const PROJECT_ASSET_LICENSE_ID = 'LicenseRef-Nemesis-Cuba-Assets-1.0';
-const PROJECT_ASSET_LICENSE_FILE = 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md';
+export const PROJECT_ASSET_LICENSE_ID = 'LicenseRef-Nemesis-Cuba-Assets-1.0';
+export const PROJECT_ASSET_LICENSE_FILE = 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md';
 
-const LICENSE_KEYS = [
+const LICENSE_KEYS = Object.freeze([
   'id',
   'version',
+  'scope',
   'commercialUse',
   'modification',
-  'redistribution',
   'attribution',
   'file',
-];
+  'embeddedDistribution',
+  'standaloneRedistribution',
+  'thirdPartyReuse',
+  'aiTraining',
+]);
+
+export const PROJECT_ASSET_LICENSE_EXPECTED = Object.freeze({
+  version: '1.0',
+  file: PROJECT_ASSET_LICENSE_FILE,
+  scope: 'nemesis-cuba-game-only',
+  commercialUse: true,
+  modification: true,
+  attribution: false,
+  embeddedDistribution: true,
+  standaloneRedistribution: false,
+  thirdPartyReuse: false,
+  aiTraining: false,
+});
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function nonEmptyString(value) {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+function hasEvidence(value) {
+  if (nonEmptyString(value)) return true;
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value).length > 0
+  );
+}
 
 /**
  * Devuelve hallazgos de validación. `error` bloquea; `warning` exige revisión.
@@ -80,6 +125,13 @@ export function validateAssetRegistry(registry) {
         message: `${at}.originUrl debe ser una URL https`,
       });
     }
+    if (asset.licenseStatus !== undefined && !LICENSE_STATUSES.includes(asset.licenseStatus)) {
+      findings.push({
+        code: 'INVALID_LICENSE_STATUS',
+        severity: 'error',
+        message: `${at}.licenseStatus desconocido: ${String(asset.licenseStatus)}`,
+      });
+    }
     const license = asset.license;
     if (!license || typeof license !== 'object' || Array.isArray(license)) {
       findings.push({
@@ -88,6 +140,13 @@ export function validateAssetRegistry(registry) {
         message: `${at}.license es obligatorio`,
       });
     } else {
+      if (Object.hasOwn(license, 'redistribution')) {
+        findings.push({
+          code: 'PROJECT_ASSET_LICENSE_LEGACY_FIELD',
+          severity: 'error',
+          message: `${at}.license.redistribution está obsoleto; usa embeddedDistribution y standaloneRedistribution`,
+        });
+      }
       for (const key of LICENSE_KEYS) {
         if (!(key in license)) {
           findings.push({
@@ -98,19 +157,7 @@ export function validateAssetRegistry(registry) {
         }
       }
       if (license.id === PROJECT_ASSET_LICENSE_ID) {
-        const expected = {
-          version: '1.0',
-          file: PROJECT_ASSET_LICENSE_FILE,
-          scope: 'nemesis-cuba-game-only',
-          commercialUse: true,
-          modification: true,
-          redistribution: false,
-          embeddedDistribution: true,
-          standaloneRedistribution: false,
-          thirdPartyReuse: false,
-          aiTraining: false,
-        };
-        for (const [key, value] of Object.entries(expected)) {
+        for (const [key, value] of Object.entries(PROJECT_ASSET_LICENSE_EXPECTED)) {
           if (license[key] !== value) {
             findings.push({
               code: 'PROJECT_ASSET_LICENSE_MISMATCH',
@@ -120,6 +167,13 @@ export function validateAssetRegistry(registry) {
           }
         }
       }
+    }
+    if (asset.distributionReady === true && asset.status !== 'approved') {
+      findings.push({
+        code: 'DISTRIBUTION_READY_WITHOUT_APPROVAL',
+        severity: 'error',
+        message: `${at} tiene distributionReady=true sin aprobación`,
+      });
     }
     if (asset.status === 'approved') {
       if (typeof asset.file !== 'string' || asset.file.trim() === '') {
@@ -136,11 +190,60 @@ export function validateAssetRegistry(registry) {
           message: `${at} está aprobado pero no tiene SHA-256`,
         });
       }
-      if (license?.redistribution !== true) {
+      if (!nonEmptyString(asset.reviewedBy)) {
         findings.push({
-          code: 'APPROVED_WITHOUT_REDISTRIBUTION',
+          code: 'APPROVED_WITHOUT_REVIEWER',
           severity: 'error',
-          message: `${at} está aprobado pero su licencia no permite redistribución`,
+          message: `${at} está aprobado pero no identifica a quien lo revisó`,
+        });
+      }
+      if (typeof asset.reviewedAt !== 'string' || !ISO_DATE.test(asset.reviewedAt)) {
+        findings.push({
+          code: 'APPROVED_WITHOUT_REVIEW_DATE',
+          severity: 'error',
+          message: `${at} está aprobado pero no tiene fecha de revisión válida (AAAA-MM-DD)`,
+        });
+      }
+      if (!hasEvidence(asset.licenseEvidence)) {
+        findings.push({
+          code: 'APPROVED_WITHOUT_EVIDENCE',
+          severity: 'error',
+          message: `${at} está aprobado pero no tiene evidencia de derechos`,
+        });
+      }
+      if (asset.licenseStatus !== 'rights-cleared') {
+        findings.push({
+          code: 'APPROVED_WITHOUT_RIGHTS',
+          severity: 'error',
+          message: `${at} está aprobado pero licenseStatus no es rights-cleared`,
+        });
+      }
+      if (asset.distributionReady !== true) {
+        findings.push({
+          code: 'APPROVED_WITHOUT_DISTRIBUTION_READY',
+          severity: 'error',
+          message: `${at} está aprobado pero distributionReady no es true`,
+        });
+      }
+      if (license?.embeddedDistribution !== true) {
+        findings.push({
+          code: 'APPROVED_WITHOUT_EMBEDDED_DISTRIBUTION',
+          severity: 'error',
+          message: `${at} está aprobado pero la licencia no autoriza distribución integrada`,
+        });
+      }
+      if (license?.standaloneRedistribution !== false) {
+        findings.push({
+          code: 'APPROVED_WITH_STANDALONE_REDISTRIBUTION',
+          severity: 'error',
+          message: `${at} está aprobado pero permite redistribución independiente`,
+        });
+      }
+      if (license?.commercialUse !== true) {
+        findings.push({
+          code: 'APPROVED_WITHOUT_COMMERCIAL_USE',
+          severity: 'error',
+          message: `${at} está aprobado pero la licencia no autoriza uso comercial en el producto`,
         });
       }
     }

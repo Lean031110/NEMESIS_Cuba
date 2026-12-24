@@ -139,8 +139,8 @@ async function main() {
     await propsCard.getByRole('button', { name: 'Ficha técnica' }).click();
     await page.locator('#detail[open]').waitFor();
     const frameCount = await page.locator('#detail canvas[data-frame]').count();
-    if (frameCount !== 24 * 3) {
-      throw new Error(`esperaba 24 frames a 1×/2×/3×; hay ${frameCount} canvases`);
+    if (frameCount !== 32 * 3) {
+      throw new Error(`esperaba 32 frames a 1×/2×/3×; hay ${frameCount} canvases`);
     }
     const scales = await page
       .locator('#detail canvas[data-frame="street-lamp"]')

@@ -54,8 +54,17 @@ function technicalIssues(asset) {
   if (asset.integrationStatus !== 'integrated' && asset.status === 'approved') {
     issues.push('Aprobado sin integración real');
   }
-  if (asset.status === 'approved' && asset.licenseStatus !== 'redistribution-cleared') {
+  if (asset.status === 'approved' && asset.licenseStatus !== 'rights-cleared') {
     issues.push('Aprobado sin derechos acreditados');
+  }
+  if (asset.status === 'approved' && asset.licenseEvidence == null) {
+    issues.push('Aprobado sin evidencia de derechos');
+  }
+  if (asset.embeddedDistribution !== true) {
+    issues.push('Sin distribución integrada autorizada');
+  }
+  if (asset.standaloneRedistribution !== false) {
+    issues.push('Redistribución independiente no prohibida');
   }
   if (state.brokenFiles.has(asset.path)) issues.push('No se pudo cargar el archivo');
   return issues;
@@ -497,9 +506,19 @@ async function showDetails(asset) {
     ['Licencia', asset.licenseId ?? '—'],
     ['Derechos', asset.licenseStatus],
     [
-      'Distribución independiente',
-      asset.redistributionAllowed === false ? 'no permitida' : 'revisar',
+      'Distribución integrada',
+      asset.embeddedDistribution === true ? 'permitida en el juego oficial' : 'revisar',
     ],
+    [
+      'Redistribución independiente',
+      asset.standaloneRedistribution === false ? 'prohibida' : 'revisar',
+    ],
+    [
+      'Revisión',
+      asset.reviewedBy ? `${asset.reviewedBy} · ${asset.reviewedAt ?? 'sin fecha'}` : '—',
+    ],
+    ['Evidencia de derechos', asset.licenseEvidence ?? '—'],
+    ['distributionReady', asset.distributionReady === true ? 'sí' : 'no'],
     ['Proveedor', asset.provider ?? '—'],
     ['Procedencia', asset.provenance ?? '—'],
     ['Etiquetas', (asset.tags ?? []).join(', ') || '—'],

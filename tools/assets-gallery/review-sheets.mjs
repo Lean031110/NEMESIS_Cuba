@@ -19,6 +19,11 @@ const manifest = JSON.parse(
   readFileSync(resolve(root, 'tools/assets-gallery/manifest.json'), 'utf8'),
 );
 
+const sceneShots = [
+  'docs/art/evidence/game-barrio-dentro-1366x768.png',
+  'docs/art/evidence/game-phaser-1366x768.png',
+].filter((path) => existsSync(resolve(root, path)));
+
 const sheets = [
   {
     slug: 'terrain',
@@ -127,7 +132,17 @@ async function main() {
         .frames figure{display:grid;gap:2px} .frames figcaption{font-size:10px}
         ul{margin:4px 0 0;padding-left:18px}
       </style></head><body><h1>NÉMESIS CUBA · revisión de ${escapeHtml(sheet.title)}</h1>
-      ${assets.map(assetBlock).join('')}</body></html>`;
+      ${assets.map(assetBlock).join('')}
+      ${
+        sceneShots.length > 0
+          ? `<section class="asset"><h2>Escena real en Phaser (QA)</h2><p>Captura de la escena jugable donde se consumen terreno, props, edificios, ciudadanos y vehículos. No es arte final ni aprobación.</p>${sceneShots
+              .map(
+                (path) =>
+                  `<figure><figcaption>${escapeHtml(path)}</figcaption><img src="${dataUrl(resolve(root, path))}" style="width:100%;max-width:1100px" alt="Escena Phaser"></figure>`,
+              )
+              .join('')}</section>`
+          : ''
+      }</body></html>`;
       await page.setContent(html, { waitUntil: 'load' });
       await page.evaluate(async () => {
         for (const block of document.querySelectorAll('.extra')) {

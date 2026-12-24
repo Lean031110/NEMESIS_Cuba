@@ -1,21 +1,75 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
+  ACTOR_DIRECTION_BASE,
   ACTOR_IDLE_COLUMNS,
+  ACTOR_IDLE_FRAMES,
   ACTOR_PREPARED_STATES,
   actorFrameColumn,
+  actorIdleColumn,
   actorVisualState,
 } from './actorState';
 
+interface PngImage {
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8Array;
+}
+
+const require = createRequire(import.meta.url);
+const { PNG } = require('pngjs') as { PNG: { sync: { read: (bytes: Buffer) => PngImage } } };
+
+function columnHash(png: PngImage, column: number, row = 0): string {
+  const hash = createHash('sha256');
+  for (let y = 0; y < 24; y += 1) {
+    const offset = ((row * 24 + y) * png.width + column * 16) * 4;
+    const pixel = Array.from(png.data.slice(offset, offset + 16 * 4));
+    hash.update(Buffer.from(pixel));
+  }
+  return hash.digest('hex');
+}
+
+function columnIsVisible(png: PngImage, column: number, row = 0): boolean {
+  for (let y = 0; y < 24; y += 1) {
+    for (let x = 0; x < 16; x += 1) {
+      const offset = ((row * 24 + y) * png.width + column * 16 + x) * 4;
+      if (png.data[offset + 3] !== 0) return true;
+    }
+  }
+  return false;
+}
+
 describe('máquina de estados visual del actor', () => {
-  it('conserva la orientación en reposo sin alternar de frame con el tiempo', () => {
+  it('cada orientación tiene dos frames de reposo propios y conserva la orientación', () => {
     for (const facing of ['south', 'north', 'east', 'west'] as const) {
-      const columns = [0, 120, 480, 960, 5_000].map((time) =>
+      const frames = ACTOR_IDLE_FRAMES[facing];
+      expect(frames).toHaveLength(2);
+      expect(ACTOR_IDLE_COLUMNS[facing]).toBe(frames[0]);
+      const sampled = [0, 650, 1300, 1950].map((time) =>
         actorFrameColumn({ state: 'idle', facing, time, animate: true }),
       );
-      expect(new Set(columns)).toEqual(new Set([ACTOR_IDLE_COLUMNS[facing]]));
+      expect(new Set(sampled)).toEqual(new Set(frames));
+      for (const column of sampled) {
+        expect(frames).toContain(column);
+      }
     }
-    expect(ACTOR_IDLE_COLUMNS).toEqual({ south: 0, north: 6, east: 10, west: 14 });
+    expect(ACTOR_IDLE_COLUMNS).toEqual({ south: 0, north: 23, east: 25, west: 27 });
+  });
+
+  it('los frames de reposo no se solapan con los de caminar', () => {
+    const walkColumns = new Set<number>();
+    for (const facing of ['south', 'north', 'east', 'west'] as const) {
+      for (let step = 0; step < 4; step += 1) {
+        walkColumns.add(ACTOR_DIRECTION_BASE[facing] + step);
+      }
+    }
+    for (const facing of ['south', 'north', 'east', 'west'] as const) {
+      for (const column of ACTOR_IDLE_FRAMES[facing]) {
+        expect(walkColumns.has(column)).toBe(false);
+      }
+    }
   });
 
   it('cicla los cuatro frames de caminar sin salir del rango de su dirección', () => {
@@ -36,10 +90,11 @@ describe('máquina de estados visual del actor', () => {
     }
   });
 
-  it('con movimiento reducido usa un frame fijo de la orientación actual', () => {
+  it('con movimiento reducido usa un frame fijo de reposo de la orientación actual', () => {
     for (const facing of ['south', 'north', 'east', 'west'] as const) {
       const column = actorFrameColumn({ state: 'walk', facing, time: 500, animate: false });
       expect(column).toBe(ACTOR_IDLE_COLUMNS[facing]);
+      expect(actorIdleColumn(facing, 500, false)).toBe(ACTOR_IDLE_COLUMNS[facing]);
     }
   });
 
@@ -61,6 +116,37 @@ describe('máquina de estados visual del actor', () => {
     );
     expect(metadata.assetId).toBe('characters-citizens-v002');
     expect(metadata.idleByFacing).toEqual(ACTOR_IDLE_COLUMNS);
+    expect(metadata.idleFramesByFacing).toEqual(ACTOR_IDLE_FRAMES);
     expect(metadata.preparedStates).toEqual([...ACTOR_PREPARED_STATES]);
+    for (const [name, frames] of Object.entries(ACTOR_IDLE_FRAMES) as [
+      string,
+      readonly number[],
+    ][]) {
+      if (name === 'south') {
+        expect(metadata.frameLayout.idle).toEqual([...frames]);
+      } else {
+        expect(metadata.frameLayout[`idle-${name}`]).toEqual([...frames]);
+      }
+    }
+  });
+
+  it('en el PNG real los frames de reposo tienen píxeles y no son el inicio de caminar', () => {
+    const png = PNG.sync.read(
+      readFileSync(
+        new URL('../../../../assets/generated/characters/citizens-atlas-v002.png', import.meta.url),
+      ),
+    );
+    for (const facing of ['south', 'north', 'east', 'west'] as const) {
+      const idleHashes = ACTOR_IDLE_FRAMES[facing].map((column) => {
+        expect(columnIsVisible(png, column), `columna idle ${column} vacía`).toBe(true);
+        return columnHash(png, column);
+      });
+      expect(new Set(idleHashes).size).toBe(2);
+      for (let step = 0; step < 4; step += 1) {
+        const walkColumn = ACTOR_DIRECTION_BASE[facing] + step;
+        expect(columnIsVisible(png, walkColumn), `columna walk ${walkColumn} vacía`).toBe(true);
+        expect(idleHashes).not.toContain(columnHash(png, walkColumn));
+      }
+    }
   });
 });
