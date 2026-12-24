@@ -108,7 +108,7 @@ titular y no se ha concedido.
 | Galería funcional | Cumplido en local | `visual-check.mjs` en 5 viewports + detalle (96 frames, máscaras, animación) |
 | Revisión visual de todas las familias | Parcial (automática) | `review-*.png` regeneradas con escena real; falta revisión artística humana |
 | Rendimiento y límites documentados | Parcial (local, sin teléfono físico) | Sección 5 y `performance-local.json` |
-| Pruebas y workflows en verde sobre SHA final | Pendiente de push/CI remota | Ejecuciones locales de sección 6; CI se confirma en la PR |
+| Pruebas y workflows en verde sobre SHA final | BLOQUEADO en `3512aa25` | CI, PG17/18, P1, P2 y economía pasaron; `Chromium headless · 5 viewports` falló en la verificación de backoff de `/ready` (intervalos `960, 1265, 17 ms`). Corregido el monitor y añadida prueba de regresión en el siguiente commit; se debe exigir CI verde en el nuevo SHA. |
 | Aprobación artística y legal (`approved`) | Pendiente del titular | No se autoconcede |
 
 ## 5. Rendimiento y dispositivos modestos
@@ -185,6 +185,8 @@ plugins; el código fuente de la app no presenta errores de tipos. La CI usa
 `npm ci` con el lockfile. No se modificó `package-lock.json`.
 
 ## 7. Riesgos y pendientes
+
+- **CI remota**: la ejecución `Chromium headless · 5 viewports` del SHA `3512aa25` falló en una ráfaga de sondeos `/ready` (`960, 1265, 17 ms`). Se corrigió la carrera de `pendingProbe` para que no salte el backoff y se añadió una prueba determinista; el nuevo SHA debe completar todos los workflows antes de cerrar la fase.
 
 - **Aprobación artística y legal**: todos los recursos siguen en `draft`; el
   gate bloquea el deploy oficial de staging hasta la aprobación del titular.
