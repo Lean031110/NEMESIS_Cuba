@@ -35,6 +35,9 @@ jobs:
       - name: Instalación reproducible
         run: npm ci
 
+      - name: Dependencias sin vulnerabilidades altas o críticas
+        run: npm run audit:deps
+
       - name: Consistencia visual obligatoria
         run: npm run design:check
 
