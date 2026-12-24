@@ -345,6 +345,44 @@ describe('connectivity — monitor', () => {
     monitor.stop();
   });
 
+  it('no permite que una señal de transporte durante una sonda salte el backoff', async () => {
+    let calls = 0;
+    let resolveSecond: (outcome: ProbeOutcome) => void = () => undefined;
+    const probe = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) return 'unreachable' as const;
+      if (calls === 2) {
+        return await new Promise<ProbeOutcome>((resolve) => {
+          resolveSecond = resolve;
+        });
+      }
+      return 'unreachable' as const;
+    });
+    const { monitor } = setup(probe);
+    monitor.start();
+    await flush();
+    expect(probe).toHaveBeenCalledTimes(1);
+    expect(monitor.getSnapshot().status).toBe('server_unavailable');
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(probe).toHaveBeenCalledTimes(2);
+
+    // Una respuesta HTTP 401 demuestra que el servidor responde, pero no
+    // debe disparar una sonda inmediata en paralelo con la que sigue en curso.
+    reportTransportOutcome({ kind: 'response', status: 401 });
+    resolveSecond('unreachable');
+    await flush();
+
+    expect(probe).toHaveBeenCalledTimes(2);
+    expect(monitor.getSnapshot().nextRetryAt).toBe(Date.now() + 2_000);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(probe).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    await flush();
+    expect(probe).toHaveBeenCalledTimes(3);
+    monitor.stop();
+  });
+
   it('el reintento manual cancela una sonda en curso y comprueba de inmediato', async () => {
     const pending: ((outcome: ProbeOutcome) => void)[] = [];
     const probe = vi.fn(
