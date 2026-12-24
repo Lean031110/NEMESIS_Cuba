@@ -300,7 +300,13 @@ export class ConnectivityMonitor {
 
     if (this.#pendingProbe) {
       this.#pendingProbe = false;
-      if (this.#running) void this.#runProbe();
+      if (this.#running && this.#state.status !== 'offline') {
+        // Una señal de transporte durante la sonda actual no debe abrir una
+        // segunda petición inmediata ni saltarse el backoff exponencial.
+        const minimumNextProbeAt =
+          (this.#lastProbeStartedAt ?? at) + this.#minRecoveryProbeGapMs;
+        this.#scheduleAt(Math.max(minimumNextProbeAt, this.#state.nextRetryAt ?? 0));
+      }
     }
   }
 
