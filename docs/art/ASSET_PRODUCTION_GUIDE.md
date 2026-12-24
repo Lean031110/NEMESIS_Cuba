@@ -156,7 +156,10 @@ python3 -m http.server 8765   # abrir /tools/assets-gallery/
   `licenseStatus=owner-review-required`. El campo antiguo `redistribution` está
   prohibido. Una aprobación futura exige además `status=approved`,
   `licenseStatus=rights-cleared`, `distributionReady=true`, `reviewedBy`,
-  `reviewedAt` y `licenseEvidence`.
+  `reviewedAt`, `licenseEvidence`, `validationStatus=validated` e
+  `integrationStatus=integrated`. `approved` representa elegibilidad completa
+  para distribución, no una simple revisión estética: un recurso `prepared` o
+  `partially-integrated` no puede aprobarse con este contrato.
 - No se atribuye autoría humana a recursos generados por código.
 - La aprobación (`status=approved`) solo la concede el titular con evidencia;
   el agente no puede autoconcederla. Hasta entonces el gate de distribución
