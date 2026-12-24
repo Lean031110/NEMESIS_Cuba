@@ -1,63 +1,85 @@
-# Registro de producción — 2026-12-23
+# Registro de producción — atlas v002/v001
 
-## Herramientas utilizadas
+Actualizado: 2026-12-24. Este documento refleja los PNG y JSON que están en el
+manifiesto y el registro canónicos del SHA revisado. Sustituye las cifras
+preliminares de la primera ejecución del 2026-12-23.
 
-- **Node.js + `pngjs`** (dependencia ya presente en el monorepo): generación
-  procedural de PNG con alfa, composición de frames y metadatos.
-- **Catálogo real del proyecto**: los sprites de ciudadanos parten de
-  `packages/domain/src/avatarSprite.ts` (`composeAvatar`), por lo que las
-  apariencias corresponden a opciones existentes del catálogo.
-- **Sin proveedores de IA en esta tanda**: no se consumieron créditos, no se
-  contrataron servicios ni se usaron imágenes de terceros. Todo el arte es
-  original y generado por código determinista.
+## Herramientas y procedencia
+
+- **Node.js + `pngjs`**: generación procedural de PNG con alfa, composición
+  de frames y metadatos. El productor es
+  `tools/asset-production/produce.mjs`.
+- **Catálogo del proyecto**: los sprites de ciudadanos reutilizan
+  `packages/domain/src/avatarSprite.ts` mediante `composeAvatar`; las
+  apariencias derivan del catálogo de personajes existente.
+- **Sin proveedor de IA ni descargas externas en esta tanda**: los atlas se
+  construyen con código determinista, geometrías y paletas del repositorio.
+  Esta declaración de procedencia no sustituye la revisión visual ni la
+  comprobación de titularidad de los recursos heredados.
 
 ## Recursos producidos
 
-| ID | Categoría | Dimensiones | Celdas | Contenido |
-|---|---|---|---|---|
-| `terrain-caribbean-v002` | tilesets | 320×240 | 20×15 de 16×16 | 15 materiales: 4 centros toroidales + 16 máscaras de transición |
-| `props-urban-v002` | props | 256×144 | 8×3 de 32×48 | 24 props con ancla, huella y categoría |
-| `buildings-community-v002` | buildings | 256×320 | 4×5 de 64×64 | 15 arquetipos + 5 niveles de vivienda |
-| `characters-citizens-v002` | characters | 384×192 | 24×8 de 16×24 | 8 ciudadanos × idle, caminar 4 direcciones, interactuar, sentar, teléfono |
-| `vehicles-cuban-v001` | vehicles | 128×256 | 4×8 de 32×32 | 8 vehículos × 4 orientaciones |
-| `interiors-furniture-v001` | interiors | 192×128 | 6×4 de 32×32 | 24 muebles con zona y colisión |
-| `effects-ambient-v001` | effects | 128×32 | 8×2 de 16×16 | 16 efectos ligeros |
-| `ui-icons-v001` | ui | 128×64 | 8×4 de 16×16 | 32 iconos de teléfono, HUD y economía |
+Las dimensiones y cantidades siguientes corresponden a los PNG actuales y a
+sus metadatos de atlas:
 
-## Pipeline
+| ID | Categoría | PNG | Celdas / contenido | Peso PNG + JSON |
+|---|---|---:|---|---:|
+| `terrain-caribbean-v002` | tilesets | 320×240 | 20×15 celdas de 16×16; 15 materiales, 4 centros + 16 máscaras por familia | 91 452 + 9 399 B |
+| `props-urban-v002` | props | 256×192 | 8×4 celdas de 32×48; 32 props con ancla, huella y categoría | 7 172 + 8 377 B |
+| `buildings-community-v002` | buildings | 256×384 | 4×6 celdas de 64×64; 23 prefabs | 16 529 + 7 218 B |
+| `characters-citizens-v002` | characters | 464×192 | 29×8 celdas de 16×24; 8 ciudadanos con idle, walk y estados preparados | 42 316 + 4 665 B |
+| `vehicles-cuban-v001` | vehicles | 128×256 | 4×8 celdas de 32×32; 8 vehículos × 4 orientaciones | 9 122 + 5 399 B |
+| `interiors-furniture-v001` | interiors | 192×128 | 6×4 celdas de 32×32; 24 muebles con zona y colisión | 2 484 + 6 858 B |
+| `effects-ambient-v001` | effects | 128×32 | 8×2 celdas de 16×16; 16 efectos ligeros | 1 563 + 1 606 B |
+| `ui-icons-v001` | ui | 128×64 | 8×4 celdas de 16×16; 32 iconos | 3 129 + 2 487 B |
+
+Los cuatro SVG históricos (`generated-ground-tileset-v001`,
+`generated-urban-props-v001`, `generated-cuban-buildings-v001` y
+`generated-citizens-v001`) se conservan como recursos de referencia y siguen
+en `draft/not-integrated`; no se contabilizan como atlas PNG actuales.
+
+## Pipeline reproducible
 
 ```bash
 npm run build -w @nemesis/domain
 node tools/asset-production/produce.mjs
 node tools/assets-gallery/validate.mjs
-node --test tools/assets-gallery/validate.test.mjs
+node --test tools/assets-gallery/validate.test.mjs tools/assets-gallery/distribution-gate.test.mjs
+node tools/asset-production/verify-determinism.mjs
 ```
 
-El generador reescribe `tools/assets-gallery/manifest.json` y añade fichas
-nuevas a `tools/world-content/content/assets/registry.json`; conserva los cuatro
-SVG históricos y todas las fichas previas.
+El productor reescribe `tools/assets-gallery/manifest.json` y
+`tools/world-content/content/assets/registry.json`. La verificación de
+determinismo compara 22 archivos (PNG, JSON y catálogos) y no debe producir
+cambios entre ejecuciones consecutivas.
 
-## Revisión visual
+## Consumo e integración
 
-Los PNG producidos se inspeccionaron como imagen antes de integrarlos. Los
-SVG `v001` se conservan sin cambios.
+- **Terreno**: 6 de 15 familias tienen consumidor en el autotiling actual
+  (`grass`, `dirt`, `sidewalk`, `asphalt`, `water`, `sand`). Las otras
+  9 familias están producidas y validadas, pero quedan `prepared`.
+- **Props**: 7 de 32 frames se usan en el piloto; los otros 25 están preparados
+  y no se presentan como integrados.
+- **Edificios**: 7 de 23 prefabs se usan en el piloto; los otros 16 quedan
+  preparados. No se declaran módulos arquitectónicos ni variantes provinciales
+  verificadas.
+- **Ciudadanos**: el consumidor usa reposo direccional y caminata en cuatro
+  direcciones. `interact`, `sit` y `phone` están producidos, pero aún no
+  tienen estados de juego que los activen.
+- **Vehículos**: el piloto usa almendrones como decoración estática; todavía no
+  hay conducción ni colisiones de vehículos.
+- **Interiores, efectos e iconos**: están producidos y validados, pero no tienen
+  consumidores activos en escenas/pantallas del piloto.
 
-- `node tools/assets-gallery/visual-check.mjs` (Chromium real) recorrió los
-  cinco viewports (360×640, 390×844, 768×1024, 1280×720, 1366×768): 12/12
-  tarjetas, 0 desbordamiento horizontal, 0 imágenes rotas y 0 errores de
-  consola. La ficha de terreno pintó la repetición 3×3 y la de ciudadanos
-  cambió de frame al reproducir `walk-south`. Capturas en
-  `docs/art/evidence/gallery-*.png`.
-- `tools/e2e/run.mjs` comprueba en la escena Phaser que el canvas tiene escena
-  real y que `canvas.dataset.assetsLoaded` es 5 con `assetsFailed=none`. Las
-  capturas de las ejecuciones se guardan en `artifacts/e2e/` (ignorado por
-  Git); las representativas se copian a `docs/art/evidence/game-*.png`.
-- Las capturas del barrio muestran el terreno, las fachadas, los vehículos,
-  los NPC con su atlas y el jugador compuesto sobre la escena.
+## Revisión y límites de evidencia
 
-## Límites
+La galería, los validadores, las hojas de revisión y las pruebas de consumo
+verifican estructura, dimensiones, hashes, metadatos, alpha, atlas y carga en
+Phaser. Sus resultados no constituyen aprobación artística o legal. Todos los
+recursos permanecen en `draft`, `owner-review-required` y
+`distributionReady=false` hasta que exista revisión expresa y evidencia de
+derechos por recurso.
 
-- Los recursos nuevos permanecen `draft`; el gate de derechos y la aprobación
-  artística siguen pendientes.
-- Interiores, efectos e iconos están producidos y validados, pero no conectados
-  todavía a escenas o pantallas.
+Las mediciones de rendimiento disponibles son locales en Chromium headless.
+No sustituyen una prueba en Android físico ni una medición de FPS/GPU en un
+dispositivo modesto. No se afirma haber realizado esas pruebas.
