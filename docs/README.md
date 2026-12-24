@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-19 (America/Havana).
-**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `092ff9b07ff0521f3ed957e8cce8c44132d99872` (2026-12-19). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
+**Última revisión documental:** 2026-12-23 (America/Havana).
+**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `387e84aca6fff6a4f9b6764265e5f3fe072abcf5` (2026-12-23). `CURRENT_STATUS` aún declara el corte anterior `main@30b8731` (2026-12-22) y requiere reconciliación posterior a #123; hasta entonces, verifica en GitHub las PR, CI, staging y despliegues. No infieras estados operativos de snapshots antiguos.
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
