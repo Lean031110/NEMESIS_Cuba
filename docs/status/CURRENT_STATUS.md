@@ -531,3 +531,78 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   servir la aplicación; la navegación degradada cubre lo ya cargado en memoria.
 - Detalle: `docs/frontend/CONNECTIVITY_AND_OFFLINE_UX.md`. Pendiente de revisión
   y merge de la PR; no se modificó `main` ni otras ramas o PR.
+
+## 9. Producción de assets 2D e integración Phaser (2026-12-24)
+
+- Rama: `feat/assets-gallery-generated-foundation` (PR #122, Draft). Base
+  `origin/main` = `387e84ac`; `e91b0865` fue la referencia de partida, no el HEAD
+  vigente. Para verificar el estado actual y sus checks, consultar siempre el SHA
+  visible de la PR #122. No se modificó `main` ni se fusionó la PR.
+- Contratos de licencia sin contradicciones: `embeddedDistribution=true` y
+  `standaloneRedistribution=false` sustituyen al campo contradictorio
+  `redistribution`; aprobación futura exige `rights-cleared`, `distributionReady=true`,
+  `integrationStatus=integrated`, `validationStatus=validated`, `reviewedBy`,
+  `reviewedAt` y `licenseEvidence`. Ningún recurso está `approved`.
+- Producidos 8 atlas PNG originales con metadatos JSON y hashes en
+  `assets/generated/` mediante `tools/asset-production/produce.mjs` (Node +
+  `pngjs`, determinista, sin proveedores de IA ni recursos de terceros). La
+  serialización usa Prettier, de modo que los JSON generados pasan
+  `format:check`; `verify-determinism.mjs` confirma SHA-256 idénticos en dos
+  ejecuciones consecutivas (22 archivos) y la CI lo ejecuta.
+- Autotiling real en Phaser con PNG reales: `terrainAutotile.ts` construye la
+  cuadrícula, prioriza materiales y elige centro o máscara 0–15;
+  `drawTerritoryScene.ts` estampa en `RenderTexture` con capa inferior opaca
+  (`underlayFrame`) bajo cada máscara recortada y fallback geométrico. 6 de 15
+  familias (`grass`, `dirt`, `sidewalk`, `asphalt`, `water`, `sand`) tienen
+  consumidor; el resto queda `prepared` y el atlas es `partially-integrated`.
+  `actorState.ts` usa 2 poses propias de reposo por orientación (columnas
+  23–28) separadas de caminata de 4 frames; `interact`, `sit` y `phone` quedan
+  preparados. 32 props y 23 prefabs (con variación determinista de fachada) se
+  producen; siguen consumiéndose 7 de cada uno en el piloto.
+- Estados honestos en manifiesto y registro: terreno, props, edificios,
+  ciudadanos y vehículos `partially-integrated` con alcance y pruebas en
+  `integrationNotes`, `sceneUsage` y `consumerChecks`; interiores, efectos e
+  iconos `prepared`; SVG de legado `not-integrated`. Ningún recurso está
+  `approved`: todos siguen en `draft`, `owner-review-required`,
+  `embeddedDistribution=true`, `standaloneRedistribution=false` y
+  `distributionReady=false`.
+- Validador reforzado (`validate.mjs`) con máscaras 0–15 y verificación de
+  píxeles de borde, esquinas, transparencia, centro, frames, pivotes, huellas,
+  procedencia, licencia, consumidores, pruebas, huérfanos y desajustes con el
+  registro; pruebas que mutan píxeles reales del PNG. Gate de distribución
+  independiente (`distribution-gate.mjs`) que recalcula SHA-256 y decodifica
+  el PNG, valida PNG+JSON, metadatos, registro, licencia, aprobación, revisor,
+  evidencia y dimensiones; se ejecuta en `deploy-cloudflare.yml` y en
+  `predeploy:edge` (`npm run deploy:edge`). CI normal y previews de QA no
+  pasan por él. El staging público se distingue de la preview QA en
+  `docs/operations/CLOUDFLARE_DEPLOYMENT.md`.
+- Galería ampliada: frames individuales a 1×/2×/3×, máscaras 0–15 con leyenda,
+  comparación por categoría, filtro `partially-integrated`, licencia,
+  procedencia, notas y consumidores. `visual-check.mjs` pasa en los cinco
+  viewports y `review-sheets.mjs` genera hojas `review-*.png` por familia.
+- Auditoría de dependencias: se actualizó `vitest` y `@vitest/coverage-v8` de
+  3.x a 4.1.12 y se añadió `vitest` a la raíz; `npm audit` queda en 0
+  vulnerabilidades (antes 7: 2 críticas y 5 moderadas).
+- Corrección de UI: `.hud-vitals { pointer-events: none; }` elimina la
+  intercepción del toque en `destination-cancel` sin cambiar el HUD.
+- Verificación local histórica: pruebas web 476/476, `validate.mjs` PASS (12
+  assets), `assets:test` 36/36, determinismo PASS (22 archivos), `test:tools`,
+  `test:edge`, `test:design-system`, `audit:deps` (0 vulnerabilidades),
+  `visual-check.mjs` en 5 viewports con 96 frames a 1×/2×/3×, hojas de revisión
+  y `performance-check.mjs` PASS. Una instalación local sin lockfile produjo
+  duplicidad Vite 7/8 en `vite.config.ts`; eso no se reproduce en CI con `npm ci`.
+  El estado de CI/E2E debe tomarse siempre de los checks del HEAD vigente de la
+  PR; no reutilizar resultados de SHA anteriores.
+- Rendimiento medido en local (`performance-local.json`): `assets/generated/`
+  266 393 B; `apps/web/dist/` 2 736 853 B (790 613 B gzip); PNG incluidos en el
+  build 5 archivos / 166 591 B (100 505 B gzip); JSON de atlas incluidos 5 /
+  35 058 B (5 566 B gzip); JS 2 404 075 B (662 135 B gzip). Carga normal 5/5
+  recursos en 63,4 ms; red lenta 3G simulada 6 197,5 ms; al bloquear el PNG de
+  props cargan 4/5 y el fallo queda registrado. No se probó en teléfono físico
+  ni se midieron FPS reales; el procedimiento está en
+  `docs/art/ASSET_SYSTEM_FINALIZATION_PLAN.md`.
+- Detalle: `docs/art/ASSET_SYSTEM_FINALIZATION_PLAN.md`,
+  `docs/art/ASSET_PRODUCTION_GUIDE.md`,
+  `docs/art/ASSET_INTEGRATION_STATUS.md` y
+  `docs/art/ASSET_RIGHTS_GENERATED_FOUNDATION.md`. La aprobación artística y
+  legal (`approved`) sigue pendiente de intervención del titular.

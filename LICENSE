@@ -1,20 +1,18 @@
-# NÉMESIS CUBA — JUEGO Y MATERIAL CON DERECHOS RESERVADOS
+# NÉMESIS CUBA — CÓDIGO Y CONTENIDO GENERAL CON DERECHOS RESERVADOS
 
 Copyright (c) 2026 Lean031110. Todos los derechos reservados.
 
-Este repositorio privado contiene código, documentación, marca y activos del
-videojuego NÉMESIS CUBA. El titular se reserva todos los derechos económicos
-y morales aplicables.
+Este repositorio es público. Su disponibilidad y la posibilidad de consultar o clonar su contenido no conceden por sí mismas una licencia de uso, copia, modificación o distribución.
 
-No se concede por ahora ninguna licencia de uso, copia, modificación o
-distribución del contenido de este repositorio, salvo lo imprescindible para
-que el propietario y sus agentes autorizados lo desarrollen, prueben y
-auditen en este repositorio.
+Este archivo regula el código fuente, herramientas, documentación y demás contenido general del repositorio, **excepto los assets creativos originales que estén expresamente identificados** en el registro canónico de assets y sujetos a la licencia específica:
 
-La licencia definitiva de distribución es una decisión pendiente del titular
-(gate F0-003; registro doc 44). No publicar este repositorio ni redistribuir
-su contenido sin aprobación expresa y escrita del titular.
+- [Licencia de assets de NÉMESIS CUBA 1.0](ASSET_LICENSE.md)
+- Texto normativo: [LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md](LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md)
 
-Contexto de procedencia: el expediente documental proviene del repositorio
-Lean031110/NEMESIS_MCA (licencia PolyForm Strict 1.0.0). Ver NOTICE.md y
-MIGRATION.md.
+Los assets identificados por `LicenseRef-Nemesis-Cuba-Assets-1.0` tienen únicamente los permisos limitados de distribución integrada descritos en esa licencia. Esta excepción no concede acceso al código, herramientas, documentación, marcas ni a otros contenidos.
+
+Para el resto del contenido, el Titular se reserva todos los derechos. No se autoriza su reutilización, redistribución ni explotación fuera del desarrollo y auditoría permitidos a los colaboradores expresamente autorizados.
+
+La licencia definitiva del código y del contenido general continúa pendiente de decisión del Titular (gate F0-003; registro doc 44). Ver NOTICE.md y MIGRATION.md.
+
+Contexto de procedencia: el expediente documental proviene del repositorio Lean031110/NEMESIS_MCA, licenciado bajo PolyForm Strict 1.0.0. Ese archivo histórico conserva sus propios términos.

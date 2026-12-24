@@ -28,6 +28,7 @@ import {
   type PlaceSelection,
 } from '../game/placeInteraction';
 import { havanaTime, relativeTime } from './format';
+import { onboardingApi, type CharacterAppearance } from '../character/onboardingApi';
 
 const GameView = lazy(() =>
   import('../game/GameView').then((module) => ({ default: module.GameView })),
@@ -92,6 +93,7 @@ export function WorldApp({
   } | null>(null);
   const walkIdRef = useRef(0);
   const [busy, setBusy] = useState(false);
+  const [appearance, setAppearance] = useState<CharacterAppearance | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -150,6 +152,24 @@ export function WorldApp({
       document.removeEventListener('visibilitychange', resume);
     };
   }, [active, load, isOnline]);
+
+  useEffect(() => {
+    if (!active) return undefined;
+    let cancelled = false;
+    // La apariencia es la confirmada por el servidor; si falla, el sprite usa
+    // la apariencia por defecto y el mundo sigue jugable.
+    void onboardingApi
+      .load(session.character.worldId)
+      .then((result) => {
+        if (!cancelled && result.ok && result.data.appearance !== null) {
+          setAppearance(result.data.appearance);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [active, session.character.worldId]);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -252,6 +272,7 @@ export function WorldApp({
               walkRequest={walkRequest}
               onConfirmedPosition={acceptConfirmed}
               onOpenPhone={() => onNavigate('home')}
+              appearance={appearance ?? undefined}
             />
           </Suspense>
         </ErrorBoundary>

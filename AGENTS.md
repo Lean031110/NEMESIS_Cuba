@@ -125,3 +125,23 @@ antes de probar cambios de UI.
 - `npm run test:edge` valida el Worker sin desplegarlo.
 - `npm run test:e2e:remote` se omite sin `E2E_BASE_URL` y usa
   `E2E_USERNAME`/`E2E_PASSWORD` cuando existen.
+
+## Política obligatoria de assets y derechos
+
+La licencia normativa para los assets originales creados para NÉMESIS CUBA es `LicenseRef-Nemesis-Cuba-Assets-1.0`. Antes de producir, importar, modificar o integrar arte, lee:
+
+- `ASSET_LICENSE.md`
+- `LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md`
+- `tools/world-content/content/assets/registry.json`
+- `tools/assets-gallery/manifest.json`
+
+Reglas obligatorias para todos los agentes y colaboradores:
+
+1. Todo asset original nuevo creado para el proyecto debe usar `LicenseRef-Nemesis-Cuba-Assets-1.0`. La licencia permite uso y distribución comercial únicamente integrado en el videojuego oficial NÉMESIS CUBA, sus clientes web/móviles/APK, actualizaciones, servicios y materiales promocionales oficiales. No permite redistribución independiente, extracción para reutilización ni uso en otros proyectos.
+2. Produce los assets originales mediante el pipeline del proyecto cuando corresponda. El generador `tools/asset-production/produce.mjs` debe escribir la licencia en el JSON de atlas, manifiesto y registro canónico. No dupliques ni inventes identificadores de licencia.
+3. Cada archivo debe tener ficha de procedencia, autor/proveedor, método o herramienta, fecha, hash y evidencia suficiente de que el proyecto dispone de los derechos necesarios. Los assets no registrados no se consideran aprobados ni listos para integrar.
+4. Los recursos procedentes de terceros conservan su licencia y atribución originales. Nunca cambies su licencia a la del proyecto ni declares propiedad de un recurso sin autorización. Comprueba compatibilidad con el uso comercial previsto antes de incorporarlo.
+5. Para resultados de IA, registra proveedor/modelo, fecha, términos aplicables en esa fecha, prompts y referencias de entrada. No uses material de terceros como referencia de generación sin permiso. Si las condiciones no permiten comprobar el uso comercial o la procedencia, no integres el recurso.
+6. Mantén los recursos nuevos en `draft`, `licenseStatus=owner-review-required`, `embeddedDistribution=true`, `standaloneRedistribution=false` y `distributionReady=false` hasta que el Titular revise y apruebe la evidencia del recurso. La aprobación (`status=approved`) exige `licenseStatus=rights-cleared`, `distributionReady=true`, `integrationStatus=integrated`, `validationStatus=validated`, `reviewedBy`, `reviewedAt` y `licenseEvidence` coherentes en manifiesto y registro. `approved` significa elegibilidad completa para distribución; los estados `prepared` y `partially-integrated` no se aprueban ni se distribuyen. La validación técnica no sustituye la evidencia de titularidad. No uses el campo obsoleto `license.redistribution`. La asignación de la licencia no equivale a una aprobación automática de titularidad.
+7. No publiques packs de recursos fuente ni builds distribuibles con assets pendientes de aprobación. Las previews y pruebas internas (QA) deben distinguirse de la distribución oficial. El deploy público de staging (`deploy-cloudflare.yml`) y `npm run deploy:edge` ejecutan el gate de distribución; una preview local o de CI no es distribución pública.
+8. Antes de cerrar una tarea de assets, ejecuta `node tools/assets-gallery/validate.mjs` y `node --test tools/assets-gallery/validate.test.mjs`; añade pruebas si modificas el generador, metadatos o registro. Nunca debilites el validador para hacer pasar una entrega.

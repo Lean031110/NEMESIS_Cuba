@@ -1,0 +1,341 @@
+{
+  "schema": "nemesis.asset-atlas/1",
+  "assetId": "props-urban-v002",
+  "license": {
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "version": "1.0",
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+    "scope": "nemesis-cuba-game-only",
+    "commercialUse": true,
+    "modification": true,
+    "embeddedDistribution": true,
+    "standaloneRedistribution": false
+  },
+  "image": "urban-props-v002.png",
+  "cell": { "width": 32, "height": 48 },
+  "grid": { "columns": 8, "rows": 4 },
+  "origin": "bottom-center",
+  "frames": [
+    {
+      "id": "palm-large",
+      "label": "Palmera grande",
+      "category": "vegetation",
+      "frame": 0,
+      "width": 32,
+      "height": 46,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 10, "height": 6 }
+    },
+    {
+      "id": "palm-small",
+      "label": "Palmera pequeña",
+      "category": "vegetation",
+      "frame": 1,
+      "width": 24,
+      "height": 34,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 8, "height": 5 }
+    },
+    {
+      "id": "tropical-tree",
+      "label": "Árbol tropical",
+      "category": "vegetation",
+      "frame": 2,
+      "width": 30,
+      "height": 42,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 10, "height": 7 }
+    },
+    {
+      "id": "bush",
+      "label": "Arbusto",
+      "category": "vegetation",
+      "frame": 3,
+      "width": 22,
+      "height": 18,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 12, "height": 6 }
+    },
+    {
+      "id": "flower-planter",
+      "label": "Jardinera con flores",
+      "category": "vegetation",
+      "frame": 4,
+      "width": 24,
+      "height": 18,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 16, "height": 7 }
+    },
+    {
+      "id": "potted-plant",
+      "label": "Maceta ornamental",
+      "category": "vegetation",
+      "frame": 5,
+      "width": 14,
+      "height": 22,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 10, "height": 5 }
+    },
+    {
+      "id": "bench",
+      "label": "Banco de parque",
+      "category": "furniture",
+      "frame": 6,
+      "width": 28,
+      "height": 14,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 24, "height": 7 }
+    },
+    {
+      "id": "street-lamp",
+      "label": "Farola",
+      "category": "furniture",
+      "frame": 7,
+      "width": 14,
+      "height": 44,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 6, "height": 4 }
+    },
+    {
+      "id": "trash-can",
+      "label": "Papelera",
+      "category": "furniture",
+      "frame": 8,
+      "width": 14,
+      "height": 16,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 10, "height": 5 }
+    },
+    {
+      "id": "bus-stop",
+      "label": "Parada de guagua",
+      "category": "furniture",
+      "frame": 9,
+      "width": 28,
+      "height": 34,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 22, "height": 6 }
+    },
+    {
+      "id": "street-sign",
+      "label": "Señal de calle",
+      "category": "furniture",
+      "frame": 10,
+      "width": 14,
+      "height": 30,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 5, "height": 3 }
+    },
+    {
+      "id": "fence",
+      "label": "Valla",
+      "category": "furniture",
+      "frame": 11,
+      "width": 30,
+      "height": 16,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 30, "height": 4 }
+    },
+    {
+      "id": "fountain",
+      "label": "Fuente",
+      "category": "furniture",
+      "frame": 12,
+      "width": 32,
+      "height": 32,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 26, "height": 12 }
+    },
+    {
+      "id": "mailbox",
+      "label": "Buzón",
+      "category": "furniture",
+      "frame": 13,
+      "width": 14,
+      "height": 22,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 8, "height": 5 }
+    },
+    {
+      "id": "outdoor-table",
+      "label": "Mesa exterior",
+      "category": "furniture",
+      "frame": 14,
+      "width": 22,
+      "height": 16,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 18, "height": 7 }
+    },
+    {
+      "id": "chair",
+      "label": "Silla",
+      "category": "furniture",
+      "frame": 15,
+      "width": 10,
+      "height": 16,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 8, "height": 5 }
+    },
+    {
+      "id": "kiosk",
+      "label": "Quiosco",
+      "category": "furniture",
+      "frame": 16,
+      "width": 32,
+      "height": 38,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 26, "height": 9 }
+    },
+    {
+      "id": "market-stall",
+      "label": "Puesto de mercado",
+      "category": "furniture",
+      "frame": 17,
+      "width": 32,
+      "height": 32,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 28, "height": 8 }
+    },
+    {
+      "id": "crate",
+      "label": "Caja de mercado",
+      "category": "object",
+      "frame": 18,
+      "width": 16,
+      "height": 14,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 14, "height": 8 }
+    },
+    {
+      "id": "colonial-urn",
+      "label": "Jarra colonial",
+      "category": "object",
+      "frame": 19,
+      "width": 12,
+      "height": 16,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 8, "height": 4 }
+    },
+    {
+      "id": "rock",
+      "label": "Roca",
+      "category": "nature",
+      "frame": 20,
+      "width": 18,
+      "height": 12,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 16, "height": 6 }
+    },
+    {
+      "id": "grass-tuft",
+      "label": "Mata de césped",
+      "category": "nature",
+      "frame": 21,
+      "width": 12,
+      "height": 10,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 10, "height": 3 }
+    },
+    {
+      "id": "laundry-line",
+      "label": "Tendedera",
+      "category": "ambient",
+      "frame": 22,
+      "width": 32,
+      "height": 24,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 30, "height": 3 }
+    },
+    {
+      "id": "domino-table",
+      "label": "Mesa de dominó",
+      "category": "ambient",
+      "frame": 23,
+      "width": 26,
+      "height": 18,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 22, "height": 7 }
+    },
+    {
+      "id": "fire-hydrant",
+      "label": "Hidrante",
+      "category": "furniture",
+      "frame": 24,
+      "width": 12,
+      "height": 18,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 6, "height": 4 }
+    },
+    {
+      "id": "park-swing",
+      "label": "Columpio",
+      "category": "furniture",
+      "frame": 25,
+      "width": 30,
+      "height": 40,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 24, "height": 7 }
+    },
+    {
+      "id": "slide",
+      "label": "Tobogán",
+      "category": "furniture",
+      "frame": 26,
+      "width": 28,
+      "height": 38,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 22, "height": 8 }
+    },
+    {
+      "id": "picnic-table",
+      "label": "Mesa de picnic",
+      "category": "furniture",
+      "frame": 27,
+      "width": 30,
+      "height": 22,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 26, "height": 8 }
+    },
+    {
+      "id": "bicycle-rack",
+      "label": "Soporte de bicicletas",
+      "category": "furniture",
+      "frame": 28,
+      "width": 28,
+      "height": 20,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 24, "height": 5 }
+    },
+    {
+      "id": "potted-tree",
+      "label": "Árbol en maceta",
+      "category": "nature",
+      "frame": 29,
+      "width": 22,
+      "height": 38,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 12, "height": 6 }
+    },
+    {
+      "id": "newspaper-stand",
+      "label": "Puesto de prensa",
+      "category": "furniture",
+      "frame": 30,
+      "width": 24,
+      "height": 34,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 20, "height": 7 }
+    },
+    {
+      "id": "clothes-basket",
+      "label": "Cesta de ropa",
+      "category": "object",
+      "frame": 31,
+      "width": 18,
+      "height": 16,
+      "anchor": { "x": 16, "y": 46 },
+      "footprint": { "width": 14, "height": 6 }
+    }
+  ],
+  "anchor": { "x": 16, "y": 46 }
+}

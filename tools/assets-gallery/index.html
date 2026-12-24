@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Catálogo de assets - NEMESIS CUBA</title>
+    <link rel="stylesheet" href="./gallery.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <p class="eyebrow">NEMESIS CUBA / HERRAMIENTAS DE ARTE</p>
+        <h1>Catálogo de producción</h1>
+        <p>
+          Biblioteca de revisión con ficha técnica, hashes, frames individuales a 1×/2×/3×,
+          animaciones, máscaras de transición, repetición de tiles, comparación de versiones, estado
+          de integración y procedencia. La validación técnica no es aprobación legal ni artística.
+        </p>
+        <p id="summary">Cargando...</p>
+      </header>
+      <section class="toolbar">
+        <label
+          >Buscar<input id="search" type="search" placeholder="nombre, id, etiqueta..."
+        /></label>
+        <label
+          >Categoría<select id="category">
+            <option value="">Todas</option>
+          </select></label
+        >
+        <label
+          >Estado<select id="status">
+            <option value="">Todos</option>
+            <option value="draft">Draft</option>
+            <option value="review">En revisión</option>
+            <option value="approved">Aprobado</option>
+          </select></label
+        >
+        <label
+          >Integración<select id="integration">
+            <option value="">Todas</option>
+            <option value="integrated">Integrado</option>
+            <option value="partially-integrated">Parcialmente integrado</option>
+            <option value="prepared">Preparado</option>
+            <option value="not-integrated">No integrado</option>
+          </select></label
+        >
+        <label><input id="pending" type="checkbox" /> Solo pendientes de integración</label>
+        <label><input id="issues" type="checkbox" /> Solo con problemas técnicos</label>
+      </section>
+      <section class="diagnostics" aria-live="polite">
+        <h2>Diagnóstico</h2>
+        <div id="diagnostics" class="tags"></div>
+        <ul id="issueList"></ul>
+      </section>
+      <section id="grid" class="grid"></section>
+      <p id="empty" hidden>No hay resultados.</p>
+      <footer>
+        Uso de desarrollo. Los recursos en estado draft no son arte final ni permiso de
+        redistribución.
+        <code>distributionReady=false</code> hasta completar el expediente de derechos por recurso.
+      </footer>
+    </main>
+    <dialog id="detail">
+      <button id="close">Cerrar</button>
+      <div id="detailContent"></div>
+    </dialog>
+    <script type="module" src="./gallery.js"></script>
+  </body>
+</html>
