@@ -48,7 +48,7 @@ node tools/assets-gallery/distribution-gate.mjs # bloquea deploy sin aprobación
 
 El gate de distribución se ejecuta en el workflow de deploy y en `npm run deploy:edge` (vía `predeploy:edge`), no en la CI normal ni en previews de QA. Los scripts `npm run assets:test`, `assets:distribution-gate`, `assets:reproducibility`, `assets:visual-check`, `assets:review-sheets` y `assets:performance` agrupan estos comandos. `npm run audit:deps` comprueba vulnerabilidades altas/críticas en CI sin actualizaciones forzadas.
 
-La licencia usa `embeddedDistribution=true` y `standaloneRedistribution=false`; el campo obsoleto `redistribution` se rechaza. Una aprobación futura exige `status=approved`, `licenseStatus=rights-cleared`, `reviewedBy`, `reviewedAt` y `licenseEvidence`.
+La licencia usa `embeddedDistribution=true` y `standaloneRedistribution=false`; el campo obsoleto `redistribution` se rechaza. Una aprobación futura exige `status=approved`, `licenseStatus=rights-cleared`, `distributionReady=true`, `integrationStatus=integrated`, `validationStatus=validated`, `reviewedBy`, `reviewedAt` y `licenseEvidence`. `approved` representa elegibilidad completa para distribución, no solo aceptación artística; los recursos `prepared` o `partially-integrated` no cumplen ese contrato.
 
 El validador comprueba que la licencia coincida en manifiesto, registro y JSON de los atlas. No sustituye la revisión legal ni artística, no demuestra titularidad y no aprueba derechos ni marca recursos como `approved`.
 
