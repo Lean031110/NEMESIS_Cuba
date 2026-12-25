@@ -1,0 +1,25 @@
+{
+  "name": "@nemesis/dialogue",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Motor determinista de conversaciones NPC escritas y contextuales de NÉMESIS CUBA. Sin LLM, sin red y sin generación de texto.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nemesis/runtime": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  }
+}
