@@ -491,30 +491,57 @@ async function pressConfirmedStep(page, key, network, trace, context, expectedWa
   assert.ok(before !== null, `${context.label}: sin posición confirmada antes del paso`);
   const from = network.length;
   await page.keyboard.down(key);
-  let changed = true;
   try {
-    await page.waitForFunction(
-      (previous) => {
-        const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-        const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-        return (
-          match !== null && (Number(match[1]) !== previous.x || Number(match[2]) !== previous.y)
-        );
-      },
-      before,
-      { timeout: 8_000, polling: 10 },
-    );
-  } catch {
-    changed = false;
+    // Se suelta en cuanto llega la primera respuesta de movimiento (o cambia
+    // el HUD) para no encadenar otra intención mientras la tecla sigue
+    // pulsada. Un segundo intento puede chocar con una pared si el primer
+    // paso ya dejó al personaje junto a ella.
+    const hudChanged = page
+      .waitForFunction(
+        (previous) => {
+          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+          return (
+            match !== null && (Number(match[1]) !== previous.x || Number(match[2]) !== previous.y)
+          );
+        },
+        before,
+        { timeout: 8_000, polling: 10 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    const firstResponse = waitForMovement(network, from, 8_000)
+      .then(() => true)
+      .catch(() => false);
+    await Promise.race([hudChanged, firstResponse]);
   } finally {
     await page.keyboard.up(key);
   }
   const releasedAt = Date.now();
   const after = await settleMovement(page);
   const moves = await inspectMovements(network, from);
-  validateMovements(moves, `${context.label} (${key})`, { expectedWalls });
+  const lastConfirmed = moves.map((move) => move.status).lastIndexOf(200);
+  const productive = lastConfirmed === -1 ? moves : moves.slice(0, lastConfirmed + 1);
+  const trailing = lastConfirmed === -1 ? [] : moves.slice(lastConfirmed + 1);
+  validateMovements(productive, `${context.label} (${key})`, { expectedWalls });
+  if (trailing.length > 0) {
+    // Solo se admite un choque posterior a la confirmación, sin mover la
+    // posición: es la tecla aún pulsada contra la pared. Un lote que empiece
+    // con 422 sigue siendo un fallo.
+    validateMovements(trailing, `${context.label} (${key}) tras confirmar`, {
+      allowWall: true,
+      expectedWalls,
+    });
+    const confirmed = JSON.parse(productive.at(-1).body ?? '{}');
+    assert.ok(
+      after !== null && after.x === confirmed.x && after.y === confirmed.y,
+      `${context.label}: un rechazo posterior no debe mover la posición (${JSON.stringify(
+        trailing.map((move) => ({ status: move.status, body: move.body ?? null })),
+      )})`,
+    );
+  }
   assert.ok(
-    changed && after !== null && (after.x !== before.x || after.y !== before.y),
+    after !== null && (after.x !== before.x || after.y !== before.y),
     `${context.label}: la tecla ${key} no produjo una posición confirmada nueva (${JSON.stringify(
       moves.map((move) => ({ status: move.status, body: move.body ?? null })),
     )})`,

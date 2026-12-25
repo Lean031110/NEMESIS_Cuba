@@ -676,6 +676,17 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   `ArrowRight` se perdió antes de llegar al servidor. No era un fallo de
   interiores. El E2E mantiene ahora la tecla hasta recibir la intención
   (hasta dos reintentos) sin rebajar la aserción de cancelación real.
+- E2E real, tercer run (`51846074773`, HEAD `2578131b`): 360×640 y 390×844
+  completos; 768×1024 falló antes de entrar porque el jugador se detuvo a
+  32 px de la puerta (radio del lugar 700 unidades frente a radio de puerta
+  30 px). El arnés camina ahora con pasos confirmados hasta el vano real.
+- E2E real, cuarto run (`51848132146`, HEAD `c006683e`): 360×640,
+  390×844, 768×1024 y 1280×720 completos, incluida la bodega; 1366×768
+  falló en el paso previo `ruta-obstaculo-preparacion` con un 422 `blocked`
+  al encadenar una segunda intención con la tecla aún pulsada junto al
+  mercado. El arnés suelta la tecla con la primera respuesta y solo admite
+  un rechazo posterior a la confirmación si no cambia la posición. Reproducido
+  y superado en local el flujo completo de 768×1024 con PostgreSQL 16.
 - Verificación local de esta rama (HEAD `afbe23b3`): pruebas web 511/511 (61
   archivos), `npm test` completo, typecheck, lint, format, build,
   `design:check`, `validate.mjs` PASS (12 assets), `assets:test` 36/36,
