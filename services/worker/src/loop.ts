@@ -6,7 +6,7 @@
  * 1. **Sincroniza el reloj** con el tiempo real transcurrido desde el epoch
  *    persistido (`advanceWorldToNow`). La frecuencia de sondeo no avanza el
  *    mundo: `WORKER_POLL_MS` puede ser 1 s y `TICK_MS` 60 s sin acelerar nada.
- * 2. Programa el trabajo durable `world.tick` del tick alcanzado (idempotente).
+ * 2. En la misma transacción programa el trabajo durable `world.tick` del tick alcanzado (idempotente).
  * 3. Ejecuta los trabajos vencidos, con un presupuesto por iteración.
  * 4. Drena el outbox con lease.
  *
@@ -19,7 +19,14 @@
  * El apagado es cooperativo: `AbortSignal` corta entre iteraciones, nunca a
  * mitad de una transacción.
  */
-import type { DurableWorker, OutboxMessage, RunOutcome } from '@nemesis/runtime';
+import {
+  TickConflictError,
+  type DurableWorker,
+  type OutboxMessage,
+  type RunOutcome,
+} from '@nemesis/runtime';
+
+import { economyWindows } from './economy.js';
 
 export interface WorkerLoopLogger {
   info(fields: Record<string, unknown>): void;
@@ -117,13 +124,14 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
     let catchUpPending = false;
 
     try {
-      const sync = await options.worker.advanceWorldToNow(now(), { maxCatchUpTicks });
+      const sync = await options.worker.advanceWorldToNow(now(), {
+        maxCatchUpTicks,
+        scheduleTick: true,
+        periodicJobs: economyWindows,
+      });
       if (options.signal.aborted) break;
       report.clockAdvanced += sync.advanced;
       catchUpPending = sync.catchUpPending;
-      if (sync.advanced > 0) {
-        await options.worker.scheduleWorldTick(sync.tick);
-      }
       await options.onTick?.(sync.tick);
 
       for (let slot = 0; slot < maxJobsPerIteration; slot += 1) {
@@ -148,6 +156,7 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
       report.publishFailed += drained.failed;
       report.leasesLost += drained.leasesLost;
     } catch (error) {
+      if (error instanceof TickConflictError) throw error;
       // Un fallo de base de datos o de una transacción no mata al worker: se
       // registra, se espera y se reintenta. El reloj no se confirma si la
       // transacción falló, así que no hay avance fantasma.

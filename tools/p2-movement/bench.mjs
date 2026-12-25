@@ -83,7 +83,7 @@ async function main() {
         loadMigrations(path.join(REPO_ROOT, 'db', 'migrations')),
       ),
       movement: {
-        service: new PlayerStateStore({ pool }),
+        service: new PlayerStateStore({ environment: 'test', allowTestOnly: true, pool }),
         principals,
         now: () => now,
       },

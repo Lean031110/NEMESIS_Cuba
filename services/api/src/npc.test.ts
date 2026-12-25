@@ -286,3 +286,31 @@ describe('services/api — NPC', () => {
     await app.close();
   });
 });
+
+it('diálogo limitado al mundo del jugador, NPC visible y sin instrucciones del cliente', async () => {
+  const service = fakeService();
+  const app = appWith(service);
+  const url = '/worlds/cuba/npcs/npc-1/dialogue';
+  const method = 'POST';
+  const headers = { authorization: 'Bearer token-ana' };
+  try {
+    expect((await app.inject({ url, method })).statusCode).toBe(401);
+    expect(
+      (await app.inject({ url, method, headers: { authorization: 'Bearer token-otro' } }))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await app.inject({ url, method, headers, payload: { action: 'buy' } })).statusCode,
+    ).toBe(400);
+    expect(service.getPublic).not.toHaveBeenCalled();
+    expect((await app.inject({ url, method, headers })).json()).toEqual({
+      text: 'Estoy descansando un rato.',
+    });
+    vi.mocked(service.getPublic).mockRejectedValueOnce(new Error('db'));
+    expect((await app.inject({ url, method, headers })).statusCode).toBe(503);
+    vi.mocked(service.getPublic).mockResolvedValueOnce({ ...PUBLIC, visible: false });
+    expect((await app.inject({ url, method, headers })).statusCode).toBe(404);
+  } finally {
+    await app.close();
+  }
+});

@@ -4,7 +4,15 @@
 **Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` (2026-12-18). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:73dd500f8153a2bff9736323b2ae2191d826264c266d4112bec5b74735f0922e -->
+
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
+
+[Atlas de localidades, procedencia y actualización](geography/SETTLEMENTS.md) · puntos de referencia, sin habilitación jugable.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Precedencia y mantenimiento:** lee primero [Gobernanza documental y fuentes oficiales](DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). Ese documento establece la única fuente por dominio, la diferencia entre decisión aprobada e implementación real y el tratamiento de informes históricos. [CURRENT_STATUS](status/CURRENT_STATUS.md) es el corte operativo actual; este índice solo localiza documentos.
 
@@ -202,7 +210,19 @@ Los informes `status/50`, `CONSISTENCY_REPORT_2026-12-03`, los informes de ramas
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El estado de `main` no se determina por este índice. Al corte 2026-12-18, `main` tiene HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` y migraciones SQL `0001`–`0030`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. NC-101–NC-105 están SPECIFIED; el reloj/siesta continuos y el movimiento por destino no están implementados en main. `PR #74` y `0031` siguen candidatos no integrados. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1ab25f19955c6227d9a90ccb0dd067b3b1e6e3ed15b42d650b9ce5b05328f479 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:78e0221af5aaad3f8bf5a65e3f679fa885e70f4d0b43a3fc7a3028b4a94d3a40 -->
+
+El corte del 18 de diciembre es histórico. Al 25 de diciembre main@387e84a incluye 0031/0032, reloj continuo, movimiento por destino y Phaser. [Base V1 · PR #139](status/BASE_V1_ENGINEERING_COMPLETION.md) · [Ramas](audit/BRANCH_RECONCILIATION_MASTER.md) · [IA](architecture/GAME_AI_ARCHITECTURE.md). Las migraciones 0033 y 0034 están en la [composición propuesta](https://github.com/Lean031110/NEMESIS_Cuba/pull/139); no se certifica producción.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 6. Árbol de carpetas
 

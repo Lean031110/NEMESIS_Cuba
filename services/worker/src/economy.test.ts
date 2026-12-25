@@ -112,6 +112,12 @@ describe('worker — reloj y ciclos atrasados', () => {
     createEconomyCycleHandlers()['economy.world.daily']?.(job, ctx);
 
     expect(published).toHaveLength(1);
+    // El scheduler mueve runAtTick al reintentar, incluso a otro día.
+    createEconomyCycleHandlers()['economy.world.daily']?.(
+      { ...job, attempts: 2, runAtTick: 2_880 },
+      ctx,
+    );
+    expect(published[1]).toEqual(published[0]);
     expect(published[0]?.payload).toMatchObject({
       cycle: 1,
       tick: 2_880,
@@ -122,54 +128,56 @@ describe('worker — reloj y ciclos atrasados', () => {
 });
 
 describe('worker — consumidor de la economía viva', () => {
-  it('usa el tick programado para las etapas diarias y el actual para llegadas', async () => {
-    const epochMs = 1_700_000_000_000;
-    const tickMs = 60_000;
-    const world = {
-      advanceForeignTrade: vi.fn(async () => ({ arrived: 0, units: 0 })),
-      advanceLogistics: vi.fn(async () => ({ delivered: 0, lost: 0 })),
-      runForeignTradeCycle: vi.fn(async () => ({ orders: 0, units: 0, paidMinor: 0 })),
-      runProductionCycle: vi.fn(async () => ({ completed: 0, waiting: 0, units: 0 })),
-      runReplenishmentCycle: vi.fn(async () => ({ orders: 0, units: 0 })),
-      runPayrollCycle: vi.fn(async () => ({ companies: 0, paidMinor: 0, unpaidLines: 0 })),
-      runHouseholdCycle: vi.fn(async () => ({
-        purchasedUnits: 0,
-        unsatisfiedUnits: 0,
-        spentMinor: 0,
-      })),
-      updatePrices: vi.fn(async () => ({ updated: 0 })),
-      snapshotIndicators: vi.fn(async () => ({ cycleNo: 1 })),
-    } as unknown as EconomyWorldStore;
-    const publish = createEconomyOutboxPublisher({
-      store: {} as EconomyStore,
-      world,
-      worldId: 'world',
-      write: () => undefined,
-      now: () => new Date(0),
-      worldEpochMs: epochMs,
-      tickMs,
-    });
-    await publish(
-      {
-        topic: 'economy.world.daily',
-        dedupeKey: 'economy.world.daily:1',
-        payload: { cycle: 1, tick: 2_880, scheduledTick: 1_440, day: '2026-01-02' },
-      } as unknown as OutboxMessage,
-      new AbortController().signal,
-    );
-    expect(world.advanceForeignTrade).toHaveBeenCalledWith('world', 2_880, {
-      nowMs: epochMs + 2_880 * tickMs,
-      tick: 2_880,
-    });
-    expect(world.runProductionCycle).toHaveBeenCalledWith('world', 1, {
-      nowMs: epochMs + 1_440 * tickMs,
-      tick: 1_440,
-    });
-    expect(world.runForeignTradeCycle).toHaveBeenCalledWith('world', 1, 2_880, {
-      nowMs: epochMs + 2_880 * tickMs,
-      tick: 2_880,
-    });
-  });
+  it.each([60_000, 120_000])(
+    'usa el tick programado para las etapas diarias y el actual para llegadas (%i ms)',
+    async (tickMs) => {
+      const epochMs = 1_700_000_000_000;
+      const world = {
+        advanceForeignTrade: vi.fn(async () => ({ arrived: 0, units: 0 })),
+        advanceLogistics: vi.fn(async () => ({ delivered: 0, lost: 0 })),
+        runForeignTradeCycle: vi.fn(async () => ({ orders: 0, units: 0, paidMinor: 0 })),
+        runProductionCycle: vi.fn(async () => ({ completed: 0, waiting: 0, units: 0 })),
+        runReplenishmentCycle: vi.fn(async () => ({ orders: 0, units: 0 })),
+        runPayrollCycle: vi.fn(async () => ({ companies: 0, paidMinor: 0, unpaidLines: 0 })),
+        runHouseholdCycle: vi.fn(async () => ({
+          purchasedUnits: 0,
+          unsatisfiedUnits: 0,
+          spentMinor: 0,
+        })),
+        updatePrices: vi.fn(async () => ({ updated: 0 })),
+        snapshotIndicators: vi.fn(async () => ({ cycleNo: 1 })),
+      } as unknown as EconomyWorldStore;
+      const publish = createEconomyOutboxPublisher({
+        store: {} as EconomyStore,
+        world,
+        worldId: 'world',
+        write: () => undefined,
+        now: () => new Date(0),
+        worldEpochMs: epochMs,
+        tickMs,
+      });
+      await publish(
+        {
+          topic: 'economy.world.daily',
+          dedupeKey: 'economy.world.daily:1',
+          payload: { cycle: 1, tick: 2_880, scheduledTick: 1_440, day: '2026-01-02' },
+        } as unknown as OutboxMessage,
+        new AbortController().signal,
+      );
+      expect(world.advanceForeignTrade).toHaveBeenCalledWith('world', 2_880, {
+        nowMs: epochMs + 2_880 * tickMs,
+        tick: 2_880,
+      });
+      expect(world.runProductionCycle).toHaveBeenCalledWith('world', 1, {
+        nowMs: epochMs + 1_440 * tickMs,
+        tick: 1_440,
+      });
+      expect(world.runForeignTradeCycle).toHaveBeenCalledWith('world', 1, 2_880, {
+        nowMs: epochMs + 2_880 * tickMs,
+        tick: 2_880,
+      });
+    },
+  );
 
   it('aplica el ciclo diario en orden y sin duplicar', async () => {
     const calls: string[] = [];
@@ -441,5 +449,29 @@ describe('worker — consumidor de la economía viva', () => {
     );
     expect(world.advanceForeignTrade).toHaveBeenCalledWith('world', 1_440, expect.any(Object));
     expect(world.advanceLogistics).toHaveBeenCalledWith('world', 1_440, expect.any(Object));
+
+    const late = (executionTick: number) =>
+      publish(
+        {
+          topic: 'economy.world.logistics',
+          dedupeKey: 'economy.world.logistics:25',
+          payload: { tick: 1500, executionTick },
+        } as unknown as OutboxMessage,
+        new AbortController().signal,
+      );
+    await late(2880);
+    expect(world.advanceForeignTrade).toHaveBeenLastCalledWith(
+      'world',
+      2880,
+      expect.objectContaining({ tick: 2880 }),
+    );
+    expect(world.advanceLogistics).toHaveBeenLastCalledWith(
+      'world',
+      2880,
+      expect.objectContaining({ tick: 2880 }),
+    );
+    await expect(late(Number.MAX_SAFE_INTEGER)).rejects.toThrow(/fuera de rango/);
+    expect(world.advanceForeignTrade).toHaveBeenCalledTimes(2);
+    expect(world.advanceLogistics).toHaveBeenCalledTimes(2);
   });
 });

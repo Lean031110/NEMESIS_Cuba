@@ -1,8 +1,9 @@
+import { worldTiles } from './worldTiles.mjs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), worldTiles()],
   server: {
     // La API vive en el servicio Fastify; el navegador usa el mismo origen.
     proxy: {
