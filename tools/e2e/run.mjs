@@ -123,7 +123,7 @@ async function freshDatabase(adminUrl, name) {
 }
 
 function serveStaticWithApi(distDir, apiPort, webPort) {
-  const server = http.createServer((request, response) => {
+  const server = http.createServer(async (request, response) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     const isApi =
       url.pathname.startsWith('/auth/') ||
@@ -132,6 +132,11 @@ function serveStaticWithApi(distDir, apiPort, webPort) {
       url.pathname === '/health' ||
       url.pathname === '/ready';
     if (isApi) {
+      const gate = missionGates.get(request.method);
+      if (gate && url.pathname.endsWith(gate.suffix)) {
+        await gate.promise;
+        if (response.destroyed) return;
+      }
       const upstream = http.request(
         {
           host: '127.0.0.1',
@@ -246,21 +251,16 @@ async function mailboxToken(base, pathname) {
   return match[1];
 }
 
-// Solo demora el envío para observar la carga; la respuesta siempre viene de Fastify.
-async function holdRequests(page, pattern) {
+// Los viewports se ejecutan en serie. Retener en el proxy evita competir con
+// el ciclo de vida de las rutas de Playwright. Fastify produce la respuesta.
+const missionGates = new Map();
+function holdRequests(method, suffix) {
+  assert.ok(!missionGates.has(method));
   const { promise, resolve } = Promise.withResolvers();
-  const intercepted = page.waitForRequest(pattern);
-  const hold = async (route) => {
-    await promise;
-    await route.continue();
-  };
-  await page.route(pattern, hold);
-  return {
-    intercepted,
-    async release() {
-      resolve();
-      await page.unroute(pattern, hold);
-    },
+  missionGates.set(method, { suffix, promise });
+  return () => {
+    missionGates.delete(method);
+    resolve();
   };
 }
 
@@ -2568,12 +2568,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     await step('misiones-carga-vacia', async () => {
       assert.equal(new URL(page.url()).pathname, '/juego');
       const list = '**/players/me/missions';
-      const { intercepted, release } = await holdRequests(page, list);
+      const release = holdRequests('GET', '/players/me/missions');
       const empty = page.waitForResponse(list);
       const missions = page.getByRole('region', { name: 'Misiones', exact: true });
       try {
         await page.getByTestId('quick-missions').click();
-        await intercepted;
         await missions
           .getByRole('status')
           .filter({ hasText: 'Cargando misiones…' })
@@ -2582,7 +2581,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         assert.equal(await missions.getByText('No hay misiones activas todavía.').count(), 0);
         await page.screenshot({ path: path.join(dir, 'misiones-cargando.png'), fullPage: true });
       } finally {
-        await release();
+        release();
       }
       const initial = await empty;
       assert.equal(initial.status(), 200);
@@ -2704,16 +2703,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           'Reclamar',
           'Tab debe llevar el foco al botón de reclamar',
         );
-        const { intercepted, release } = await holdRequests(page, claim);
+        const release = holdRequests('POST', '/players/me/missions/' + id + '/claim');
         const result = page.waitForResponse(claim);
         const refreshed = page.waitForResponse(list);
         try {
           await page.keyboard.press('Enter');
-          await intercepted;
           await region.and(page.locator('[aria-busy="true"]')).waitFor({ timeout: 5000 });
           assert.ok(await region.getByRole('button', { name: 'Pagando…' }).isDisabled());
         } finally {
-          await release();
+          release();
         }
         const paid = await result;
         assert.equal(paid.request().method(), 'POST');

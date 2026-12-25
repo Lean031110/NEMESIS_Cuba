@@ -53,6 +53,7 @@ export interface ApiEnv {
 export interface EnvIssue {
   field:
     | 'NODE_ENV'
+    | 'NPC_DIALOGUE_PROVIDER'
     | 'WORLD_ID'
     | 'PORT'
     | 'DATABASE_URL'
