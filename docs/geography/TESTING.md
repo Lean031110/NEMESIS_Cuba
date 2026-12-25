@@ -109,14 +109,14 @@ La ejecución E2E completa no se pudo lanzar en el contenedor de desarrollo
 porque falta el binario `initdb` de PostgreSQL embebido. CI sí la ejecutó sobre
 el SHA final de la PR #143:
 
-- workflow `Chromium headless · 5 viewports`: **pass**, 15m13s, incluido el paso
+- workflow `Chromium headless · 5 viewports`: **pass**, incluido el paso
   `atlas-geografia` y axe en `/mundo` nacional y urbano;
-- workflow `Node 22 — formato, diseño, lint, tipos, pruebas y build`: **pass**,
-  3m18s, con 451 pruebas web, 72 de geografía, 9 de API y el resto de workspaces;
+- workflow `Node 22 — formato, diseño, lint, tipos, pruebas y build`: **pass**, con 451 pruebas web, 72 de geografía, 9 de API y el resto de workspaces;
 - migraciones PostgreSQL 17 y 18, laboratorios P1/P2, economía, secretos,
   contenedor y CodeQL: **pass**.
 
-SHA verificado: `50693cd` (`feat/national-geography-complete`).
+Los tiempos y el SHA exacto se consultan en los checks de la PR #143; no se
+copian aquí para que el documento no quede obsoleto tras cada commit.
 
 ## Rendimiento
 
