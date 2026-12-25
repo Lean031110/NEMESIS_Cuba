@@ -181,6 +181,7 @@ async function main() {
       '0030',
       '0031',
       '0032',
+      '0033',
     ]);
     await runMigrations(
       sqlClientFrom(client),
@@ -286,6 +287,19 @@ async function main() {
     );
 
     await runMigrations(sqlClientFrom(client), files);
+
+    const dialogueTables = await client.query(
+      `SELECT to_regclass('public.npc_dialogue_session') AS session,
+              to_regclass('public.npc_dialogue_turn') AS turn`,
+    );
+    assert.equal(dialogueTables.rows[0].session, 'npc_dialogue_session');
+    assert.equal(dialogueTables.rows[0].turn, 'npc_dialogue_turn');
+    const dialogueColumns = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'npc_dialogue_session'
+          AND column_name IN ('memory', 'content_version', 'turn_index')`,
+    );
+    assert.equal(dialogueColumns.rows.length, 3, 'columnas de diálogo presentes');
 
     await client.query(
       `INSERT INTO editorial_entry
@@ -629,7 +643,7 @@ async function main() {
     );
     assert.equal(editorial.rows[0].total, 1, 'la segunda ejecución no duplica el contenido');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0032, origen cerrado por FK, portal sobre 0024, economía viva, ruta de destino persistente, reloj continuo sin pausa y actualización desde 0021 con datos preservados',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0033, origen cerrado por FK, portal sobre 0024, economía viva, ruta de destino persistente, reloj continuo sin pausa y actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();
@@ -897,7 +911,7 @@ async function legacyPortalScenario(files) {
       '0019:0019_admin_presence_editorial.sql',
     ]);
     assert.equal(report.applied[0], '0018_notifications.sql');
-    assert.equal(report.applied.at(-1), '0032_continuous_world_clock.sql');
+    assert.equal(report.applied.at(-1), '0033_npc_dialogue.sql');
 
     const history = await client.query(
       'SELECT version, name, checksum FROM schema_migrations ORDER BY version',
@@ -1004,7 +1018,7 @@ async function legacyPortalScenario(files) {
     assert.equal(normal.pending.length, 0, 'el migrador normal queda al día tras reconciliar');
     assert.equal(normal.alreadyApplied.length, files.length);
     console.log(
-      'RESULTADO: RECONCILIACIÓN LEGADO OK — 0018/0019 legados archivados, portal 0025 reparado, historial 0001 → 0032 sin reescribir archivos',
+      'RESULTADO: RECONCILIACIÓN LEGADO OK — 0018/0019 legados archivados, portal 0025 reparado, historial 0001 → 0033 sin reescribir archivos',
     );
   } finally {
     client.release();

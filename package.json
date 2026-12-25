@@ -58,7 +58,8 @@
     "test:territory-parity": "node --test tools/territory-parity/parity.test.mjs",
     "test:content": "node --test tools/world-content/tests/scene-content.test.mjs",
     "test:economy-world": "node tools/economy-world/run.mjs",
-    "test:admin-ui": "node tools/admin-lab/ui.mjs"
+    "test:admin-ui": "node tools/admin-lab/ui.mjs",
+    "test:dialogue-lab": "node tools/dialogue-lab/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
