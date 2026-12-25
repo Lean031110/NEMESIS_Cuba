@@ -95,7 +95,7 @@ La experiencia se divide en cinco superficies:
 2. **Entrada y recuperación:** carga, creación local/proceso de cuenta cuando exista backend, selección de personaje.
 3. **Mundo jugable:** mapa, personaje y HUD.
 4. **Teléfono y paneles:** servicios personales y administración de vida.
-5. **Superficies de sistema:** inventario, diálogo contextual, mapa ampliado, viaje, pausa, ayuda, errores y mantenimiento.
+5. **Superficies de sistema:** inventario, diálogo contextual, mapa ampliado, viaje, descanso como actividad del personaje, ayuda, errores y mantenimiento.
 
 No mezclar portal público con el HUD del juego. El motor 2D no debe cargarse en la portada.
 
@@ -175,27 +175,22 @@ En la versión online, el formulario de cuenta y el de personaje son pasos separ
 
 ### 6.1 Composición de escritorio
 
-- Barra superior fina: marca, nombre del personaje, territorio/ciudad, hora Cuba, estado de conexión y botón del teléfono.
-- Canvas ocupa el área central completa.
-- HUD superior izquierdo: ubicación y nombre del barrio.
-- HUD superior derecho: saldo CUP ficticio y acceso al banco.
-- Medidores compactos: energía, ánimo y salud; evitar saturar.
-- Actividad en curso: turno, viaje o descanso con tiempo restante y progreso.
-- Panel inferior contextual: objetivo actual, interacción cercana y controles.
-- Teléfono en panel lateral o dispositivo superpuesto que pueda abrirse/cerrarse sin perder contexto.
-- El jugador puede ocultar objetivos y reducir HUD desde Ajustes.
+- El mundo es la ruta/superficie principal y ocupa el viewport completo; no se monta dentro de una carcasa estrecha de teléfono.
+- HUD superior compacto (15–20 % de altura como máximo), con marca discreta, identidad, ubicación/hora, saldos separados, necesidades y estado/actividad real; los datos secundarios se contraen.
+- Canvas Phaser ocupa el resto del viewport, sin letterboxing fijo que desperdicie el formato panorámico.
+- El acceso «Mi teléfono» es el único control global permanente del borde inferior; el resto de acciones son contextuales.
+- Al abrir «Mi teléfono», el centro de aplicaciones sustituye al HUD y usa el espacio disponible como workspace ancho; al cerrarlo vuelve a la misma escena/cámara/posición.
+- El jugador puede compactar u ocultar información secundaria desde Ajustes, sin esconder alertas críticas.
 
 ### 6.2 Composición móvil
 
-- Canvas ocupa el espacio disponible bajo una cabecera mínima.
-- Ubicación y hora compactas en la parte superior.
-- Saldo y medidores en una banda plegable o tarjetas compactas.
-- Controles táctiles de movimiento opcionales y configurables; toque para desplazamiento a destino.
-- Botón de interacción contextual grande, cercano al pulgar.
-- Botón fijo del teléfono en la zona inferior segura.
-- Teléfono abierto como pantalla completa o sheet casi completo; no como ventana estrecha que deje controles diminutos.
-- Respetar safe areas/notches, orientación y teclado virtual.
-- No exigir teclado físico ni hover.
+- El mundo ocupa todo el viewport bajo un HUD de altura objetivo 15–18 %; nunca más de aproximadamente el 20 % en estado normal.
+- HUD en una o dos filas compactas: identidad, ubicación/hora, dinero en mano y banco, necesidades y conexión; plegar detalles secundarios.
+- Canvas llena el área restante y se adapta al alto de retrato sin recortarse a una relación 3:2 obligatoria.
+- «Mi teléfono» permanece fijo en la zona inferior segura como único control global; interacciones de mundo aparecen por contexto.
+- Al abrir el centro de aplicaciones, este ocupa el viewport, oculta el HUD y muestra dashboard, apps, carpetas y búsqueda; al volver se conserva el contexto del mundo.
+- Responder a portrait y landscape, incluidos cambios de orientación, sin reiniciar escena ni perder ruta/cámara.
+- Respetar safe areas, notch, teclado virtual y tamaño táctil; no exigir teclado físico ni hover.
 
 ### 6.3 HUD y reglas de información
 
@@ -221,7 +216,7 @@ Los medidores muestran valor numérico y etiqueta; color no es la única señal.
 - No depender de encontrar un píxel exacto: mostrar botón «Interactuar» cuando el personaje esté dentro del radio.
 - En móvil, permitir toque en destino con feedback visual; cancelar destino al usar control direccional.
 - Evitar que el personaje atraviese paredes; colisiones visibles y consistentes.
-- El mundo no debe detenerse silenciosamente al abrir el teléfono en la futura versión online; el prototipo puede pausar por limitación y debe comunicarlo.
+- Abrir el centro de aplicaciones nunca pausa el reloj mundial ni la simulación. La visibilidad de la escena puede cambiar, pero no se crea una pausa global ni personal.
 
 ### 6.5 Overlay de descanso (siesta)
 
@@ -243,15 +238,15 @@ La cuenta atrás no debe reiniciarse al reabrir el teléfono, cambiar de app, vo
 
 ## 7. Teléfono virtual
 
-El teléfono es la interfaz principal de servicios. Debe tener una metáfora visual de smartphone reconocible, pero no imitar marcas reales.
+El teléfono es la interfaz principal de servicios y aplicaciones. Se llama «teléfono» por su papel como organizador de módulos; no necesita una carcasa física ni debe imitar el hardware, operador o interfaz de una marca real. Su composición responde a UX-001.
 
 ### 7.1 Carcasa y navegación
 
 - Vista de Inicio con cuadrícula de apps.
-- Barra superior con hora, batería/estado ficticio solo si tiene significado y conexión.
+- Barra superior con hora y conexión reales; batería solo cuando el navegador exponga un dato fiable y el diseño justifique mostrarlo. No usar operador, señal o porcentajes ficticios.
 - Dock inferior fijo, separado del área que se desplaza, con hasta cinco accesos principales del preset activo. El resto de aplicaciones permanece en el catálogo/cuadrícula desplazable; búsqueda y accesos esenciales siguen disponibles. No crear un segundo dock ni duplicar navegación dentro de cada app.
 - Búsqueda global de apps y servicios.
-- Carpetas y orden personalizable en fases posteriores.
+- Carpetas, búsqueda, orden personalizable y dock son capacidades objetivo del catálogo extensible; no limitar el diseño a una lista fija de apps.
 - Botón Atrás siempre visible en móvil; Escape y Alt+Left donde proceda en PC.
 - Cerrar teléfono devuelve exactamente al mismo punto del mundo y conserva la cámara.
 - No abrir dos apps simultáneamente en el mismo teléfono salvo que se diseñe explícitamente multitarea.
