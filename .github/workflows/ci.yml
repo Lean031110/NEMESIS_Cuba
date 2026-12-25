@@ -63,6 +63,9 @@ jobs:
       - name: Pruebas del contenido jugable
         run: npm run test:territory-content
 
+      - name: Geografía nacional, 168 municipios y artefactos sin deriva
+        run: npm run test:geography
+
       - name: Pruebas
         run: npm test
 

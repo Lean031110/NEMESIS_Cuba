@@ -1,0 +1,227 @@
+{
+  "ok": true,
+  "total": 168,
+  "validated": 168,
+  "failed": 0,
+  "totals": {
+    "firstLevel": 16,
+    "municipalities": 168,
+    "localities": 168,
+    "scenes": 168,
+    "buildings": 4257,
+    "streets": 11307,
+    "interiors": 3451
+  },
+  "checksums": {
+    "administrativeCatalog": "b880cdc85ebd3b49f1dd7887f02029ec457b1e186b71966c59840f69c6a8a37e",
+    "manifest": "f64cfa7c944e1df4adbb62b7390b92c2c41ac1799de260122fe488213e679334",
+    "atlas": "b199633f006e17a72b0e94f32f7e1d5245c7ad454cc6c826bcdf826db6d03cbd"
+  },
+  "provinces": [
+    {
+      "id": "cu-pinar-del-rio",
+      "code": "21",
+      "name": "Pinar del Río",
+      "municipalities": 11,
+      "validated": 11
+    },
+    {
+      "id": "cu-artemisa",
+      "code": "22",
+      "name": "Artemisa",
+      "municipalities": 11,
+      "validated": 11
+    },
+    {
+      "id": "cu-la-habana",
+      "code": "23",
+      "name": "La Habana",
+      "municipalities": 15,
+      "validated": 15
+    },
+    {
+      "id": "cu-mayabeque",
+      "code": "24",
+      "name": "Mayabeque",
+      "municipalities": 11,
+      "validated": 11
+    },
+    {
+      "id": "cu-matanzas",
+      "code": "25",
+      "name": "Matanzas",
+      "municipalities": 13,
+      "validated": 13
+    },
+    {
+      "id": "cu-villa-clara",
+      "code": "26",
+      "name": "Villa Clara",
+      "municipalities": 13,
+      "validated": 13
+    },
+    {
+      "id": "cu-cienfuegos",
+      "code": "27",
+      "name": "Cienfuegos",
+      "municipalities": 8,
+      "validated": 8
+    },
+    {
+      "id": "cu-sancti-spiritus",
+      "code": "28",
+      "name": "Sancti Spíritus",
+      "municipalities": 8,
+      "validated": 8
+    },
+    {
+      "id": "cu-ciego-de-avila",
+      "code": "29",
+      "name": "Ciego de Ávila",
+      "municipalities": 10,
+      "validated": 10
+    },
+    {
+      "id": "cu-camaguey",
+      "code": "30",
+      "name": "Camagüey",
+      "municipalities": 13,
+      "validated": 13
+    },
+    {
+      "id": "cu-las-tunas",
+      "code": "31",
+      "name": "Las Tunas",
+      "municipalities": 8,
+      "validated": 8
+    },
+    {
+      "id": "cu-holguin",
+      "code": "32",
+      "name": "Holguín",
+      "municipalities": 14,
+      "validated": 14
+    },
+    {
+      "id": "cu-granma",
+      "code": "33",
+      "name": "Granma",
+      "municipalities": 13,
+      "validated": 13
+    },
+    {
+      "id": "cu-santiago-de-cuba",
+      "code": "34",
+      "name": "Santiago de Cuba",
+      "municipalities": 9,
+      "validated": 9
+    },
+    {
+      "id": "cu-guantanamo",
+      "code": "35",
+      "name": "Guantánamo",
+      "municipalities": 10,
+      "validated": 10
+    },
+    {
+      "id": "cu-isla-de-la-juventud",
+      "code": "4001",
+      "name": "Isla de la Juventud",
+      "municipalities": 1,
+      "validated": 1
+    }
+  ],
+  "failures": [],
+  "audit": [
+    {
+      "from": "cu-pinar-del-rio-pinar-del-rio",
+      "to": "cu-artemisa-artemisa",
+      "mode": "car",
+      "minutes": 113,
+      "distance": 96160,
+      "transports": [
+        "road"
+      ]
+    },
+    {
+      "from": "cu-pinar-del-rio-pinar-del-rio",
+      "to": "cu-guantanamo-guantanamo",
+      "mode": "car",
+      "minutes": 1406,
+      "distance": 1194960,
+      "transports": [
+        "road"
+      ]
+    },
+    {
+      "from": "cu-la-habana-plaza-de-la-revolucion",
+      "to": "cu-camaguey-camaguey",
+      "mode": "bus",
+      "minutes": 776,
+      "distance": 581978,
+      "transports": [
+        "road"
+      ]
+    },
+    {
+      "from": "cu-la-habana-plaza-de-la-revolucion",
+      "to": "cu-santiago-de-cuba-santiago-de-cuba",
+      "mode": "train",
+      "minutes": 819,
+      "distance": 967989,
+      "transports": [
+        "train"
+      ]
+    },
+    {
+      "from": "cu-la-habana-plaza-de-la-revolucion",
+      "to": "cu-isla-de-la-juventud",
+      "mode": "ferry",
+      "minutes": 630,
+      "distance": 336638,
+      "transports": [
+        "ferry"
+      ]
+    },
+    {
+      "from": "cu-mayabeque-batabano",
+      "to": "cu-isla-de-la-juventud",
+      "mode": "ferry",
+      "minutes": 517,
+      "distance": 274584,
+      "transports": [
+        "ferry"
+      ]
+    },
+    {
+      "from": "cu-la-habana-plaza-de-la-revolucion",
+      "to": "cu-guantanamo-guantanamo",
+      "mode": "air",
+      "minutes": 122,
+      "distance": 1043696,
+      "transports": [
+        "air"
+      ]
+    },
+    {
+      "from": "cu-villa-clara-santa-clara",
+      "to": "cu-cienfuegos-cienfuegos",
+      "mode": "walk",
+      "minutes": 1043,
+      "distance": 83404,
+      "transports": [
+        "road"
+      ]
+    },
+    {
+      "from": "cu-holguin-holguin",
+      "to": "cu-granma-bayamo",
+      "mode": "bike",
+      "minutes": 409,
+      "distance": 102329,
+      "transports": [
+        "road"
+      ]
+    }
+  ]
+}

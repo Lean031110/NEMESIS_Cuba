@@ -14,6 +14,7 @@ import { ROUTES } from '../../app/routes';
 import { Badge, Card } from '../../ui';
 import { ActionLink } from '../../app/components/ActionLink';
 import { Callout, PageHero, Section } from '../components/content';
+import { GeographyAtlas } from '../../geography/GeographyAtlas';
 
 function availabilityTone(labels: readonly string[]): 'success' | 'warning' | 'info' {
   if (labels.includes('Escena verificada')) return 'success';
@@ -241,6 +242,10 @@ export function WorldPage(): JSX.Element {
           )}
         </section>
       </div>
+
+      <Section eyebrow="Atlas del mundo" title="Mapa nacional, provincial y urbano" tone="sunken">
+        <GeographyAtlas />
+      </Section>
 
       <Section eyebrow="Estados" title="Cómo leer la disponibilidad" tone="sunken">
         <ul className="legend-list">

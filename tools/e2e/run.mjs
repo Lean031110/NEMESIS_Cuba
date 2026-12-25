@@ -1098,6 +1098,22 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await auditAccessibility(page, pathname);
     }
 
+    await step('atlas-geografia', async () => {
+      await page.goto('/mundo');
+      await page.getByTestId('geography-atlas').scrollIntoViewIfNeeded();
+      const province = page.locator('[data-testid="atlas-province-30"]');
+      await province.focus();
+      await province.press('Enter');
+      const municipality = page.locator('[data-testid="atlas-municipality-3008"]');
+      await municipality.focus();
+      await municipality.press('Enter');
+      await page.getByTestId('atlas-scene').waitFor({ timeout: 20_000 });
+      const detail = await page.getByTestId('atlas-detail').textContent();
+      assert.match(detail ?? '', /Camagüey/);
+      assert.match(detail ?? '', /3008/);
+      await auditAccessibility(page, '/mundo atlas urbano');
+    });
+
     await step('portada', async () => {
       await page.goto('/');
       await page.getByText('Tu vida. Tu barrio. Tu historia.').waitFor({ timeout: 20_000 });
