@@ -6,6 +6,7 @@
  * inválido no llega al motor.
  */
 import { normalizeText } from './normalize.js';
+import { extractPlaceholders } from './placeholders.js';
 import type {
   DialogueCommandName,
   DialogueCondition,
@@ -284,14 +285,7 @@ function checkConditions(
 }
 
 function placeholdersIn(text: string): string[] {
-  const found: string[] = [];
-  const regex = /\{\{([^}]+)\}\}/g;
-  let match = regex.exec(text);
-  while (match !== null) {
-    found.push(match[1]?.trim() ?? '');
-    match = regex.exec(text);
-  }
-  return found;
+  return extractPlaceholders(text);
 }
 
 function checkOption(

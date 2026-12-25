@@ -14,6 +14,7 @@ import { RngStream } from '@nemesis/runtime';
 import { allConditionsPass } from './conditions.js';
 import { AMBIGUITY_MARGIN, INTENT_THRESHOLD, detectIntents } from './intent-index.js';
 import { updateMemory } from './memory.js';
+import { replacePlaceholders } from './placeholders.js';
 import { sanitizeOutgoingText } from './normalize.js';
 import { buildCatalog, type CompiledCatalog } from './catalog.js';
 import type {
@@ -89,12 +90,7 @@ export function resolveVariantText(
     'help.article.title': article?.title ?? '',
     'help.article.route': article?.route ?? '',
   };
-  const replaced = variant.text.replace(/\{\{([^}]+)\}\}/g, (_whole, key: string) => {
-    const value = values[key.trim()];
-    if (value === undefined) return '';
-    return value;
-  });
-  return sanitizeOutgoingText(replaced);
+  return sanitizeOutgoingText(replacePlaceholders(variant.text, values));
 }
 
 /** Lista de precios confirmados; solo formatea enteros en unidades menores. */
