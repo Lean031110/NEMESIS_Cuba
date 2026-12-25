@@ -25,6 +25,12 @@ export const simulatedDialogue: DialogueProvider = {
   },
 };
 
+// Only zero-cost adapters reviewed for anonymous context can be selected at startup.
+export const dialogueProviders = Object.freeze({
+  local: localDialogue,
+  simulated: simulatedDialogue,
+});
+
 type Outcome = 'selected' | 'fallback' | 'cached' | 'shared';
 export class DialogueService {
   readonly #memory = new Map<string, number>();
@@ -32,6 +38,7 @@ export class DialogueService {
   readonly #pending = new Map<string, Promise<number>>();
   readonly #queue: Array<() => void> = [];
   #active = 0;
+  #inFlight = 0;
   #failures = 0;
   #retryAt = 0;
   #resetAt = 0;
@@ -94,7 +101,7 @@ export class DialogueService {
   async #select(context: Context) {
     for (let i = 0; i < 2; i++) {
       const now = this.now();
-      if (now < this.#retryAt) return -1;
+      if (this.#inFlight >= 2 || now < this.#retryAt) return -1;
       if (now >= this.#resetAt) {
         this.#remaining = 60;
         this.#resetAt = now + 60000;
@@ -104,8 +111,15 @@ export class DialogueService {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 250);
       try {
+        // A timeout releases the caller, but a provider ignoring abort still holds a slot.
+        this.#inFlight++;
+        const call = Promise.resolve()
+          .then(() => this.provider.choose(context, controller.signal))
+          .finally(() => {
+            this.#inFlight--;
+          });
         const choice = await Promise.race([
-          this.provider.choose(context, controller.signal),
+          call,
           new Promise<never>((_, reject) =>
             controller.signal.addEventListener('abort', () => reject(new Error('timeout')), {
               once: true,

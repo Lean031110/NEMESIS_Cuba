@@ -1,4 +1,4 @@
-import { DialogueService, localDialogue, simulatedDialogue } from './dialogue.js';
+import { DialogueService, dialogueProviders } from './dialogue.js';
 import path from 'node:path';
 import { API_VERSION, buildApp } from './app.js';
 import { parseApiEnv, type ApiEnv } from './env.js';
@@ -349,7 +349,7 @@ const app = buildApp({
   },
   npc: {
     dialogue: new DialogueService(
-      env.nodeEnv === 'test' ? simulatedDialogue : localDialogue,
+      dialogueProviders[env.dialogueProvider],
       Date.now,
       (model, result) => app.log.info({ event: 'npc.dialogue', model, result }),
     ),

@@ -65,3 +65,19 @@ it('aborta ambos intentos lentos y devuelve texto local', async () => {
     vi.useRealTimers();
   }
 });
+
+it('no acumula llamadas aunque el adaptador ignore la cancelación', async () => {
+  vi.useFakeTimers();
+  try {
+    const choose = vi.fn(() => new Promise<never>(() => {}));
+    const service = new DialogueService({ model: 'blocked', choose });
+    const requests = Array.from({ length: 100 }, (_, i) =>
+      service.respond('w', String(i), 'n', ['resting', 'working', 'idle', 'eating'][i % 4]!),
+    );
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(await Promise.all(requests)).toHaveLength(100);
+    expect(choose).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});

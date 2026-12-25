@@ -3,6 +3,7 @@ export type MailTransportKind = 'capture' | 'smtp' | 'brevo_api' | 'disabled';
 
 export interface ApiEnv {
   nodeEnv: NodeEnv;
+  dialogueProvider: 'local' | 'simulated';
   /** Mundo que se aprovisiona al arrancar (no se crea desde una lectura). */
   worldId: string;
   port: number;
@@ -174,6 +175,18 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     issues.push({ field: 'NODE_ENV', message: `valor no reconocido: ${rawNodeEnv}` });
   }
   const nodeEnv = rawNodeEnv as NodeEnv;
+
+  const provider = source['NPC_DIALOGUE_PROVIDER'] ?? (nodeEnv === 'test' ? 'simulated' : 'local');
+  const dialogueProvider = provider === 'simulated' ? 'simulated' : 'local';
+  if (
+    provider !== 'local' &&
+    !(provider === 'simulated' && (nodeEnv === 'test' || nodeEnv === 'development'))
+  ) {
+    issues.push({
+      field: 'NPC_DIALOGUE_PROVIDER',
+      message: 'proveedor no autorizado para este entorno',
+    });
+  }
 
   const worldId = (source['WORLD_ID'] ?? 'nemesis-cuba').trim();
   if (worldId === '' || worldId.length > 64) {
@@ -553,6 +566,7 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
   return {
     env: {
       nodeEnv,
+      dialogueProvider,
       worldId,
       port,
       databaseUrl,
