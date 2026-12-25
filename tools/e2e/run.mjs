@@ -1578,17 +1578,61 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('interior-bodega', async () => {
+      const trace = { viewport: viewport.name, steps: [] };
+      const writeTrace = () =>
+        writeFileSync(path.join(dir, 'interior-bodega-trace.json'), JSON.stringify(trace, null, 2));
+      const readInterior = () =>
+        canvas.evaluate((element) => ({
+          interior: element.dataset.interior ?? '',
+          loaded: Number(element.dataset.interiorAssetsLoaded ?? 0),
+          failed: element.dataset.interiorAssetsFailed ?? '',
+          x: Number(element.dataset.interiorX ?? NaN),
+          y: Number(element.dataset.interiorY ?? NaN),
+        }));
+      const readDoor = async () => ({
+        position: await readConfirmedPosition(page),
+        place: await page.getByTestId('place-selected-name').textContent(),
+        actionEnabled: await page.getByTestId('place-action').isEnabled(),
+        location: (await page.getByTestId('hud-location').textContent()) ?? '',
+      });
+      const holdKeyUntil = async (key, check, timeoutMs = 8_000) => {
+        await page.keyboard.down(key);
+        const start = Date.now();
+        let done = false;
+        try {
+          while (Date.now() - start < timeoutMs) {
+            if (await check()) {
+              done = true;
+              break;
+            }
+            await sleep(25);
+          }
+        } finally {
+          await page.keyboard.up(key);
+        }
+        return done;
+      };
+
       // El jugador sigue dentro del radio de la bodega: la puerta se ofrece.
       await page.getByTestId('door-prompt').waitFor({ state: 'visible', timeout: 10_000 });
-      const before = await page.getByTestId('place-selected-name').textContent();
+      const before = await readDoor();
+      trace.steps.push({ event: 'antes-de-entrar', ...before });
       await page.getByTestId('door-action').click();
+      // El HUD debe aparecer en cuanto se entra, sin moverse ni acercarse a
+      // ningún mueble: la regresión de create() emite el estado inicial.
       await page.getByTestId('interior-hud').waitFor({ state: 'visible', timeout: 10_000 });
       assert.equal(await page.getByTestId('interior-label').textContent(), 'Bodega');
-      const inside = await canvas.evaluate((element) => ({
-        interior: element.dataset.interior ?? '',
-        loaded: Number(element.dataset.interiorAssetsLoaded ?? 0),
-        failed: element.dataset.interiorAssetsFailed ?? '',
-      }));
+      assert.equal(
+        await page.getByTestId('interior-exit').isVisible(),
+        true,
+        'el botón táctil de salida debe estar disponible sin acercarse a muebles',
+      );
+      assert.equal(
+        await page.getByTestId('interior-action').count(),
+        0,
+        'sin acercarse a un mueble no debe haber acción de interacción',
+      );
+      const inside = await readInterior();
       assert.equal(inside.interior, 'bodega', 'la escena interior debe declarar su plantilla');
       assert.equal(inside.loaded, 1, 'el atlas de muebles debe cargarse al entrar');
       assert.equal(
@@ -1596,40 +1640,78 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         'none',
         `no debe fallar ningún recurso interior: ${inside.failed}`,
       );
-      await sleep(400);
+      assert.deepEqual(
+        { x: inside.x, y: inside.y },
+        { x: 320, y: 406 },
+        'el jugador aparece en la entrada de la bodega',
+      );
+      trace.steps.push({ event: 'dentro', ...inside });
+      await sleep(350);
       await canvas.screenshot({ path: path.join(dir, 'interior-bodega.png') });
       // Salir devuelve al barrio con la misma posición y el mismo contexto.
       await page.getByTestId('interior-exit').click();
       await page.getByTestId('interior-hud').waitFor({ state: 'hidden', timeout: 10_000 });
-      assert.equal(
-        await canvas.evaluate((element) => element.dataset.interior ?? ''),
-        '',
-        'al salir se limpia el diagnóstico de la escena interior',
-      );
+      const exited = await readInterior();
+      assert.equal(exited.interior, '', 'al salir se limpia el diagnóstico de la escena interior');
+      assert.equal(exited.loaded, 0, 'al salir se libera el atlas interior');
       await page.getByTestId('door-prompt').waitFor({ state: 'visible', timeout: 10_000 });
-      assert.equal(await page.getByTestId('place-selected-name').textContent(), before);
-      assert.equal(await page.getByTestId('place-action').isEnabled(), true);
-      assert.match((await page.getByTestId('hud-location').textContent()) ?? '', /Bodega/);
+      const after = await readDoor();
+      assert.equal(after.place, before.place);
+      assert.equal(after.actionEnabled, true);
+      assert.match(after.location, /Bodega/);
+      assert.deepEqual(
+        after.position,
+        before.position,
+        'salir del interior conserva la posición confirmada del barrio',
+      );
+      trace.steps.push({ event: 'tras-salir', ...after, ...exited });
       // Reentrar y caminar hasta el mostrador: la acción reutiliza Economía.
       await page.getByTestId('door-action').click();
       await page.getByTestId('interior-hud').waitFor({ state: 'visible', timeout: 10_000 });
-      await sleep(300);
-      await page.keyboard.down('ArrowRight');
-      await sleep(850);
-      await page.keyboard.up('ArrowRight');
-      await page.keyboard.down('ArrowUp');
-      await sleep(560);
-      await page.keyboard.up('ArrowUp');
-      await page.getByTestId('interior-action').waitFor({ state: 'visible', timeout: 10_000 });
+      const reentered = await readInterior();
+      assert.equal(reentered.interior, 'bodega');
+      assert.equal(reentered.loaded, 1, 'al reentrar se vuelve a cargar el atlas interior');
+      assert.equal(reentered.failed, 'none');
+      const reachedX = await holdKeyUntil('ArrowRight', async () => {
+        const state = await readInterior();
+        return Number.isFinite(state.x) && state.x >= 420;
+      });
+      assert.equal(reachedX, true, 'la bodega debe permitir caminar hasta el mostrador');
+      const reachedAction = await holdKeyUntil('ArrowUp', async () =>
+        page
+          .getByTestId('interior-action')
+          .isVisible()
+          .catch(() => false),
+      );
+      assert.equal(reachedAction, true, 'la acción del mostrador debe aparecer al acercarse');
       assert.match(
         (await page.getByTestId('interior-action').textContent()) ?? '',
         /Atender el mostrador/,
       );
+      const atCounter = await readInterior();
+      trace.steps.push({ event: 'mostrador', ...atCounter });
       await page.getByTestId('interior-action').click();
       await page.getByTestId('economy-app').waitFor({ state: 'visible', timeout: 20_000 });
       await page.getByTestId('nav-world').click();
       await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
+      // Continuidad de la sesión al volver al mundo: sin HUD interior, con
+      // la misma selección, la misma posición y el atlas interior liberado.
+      await page.getByTestId('interior-hud').waitFor({ state: 'hidden', timeout: 10_000 });
+      const back = await readDoor();
+      const backCanvas = await readInterior();
+      assert.equal(backCanvas.interior, '', 'al volver al mundo no queda escena interior activa');
+      assert.equal(backCanvas.loaded, 0, 'al volver al mundo el atlas interior sigue liberado');
+      assert.equal(back.place, before.place, 'volver al mundo conserva el lugar seleccionado');
+      assert.equal(back.actionEnabled, true, 'volver al mundo conserva la interacción del lugar');
+      assert.match(back.location, /Bodega/);
+      assert.deepEqual(
+        back.position,
+        before.position,
+        'volver al mundo conserva la posición confirmada del servidor',
+      );
+      trace.steps.push({ event: 'vuelta-al-mundo', ...back, ...backCanvas });
+      writeTrace();
     });
 
     await step('lugar-al-alejarse', async () => {

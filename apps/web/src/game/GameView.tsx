@@ -14,6 +14,7 @@ import {
 import { NeighborhoodScene, type CameraUiState, type DestinationStatus } from './NeighborhoodScene';
 import { recalledZoomIndex, zoomLabel } from './cameraView';
 import { InteriorScene, type InteriorUiState } from './interiors/InteriorScene';
+import { closeInteriorScene, openInteriorScene } from './interiors/interiorSession';
 import type { DoorInfo } from './interiors/interiorTemplates';
 import type { SceneApp } from './territory/sceneModel';
 
@@ -222,16 +223,12 @@ export function GameView({
     const openInterior = (door: DoorInfo): void => {
       const gameInstance = gameRef.current;
       if (gameInstance === null || interiorSceneRef.current === null) return;
-      try {
-        gameInstance.scene.pause('Neighborhood');
-        gameInstance.scene.run('Interior', {
-          templateId: door.templateId,
-          buildingId: door.buildingId,
-          appearance: appearanceRef.current,
-        });
-      } catch {
-        scene.setInteracting(false);
-      }
+      const opened = openInteriorScene(gameInstance.scene, {
+        templateId: door.templateId,
+        buildingId: door.buildingId,
+        appearance: appearanceRef.current,
+      });
+      if (!opened) scene.setInteracting(false);
     };
     const scene = new NeighborhoodScene(
       client,
@@ -252,14 +249,7 @@ export function GameView({
       onExit: () => {
         setInterior(null);
         const gameInstance = gameRef.current;
-        if (gameInstance !== null) {
-          try {
-            gameInstance.scene.stop('Interior');
-            gameInstance.scene.resume('Neighborhood');
-          } catch {
-            // La escena ya estaba detenida.
-          }
-        }
+        if (gameInstance !== null) closeInteriorScene(gameInstance.scene);
         scene.setInteracting(false);
       },
       onInteract: (action) => {

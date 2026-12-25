@@ -88,8 +88,11 @@ export class InteriorScene extends Phaser.Scene {
     exit: Phaser.Input.Keyboard.Key;
   };
   #reduced = false;
-  #nearby: { readonly id: string; readonly label: string } | null = null;
+  #lastEmittedNearby: { readonly id: string; readonly label: string } | null | undefined =
+    undefined;
   #exiting = false;
+  #shutdown = true;
+  #pointerHandler?: (pointer: Phaser.Input.Pointer) => void;
 
   constructor(callbacks: InteriorSceneCallbacks) {
     super('Interior');
@@ -101,7 +104,37 @@ export class InteriorScene extends Phaser.Scene {
     this.#appearance = data.appearance;
     this.#exiting = false;
     this.#path = [];
-    this.#nearby = null;
+    this.#lastEmittedNearby = undefined;
+    this.#shutdown = true;
+  }
+
+  /**
+   * Publica el estado visible del interior una sola vez por cambio real.
+   * Se ignora después del apagado para no actualizar React sobre una escena
+   * ya destruida.
+   */
+  #publishState(nearby: { readonly id: string; readonly label: string } | null): void {
+    if (this.#shutdown) return;
+    if (
+      this.#lastEmittedNearby !== undefined &&
+      this.#lastEmittedNearby?.id === nearby?.id &&
+      this.#lastEmittedNearby?.label === nearby?.label
+    ) {
+      return;
+    }
+    this.#lastEmittedNearby = nearby;
+    this.#callbacks.onState({
+      templateId: this.#templateId,
+      label: INTERIOR_TEMPLATES[this.#templateId].label,
+      nearby,
+    });
+  }
+
+  #writeDatasetPosition(): void {
+    const data = this.game?.canvas?.dataset;
+    if (data === undefined) return;
+    data['interiorX'] = String(Math.round(this.#position.x));
+    data['interiorY'] = String(Math.round(this.#position.y));
   }
 
   preload(): void {
@@ -109,6 +142,8 @@ export class InteriorScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.#shutdown = false;
+    this.#lastEmittedNearby = undefined;
     const layout = buildInteriorLayout(this.#templateId);
     const template = layout.template;
     this.#layout = layout;
@@ -147,15 +182,30 @@ export class InteriorScene extends Phaser.Scene {
       canvasData['interiorAssetsLoaded'] = String(loadedAssetCount(this, INTERIOR_ASSET_LIST));
       canvasData['interiorAssetsFailed'] = assetLoadFailures(this).join(',') || 'none';
     }
+    this.#writeDatasetPosition();
 
     this.#bindInput();
+    // El HUD debe aparecer en cuanto se entra, sin esperar a un mueble cercano.
+    this.#publishState(null);
     this.events.once('shutdown', () => {
+      this.#shutdown = true;
+      if (this.#pointerHandler !== undefined && this.input !== undefined) {
+        this.input.off('pointerdown', this.#pointerHandler);
+        this.#pointerHandler = undefined;
+      }
+      this.#keys = undefined;
+      this.#player = undefined;
+      this.#actor = undefined;
+      this.#path = [];
+      this.#lastEmittedNearby = undefined;
       releaseInteriorAssets(this);
       const data = this.game?.canvas?.dataset;
       if (data !== undefined) {
         delete data['interior'];
         delete data['interiorAssetsLoaded'];
         delete data['interiorAssetsFailed'];
+        delete data['interiorX'];
+        delete data['interiorY'];
       }
       this.#callbacks.onState(null);
     });
@@ -281,12 +331,14 @@ export class InteriorScene extends Phaser.Scene {
   }
 
   #bindInput(): void {
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+    this.#pointerHandler = (pointer: Phaser.Input.Pointer) => {
+      if (this.#shutdown || this.#exiting) return;
       const target = { x: pointer.worldX, y: pointer.worldY };
       if (!isWalkable(this.#layout, target.x, target.y)) return;
       const path = findInteriorPath(this.#layout, this.#position, target);
       if (path !== null) this.#path = [...path];
-    });
+    };
+    this.input.on('pointerdown', this.#pointerHandler);
     const keyboard = this.input.keyboard;
     if (keyboard === null) return;
     this.#keys = {
@@ -313,6 +365,7 @@ export class InteriorScene extends Phaser.Scene {
 
   /** Acción del botón táctil o de la tecla E. */
   interact(): void {
+    if (this.#shutdown || this.#exiting) return;
     const hit = findInteriorInteractable(this.#layout, this.#position);
     if (hit === null) return;
     this.#callbacks.onInteract(hit.interactable.action);
@@ -320,7 +373,7 @@ export class InteriorScene extends Phaser.Scene {
 
   /** Salir del interior (botón, Escape o vano de salida). */
   exitInterior(): void {
-    if (this.#exiting) return;
+    if (this.#shutdown || this.#exiting) return;
     this.#exiting = true;
     this.#callbacks.onExit();
   }
@@ -347,7 +400,7 @@ export class InteriorScene extends Phaser.Scene {
   }
 
   override update(time: number, delta = 1000 / 60): void {
-    if (this.#exiting || this.#player === undefined) return;
+    if (this.#shutdown || this.#exiting || this.#player === undefined) return;
     const keys = this.#keys;
     if (keys !== undefined) {
       if (Phaser.Input.Keyboard.JustDown(keys.interact)) this.interact();
@@ -400,6 +453,7 @@ export class InteriorScene extends Phaser.Scene {
       this.#player
         .setPosition(this.#position.x, this.#position.y)
         .setDepth(footDepth(this.#position.y));
+      this.#writeDatasetPosition();
     }
     if (this.#actor !== undefined) {
       this.#actor.pose(
@@ -415,13 +469,6 @@ export class InteriorScene extends Phaser.Scene {
     }
     const hit = findInteriorInteractable(this.#layout, this.#position);
     const nearby = hit === null ? null : { id: hit.interactable.id, label: hit.interactable.label };
-    if (nearby?.id !== this.#nearby?.id || nearby?.label !== this.#nearby?.label) {
-      this.#nearby = nearby;
-      this.#callbacks.onState({
-        templateId: this.#templateId,
-        label: INTERIOR_TEMPLATES[this.#templateId].label,
-        nearby,
-      });
-    }
+    this.#publishState(nearby);
   }
 }

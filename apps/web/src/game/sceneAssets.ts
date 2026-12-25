@@ -12,6 +12,7 @@
  */
 import type Phaser from 'phaser';
 import { GAME_ASSET_LIST, INTERIOR_ASSET_LIST, metadataKey, type GameAssetEntry } from './assets';
+import { forgetAtlas } from './textureAtlas';
 
 const failures = new WeakMap<Phaser.Scene, string[]>();
 
@@ -55,6 +56,7 @@ export function releaseEntries(scene: Phaser.Scene, entries: readonly GameAssetE
   for (const asset of entries) {
     try {
       if (scene.textures.exists(asset.key)) scene.textures.remove(asset.key);
+      forgetAtlas(scene, asset.key);
     } catch {
       // El gestor de texturas puede haberse apagado con la escena.
     }
