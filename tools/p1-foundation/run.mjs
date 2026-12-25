@@ -827,6 +827,65 @@ async function main() {
           },
         );
         await suite.test(
+          'cuatro reinicios concurrentes recuperan un día sin duplicar ventanas',
+          async () => {
+            const worldId = 'restart-race';
+            const epoch = Date.UTC(2026, 0, 1);
+            const now = epoch + 1440 * 60000;
+            const options = {
+              scheduleTick: true,
+              periodicJobs: economyWindows,
+              maxCatchUpTicks: 120,
+            };
+            const make = (client, owner) =>
+              new DurableWorker({
+                store: new PostgresRuntimeStore(sqlClientFrom(client)),
+                worldId,
+                owner,
+                handlers: createHandlers(),
+              });
+            const setup = await pool.connect();
+            try {
+              await make(setup, 'initial').ensureWorld('restart', epoch, 60000);
+            } finally {
+              setup.release();
+            }
+            const totals = await Promise.all(
+              Array.from({ length: 4 }, async (_, i) => {
+                let total = 0;
+                for (let n = 0; n < 12; n++) {
+                  const client = await pool.connect();
+                  try {
+                    total += (
+                      await make(client, 'worker-' + i + '-' + n).advanceWorldToNow(now, options)
+                    ).advanced;
+                  } finally {
+                    client.release();
+                  }
+                }
+                return total;
+              }),
+            );
+            assert.equal(
+              totals.reduce((a, b) => a + b, 0),
+              1440,
+            );
+            const { rows } = await pool.query('SELECT id FROM runtime_jobs WHERE world_id=$1', [
+              worldId,
+            ]);
+            const ids = rows.map((r) => r.id).sort();
+            const expected = [
+              ...new Set(
+                Array.from({ length: 12 }, (_, i) => [
+                  'world-tick-' + (i + 1) * 120,
+                  ...Array.from(economyWindows(i * 120, (i + 1) * 120), (job) => job.id),
+                ]).flat(),
+              ),
+            ].sort();
+            assert.deepEqual(ids, expected);
+          },
+        );
+        await suite.test(
           'pausa de ocho días: cada ciclo conserva su identidad al reanudar',
           async () => {
             const client = await pool.connect();

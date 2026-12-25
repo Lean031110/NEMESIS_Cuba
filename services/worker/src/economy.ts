@@ -373,6 +373,8 @@ async function applyEconomyMessage(
       if (typeof tick !== 'number' || !Number.isSafeInteger(tick) || tick < 0)
         throw new Error('Tick logístico inválido');
       const nowMs = calendar.worldEpochMs + tick * calendar.tickMs;
+      if (!Number.isSafeInteger(nowMs) || Math.abs(nowMs) > 8.64e15)
+        throw new Error('Instante logístico fuera de rango');
       throwIfAborted(signal);
       await world.advanceForeignTrade(worldId, tick, { nowMs, tick });
       throwIfAborted(signal);
@@ -390,6 +392,8 @@ async function applyEconomyMessage(
       const scheduledMs = calendar.worldEpochMs + scheduledTick * calendar.tickMs;
       const context = { nowMs, tick };
       const scheduled = { nowMs: scheduledMs, tick: scheduledTick };
+      if (!Number.isSafeInteger(nowMs) || Math.abs(nowMs) > 8.64e15)
+        throw new Error('Instante logístico fuera de rango');
       throwIfAborted(signal);
       await world.advanceForeignTrade(worldId, tick, context);
       throwIfAborted(signal);

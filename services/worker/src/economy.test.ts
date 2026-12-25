@@ -449,5 +449,29 @@ describe('worker — consumidor de la economía viva', () => {
     );
     expect(world.advanceForeignTrade).toHaveBeenCalledWith('world', 1_440, expect.any(Object));
     expect(world.advanceLogistics).toHaveBeenCalledWith('world', 1_440, expect.any(Object));
+
+    const late = (executionTick: number) =>
+      publish(
+        {
+          topic: 'economy.world.logistics',
+          dedupeKey: 'economy.world.logistics:25',
+          payload: { tick: 1500, executionTick },
+        } as unknown as OutboxMessage,
+        new AbortController().signal,
+      );
+    await late(2880);
+    expect(world.advanceForeignTrade).toHaveBeenLastCalledWith(
+      'world',
+      2880,
+      expect.objectContaining({ tick: 2880 }),
+    );
+    expect(world.advanceLogistics).toHaveBeenLastCalledWith(
+      'world',
+      2880,
+      expect.objectContaining({ tick: 2880 }),
+    );
+    await expect(late(Number.MAX_SAFE_INTEGER)).rejects.toThrow(/fuera de rango/);
+    expect(world.advanceForeignTrade).toHaveBeenCalledTimes(2);
+    expect(world.advanceLogistics).toHaveBeenCalledTimes(2);
   });
 });
