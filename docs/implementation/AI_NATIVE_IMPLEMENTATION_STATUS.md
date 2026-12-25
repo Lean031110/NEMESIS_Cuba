@@ -18,14 +18,15 @@ Este documento registra lo que **está implementado y probado** en esta rama. No
 | 3 | Memoria | Episódica con privacidad, consolidación, retención y recuerdo | `packages/npc/src/episodic.ts` | incluido en 42 |
 | 4 | Conversación NPC | Catálogo escrito + selector determinista + API persistente | `packages/dialogue`, `services/api/src/dialogue.ts`, `packages/game-store/src/npc-dialogue.ts` | 62 + 9 |
 | 5 | Inteligencia social | Vínculos con eventos verificados, topes diarios e idempotencia; persistencia bidireccional al conversar | `packages/npc/src/bonds.ts`, `packages/game-store/src/npc-social.ts` | incluido en 42 + laboratorio de mundo |
-| 6 | Inteligencia económica | Reposición, rebajas y venta deterministas; motores existentes intactos | `packages/economy-world/src/merchant.ts` | 12 |
+| 6 | Inteligencia económica | Reposición, rebajas, venta y **cotización NPC determinista** con auditoría; ledger intacto | `packages/economy-world/src/merchant.ts`, `packages/economic-intelligence`, `packages/game-store/src/npc-market.ts` | 12 + 7 + laboratorio de mundo |
 | 7 | Prioridades y metas | Urgencia, plazos, compromiso, crisis y factibilidad | `packages/priority` | 11 |
-| 8 | Estado virtual (NGE) | Servicios, cola, legitimidad y cartera de políticas | `packages/state-intelligence` | 14 |
+| 8 | Estado virtual (NGE) | Servicios, cola, legitimidad y cartera de políticas **persistidas y ejecutadas por el worker** | `packages/state-intelligence`, `packages/game-store/src/state-intelligence.ts` | 14 + laboratorio de mundo + API |
 | 9 | Narrativa | Director de storylets escritos con arcos, tensión y enfriamiento; estado y crónica durables en el worker | `packages/narrative`, `packages/game-store/src/narrative-store.ts`, `services/worker/src/narrative.ts` | 9 + laboratorio de mundo |
 | 10 | Asistencia al jugador | Catálogo de ayuda escrito y motor de ayuda existente | `packages/dialogue/src/packs/help-es.ts` | incluido en 62 |
 | 11 | Ambiental y clima | Clima y ambiente local deterministas, conectados al diálogo | `packages/environment` | 8 |
-| 12 | Mundo autónomo sin jugadores | Reloj continuo, cola NPC durable, reanudación tras reinicio, lazos sociales y latidos narrativos | `packages/game-store/src/npc-autonomy.ts`, `services/worker/src/main.ts` | laboratorio de mundo |
-| — | Seguridad y optimización adaptativa | **No implementado en esta rama** | — | — |
+| 12 | Mundo autónomo sin jugadores | Reloj continuo, cola NPC durable, reanudación tras reinicio, lazos sociales, latidos narrativos, mercado, Estado y seguridad | `packages/game-store/src/npc-autonomy.ts`, `services/worker/src/main.ts` | laboratorio de mundo |
+| 13 | Optimización adaptativa | Presupuesto de simulación por niveles (detallado, lote, agregado), promociones por urgencia y cadencia | `packages/simulation-budget` | 8 |
+| 14 | Seguridad operativa | Latido del worker, detección de reloj futuro, cola atascada, NPC sin simular y narrativa detenida; alertas explicables | `packages/safety`, `packages/game-store/src/world-safety.ts` | 7 + laboratorio de mundo + API |
 
 ## 2. Conversación NPC
 
@@ -55,6 +56,10 @@ durable:
    idempotente.
 5. El clima determinista aporta etiquetas al contexto narrativo; no se llama a
    ningún servicio externo.
+6. El mercado NPC recotiza precios con reglas deterministas y deja auditoría.
+7. El Estado virtual atiende su cola, planifica cartera y mide legitimidad.
+8. El presupuesto adaptativo decide el nivel de simulación y la seguridad
+   operativa alerta si el worker deja de latir.
 
 Superficies de lectura autenticadas:
 
@@ -65,7 +70,54 @@ El laboratorio `tools/world-lab/run.mjs` levanta PostgreSQL 17, aplica las
 migraciones y demuestra con `character = 0` que el reloj, seis NPC, la
 reanudación de la cola, los vínculos y la narrativa avanzan solos.
 
-## 4. Evidencia reproducible
+## 4. Inteligencia económica determinista
+
+- `@nemesis/economic-intelligence` cotiza precios con una fórmula versionada:
+  escasez de existencias, elasticidad oferta/demanda, competencia y banda máxima
+  de ajuste. No aprende ni predice; la misma observación produce el mismo precio.
+- `NpcMarketIntelligenceStore` lee existencias y compras de las últimas 24 h,
+  conserva el ancla del producto, escribe `npc_market_quote` y aplica el precio a
+  `npc_provision`. No crea asientos ni saldos.
+- El worker recotiza cada `MARKET_REPRICE_EVERY_TICKS` (10 por defecto) y el
+  laboratorio demuestra que dos ejecuciones con la misma observación coinciden y
+  que el número de asientos no cambia.
+- `GET /worlds/:worldId/market/quotes` expone las cotizaciones autenticadas.
+
+## 5. Estado virtual conectado
+
+- `StateIntelligenceStore` ejecuta la cola de servicios con reglas escritas:
+  documentos, residencia mínima, urgencia, vulnerabilidad y espera. Cada
+  decisión queda en `state_service_request` con base legal y motivos.
+- La cartera pública usa `STATE_POLICY_CATALOG_V1` y un presupuesto declarado
+  (5 % de la Tesorería, con techo). La decisión se audita en
+  `state_policy_cycle`; **no debita el ledger** porque ejecutar el gasto
+  pertenece a los servicios dueños y a autorización humana.
+- La legitimidad se calcula desde señales medidas (publicaciones, servicios
+  atendidos, trabajos completados, encuentros sociales y trabajos agotados) y se
+  guarda en `state_legitimacy_snapshot`.
+- El worker ejecuta el ciclo cada `STATE_INTELLIGENCE_EVERY_TICKS` (60 por
+  defecto). `GET /worlds/:worldId/admin/state` exige administración.
+
+## 6. Seguridad y optimización adaptativa
+
+- `@nemesis/simulation-budget` reparte CPU entre simulación detallada, por
+  lotes y agregada. Un NPC visible, cercano, urgente o mucho tiempo sin simular
+  se promociona; los demás avanzan con menor cadencia sin perder hechos.
+- `@nemesis/safety` evalúa señales operativas y produce alertas con evidencia:
+  reloj futuro, worker sin latido, worker detenido, cola vencida, fallos, NPC
+  sin simular y narrativa detenida. No sanciona ni modifica estado.
+- `world_safety_heartbeat` guarda el último ciclo completado del worker. El
+  heartbeat es distinto del reloj: un reloj que avanza no demuestra que el worker
+  esté vivo.
+- `GET /worlds/:worldId/admin/npcs/safety` expone el informe a administración.
+
+## 7. PR #139 y #140
+
+- **PR #139** (`integration/base-ready-v1`, head `97a7c318963e64b8e52a00b3e0149f32ef7ccde9`, Draft): se inspeccionaron sus 138 archivos. Su `services/api/src/dialogue.ts` es un proveedor de cuatro frases por actividad (`working`, `resting`, `eating`, `greeting`) con caché, cola y timeouts; no tiene intents, condiciones, memoria ni catálogo. **No se reutilizó** porque no cumple AI-001. Sus migraciones `0033_player_zone.sql` y `0034_route_zone.sql` chocan con el orden de esta rama y tampoco se reutilizan.
+- **PR #140** (`docs(ai)`, head `cab56a03281e4ea1a6c3c071f25d22a24d58a10f`): se leyeron desde su head los documentos obligatorios `AI_NATIVE_SYSTEMS_NO_LLM_IMPLEMENTATION_PROMPT.md` y `NPC_CONVERSATION_CONTENT_SYSTEM.md`, ausentes en esta rama. No se fusionó ni se copió contenido no compatible.
+- No se modificó `main`, no se fusionó ninguna PR y no se cerraron ramas de terceros.
+
+## 8. Evidencia reproducible
 
 ```bash
 npm run build
@@ -74,19 +126,19 @@ npm run lint
 npm test
 npm run test:migrations
 npm run test:dialogue-lab   # requiere LD_LIBRARY_PATH si falta libpq
-npm run test:world-lab      # mundo autónomo sin jugadores
+npm run test:world-lab      # mundo autónomo, mercado, Estado y seguridad
+npm run design:check        # no hay cambios de UI, pero el control es obligatorio
 ```
 
-El laboratorio de diálogo usa PostgreSQL 17 real: aplica todas las migraciones, comprueba hechos, memoria, auditoría sin texto y conflicto de turno. El laboratorio de mundo comprueba que no hace falta ninguna fila de jugador para que el mundo viva.
+El laboratorio de diálogo usa PostgreSQL 17 real: aplica todas las migraciones, comprueba hechos, memoria, auditoría sin texto y conflicto de turno. El laboratorio de mundo comprueba que no hace falta ninguna fila de jugador para que el mundo viva, que el presupuesto adaptativo no pierde hechos, que el mercado es reproducible y no crea asientos, que la cola estatal decide con reglas escritas y que la seguridad distingue un mundo sano de un worker detenido.
 
-## 5. PR #139
-
-Se revisó `Lean031110/NEMESIS_Cuba#139` (`integration/base-ready-v1`). Su `services/api/src/dialogue.ts` es un proveedor de cuatro frases con colas, caché y timeouts; no contiene catálogo, intents, condiciones ni memoria contextual. **No se reutilizó** porque contradice el contrato de conversación escrita y selección determinista. Tampoco se reutilizan sus migraciones `0033_player_zone.sql` ni `0034_route_zone.sql`; esta rama usa `0033_npc_dialogue.sql`, `0034_npc_social_bonds.sql` y `0035_world_narrative.sql`, por lo que el orden de fusión debe resolverse renumerando la PR que llegue después.
-
-## 6. Límites explícitos
+## 9. Límites explícitos
 
 - No hay LLM ni proveedor opcional, ni siquiera deshabilitado.
 - Las reglas económicas `TEST_ONLY` siguen sin habilitarse en producción.
 - Los vínculos NPC-NPC ya se persisten y alimentan la memoria del NPC; los vínculos jugador-NPC siguen usando la relación gruesa existente hasta que el movimiento persista presencia.
 - La presencia física del jugador necesita un puerto autoritativo antes de exponer el diálogo en `/juego`.
-- El Estado virtual no ejecuta sanciones ni presupuestos: produce evaluaciones y carteras que deben pasar por los servicios dueños y autorización humana cuando corresponda.
+- El Estado virtual no ejecuta sanciones ni debita presupuestos: produce evaluaciones, colas y carteras que deben pasar por los servicios dueños y autorización humana cuando corresponda.
+- Las cotizaciones NPC ajustan precios de provisiones, no la economía estatal ni el ledger.
+- La seguridad operativa alerta y pide revisión humana; no bloquea ni sanciona.
+- Los documentos obligatorios de IA viven en la PR #140; esta rama los cita desde su head y no los duplica.

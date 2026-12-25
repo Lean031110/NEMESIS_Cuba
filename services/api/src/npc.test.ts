@@ -3,7 +3,15 @@ import type { Pool } from 'pg';
 import { buildApp } from './app.js';
 import { StaticAdminResolver } from './admin.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
-import type { InstitutionPort, NarrativePort, NpcService, NpcSocialPort } from './npc.js';
+import type {
+  InstitutionPort,
+  NarrativePort,
+  NpcMarketPort,
+  NpcSafetyPort,
+  NpcService,
+  NpcSocialPort,
+  NpcStatePort,
+} from './npc.js';
 import type { NpcAgentView, NpcPublicView } from '@nemesis/game-store';
 
 const PUBLIC: NpcPublicView = {
@@ -94,7 +102,13 @@ function fakeInstitutions(): InstitutionPort {
 function appWith(
   service: NpcService,
   institutions?: InstitutionPort,
-  extras?: { social?: NpcSocialPort; narrative?: NarrativePort },
+  extras?: {
+    social?: NpcSocialPort;
+    narrative?: NarrativePort;
+    safety?: NpcSafetyPort;
+    market?: NpcMarketPort;
+    state?: NpcStatePort;
+  },
 ) {
   return buildApp({
     pool: {} as Pool,
@@ -111,6 +125,9 @@ function appWith(
       ...(institutions === undefined ? {} : { institutions }),
       ...(extras?.social === undefined ? {} : { social: extras.social }),
       ...(extras?.narrative === undefined ? {} : { narrative: extras.narrative }),
+      ...(extras?.safety === undefined ? {} : { safety: extras.safety }),
+      ...(extras?.market === undefined ? {} : { market: extras.market }),
+      ...(extras?.state === undefined ? {} : { state: extras.state }),
       now: () => 1_000,
     },
   });
@@ -374,6 +391,33 @@ describe('services/api — mundo autónomo', () => {
     await app.close();
   });
 
+  it('expone la evaluación de seguridad solo al administrador', async () => {
+    const safety: NpcSafetyPort = {
+      evaluate: vi.fn(async () => ({
+        policyVersion: 'world-safety-v1',
+        evaluatedAtMs: 1_000,
+        status: 'attention',
+        alerts: [{ code: 'npc.queue.backlog', severity: 'warning' }],
+      })),
+    };
+    const app = appWith(fakeService(), undefined, { safety });
+    const denied = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/npcs/safety',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(denied.statusCode).toBe(403);
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/npcs/safety',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().status).toBe('attention');
+    expect(safety.evaluate).toHaveBeenCalledWith('cuba', 1_000);
+    await app.close();
+  });
+
   it('degrada con 503 si los puertos no están cableados', async () => {
     const app = appWith(fakeService());
     const bonds = await app.inject({
@@ -389,5 +433,56 @@ describe('services/api — mundo autónomo', () => {
     });
     expect(chronicle.statusCode).toBe(503);
     await app.close();
+  });
+
+  it('publica cotizaciones del mercado y exige autenticación', async () => {
+    const market: NpcMarketPort = {
+      latest: vi.fn(async () => [
+        {
+          productId: 'pan',
+          priceMinor: 1_200,
+          reason: 'escasez',
+          policyVersion: 'npc-price-v1',
+        },
+      ]),
+    };
+    const app = appWith(fakeService(), undefined, { market });
+    const denied = await app.inject({ method: 'GET', url: '/worlds/cuba/market/quotes' });
+    expect(denied.statusCode).toBe(401);
+    const response = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/market/quotes?limit=5',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().items).toHaveLength(1);
+    expect(market.latest).toHaveBeenCalledWith('cuba', 5);
+  });
+
+  it('expone el Estado virtual solo a administración', async () => {
+    const state: NpcStatePort = {
+      latestPolicy: vi.fn(async () => ({ cycleKey: 'state:1' })),
+      latestLegitimacy: vi.fn(async () => ({ score: 72, band: 'estable' })),
+      listRequests: vi.fn(async () => [{ requestId: 'req-1', status: 'served' }]),
+    };
+    const app = appWith(fakeService(), undefined, { state });
+    const denied = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/state',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(denied.statusCode).toBe(403);
+    const response = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/state?limit=5',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      worldId: 'cuba',
+      policy: { cycleKey: 'state:1' },
+      legitimacy: { band: 'estable' },
+    });
+    expect(state.listRequests).toHaveBeenCalledWith('cuba', 5);
   });
 });

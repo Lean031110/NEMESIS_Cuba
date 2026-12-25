@@ -15,10 +15,15 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
+import { EconomyStore } from '../../packages/economy-store/dist/index.js';
+import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '../../packages/economy/dist/index.js';
 import {
   NarrativeStore,
   NpcAutonomyStore,
+  NpcMarketIntelligenceStore,
   NpcSocialStore,
+  StateIntelligenceStore,
+  WorldSafetyStore,
   recordSocialConversation,
 } from '../../packages/game-store/dist/index.js';
 
@@ -52,6 +57,16 @@ try {
       leaseMs: 30_000,
     });
     await worker.ensureWorld('world-lab-seed', NOW - 4 * TICK_MS, TICK_MS);
+    const economy = new EconomyStore({
+      pool,
+      ruleSet: resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, {
+        nodeEnv: 'test',
+        allowTestOnly: true,
+      }),
+      nodeEnv: 'test',
+      allowTestOnly: true,
+    });
+    await economy.bootstrap(WORLD);
 
     let fakeNow = NOW - 4 * TICK_MS;
     const autonomy = new NpcAutonomyStore({
@@ -123,6 +138,63 @@ try {
     });
     const resumed = await restarted.processDue(WORLD, fakeNow);
     assert.ok(resumed.completed >= 6, 'un reinicio reanuda la cola pendiente');
+
+    // Presupuesto adaptativo: con una población mayor que el cupo, unos NPC
+    // reciben el ciclo completo, otros por lotes y el resto solo decadencia.
+    fakeNow += TICK_MS;
+    const budgetStore = new NpcAutonomyStore({
+      pool,
+      owner: 'world-lab-budget',
+      leaseMs: 30_000,
+      batchSize: 20,
+      cycleMs: TICK_MS,
+      tickMs: TICK_MS,
+      now: () => fakeNow,
+      budget: {
+        maxDetailed: 2,
+        maxBatch: 1,
+        batchCadenceCycles: 2,
+        aggregateCadenceCycles: 2,
+      },
+    });
+    const firstBudgetRun = await budgetStore.scheduleDue(WORLD, fakeNow);
+    assert.equal(firstBudgetRun, 2, 'solo los detallados entran en el primer ciclo');
+    const levels = await client.query(
+      `SELECT simulation_level, count(*)::int AS total
+         FROM npc_agent WHERE world_id = $1
+        GROUP BY simulation_level ORDER BY simulation_level`,
+      [WORLD],
+    );
+    assert.deepEqual(
+      Object.fromEntries(levels.rows.map((row) => [row.simulation_level, row.total])),
+      { aggregate: 3, batch: 1, detailed: 2 },
+      'el presupuesto reparte detallados, lotes y agregados',
+    );
+    const firstBudgetReport = await budgetStore.processDue(WORLD, fakeNow);
+    assert.ok(firstBudgetReport.completed >= 2, 'los detallados se ejecutan');
+
+    const aggregateBefore = await client.query(
+      `SELECT npc_id, needs_updated_at_ms
+         FROM npc_agent
+        WHERE world_id = $1 AND simulation_level = 'aggregate'
+        ORDER BY npc_id LIMIT 1`,
+      [WORLD],
+    );
+    fakeNow += 2 * TICK_MS;
+    const secondBudgetRun = await budgetStore.scheduleDue(WORLD, fakeNow);
+    assert.equal(secondBudgetRun, 3, 'lotes y agregados vencen por cadencia, no por presión');
+    const aggregateAfter = await client.query(
+      `SELECT needs_updated_at_ms FROM npc_agent
+        WHERE world_id = $1 AND npc_id = $2`,
+      [WORLD, aggregateBefore.rows[0].npc_id],
+    );
+    assert.ok(
+      Number(aggregateAfter.rows[0].needs_updated_at_ms) >
+        Number(aggregateBefore.rows[0].needs_updated_at_ms),
+      'el agregado avanza sus necesidades con el tiempo transcurrido',
+    );
+    const secondBudgetReport = await budgetStore.processDue(WORLD, fakeNow);
+    assert.ok(secondBudgetReport.completed >= 3, 'lotes y detallados se ejecutan al vencer');
 
     // Vínculos NPC-NPC persistentes, idempotentes por ciclo. Se usan dos NPC
     // aislados para no depender de si la rutina autónoma ya los relacionó.
@@ -204,13 +276,126 @@ try {
     assert.equal(outbox.rows.length, 1, 'el latido se publica por el outbox existente');
     assert.equal(outbox.rows[0].payload.storyletId, beat.storyletId);
 
+    // Mercado NPC: cotización determinista, auditada y sin tocar el ledger.
+    const market = new NpcMarketIntelligenceStore({ pool });
+    const journalsBefore = await client.query(
+      `SELECT count(*)::int AS total FROM economy_journal WHERE world_id = $1`,
+      [WORLD],
+    );
+    const quotes = await market.reprice(WORLD, fakeNow);
+    assert.ok(quotes.length >= 1, 'se cotizan los productos con provisiones NPC');
+    const quote = quotes[0];
+    assert.ok(quote.priceMinor >= 500 && quote.priceMinor <= 20_000);
+    const latestQuotes = await market.latest(WORLD, 20);
+    assert.equal(latestQuotes.length, quotes.length, 'cada cotización queda auditada');
+    assert.equal(latestQuotes[0].policyVersion, 'npc-price-v1');
+    const applied = await client.query(
+      `SELECT DISTINCT unit_price_minor::int AS price FROM npc_provision
+        WHERE world_id = $1 AND product_id = $2`,
+      [WORLD, quote.productId],
+    );
+    assert.deepEqual(
+      applied.rows.map((row) => row.price),
+      [quote.priceMinor],
+      'el precio aplicado coincide con la cotización',
+    );
+    const repeat = await market.reprice(WORLD, fakeNow + 1);
+    assert.deepEqual(
+      repeat.map((item) => [item.productId, item.priceMinor]),
+      quotes.map((item) => [item.productId, item.priceMinor]),
+      'la misma observación produce la misma cotización',
+    );
+    const journalsAfter = await client.query(
+      `SELECT count(*)::int AS total FROM economy_journal WHERE world_id = $1`,
+      [WORLD],
+    );
+    assert.equal(
+      journalsAfter.rows[0].total,
+      journalsBefore.rows[0].total,
+      'cotizar no crea asientos ni dinero',
+    );
+
+    // Estado virtual: cartera determinista, cola reglada y legitimidad medida.
+    const stateStore = new StateIntelligenceStore({ pool });
+    const policy = await stateStore.runPolicyCycle(WORLD, 'state:test:1', fakeNow);
+    assert.ok(policy.plan.budgetMinor > 0, 'la Tesorería financia una cartera');
+    assert.ok(policy.plan.funded.length >= 1, 'la cartera financia al menos una política');
+    const samePolicy = await stateStore.runPolicyCycle(WORLD, 'state:test:1', fakeNow + 1);
+    assert.deepEqual(samePolicy.plan, policy.plan, 'repetir la ventana no cambia la cartera');
+
+    const submitted = await stateStore.submitRequest(
+      {
+        worldId: WORLD,
+        citizenId: 'vecino-1',
+        serviceId: 'consulta-medica',
+        submittedAtMs: fakeNow - 10 * TICK_MS,
+        residencyDays: 30,
+        urgency: 0.8,
+        vulnerability: 0.5,
+        documents: ['carnet-identidad'],
+      },
+      fakeNow,
+    );
+    assert.equal(submitted.assessment.decision, 'approved');
+    const pending = await stateStore.submitRequest(
+      {
+        worldId: WORLD,
+        citizenId: 'vecino-2',
+        serviceId: 'licencia-trabajo',
+        submittedAtMs: fakeNow - 2 * TICK_MS,
+        residencyDays: 3,
+        urgency: 0.4,
+        vulnerability: 0.2,
+        documents: ['carnet-identidad'],
+      },
+      fakeNow,
+    );
+    assert.equal(pending.assessment.decision, 'pending');
+    const queue = await stateStore.processQueue(WORLD, fakeNow);
+    assert.equal(queue.served.length, 1, 'la cola atiende una solicitud por ciclo');
+    const requests = await stateStore.listRequests(WORLD, 10);
+    assert.equal(
+      requests.find((item) => item.requestId === submitted.request.requestId)?.status,
+      'served',
+    );
+    assert.equal(
+      requests.find((item) => item.requestId === pending.request.requestId)?.status,
+      'pending',
+    );
+    const legitimacy = await stateStore.measureLegitimacy(WORLD, fakeNow);
+    assert.ok(legitimacy.score >= 0 && legitimacy.score <= 100);
+    assert.ok(['solida', 'estable', 'fragil', 'en_riesgo'].includes(legitimacy.band));
+    const latestLegitimacy = await stateStore.latestLegitimacy(WORLD);
+    assert.equal(latestLegitimacy?.snapshotId, legitimacy.snapshotId);
+    const latestPolicy = await stateStore.latestPolicy(WORLD);
+    assert.equal(latestPolicy?.cycleKey, 'state:test:1');
+
+    // Seguridad operativa: el mundo sano no alerta; un worker detenido sí.
+    await worker.advanceWorldToNow(fakeNow, { maxCatchUpTicks: 20 });
+    const safety = new WorldSafetyStore({
+      pool,
+      autonomy: budgetStore,
+      narrative,
+    });
+    const persisted = await worker.persistedState();
+    await safety.recordHeartbeat(WORLD, persisted?.clock.tick ?? 0, fakeNow);
+    const healthy = await safety.evaluate(WORLD, fakeNow);
+    assert.equal(healthy.status, 'ok', 'un mundo sano no genera alertas');
+    assert.equal(healthy.alerts.length, 0);
+    const stalled = await safety.evaluate(WORLD, fakeNow + 10 * TICK_MS);
+    assert.equal(stalled.status, 'critical', 'un worker detenido es crítico');
+    assert.ok(
+      stalled.alerts.some((alert) => alert.code === 'world.worker.stalled'),
+      'la alerta explica que el reloj dejó de avanzar',
+    );
+
     const stillNoPlayers = await client.query(
       `SELECT count(*)::int AS total FROM character WHERE world_id = $1`,
       [WORLD],
     );
     assert.equal(stillNoPlayers.rows[0].total, 0, 'todo ocurrió sin jugadores');
     console.log(
-      'RESULTADO: MUNDO AUTÓNOMO OK — reloj, 6 NPC, reanudación durable, vínculos y narrativa sin jugadores',
+      'RESULTADO: MUNDO AUTÓNOMO OK — reloj, 6 NPC, presupuesto adaptativo, reanudación durable, vínculos, narrativa, mercado, Estado y seguridad sin jugadores',
     );
   } finally {
     client.release();

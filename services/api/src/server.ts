@@ -17,9 +17,12 @@ import {
   NarrativeStore,
   NpcAutonomyStore,
   NpcEconomyStore,
+  NpcMarketIntelligenceStore,
   NpcSocialStore,
   PolicyGate,
   PolicyStore,
+  StateIntelligenceStore,
+  WorldSafetyStore,
 } from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
@@ -124,6 +127,13 @@ const npcAutonomy = new NpcAutonomyStore({
   cycleMs: 60_000,
   economy: npcEconomy,
 });
+const worldSafety = new WorldSafetyStore({
+  pool,
+  autonomy: npcAutonomy,
+  narrative: narrativeStore,
+});
+const npcMarket = new NpcMarketIntelligenceStore({ pool });
+const stateIntelligence = new StateIntelligenceStore({ pool });
 const gameStore = createGameStore({
   pool,
   economy: economyStore,
@@ -358,6 +368,9 @@ const app = buildApp({
     institutions: npcAutonomy,
     social: npcSocial,
     narrative: narrativeStore,
+    safety: worldSafety,
+    market: npcMarket,
+    state: stateIntelligence,
   },
   missions: {
     service: gameStore,

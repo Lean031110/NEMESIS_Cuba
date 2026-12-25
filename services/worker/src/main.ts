@@ -12,7 +12,14 @@ import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
 import { EconomyWorldStore } from '@nemesis/economy-world';
 import { NotificationDispatcher, NotificationStore } from '@nemesis/notifications';
-import { NarrativeStore, NpcAutonomyStore, NpcEconomyStore } from '@nemesis/game-store';
+import {
+  NarrativeStore,
+  NpcAutonomyStore,
+  NpcEconomyStore,
+  NpcMarketIntelligenceStore,
+  StateIntelligenceStore,
+  WorldSafetyStore,
+} from '@nemesis/game-store';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 import { narrativeBeatKey, narrativeTags } from './narrative.js';
 
@@ -70,6 +77,13 @@ const npcAutonomy = new NpcAutonomyStore({
   cycleMs: env.npcSimulationCycleMs,
   tickMs: env.tickMs,
   economy: npcEconomy,
+});
+const npcMarket = new NpcMarketIntelligenceStore({ pool });
+const stateIntelligence = new StateIntelligenceStore({ pool });
+const worldSafety = new WorldSafetyStore({
+  pool,
+  autonomy: npcAutonomy,
+  narrative,
 });
 const economyStore = new EconomyStore({
   pool,
@@ -152,6 +166,25 @@ try {
     maxJobsPerIteration: env.maxJobsPerIteration,
     onTick: async (tick) => {
       await scheduleEconomyCycleJobs(worker, env.worldId, tick);
+      try {
+        await worldSafety.recordHeartbeat(env.worldId, tick, Date.now());
+      } catch (error) {
+        log.error({ event: 'world.heartbeat_failed', error: String(error) });
+      }
+      if (tick % env.marketRepriceEveryTicks === 0) {
+        try {
+          const quotes = await npcMarket.reprice(env.worldId, Date.now());
+          if (quotes.length > 0) {
+            log.info({
+              event: 'npc.market.repriced',
+              products: quotes.length,
+              changed: quotes.filter((quote) => quote.deltaBp !== 0).length,
+            });
+          }
+        } catch (error) {
+          log.error({ event: 'npc.market.failed', error: String(error) });
+        }
+      }
       if (env.npcSimulationEnabled) {
         try {
           await npcAutonomy.scheduleDue(env.worldId, Date.now());
@@ -184,6 +217,43 @@ try {
           lastNarrativeTick = tick;
         } catch (error) {
           log.error({ event: 'narrative.failed', error: String(error) });
+        }
+      }
+      if (tick % env.stateIntelligenceEveryTicks === 0) {
+        try {
+          const nowMs = Date.now();
+          const policy = await stateIntelligence.runPolicyCycle(
+            env.worldId,
+            `state:${tick}`,
+            nowMs,
+          );
+          const queue = await stateIntelligence.processQueue(env.worldId, nowMs);
+          const legitimacy = await stateIntelligence.measureLegitimacy(env.worldId, nowMs);
+          log.info({
+            event: 'state.cycle',
+            cycleKey: policy.cycleKey,
+            funded: policy.plan.funded.length,
+            served: queue.served.length,
+            waiting: queue.waiting.length,
+            legitimacy: legitimacy.score,
+            band: legitimacy.band,
+          });
+        } catch (error) {
+          log.error({ event: 'state.failed', error: String(error) });
+        }
+      }
+      if (env.safetyEnabled && tick % env.safetyEveryTicks === 0) {
+        try {
+          const safety = await worldSafety.evaluate(env.worldId, Date.now());
+          if (safety.status !== 'ok') {
+            log.warn({
+              event: 'world.safety',
+              status: safety.status,
+              alerts: safety.alerts,
+            });
+          }
+        } catch (error) {
+          log.error({ event: 'world.safety_failed', error: String(error) });
         }
       }
       if (env.notificationsEnabled) {

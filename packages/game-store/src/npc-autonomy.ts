@@ -21,6 +21,12 @@ import {
   type RoutineSelection,
 } from '@nemesis/npc';
 import { eventIdFor, type JsonValue } from '@nemesis/runtime';
+import {
+  SIMULATION_BUDGET_V1,
+  planSimulation,
+  type SimulationBudgetPolicy,
+  type SimulationCandidate,
+} from '@nemesis/simulation-budget';
 import { recordSocialConversation } from './npc-social.js';
 import { tickAt, worldTimeAt, type ClockRow } from './clock.js';
 import type { NpcEconomyStore } from './npc-economy.js';
@@ -33,6 +39,8 @@ export interface NpcAutonomyOptions {
   readonly cycleMs: number;
   readonly tickMs?: number;
   readonly now?: () => number;
+  /** Presupuesto de simulación; por defecto usa la política versionada v1. */
+  readonly budget?: Partial<SimulationBudgetPolicy>;
   /** Cartera y salario NPC. Si falta, la simulación funciona sin economía. */
   readonly economy?: NpcEconomyStore;
   /** Punto de extensión para instrumentar o pausar antes de ejecutar un run. */
@@ -113,6 +121,22 @@ interface AgentRow {
   routine_version: number | null;
   last_simulated_tick: string;
   needs_updated_at_ms: string;
+}
+
+interface ScheduleAgentRow {
+  npc_id: string;
+  simulation_level: string;
+  last_simulated_tick: string;
+  visible: boolean;
+  state: NpcState;
+  position_x: number;
+  position_y: number;
+  needs_updated_at_ms: string;
+}
+
+interface PlayerPositionRow {
+  x_milli: string;
+  y_milli: string;
 }
 
 interface RunRow {
@@ -206,6 +230,17 @@ function spawnNear(
   return { x: place.x, y: place.y };
 }
 
+function needUrgency(state: NpcState): number {
+  let weighted = 0;
+  let total = 0;
+  for (const need of state.needs) {
+    const weight = Math.max(0, Math.min(10, need.weight));
+    weighted += ((100 - Math.max(0, Math.min(100, need.value))) / 100) * weight;
+    total += weight;
+  }
+  return total === 0 ? 0 : Math.round((weighted / total) * 1_000) / 1_000;
+}
+
 export class NpcAutonomyStore {
   readonly #pool: Pool;
   readonly #owner: string;
@@ -214,6 +249,7 @@ export class NpcAutonomyStore {
   readonly #cycleMs: number;
   readonly #tickMs: number;
   readonly #now: () => number;
+  readonly #budgetPolicy: SimulationBudgetPolicy;
   readonly #economy: NpcEconomyStore | undefined;
   readonly #hooks: NpcAutonomyOptions['hooks'];
 
@@ -234,8 +270,13 @@ export class NpcAutonomyStore {
     this.#cycleMs = options.cycleMs;
     this.#tickMs = options.tickMs ?? 60_000;
     this.#now = options.now ?? (() => Date.now());
+    this.#budgetPolicy = { ...SIMULATION_BUDGET_V1, ...options.budget };
     this.#economy = options.economy;
     this.#hooks = options.hooks;
+  }
+
+  get cycleMs(): number {
+    return this.#cycleMs;
   }
 
   /** Idempotente: crea perfiles, rutinas y provisiones TEST_ONLY una sola vez. */
@@ -314,26 +355,120 @@ export class NpcAutonomyStore {
     await this.#economy?.ensureWorld(worldId);
   }
 
-  /** Programa un ciclo por NPC activo. La clave única evita duplicados. */
+  /**
+   * Programa un ciclo por NPC activo. La clave única evita duplicados.
+   *
+   * El presupuesto decide qué NPC recibe el ciclo completo, cuál se procesa
+   * cada pocos ciclos y cuál solo actualiza sus necesidades. Los agregados no
+   * pierden el tiempo: su decadencia se aplica con el tiempo transcurrido.
+   */
   async scheduleDue(worldId: string, nowMs = this.#now()): Promise<number> {
     const clock = await this.#clock(worldId, nowMs);
     const worldTimeMs = worldTimeAt(clock, nowMs);
+    const tick = tickAt(worldTimeMs, clock.tickMs);
     const bucket = Math.floor(worldTimeMs / this.#cycleMs);
     const cycleKey = `sim:${bucket}`;
-    const agents = await this.#pool.query<{ npc_id: string }>(
-      `SELECT npc_id FROM npc_agent
+    const agents = await this.#pool.query<ScheduleAgentRow>(
+      `SELECT npc_id, simulation_level, last_simulated_tick, visible, state,
+              position_x, position_y, needs_updated_at_ms
+         FROM npc_agent
         WHERE world_id = $1 AND active
         ORDER BY npc_id`,
       [worldId],
     );
+    if (agents.rows.length === 0) return 0;
+
+    const players = await this.#pool.query<PlayerPositionRow>(
+      `SELECT state.x_milli, state.y_milli
+         FROM world_player_state state
+        WHERE state.world_id = $1
+          AND EXISTS (
+            SELECT 1
+              FROM player_presence presence
+              JOIN character persona ON persona.character_id = presence.character_id
+             WHERE presence.expires_at > now()
+               AND presence.disconnected_at IS NULL
+               AND persona.character_id::text = state.player_id
+          )`,
+      [worldId],
+    );
+    const positions = players.rows.map((row) => ({
+      x: Number(row.x_milli) / 1_000,
+      y: Number(row.y_milli) / 1_000,
+    }));
+
+    const candidates: SimulationCandidate[] = agents.rows.map((agent) => {
+      let distance: number | null = null;
+      for (const player of positions) {
+        const current = Math.hypot(agent.position_x - player.x, agent.position_y - player.y);
+        distance = distance === null ? current : Math.min(distance, current);
+      }
+      return {
+        npcId: agent.npc_id,
+        visible: agent.visible,
+        playerNearby: distance !== null && distance <= this.#budgetPolicy.playerRadiusWorldUnits,
+        distanceToPlayer: distance === null ? null : Math.round(distance),
+        needUrgency: needUrgency(agent.state),
+        lastSimulatedTick: Number(agent.last_simulated_tick),
+      };
+    });
+
+    const plan = planSimulation({
+      tick,
+      candidates,
+      policy: this.#budgetPolicy,
+    });
+    const byId = new Map(agents.rows.map((agent) => [agent.npc_id, agent]));
+
+    const levelChanges = plan.plans.filter(
+      (item) => byId.get(item.npcId)?.simulation_level !== item.level,
+    );
+    if (levelChanges.length > 0) {
+      await this.#pool.query(
+        `UPDATE npc_agent agent
+            SET simulation_level = planned.level
+           FROM (
+             SELECT * FROM unnest($2::text[], $3::text[]) AS value(npc_id, level)
+           ) planned
+          WHERE agent.world_id = $1 AND agent.npc_id = planned.npc_id AND agent.active`,
+        [worldId, levelChanges.map((item) => item.npcId), levelChanges.map((item) => item.level)],
+      );
+    }
+
+    const aggregateUpdates = plan.aggregate
+      .filter((item) => item.due)
+      .map((item) => {
+        const agent = byId.get(item.npcId);
+        if (agent === undefined) return null;
+        const elapsedMs = Math.max(0, worldTimeMs - Number(agent.needs_updated_at_ms));
+        return JSON.stringify({
+          npcId: item.npcId,
+          needs: decayNeeds(agent.state.needs, elapsedMs),
+        });
+      })
+      .filter((value): value is string => value !== null);
+    if (aggregateUpdates.length > 0) {
+      await this.#pool.query(
+        `UPDATE npc_agent agent
+            SET state = jsonb_set(agent.state, '{needs}', value.item->'needs'),
+                needs_updated_at_ms = $2,
+                last_simulated_tick = $3,
+                simulation_level = 'aggregate'
+           FROM jsonb_array_elements($4::jsonb) AS value(item)
+          WHERE agent.world_id = $1 AND agent.npc_id = value.item->>'npcId' AND agent.active`,
+        [worldId, worldTimeMs, tick, `[${aggregateUpdates.join(',')}]`],
+      );
+    }
+
+    const runnable = [...plan.detailed, ...plan.batch].filter((item) => item.due);
     let inserted = 0;
-    for (const agent of agents.rows) {
+    for (const item of runnable) {
       const result = await this.#pool.query(
         `INSERT INTO npc_simulation_run
            (world_id, run_id, npc_id, cycle_key, scheduled_for_ms, status, correlation_id)
          VALUES ($1, $2, $3, $4, $5, 'pending', $6)
          ON CONFLICT (world_id, npc_id, cycle_key) DO NOTHING`,
-        [worldId, randomUUID(), agent.npc_id, cycleKey, bucket * this.#cycleMs, randomUUID()],
+        [worldId, randomUUID(), item.npcId, cycleKey, bucket * this.#cycleMs, randomUUID()],
       );
       inserted += result.rowCount ?? 0;
     }
