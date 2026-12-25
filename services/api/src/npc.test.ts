@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { buildApp } from './app.js';
 import { StaticAdminResolver } from './admin.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
-import type { InstitutionPort, NpcService } from './npc.js';
+import type { InstitutionPort, NarrativePort, NpcService, NpcSocialPort } from './npc.js';
 import type { NpcAgentView, NpcPublicView } from '@nemesis/game-store';
 
 const PUBLIC: NpcPublicView = {
@@ -91,7 +91,11 @@ function fakeInstitutions(): InstitutionPort {
   };
 }
 
-function appWith(service: NpcService, institutions?: InstitutionPort) {
+function appWith(
+  service: NpcService,
+  institutions?: InstitutionPort,
+  extras?: { social?: NpcSocialPort; narrative?: NarrativePort },
+) {
   return buildApp({
     pool: {} as Pool,
     nodeEnv: 'test',
@@ -105,6 +109,8 @@ function appWith(service: NpcService, institutions?: InstitutionPort) {
       }),
       admins: new StaticAdminResolver({ 'admin-token': 'admin' }),
       ...(institutions === undefined ? {} : { institutions }),
+      ...(extras?.social === undefined ? {} : { social: extras.social }),
+      ...(extras?.narrative === undefined ? {} : { narrative: extras.narrative }),
       now: () => 1_000,
     },
   });
@@ -283,6 +289,105 @@ describe('services/api — NPC', () => {
       headers: { authorization: 'Bearer admin-token' },
     });
     expect(ok.statusCode).toBe(200);
+    await app.close();
+  });
+});
+
+describe('services/api — mundo autónomo', () => {
+  const BOND = {
+    partnerId: 'npc-2',
+    direction: 'outgoing',
+    level: 'conocido',
+    familiarity: 24,
+    trust: 8,
+    affinity: 6,
+    conflict: 0,
+    meetings: 5,
+    eventId: 'social:event',
+    lastEventAtMs: 1_000,
+    dayKey: '2026-12-25',
+  };
+  const BEAT = {
+    beatKey: 'narrative:0',
+    turn: 1,
+    storyletId: 'apagon',
+    title: 'Se fue la luz',
+    summary: 'El bloque se queda sin corriente.',
+    placeId: 'bodega-la-esquina',
+    actorIds: ['npc-1'],
+    tags: ['barrio'],
+    tensionBefore: 0.2,
+    tensionAfter: 0.28,
+    reason: 'elegido apagon (5)',
+    occurredAt: '2026-12-25T16:00:00.000Z',
+  };
+
+  function fakeSocial(): NpcSocialPort {
+    return {
+      listBonds: vi.fn(async () => [BOND]),
+      recentEncounters: vi.fn(async () => []),
+    };
+  }
+
+  function fakeNarrative(): NarrativePort {
+    return {
+      latest: vi.fn(async () => [BEAT]),
+      state: vi.fn(async () => ({
+        worldId: 'cuba',
+        turn: 1,
+        tension: 0.28,
+        lastStoryletId: 'apagon',
+      })),
+    };
+  }
+
+  it('expone vínculos del NPC con autenticación', async () => {
+    const app = appWith(fakeService(), undefined, { social: fakeSocial() });
+    const denied = await app.inject({ method: 'GET', url: '/worlds/cuba/npcs/npc-1/bonds' });
+    expect(denied.statusCode).toBe(401);
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-1/bonds?limit=5',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().bonds[0].partnerId).toBe('npc-2');
+    await app.close();
+  });
+
+  it('publica la crónica narrativa y valida el límite', async () => {
+    const app = appWith(fakeService(), undefined, { narrative: fakeNarrative() });
+    const invalid = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/chronicle?limit=999',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(invalid.statusCode).toBe(400);
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/chronicle',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().beats[0].storyletId).toBe('apagon');
+    expect(ok.json().state.lastStoryletId).toBe('apagon');
+    await app.close();
+  });
+
+  it('degrada con 503 si los puertos no están cableados', async () => {
+    const app = appWith(fakeService());
+    const bonds = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-1/bonds',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(bonds.statusCode).toBe(503);
+    const chronicle = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/chronicle',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(chronicle.statusCode).toBe(503);
     await app.close();
   });
 });

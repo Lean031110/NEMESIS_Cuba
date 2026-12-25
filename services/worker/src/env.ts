@@ -29,6 +29,9 @@ export interface WorkerEnv {
   npcSimulationCycleMs: number;
   npcSimulationBatch: number;
   npcSimulationLeaseMs: number;
+  /** Narrativa autónoma del mundo, sin jugadores. */
+  narrativeEnabled: boolean;
+  narrativeCycleTicks: number;
 }
 
 export interface WorkerEnvIssue {
@@ -141,6 +144,19 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     }
   }
 
+  const rawNarrative = source['NARRATIVE_ENABLED']?.trim().toLowerCase();
+  let narrativeEnabled = true;
+  if (rawNarrative !== undefined && rawNarrative !== '') {
+    if (rawNarrative !== 'true' && rawNarrative !== 'false') {
+      issues.push({
+        field: 'NARRATIVE_ENABLED',
+        message: `se esperaba true o false, recibido: ${rawNarrative}`,
+      });
+    } else {
+      narrativeEnabled = rawNarrative === 'true';
+    }
+  }
+
   const seed = (source['WORLD_SEED'] ?? 'nemesis-cuba-dev').trim();
   if (seed === '') {
     issues.push({ field: 'WORLD_SEED', message: 'no puede estar vacío' });
@@ -207,6 +223,8 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
       600_000,
       issues,
     ),
+    narrativeEnabled,
+    narrativeCycleTicks: integer(source, 'NARRATIVE_CYCLE_TICKS', 360, 1, 1_000_000, issues),
   };
 
   return { env: issues.length === 0 ? env : null, issues };

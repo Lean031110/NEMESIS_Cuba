@@ -21,6 +21,7 @@ import {
   type RoutineSelection,
 } from '@nemesis/npc';
 import { eventIdFor, type JsonValue } from '@nemesis/runtime';
+import { recordSocialConversation } from './npc-social.js';
 import { tickAt, worldTimeAt, type ClockRow } from './clock.js';
 import type { NpcEconomyStore } from './npc-economy.js';
 
@@ -761,6 +762,7 @@ export class NpcAutonomyStore {
         agent,
         action,
         selected,
+        run.cycle_key,
         worldTimeMs,
         nowMs,
         position,
@@ -860,6 +862,7 @@ export class NpcAutonomyStore {
     agent: AgentRow,
     action: NpcAction,
     selected: RoutineSelection,
+    cycleKey: string,
     worldTimeMs: number,
     nowMs: number,
     position: { x: number; y: number },
@@ -896,6 +899,7 @@ export class NpcAutonomyStore {
         [worldId, agent.npc_id, item.product_id],
       );
     }
+    const encounters: Record<string, JsonValue>[] = [];
     if (action.kind === 'socialize') {
       const nearby = await client.query<{ npc_id: string }>(
         `SELECT npc_id FROM npc_agent WHERE world_id = $1 AND active
@@ -903,6 +907,15 @@ export class NpcAutonomyStore {
         [worldId, agent.npc_id, state.locationId],
       );
       for (const person of nearby.rows) {
+        const encounter = await recordSocialConversation(client, {
+          worldId,
+          fromNpcId: agent.npc_id,
+          toNpcId: person.npc_id,
+          cycleKey,
+          placeId: state.locationId,
+          nowMs,
+        });
+        encounters.push(encounter as unknown as Record<string, JsonValue>);
         state = {
           ...state,
           memory: remember(
@@ -911,9 +924,10 @@ export class NpcAutonomyStore {
               id: `npc:${person.npc_id}`,
               kind: 'person',
               subjectId: person.npc_id,
-              salience: 0.6,
+              salience: Math.min(0.95, 0.4 + encounter.familiarity / 200),
               createdAtMs: nowMs,
               lastSeenMs: nowMs,
+              note: `vínculo:${encounter.level}`,
             },
             {
               version: 'npc-v1',
@@ -1014,6 +1028,7 @@ export class NpcAutonomyStore {
       energy: state.needs.find((need) => need.key === 'energy')?.value ?? null,
       social: state.needs.find((need) => need.key === 'social')?.value ?? null,
       purpose: state.needs.find((need) => need.key === 'purpose')?.value ?? null,
+      encounters,
     } as unknown as Record<string, JsonValue>;
   }
 

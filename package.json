@@ -59,7 +59,8 @@
     "test:content": "node --test tools/world-content/tests/scene-content.test.mjs",
     "test:economy-world": "node tools/economy-world/run.mjs",
     "test:admin-ui": "node tools/admin-lab/ui.mjs",
-    "test:dialogue-lab": "node tools/dialogue-lab/run.mjs"
+    "test:dialogue-lab": "node tools/dialogue-lab/run.mjs",
+    "test:world-lab": "node tools/world-lab/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

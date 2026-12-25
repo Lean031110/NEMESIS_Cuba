@@ -12,8 +12,9 @@ import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
 import { EconomyWorldStore } from '@nemesis/economy-world';
 import { NotificationDispatcher, NotificationStore } from '@nemesis/notifications';
-import { NpcAutonomyStore, NpcEconomyStore } from '@nemesis/game-store';
+import { NarrativeStore, NpcAutonomyStore, NpcEconomyStore } from '@nemesis/game-store';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
+import { narrativeBeatKey, narrativeTags } from './narrative.js';
 
 const { env, issues } = parseWorkerEnv(process.env);
 if (!env) {
@@ -59,6 +60,7 @@ const notificationDispatcher = new NotificationDispatcher({
   maxNotificationsPerMinute: env.notificationMaxPerMinute,
   logger: log,
 });
+const narrative = new NarrativeStore({ pool });
 const npcEconomy = new NpcEconomyStore({ pool });
 const npcAutonomy = new NpcAutonomyStore({
   pool,
@@ -90,6 +92,7 @@ const controller = new AbortController();
 let finishing = false;
 let lastNotificationPurgeMs = 0;
 let lastNotificationArchiveMs = 0;
+let lastNarrativeTick = -1;
 let forceExit: NodeJS.Timeout | null = null;
 
 async function stop(signal: string): Promise<void> {
@@ -158,6 +161,29 @@ try {
           }
         } catch (error) {
           log.error({ event: 'npc.simulation_failed', error: String(error) });
+        }
+      }
+      if (env.narrativeEnabled && tick !== lastNarrativeTick) {
+        try {
+          const nowMs = Date.now();
+          const beat = await narrative.advanceIfDue(
+            env.worldId,
+            narrativeBeatKey(tick, env.narrativeCycleTicks),
+            nowMs,
+            narrativeTags(env.worldId, nowMs),
+          );
+          if (beat !== null) {
+            log.info({
+              event: 'narrative.beat',
+              storyletId: beat.storyletId,
+              turn: beat.turn,
+              placeId: beat.placeId,
+              tension: beat.tensionAfter,
+            });
+          }
+          lastNarrativeTick = tick;
+        } catch (error) {
+          log.error({ event: 'narrative.failed', error: String(error) });
         }
       }
       if (env.notificationsEnabled) {

@@ -620,3 +620,5 @@ export class GameStore {
 }
 
 export * from './npc-dialogue.js';
+export * from './npc-social.js';
+export * from './narrative-store.js';
