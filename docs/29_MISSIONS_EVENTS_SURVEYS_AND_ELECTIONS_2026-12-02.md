@@ -82,10 +82,11 @@ Una cuenta elegible equivale a un voto por elección y circunscripción. Se fija
 
 El primer prototipo puede probar mandatos de 30 días reales y una ventana de votación de 48 horas, ambos configurables. Son parámetros de juego, no decisiones irrevocables. El calendario final depende del tamaño de población y de las pruebas de participación. Si no hay candidatos o votantes suficientes, se usa una administración provisional NPC claramente identificada; nunca se inventan votos de jugadores.
 
-## 7. Generación de misiones mediante IA
+## 7. Selección de misiones y narrativa mediante motores propios
 
-La IA puede seleccionar plantillas, dificultad, NPC, ubicación, recursos requeridos y diálogos de contexto. Las condiciones y recompensas se calculan con reglas deterministas. Un LLM no crea CUP, no cambia el inventario, no aplica sanciones y no decide una elección. Todo contenido generado pasa por validación, lista permitida y registro de versión.
+El director narrativo no genera texto ni mecánicas con modelos. Selecciona plantillas, objetivos, NPC, lugares, recursos, dificultad y variantes de diálogo que ya existen en catálogos versionados. La selección considera progreso, ubicación, horario, disponibilidad de personajes/objetos, acontecimientos, relaciones, temporada, límites de repetición y presupuesto.
 
+Las condiciones, requisitos y recompensas se validan en los servicios de misiones, inventario y economía. Los textos de objetivos, descripciones y diálogos se redactan y revisan previamente. Una consulta no cubierta utiliza una respuesta alternativa escrita; no se inventa una misión, recompensa ni hecho del mundo. Véanse docs/architecture/AI_ARCHITECTURE.md y docs/architecture/NPC_CONVERSATION_CONTENT_SYSTEM.md.
 ## 8. Criterios de aceptación
 
 - Una misión repetida no duplica su recompensa.
