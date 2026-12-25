@@ -1100,14 +1100,21 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
 
     await step('atlas-geografia', async () => {
       await page.goto('/mundo');
-      await page.getByTestId('geography-atlas').scrollIntoViewIfNeeded();
-      const province = page.locator('[data-testid="atlas-province-30"]');
-      await province.focus();
-      await province.press('Enter');
-      const municipality = page.locator('[data-testid="atlas-municipality-3008"]');
-      await municipality.focus();
-      await municipality.press('Enter');
-      await page.getByTestId('atlas-scene').waitFor({ timeout: 20_000 });
+      const atlas = page.getByTestId('geography-atlas');
+      await atlas.scrollIntoViewIfNeeded();
+      await atlas.getByLabel('Buscar provincia o municipio').fill('Camagüey');
+      const municipality = atlas
+        .getByRole('list', { name: 'Resultados de búsqueda' })
+        .getByRole('button')
+        .filter({ hasText: 'Capital provincial' })
+        .first();
+      await municipality.click();
+      await page
+        .getByTestId('atlas-scene')
+        .or(page.getByTestId('atlas-error'))
+        .waitFor({ timeout: 30_000 });
+      const error = await page.getByTestId('atlas-error').count();
+      assert.equal(error, 0, 'la escena municipal mostró un error de carga');
       const detail = await page.getByTestId('atlas-detail').textContent();
       assert.match(detail ?? '', /Camagüey/);
       assert.match(detail ?? '', /3008/);
@@ -2647,10 +2654,23 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     await context.close();
     return network;
   } catch (error) {
+    await page.screenshot({ path: path.join(dir, 'failure.png'), fullPage: true }).catch(() => {});
     writeFileSync(
       path.join(dir, 'failure.json'),
       JSON.stringify(
-        { viewport, username, network, consoleErrors, error: String(error.message) },
+        {
+          viewport,
+          username,
+          network,
+          consoleErrors,
+          error: String(error.message),
+          bodyText: (
+            await page
+              .locator('body')
+              .innerText()
+              .catch(() => '')
+          ).slice(0, 4000),
+        },
         null,
         2,
       ),

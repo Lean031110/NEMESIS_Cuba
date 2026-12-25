@@ -590,7 +590,7 @@ export function GeographyAtlas(): JSX.Element {
       </ul>
 
       {loadError !== null && (
-        <p className="atlas-error" role="alert">
+        <p className="atlas-error" role="alert" data-testid="atlas-error">
           {loadError}
         </p>
       )}
