@@ -236,7 +236,7 @@ async function main() {
       });
 
       await test('NC-102 excluye pasos y destinos hasta el fin y serializa órdenes concurrentes', async () => {
-        const movement = new PlayerStateStore({ pool });
+        const movement = new PlayerStateStore({ environment: 'test', allowTestOnly: true, pool });
         const initial = await movement.getState(WORLD, characterId, 4_000_000);
         const command = {
           principal: { playerId: characterId },

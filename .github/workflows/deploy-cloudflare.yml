@@ -82,8 +82,10 @@ jobs:
           cache: npm
 
       - name: Esperar los checks obligatorios del SHA
+        id: required_checks
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$DEPLOY_SHA"
           required=(
             "Node 22 — formato, diseño, lint, tipos, pruebas y build"
             "Chromium headless · 5 viewports"
@@ -139,7 +141,10 @@ jobs:
         run: npm ci
 
       - name: Compilar portal público
-        run: npm run build -w @nemesis/web
+        run: |
+          npm run build -w @nemesis/domain
+          npm run build -w @nemesis/territory
+          npm run build -w @nemesis/web
 
       - name: Resolver cuenta de Cloudflare si falta el Account ID
         if: env.CLOUDFLARE_ACCOUNT_ID == ''
@@ -148,7 +153,7 @@ jobs:
           account_id=$(curl -fsS \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             https://api.cloudflare.com/client/v4/accounts |
-            node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);if(!j.success||!j.result?.[0])process.exit(1);console.log(j.result[0].id)})")
+            node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);if(!j.success||!Array.isArray(j.result)||j.result.length!==1||(j.result_info?.total_count??1)!==1||!/^[a-f0-9]{32}$/i.test(j.result[0]?.id)){console.error('Cuenta ambigua o inválida; configure CLOUDFLARE_ACCOUNT_ID en staging');process.exit(1)};console.log(j.result[0].id)})")
           echo "CLOUDFLARE_ACCOUNT_ID=$account_id" >> "$GITHUB_ENV"
 
       - name: Desplegar Worker y assets
@@ -226,8 +231,7 @@ jobs:
             echo "- Commit: \`$DEPLOY_SHA\`"
             echo "- URL: ${{ steps.deploy.outputs.url }}"
             echo "- Resultado: ${{ job.status }}"
-            echo "- Checks: todos los obligatorios verificados antes de desplegar"
-            echo "- Render: despliegue automático condicionado a checks verdes"
+            echo "- Checks: ${{ steps.required_checks.outcome }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

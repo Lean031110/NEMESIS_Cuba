@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_NEIGHBORHOOD } from './neighborhood.js';
+import {
+  AUTHORITATIVE_NEIGHBORHOODS,
+  DOORS,
+  inDoorRange,
+  indexZones,
+  clearDoorAccess,
+  lookupZone,
+  FIRST_NEIGHBORHOOD,
+} from './neighborhood.js';
 import { pathIsClear, moveWithinZone } from './movement.js';
 
 describe('primer barrio jugable', () => {
@@ -47,4 +55,44 @@ describe('primer barrio jugable', () => {
       true,
     );
   });
+});
+
+it('cada puerta tiene un retorno, acceso local y destino transitables', () => {
+  const zones = new Map(AUTHORITATIVE_NEIGHBORHOODS.map((z) => [z.id, z]));
+  expect(zones.size).toBe(AUTHORITATIVE_NEIGHBORHOODS.length);
+  expect(new Set(DOORS.map((d) => d.id)).size).toBe(DOORS.length);
+  for (const door of DOORS) {
+    const reverse = DOORS.filter((d) => d.from === door.to && d.to === door.from);
+    expect(reverse).toHaveLength(1);
+    expect(reverse[0]?.position).toEqual(door.arrival);
+    expect(inDoorRange(door, door.position)).toBe(true);
+    expect(inDoorRange(door, { x: door.position.x + door.radius + 1, y: door.position.y })).toBe(
+      false,
+    );
+    expect(pathIsClear(zones.get(door.from)!, door.position, door.position)).toBe(true);
+  }
+});
+
+it('rechaza registros ambiguos y puertas sin destino', () => {
+  expect(() => indexZones([FIRST_NEIGHBORHOOD], DOORS)).toThrow();
+  expect(() => indexZones(AUTHORITATIVE_NEIGHBORHOODS, [...DOORS, DOORS[0]!])).toThrow();
+  expect(lookupZone('localidad-no-habilitada')).toBeUndefined();
+});
+it('el radio no permite atravesar un muro ni aparecer en un obstáculo', () => {
+  const door = DOORS[0]!;
+  const target = lookupZone(door.to)!.zone;
+  const player = { x: door.position.x - 300, y: door.position.y };
+  const wall = { visualId: 'wall', x: player.x + 100, y: player.y - 50, width: 40, height: 100 };
+  expect(clearDoorAccess(door, FIRST_NEIGHBORHOOD, target, player)).toBe(true);
+  expect(clearDoorAccess(door, { ...FIRST_NEIGHBORHOOD, obstacles: [wall] }, target, player)).toBe(
+    false,
+  );
+  expect(
+    clearDoorAccess(
+      door,
+      FIRST_NEIGHBORHOOD,
+      { ...target, obstacles: [{ ...wall, ...door.arrival }] },
+      player,
+    ),
+  ).toBe(false);
 });

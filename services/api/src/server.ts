@@ -318,7 +318,13 @@ const app = buildApp({
     expectedMigrations,
   },
   movement: {
-    service: new PlayerStateStore({ pool }),
+    service: new PlayerStateStore({
+      pool,
+      environment: env.nodeEnv,
+      allowTestOnly:
+        process.env['MOVEMENT_ALLOW_TEST_ONLY'] === 'true' &&
+        process.env['NODE_ENV'] === env.nodeEnv,
+    }),
     // El personaje de la sesión autenticada es la única fuente del playerId.
     principals: new SessionPrincipalResolver(identity, () => new Date()),
   },

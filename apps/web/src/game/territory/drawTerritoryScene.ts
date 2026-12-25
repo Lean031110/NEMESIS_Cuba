@@ -243,13 +243,19 @@ function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void 
 }
 
 function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): void {
-  for (const decoration of config.decorations) {
-    const x = decoration.x * config.pixelsPerUnit;
-    const y = decoration.y * config.pixelsPerUnit;
+  drawSector(scene, config.decorations, config.pixelsPerUnit);
+}
+
+export function drawSector(scene: Phaser.Scene, decorations: readonly Decoration[], scale: number) {
+  const objects = decorations.map((decoration) => {
+    const x = decoration.x * scale;
+    const y = decoration.y * scale;
     const footprint = DECORATION_FOOTPRINTS_PX[decoration.kind];
     const g = scene.add.graphics().setDepth(footDepth(y + footprint.offsetY + footprint.height));
     drawDecoration(g, decoration, x, y);
-  }
+    return g;
+  });
+  return () => objects.forEach((object) => object.destroy());
 }
 
 function drawDecoration(
