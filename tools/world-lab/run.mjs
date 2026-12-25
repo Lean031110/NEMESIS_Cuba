@@ -16,10 +16,13 @@ import {
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
 import { EconomyStore } from '../../packages/economy-store/dist/index.js';
+import { EconomyWorldStore } from '../../packages/economy-world/dist/index.js';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '../../packages/economy/dist/index.js';
 import {
   NarrativeStore,
   NpcAutonomyStore,
+  NpcEconomyStore,
+  NpcHouseholdStore,
   NpcMarketIntelligenceStore,
   NpcSocialStore,
   StateIntelligenceStore,
@@ -67,6 +70,9 @@ try {
       allowTestOnly: true,
     });
     await economy.bootstrap(WORLD);
+    const economyWorld = new EconomyWorldStore({ pool, ledger: economy });
+    await economyWorld.bootstrap(WORLD);
+    const npcEconomy = new NpcEconomyStore({ pool });
 
     let fakeNow = NOW - 4 * TICK_MS;
     const autonomy = new NpcAutonomyStore({
@@ -77,6 +83,7 @@ try {
       cycleMs: TICK_MS,
       tickMs: TICK_MS,
       now: () => fakeNow,
+      economy: npcEconomy,
     });
     await autonomy.ensureFirstNeighborhood(WORLD);
 
@@ -85,6 +92,16 @@ try {
       [WORLD],
     );
     assert.equal(players.rows[0].total, 0, 'el laboratorio no tiene jugadores');
+
+    const employment = await npcEconomy.listEmployment(WORLD);
+    assert.equal(employment.length, 4, 'cuatro NPC del barrio tienen empleo formal');
+    assert.ok(employment.every((item) => item.companyId === 'servicios_barrio'));
+    const households = new NpcHouseholdStore({ pool });
+    const householdList = await households.listHouseholds(WORLD);
+    assert.equal(householdList.length, 2, 'el barrio tiene dos hogares persistidos');
+    const martaHousehold = await households.householdForNpc(WORLD, 'npc-marta-bodega');
+    assert.equal(martaHousehold?.members.length, 3);
+    assert.ok(martaHousehold?.members.some((member) => member.npcId === 'npc-lucia-estudiante'));
 
     for (let cycle = 0; cycle < 4; cycle += 1) {
       fakeNow += TICK_MS;
@@ -97,6 +114,98 @@ try {
       assert.equal(report.dead, 0, 'ninguna simulación muere');
       assert.ok(report.claimed >= 6, 'se procesan todos los NPC del barrio');
     }
+
+    const payroll = await economyWorld.runPayrollCycle(WORLD, '2026-12-25');
+    assert.ok(payroll.companies >= 1, 'la empresa de servicios ejecuta nómina');
+    const payrollLines = await client.query(
+      `SELECT worker_id, net_minor::int AS net
+         FROM economy_payroll_line
+        WHERE world_id = $1 AND worker_kind = 'npc'
+        ORDER BY worker_id`,
+      [WORLD],
+    );
+    assert.equal(payrollLines.rows.length, 4, 'la nómina paga a los cuatro NPC empleados');
+    const martaWallet = await npcEconomy.getWallet(WORLD, 'npc-marta-bodega');
+    assert.ok((martaWallet?.balanceMinor ?? 0) > 5_000, 'el salario llega a la cartera NPC');
+    const duplicateWages = await npcEconomy.payDailyWages(WORLD, '2026-12-25');
+    assert.equal(duplicateWages.length, 0, 'un NPC empleado no recibe además el estipendio diario');
+
+    // Turno de trabajo forzado en la ranura real de Marta (10:00 en La Habana):
+    // el motor debe elegir trabajar y dejar un turno ligado a su empleo.
+    fakeNow = Date.UTC(2026, 11, 26, 15, 0, 0);
+    await client.query(
+      `UPDATE npc_agent
+          SET location_id = 'bodega-la-esquina', position_x = 5500, position_y = 5700,
+              needs_updated_at_ms = $3,
+              state = jsonb_set(state, '{needs}',
+                (SELECT jsonb_agg(jsonb_build_object('key', n->>'key',
+                   'value', CASE WHEN n->>'key' = 'purpose' THEN 0 ELSE 100 END,
+                   'weight', n->'weight'))
+                   FROM jsonb_array_elements(state->'needs') n), false)
+        WHERE world_id = $1 AND npc_id = $2`,
+      [WORLD, 'npc-marta-bodega', fakeNow],
+    );
+    await autonomy.scheduleDue(WORLD, fakeNow);
+    const workReport = await autonomy.processDue(WORLD, fakeNow + 1_000);
+    assert.ok(workReport.completed >= 1, 'el turno forzado se ejecuta');
+    const shift = await client.query(
+      `SELECT employment_id, job_id, company_id, minutes
+         FROM npc_work_shift
+        WHERE world_id = $1 AND npc_id = 'npc-marta-bodega'
+        ORDER BY occurred_at_ms DESC LIMIT 1`,
+      [WORLD],
+    );
+    assert.equal(shift.rows.length, 1, 'el trabajo autónomo deja un turno persistido');
+    assert.equal(shift.rows[0].job_id, 'job-barrio-bodega');
+    assert.ok(shift.rows[0].employment_id !== null, 'el turno queda ligado al empleo formal');
+
+    // Compra contextual: sin comida y con hambre, en la bodega, el NPC paga
+    // del ledger y recibe la provisión en la misma transacción.
+    const buyNow = Date.UTC(2026, 11, 26, 15, 10, 0);
+    const walletBeforeBuy = await npcEconomy.getWallet(WORLD, 'npc-marta-bodega');
+    await client.query(
+      `UPDATE npc_agent
+          SET location_id = 'bodega-la-esquina', position_x = 5500, position_y = 5700,
+              needs_updated_at_ms = $3,
+              state = jsonb_set(state, '{needs}',
+                (SELECT jsonb_agg(jsonb_build_object('key', n->>'key',
+                   'value', CASE WHEN n->>'key' = 'hunger' THEN 20 ELSE 100 END,
+                   'weight', n->'weight'))
+                   FROM jsonb_array_elements(state->'needs') n), false)
+        WHERE world_id = $1 AND npc_id = $2`,
+      [WORLD, 'npc-marta-bodega', buyNow],
+    );
+    await client.query(`UPDATE npc_provision SET units = 0 WHERE world_id = $1 AND npc_id = $2`, [
+      WORLD,
+      'npc-marta-bodega',
+    ]);
+    await autonomy.scheduleDue(WORLD, buyNow);
+    const buyReport = await autonomy.processDue(WORLD, buyNow + 1_000);
+    assert.ok(buyReport.completed >= 1, 'la compra contextual se ejecuta');
+    const purchase = await client.query(
+      `SELECT product_id, unit_price_minor::int AS price, journal_id
+         FROM npc_purchase WHERE world_id = $1 AND npc_id = $2
+        ORDER BY created_at DESC LIMIT 1`,
+      [WORLD, 'npc-marta-bodega'],
+    );
+    assert.equal(purchase.rows.length, 1, 'la compra deja rastro económico');
+    const walletAfterBuy = await npcEconomy.getWallet(WORLD, 'npc-marta-bodega');
+    assert.equal(
+      walletAfterBuy?.balanceMinor,
+      (walletBeforeBuy?.balanceMinor ?? 0) - purchase.rows[0].price,
+      'la cartera baja exactamente el precio',
+    );
+    const stocked = await client.query(
+      `SELECT COALESCE(SUM(units), 0)::int AS units FROM npc_provision
+        WHERE world_id = $1 AND npc_id = $2`,
+      [WORLD, 'npc-marta-bodega'],
+    );
+    assert.ok(stocked.rows[0].units >= 1, 'la provisión comprada queda en inventario');
+
+    const overview = await autonomy.worldOverview(WORLD);
+    assert.equal(overview.employed, 4);
+    assert.equal(overview.households, 2);
+    assert.ok(overview.workShifts >= 1, 'la observabilidad cuenta los turnos');
 
     const state = await worker.persistedState();
     assert.ok(state !== null);

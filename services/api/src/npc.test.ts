@@ -6,6 +6,8 @@ import { createStaticTokenPrincipalResolver } from './identity.js';
 import type {
   InstitutionPort,
   NarrativePort,
+  NpcAutonomyPort,
+  NpcHouseholdPort,
   NpcMarketPort,
   NpcSafetyPort,
   NpcService,
@@ -108,6 +110,8 @@ function appWith(
     safety?: NpcSafetyPort;
     market?: NpcMarketPort;
     state?: NpcStatePort;
+    autonomy?: NpcAutonomyPort;
+    households?: NpcHouseholdPort;
   },
 ) {
   return buildApp({
@@ -128,6 +132,8 @@ function appWith(
       ...(extras?.safety === undefined ? {} : { safety: extras.safety }),
       ...(extras?.market === undefined ? {} : { market: extras.market }),
       ...(extras?.state === undefined ? {} : { state: extras.state }),
+      ...(extras?.autonomy === undefined ? {} : { autonomy: extras.autonomy }),
+      ...(extras?.households === undefined ? {} : { households: extras.households }),
       now: () => 1_000,
     },
   });
@@ -418,6 +424,73 @@ describe('services/api — mundo autónomo', () => {
     await app.close();
   });
 
+  it('expone el hogar NPC con autenticación y aislamiento de mundo', async () => {
+    const households: NpcHouseholdPort = {
+      householdForNpc: vi.fn(async (_worldId: string, npcId: string) =>
+        npcId === 'npc-1'
+          ? {
+              householdId: 'hogar-1',
+              displayName: 'Hogar de Vecino',
+              homePlaceId: 'casa-de-barrio',
+              members: [{ npcId: 'npc-1', role: 'jefe_de_hogar' }],
+            }
+          : null,
+      ),
+    };
+    const app = appWith(fakeService(), undefined, { households });
+    const denied = await app.inject({ method: 'GET', url: '/worlds/cuba/npcs/npc-1/household' });
+    expect(denied.statusCode).toBe(401);
+    const foreign = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-1/household',
+      headers: { authorization: 'Bearer token-otro' },
+    });
+    expect(foreign.statusCode).toBe(403);
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-1/household',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().household.members[0].role).toBe('jefe_de_hogar');
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-2/household',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(missing.statusCode).toBe(404);
+    await app.close();
+  });
+
+  it('expone el resumen autónomo del mundo solo a administración', async () => {
+    const autonomy: NpcAutonomyPort = {
+      queueStats: vi.fn(async () => ({})),
+      recentRuns: vi.fn(async () => []),
+      worldOverview: vi.fn(async () => ({
+        worldId: 'cuba',
+        agents: 6,
+        employed: 4,
+        households: 2,
+        workShifts: 3,
+      })),
+    };
+    const app = appWith(fakeService(), undefined, { autonomy });
+    const denied = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/world/overview',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(denied.statusCode).toBe(403);
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/world/overview',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({ agents: 6, employed: 4, households: 2, workShifts: 3 });
+    await app.close();
+  });
+
   it('degrada con 503 si los puertos no están cableados', async () => {
     const app = appWith(fakeService());
     const bonds = await app.inject({
@@ -432,6 +505,18 @@ describe('services/api — mundo autónomo', () => {
       headers: { authorization: 'Bearer token-ana' },
     });
     expect(chronicle.statusCode).toBe(503);
+    const household = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-1/household',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(household.statusCode).toBe(503);
+    const overview = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/world/overview',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(overview.statusCode).toBe(503);
     await app.close();
   });
 

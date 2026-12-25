@@ -167,6 +167,53 @@ describe('rutinas y percepción NPC', () => {
     expect(built.perception.moneyMinor).toBe(0);
   });
 
+  it('ofrece comprar alimento solo con dinero, lugar habilitado y stock agotado', () => {
+    const atNoon = Date.parse('2026-12-08T17:00:00.000Z');
+    const selected = evaluateRoutine(routine, {
+      worldTimeMs: atNoon,
+      currentLocationId: 'work',
+      needs: needs(100, 20, 100),
+      foodAtCurrentPlace: false,
+      nearbyNpcCount: 0,
+    })!;
+    const hungryState: NpcState = {
+      ...state,
+      needs: needs(100, 20, 100),
+    };
+    const built = buildNpcPerception({
+      nowMs: atNoon,
+      worldTimeMs: atNoon,
+      state: hungryState,
+      selected,
+      nearbyNpcIds: [],
+      foodUnits: 0,
+      foodProductId: 'pan',
+      foodPriceMinor: 1_200,
+      canBuyHere: true,
+      recentEventIds: [],
+      moneyMinor: 5_000,
+    });
+    expect(built.perception.availableActions.map((action) => action.id)).toContain('npc.buy:pan');
+    expect(decide(hungryState, built.perception).actionId).toBe('npc.buy:pan');
+
+    const withoutMoney = buildNpcPerception({
+      nowMs: atNoon,
+      worldTimeMs: atNoon,
+      state: hungryState,
+      selected,
+      nearbyNpcIds: [],
+      foodUnits: 0,
+      foodProductId: 'pan',
+      foodPriceMinor: 1_200,
+      canBuyHere: true,
+      recentEventIds: [],
+      moneyMinor: 100,
+    });
+    expect(
+      withoutMoney.perception.availableActions.some((action) => action.id.startsWith('npc.buy:')),
+    ).toBe(false);
+  });
+
   it('es determinista y respeta prioridad y disponibilidad', () => {
     const selected = evaluateRoutine(routine, {
       worldTimeMs: Date.parse('2026-12-08T17:00:00.000Z'),

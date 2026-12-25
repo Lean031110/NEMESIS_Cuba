@@ -90,9 +90,16 @@ export type { InventoryItem } from './inventory.js';
 export { LifeStore, advanceLife, ActiveRouteError, lockActivity } from './life.js';
 export { NpcStore } from './npc.js';
 export { NpcAutonomyStore } from './npc-autonomy.js';
+export { NpcHouseholdStore, FIRST_NEIGHBORHOOD_HOUSEHOLDS } from './npc-household.js';
+export type {
+  NpcHouseholdMemberView,
+  NpcHouseholdSeed,
+  NpcHouseholdView,
+} from './npc-household.js';
 export { NpcEconomyStore } from './npc-economy.js';
 export type {
   NpcEconomyOptions,
+  NpcEmploymentView,
   NpcPurchaseView,
   NpcWageView,
   NpcWalletView,
@@ -120,6 +127,7 @@ export type {
   NpcQueueStats,
   NpcSimulationReport,
   NpcSimulationRunView,
+  NpcWorldOverview,
 } from './npc-autonomy.js';
 export type { LifeView } from './life.js';
 

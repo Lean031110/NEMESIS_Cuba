@@ -17,6 +17,7 @@ import {
   NarrativeStore,
   NpcAutonomyStore,
   NpcEconomyStore,
+  NpcHouseholdStore,
   NpcMarketIntelligenceStore,
   NpcSocialStore,
   PolicyGate,
@@ -118,6 +119,7 @@ const economyStore = new EconomyStore({
 const economyWorldStore = new EconomyWorldStore({ pool, ledger: economyStore });
 const npcEconomy = new NpcEconomyStore({ pool });
 const npcSocial = new NpcSocialStore({ pool });
+const npcHouseholds = new NpcHouseholdStore({ pool });
 const narrativeStore = new NarrativeStore({ pool });
 const npcAutonomy = new NpcAutonomyStore({
   pool,
@@ -367,6 +369,7 @@ const app = buildApp({
     autonomy: npcAutonomy,
     institutions: npcAutonomy,
     social: npcSocial,
+    households: npcHouseholds,
     narrative: narrativeStore,
     safety: worldSafety,
     market: npcMarket,

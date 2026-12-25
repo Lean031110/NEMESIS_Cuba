@@ -35,6 +35,16 @@ export interface NpcPurchaseView {
   readonly replayed: boolean;
 }
 
+export interface NpcEmploymentView {
+  readonly employmentId: string;
+  readonly npcId: string;
+  readonly jobId: string;
+  readonly companyId: string;
+  readonly profession: string;
+  readonly wageMinor: number;
+  readonly status: string;
+}
+
 export interface NpcEconomyOptions {
   readonly pool: Pool;
   readonly ruleSet?: string;
@@ -42,6 +52,18 @@ export interface NpcEconomyOptions {
   readonly dailyWageMinor?: number;
   readonly foodThresholdUnits?: number;
 }
+
+/**
+ * Puestos individuales del barrio. Se crean en el catálogo de economía nacional
+ * y se ocupan sólo cuando ese catálogo ya fue sembrado; en un mundo sin
+ * `economy_job` la vinculación es un no-op y el NPC conserva el estipendio.
+ */
+const NPC_JOB_ASSIGNMENTS: Readonly<Record<string, string>> = Object.freeze({
+  'npc-marta-bodega': 'job-barrio-bodega',
+  'npc-ernesto-escuela': 'job-barrio-escuela',
+  'npc-yolanda-consultorio': 'job-barrio-consultorio',
+  'npc-nena-parque': 'job-barrio-parque',
+});
 
 interface AccountRow {
   id: string;
@@ -117,7 +139,83 @@ export class NpcEconomyStore {
       const wallet = await this.ensureNpc(worldId, agent.npc_id);
       if (wallet !== null) created += 1;
     }
+    await this.ensureEmployment(worldId);
     return created;
+  }
+
+  /**
+   * Vincula NPC del barrio con puestos de `economy_job` y deja `filled`
+   * calculado desde las filas reales de empleo. Es idempotente y no crea
+   * puestos: si el catálogo nacional no fue sembrado, no hace nada.
+   */
+  async ensureEmployment(worldId: string): Promise<number> {
+    return this.#withTransaction(async (client) => {
+      let created = 0;
+      for (const [npcId, jobId] of Object.entries(NPC_JOB_ASSIGNMENTS)) {
+        const inserted = await client.query(
+          `INSERT INTO economy_employment
+             (world_id, employment_id, job_id, worker_kind, worker_id, positions,
+              wage_minor, status)
+           SELECT $1, $2, $3, 'npc', $4, 1, job.wage_minor, 'active'
+             FROM economy_job job
+            WHERE job.world_id = $1 AND job.job_id = $3 AND job.status <> 'closed'
+              AND (
+                SELECT COALESCE(SUM(employment.positions), 0)
+                  FROM economy_employment employment
+                 WHERE employment.world_id = $1 AND employment.job_id = $3
+                   AND employment.status = 'active'
+              ) < job.positions
+           ON CONFLICT (world_id, job_id, worker_kind, worker_id) DO NOTHING`,
+          [worldId, randomUUID(), jobId, npcId],
+        );
+        created += inserted.rowCount ?? 0;
+        await client.query(
+          `UPDATE economy_job job
+              SET filled = stats.used,
+                  status = CASE WHEN stats.used >= job.positions THEN 'filled' ELSE 'open' END,
+                  updated_at = now()
+             FROM (
+               SELECT COALESCE(SUM(positions), 0)::int AS used
+                 FROM economy_employment
+                WHERE world_id = $1 AND job_id = $2 AND status = 'active'
+             ) stats
+            WHERE job.world_id = $1 AND job.job_id = $2 AND job.status <> 'closed'`,
+          [worldId, jobId],
+        );
+      }
+      return created;
+    });
+  }
+
+  async listEmployment(worldId: string, npcId?: string): Promise<NpcEmploymentView[]> {
+    const result = await this.#pool.query<{
+      employment_id: string;
+      worker_id: string;
+      job_id: string;
+      company_id: string;
+      profession: string;
+      wage_minor: string | number;
+      status: string;
+    }>(
+      `SELECT employment.employment_id, employment.worker_id, employment.job_id,
+              job.company_id, job.profession, employment.wage_minor, employment.status
+         FROM economy_employment employment
+         JOIN economy_job job
+           ON job.world_id = employment.world_id AND job.job_id = employment.job_id
+        WHERE employment.world_id = $1 AND employment.worker_kind = 'npc'
+          AND ($2::text IS NULL OR employment.worker_id = $2)
+        ORDER BY employment.worker_id, employment.job_id`,
+      [worldId, npcId ?? null],
+    );
+    return result.rows.map((row) => ({
+      employmentId: row.employment_id,
+      npcId: row.worker_id,
+      jobId: row.job_id,
+      companyId: row.company_id,
+      profession: row.profession,
+      wageMinor: asInt(row.wage_minor, 'wage_minor'),
+      status: row.status,
+    }));
   }
 
   async ensureNpc(worldId: string, npcId: string): Promise<NpcWalletView | null> {
@@ -149,7 +247,17 @@ export class NpcEconomyStore {
   async payDailyWages(worldId: string, day: string): Promise<readonly NpcWageView[]> {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('día inválido');
     const agents = await this.#pool.query<{ npc_id: string }>(
-      `SELECT npc_id FROM npc_agent WHERE world_id = $1 AND active ORDER BY npc_id`,
+      `SELECT agent.npc_id
+         FROM npc_agent agent
+        WHERE agent.world_id = $1 AND agent.active
+          AND NOT EXISTS (
+            SELECT 1 FROM economy_employment employment
+             WHERE employment.world_id = agent.world_id
+               AND employment.worker_kind = 'npc'
+               AND employment.worker_id = agent.npc_id
+               AND employment.status = 'active'
+          )
+        ORDER BY agent.npc_id`,
       [worldId],
     );
     const paid: NpcWageView[] = [];
@@ -243,87 +351,111 @@ export class NpcEconomyStore {
     productId: string,
     cycleKey: string,
   ): Promise<NpcPurchaseView | null> {
-    return this.#withTransaction(async (client) => {
-      if (!(await this.#bootstrapped(client, worldId))) return null;
-      await this.#ensureNpcTx(client, worldId, npcId);
-      // La cartera queda bloqueada por #ensureNpcTx; recién ahora es seguro
-      // decidir si otro worker ya compró para este mismo ciclo.
-      const existing = await client.query<{ purchase_id: string }>(
-        `SELECT purchase_id FROM npc_purchase
-          WHERE world_id = $1 AND idempotency_key = $2`,
-        [worldId, `npc:buy:${worldId}:${npcId}:${cycleKey}`],
-      );
-      if (existing.rows[0] !== undefined) return null;
-      const total = await client.query<{ units: string }>(
-        `SELECT COALESCE(SUM(units), 0) AS units FROM npc_provision
-          WHERE world_id = $1 AND npc_id = $2`,
-        [worldId, npcId],
-      );
-      if (asInt(total.rows[0]?.units ?? 0, 'provision units') >= this.#foodThresholdUnits) {
-        return null;
-      }
-      const provision = await client.query<NpcProvisionRow>(
-        `SELECT product_id, units, unit_price_minor FROM npc_provision
-          WHERE world_id = $1 AND npc_id = $2 AND product_id = $3
-          FOR UPDATE`,
-        [worldId, npcId, productId],
-      );
-      const price = asInt(provision.rows[0]?.unit_price_minor ?? 1_500, 'unit_price_minor');
-      const wallet = await this.#npcWallet(client, worldId, npcId);
-      if (wallet.balanceMinor < price) return null;
-      const market = await this.#systemAccount(client, worldId, 'STATE_MARKET_MAIN');
-      const journalId = await this.#postJournal(
-        client,
-        worldId,
-        {
-          operation: 'npc.provision_buy',
-          ruleSet: this.#ruleSet,
-          actorId: npcId,
-          idempotencyKey: `npc:buy:${worldId}:${npcId}:${cycleKey}`,
-          memo: `compra de ${productId} por NPC`,
-          lines: [
-            { accountId: wallet.id, amountMinor: -price },
-            { accountId: market.id, amountMinor: price },
-          ],
-        },
-        [wallet, market],
-      );
-      await client.query(
-        `INSERT INTO npc_provision (world_id, npc_id, product_id, units, unit_price_minor)
-         VALUES ($1, $2, $3, 1, $4)
-         ON CONFLICT (world_id, npc_id, product_id) DO UPDATE
-           SET units = npc_provision.units + 1, updated_at = now()`,
-        [worldId, npcId, productId, price],
-      );
-      const purchaseId = randomUUID();
-      await client.query(
-        `INSERT INTO npc_purchase
-           (world_id, purchase_id, npc_id, product_id, units, unit_price_minor,
-            total_minor, idempotency_key, journal_id)
-         VALUES ($1, $2, $3, $4, 1, $5, $5, $6, $7)`,
-        [
-          worldId,
-          purchaseId,
-          npcId,
-          productId,
-          price,
-          `npc:buy:${worldId}:${npcId}:${cycleKey}`,
-          journalId,
+    return this.#withTransaction(async (client) =>
+      this.#buyProvisionsTx(client, worldId, npcId, productId, cycleKey),
+    );
+  }
+
+  /**
+   * Variante para ejecutar dentro de la transacción de una acción NPC. El
+   * comprador no abre otra transacción ni puede confirmar por separado.
+   */
+  async buyProvisionsInTransaction(
+    client: PoolClient,
+    worldId: string,
+    npcId: string,
+    productId: string,
+    cycleKey: string,
+  ): Promise<NpcPurchaseView | null> {
+    return this.#buyProvisionsTx(client, worldId, npcId, productId, cycleKey);
+  }
+
+  async #buyProvisionsTx(
+    client: PoolClient,
+    worldId: string,
+    npcId: string,
+    productId: string,
+    cycleKey: string,
+  ): Promise<NpcPurchaseView | null> {
+    if (!(await this.#bootstrapped(client, worldId))) return null;
+    await this.#ensureNpcTx(client, worldId, npcId);
+    // La cartera queda bloqueada por #ensureNpcTx; recién ahora es seguro
+    // decidir si otro worker ya compró para este mismo ciclo.
+    const existing = await client.query<{ purchase_id: string }>(
+      `SELECT purchase_id FROM npc_purchase
+        WHERE world_id = $1 AND idempotency_key = $2`,
+      [worldId, `npc:buy:${worldId}:${npcId}:${cycleKey}`],
+    );
+    if (existing.rows[0] !== undefined) return null;
+    const total = await client.query<{ units: string }>(
+      `SELECT COALESCE(SUM(units), 0) AS units FROM npc_provision
+        WHERE world_id = $1 AND npc_id = $2`,
+      [worldId, npcId],
+    );
+    if (asInt(total.rows[0]?.units ?? 0, 'provision units') >= this.#foodThresholdUnits) {
+      return null;
+    }
+    const provision = await client.query<NpcProvisionRow>(
+      `SELECT product_id, units, unit_price_minor FROM npc_provision
+        WHERE world_id = $1 AND npc_id = $2 AND product_id = $3
+        FOR UPDATE`,
+      [worldId, npcId, productId],
+    );
+    const price = asInt(provision.rows[0]?.unit_price_minor ?? 1_500, 'unit_price_minor');
+    const wallet = await this.#npcWallet(client, worldId, npcId);
+    if (wallet.balanceMinor < price) return null;
+    const market = await this.#systemAccount(client, worldId, 'STATE_MARKET_MAIN');
+    const journalId = await this.#postJournal(
+      client,
+      worldId,
+      {
+        operation: 'npc.provision_buy',
+        ruleSet: this.#ruleSet,
+        actorId: npcId,
+        idempotencyKey: `npc:buy:${worldId}:${npcId}:${cycleKey}`,
+        memo: `compra de ${productId} por NPC`,
+        lines: [
+          { accountId: wallet.id, amountMinor: -price },
+          { accountId: market.id, amountMinor: price },
         ],
-      );
-      const refreshed = await this.#npcWallet(client, worldId, npcId);
-      return {
+      },
+      [wallet, market],
+    );
+    await client.query(
+      `INSERT INTO npc_provision (world_id, npc_id, product_id, units, unit_price_minor)
+       VALUES ($1, $2, $3, 1, $4)
+       ON CONFLICT (world_id, npc_id, product_id) DO UPDATE
+         SET units = npc_provision.units + 1, updated_at = now()`,
+      [worldId, npcId, productId, price],
+    );
+    const purchaseId = randomUUID();
+    await client.query(
+      `INSERT INTO npc_purchase
+         (world_id, purchase_id, npc_id, product_id, units, unit_price_minor,
+          total_minor, idempotency_key, journal_id)
+       VALUES ($1, $2, $3, $4, 1, $5, $5, $6, $7)`,
+      [
+        worldId,
         purchaseId,
         npcId,
         productId,
-        units: 1,
-        unitPriceMinor: price,
-        totalMinor: price,
-        balanceMinor: refreshed.balanceMinor,
+        price,
+        `npc:buy:${worldId}:${npcId}:${cycleKey}`,
         journalId,
-        replayed: false,
-      } satisfies NpcPurchaseView;
-    });
+      ],
+    );
+    const refreshed = await this.#npcWallet(client, worldId, npcId);
+    return {
+      purchaseId,
+      npcId,
+      productId,
+      units: 1,
+      unitPriceMinor: price,
+      totalMinor: price,
+      balanceMinor: refreshed.balanceMinor,
+      journalId,
+      replayed: false,
+    } satisfies NpcPurchaseView;
   }
 
   async #ensureNpcTx(client: PoolClient, worldId: string, npcId: string): Promise<NpcWalletView> {

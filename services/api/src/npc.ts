@@ -35,6 +35,11 @@ export interface NpcAuditPort {
 export interface NpcAutonomyPort {
   queueStats(worldId: string): Promise<unknown>;
   recentRuns(worldId: string, limit?: number): Promise<unknown[]>;
+  worldOverview(worldId: string): Promise<unknown>;
+}
+
+export interface NpcHouseholdPort {
+  householdForNpc(worldId: string, npcId: string): Promise<unknown | null>;
 }
 
 export interface InstitutionPort {
@@ -74,6 +79,7 @@ export interface NpcRouteOptions {
   readonly autonomy?: NpcAutonomyPort;
   readonly institutions?: InstitutionPort;
   readonly social?: NpcSocialPort;
+  readonly households?: NpcHouseholdPort;
   readonly narrative?: NarrativePort;
   readonly safety?: NpcSafetyPort;
   readonly market?: NpcMarketPort;
@@ -207,6 +213,29 @@ export function registerNpcRoutes(app: FastifyInstance, options: NpcRouteOptions
     });
   });
 
+  app.get<{ Params: { worldId: string; npcId: string } }>(
+    '/worlds/:worldId/npcs/:npcId/household',
+    async (request, reply) => {
+      const { worldId, npcId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId) || !NPC_ID_PATTERN.test(npcId)) {
+        return reply.code(404).send({ error: 'npc_not_found' });
+      }
+      const access = await authorizePlayer(request, options.principals, worldId);
+      if (!access.ok) return reply.code(access.status).send({ error: 'unauthorized' });
+      if (options.households === undefined) {
+        return reply.code(503).send({ error: 'households_unavailable' });
+      }
+      try {
+        await options.service.getPublic(worldId, npcId);
+      } catch {
+        return reply.code(404).send({ error: 'npc_not_found' });
+      }
+      const household = await options.households.householdForNpc(worldId, npcId);
+      if (household === null) return reply.code(404).send({ error: 'household_not_found' });
+      return reply.send({ worldId, npcId, household });
+    },
+  );
+
   app.get<{
     Params: { worldId: string };
     Querystring: { limit?: string };
@@ -282,6 +311,22 @@ export function registerNpcRoutes(app: FastifyInstance, options: NpcRouteOptions
         return reply.code(503).send({ error: 'safety_unavailable' });
       }
       return options.safety.evaluate(worldId, now());
+    },
+  );
+
+  app.get<{ Params: { worldId: string } }>(
+    '/worlds/:worldId/admin/world/overview',
+    async (request, reply) => {
+      const { worldId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const actor = options.admins === undefined ? null : await options.admins.resolve(request);
+      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
+      if (options.autonomy === undefined) {
+        return reply.code(503).send({ error: 'simulation_unavailable' });
+      }
+      return reply.send(await options.autonomy.worldOverview(worldId));
     },
   );
 

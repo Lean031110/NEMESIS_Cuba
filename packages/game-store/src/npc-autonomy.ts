@@ -27,6 +27,7 @@ import {
   type SimulationBudgetPolicy,
   type SimulationCandidate,
 } from '@nemesis/simulation-budget';
+import { seedFirstNeighborhoodHouseholds } from './npc-household.js';
 import { recordSocialConversation } from './npc-social.js';
 import { tickAt, worldTimeAt, type ClockRow } from './clock.js';
 import type { NpcEconomyStore } from './npc-economy.js';
@@ -88,6 +89,28 @@ export interface NpcSimulationReport {
   readonly recovered: number;
   /** Trabajos perdidos porque otro worker ya los reclamó (lease cercado). */
   readonly fenced: number;
+}
+
+export interface NpcWorldOverview {
+  readonly worldId: string;
+  readonly agents: {
+    readonly total: number;
+    readonly active: number;
+    readonly visible: number;
+    readonly detailed: number;
+    readonly batch: number;
+    readonly aggregate: number;
+  };
+  readonly employed: number;
+  readonly households: number;
+  readonly workShifts: number;
+  readonly queue: NpcQueueStats;
+  readonly recentActivities: readonly {
+    readonly npcId: string;
+    readonly cycleKey: string;
+    readonly activity: string | null;
+    readonly occurredAt: string;
+  }[];
 }
 
 export interface InstitutionMemberView {
@@ -352,6 +375,7 @@ export class NpcAutonomyStore {
     }
     await this.#seedInstitutions(worldId);
     await this.#seedMemberships(worldId);
+    await seedFirstNeighborhoodHouseholds(this.#pool, worldId);
     await this.#economy?.ensureWorld(worldId);
   }
 
@@ -479,9 +503,7 @@ export class NpcAutonomyStore {
     const clock = await this.#clock(worldId, nowMs);
     const worldTimeMs = worldTimeAt(clock, nowMs);
     if (this.#economy !== undefined) {
-      const bucket = Math.floor(worldTimeMs / this.#cycleMs);
       await this.#economy.payDailyWages(worldId, havanaDayKey(worldTimeMs));
-      await this.#economy.buyProvisionsForWorld(worldId, `sim:${bucket}`);
     }
     const recovered = await this.#recoverExpired(worldId, nowMs);
     const claimed = await this.#claim(worldId, nowMs);
@@ -544,6 +566,76 @@ export class NpcAutonomyStore {
           ? null
           : Number(row.oldest_pending_ms),
       lastRunAt: row?.last_run_at?.toISOString() ?? null,
+    };
+  }
+
+  async worldOverview(worldId: string): Promise<NpcWorldOverview> {
+    const [agents, employed, households, shifts, queue, recent] = await Promise.all([
+      this.#pool.query<{
+        total: string;
+        active: string;
+        visible: string;
+        detailed: string;
+        batch: string;
+        aggregate: string;
+      }>(
+        `SELECT COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE active) AS active,
+                COUNT(*) FILTER (WHERE active AND visible) AS visible,
+                COUNT(*) FILTER (WHERE active AND simulation_level = 'detailed') AS detailed,
+                COUNT(*) FILTER (WHERE active AND simulation_level = 'batch') AS batch,
+                COUNT(*) FILTER (WHERE active AND simulation_level = 'aggregate') AS aggregate
+           FROM npc_agent WHERE world_id = $1`,
+        [worldId],
+      ),
+      this.#pool.query<{ total: string }>(
+        `SELECT COUNT(*) AS total FROM economy_employment
+          WHERE world_id = $1 AND worker_kind = 'npc' AND status = 'active'`,
+        [worldId],
+      ),
+      this.#pool.query<{ total: string }>(
+        `SELECT COUNT(*) AS total FROM npc_household WHERE world_id = $1`,
+        [worldId],
+      ),
+      this.#pool.query<{ total: string }>(
+        `SELECT COUNT(*) AS total FROM npc_work_shift WHERE world_id = $1`,
+        [worldId],
+      ),
+      this.queueStats(worldId),
+      this.#pool.query<{
+        npc_id: string;
+        cycle_key: string;
+        payload: { outcome?: { activity?: string } } | null;
+        occurred_at: Date;
+      }>(
+        `SELECT npc_id, cycle_key, payload, occurred_at
+           FROM npc_activity_event
+          WHERE world_id = $1
+          ORDER BY occurred_at DESC LIMIT 10`,
+        [worldId],
+      ),
+    ]);
+    const row = agents.rows[0];
+    return {
+      worldId,
+      agents: {
+        total: Number(row?.total ?? 0),
+        active: Number(row?.active ?? 0),
+        visible: Number(row?.visible ?? 0),
+        detailed: Number(row?.detailed ?? 0),
+        batch: Number(row?.batch ?? 0),
+        aggregate: Number(row?.aggregate ?? 0),
+      },
+      employed: Number(employed.rows[0]?.total ?? 0),
+      households: Number(households.rows[0]?.total ?? 0),
+      workShifts: Number(shifts.rows[0]?.total ?? 0),
+      queue,
+      recentActivities: recent.rows.map((item) => ({
+        npcId: item.npc_id,
+        cycleKey: item.cycle_key,
+        activity: item.payload?.outcome?.activity ?? null,
+        occurredAt: item.occurred_at.toISOString(),
+      })),
     };
   }
 
@@ -829,6 +921,12 @@ export class NpcAutonomyStore {
         [worldId, agent.npc_id],
       );
       const foodUnits = Number(food.rows[0]?.units ?? 0);
+      const provision = await client.query<{ product_id: string; unit_price_minor: string }>(
+        `SELECT product_id, unit_price_minor FROM npc_provision
+          WHERE world_id = $1 AND npc_id = $2
+          ORDER BY units, product_id LIMIT 1`,
+        [worldId, agent.npc_id],
+      );
       const wallet = await client.query<{ balance_minor: string }>(
         `SELECT balance_minor FROM economy_account
           WHERE world_id = $1 AND owner_kind = 'npc' AND owner_id = $2
@@ -873,6 +971,13 @@ export class NpcAutonomyStore {
         selected,
         nearbyNpcIds: nearby.rows.map((row) => row.npc_id),
         foodUnits,
+        ...(provision.rows[0] === undefined
+          ? {}
+          : {
+              foodProductId: provision.rows[0].product_id,
+              foodPriceMinor: Number(provision.rows[0].unit_price_minor),
+            }),
+        canBuyHere: place?.kind === 'bodega' || place?.kind === 'mercado',
         recentEventIds: recentEvents.rows.map((row) => row.id),
         moneyMinor,
       });
@@ -1019,6 +1124,19 @@ export class NpcAutonomyStore {
     if (action.targetLocationId !== undefined) {
       state = { ...state, locationId: action.targetLocationId };
     }
+    if (action.kind === 'buy') {
+      if (this.#economy === undefined) throw new Error('npc_economy_unavailable');
+      const productId = action.id.startsWith('npc.buy:') ? action.id.slice('npc.buy:'.length) : '';
+      if (productId.length === 0) throw new Error('npc_purchase_product_missing');
+      const purchase = await this.#economy.buyProvisionsInTransaction(
+        client,
+        worldId,
+        agent.npc_id,
+        productId,
+        cycleKey,
+      );
+      if (purchase === null) throw new Error('npc_purchase_unavailable');
+    }
     if (action.kind === 'eat') {
       const food = await client.query<{ product_id: string; units: string }>(
         `SELECT product_id, units FROM npc_provision
@@ -1078,32 +1196,73 @@ export class NpcAutonomyStore {
       }
     }
 
+    if (action.kind === 'work') {
+      const employment = await client.query<{
+        employment_id: string;
+        job_id: string;
+        company_id: string;
+      }>(
+        `SELECT employment.employment_id, employment.job_id, job.company_id
+           FROM economy_employment employment
+           JOIN economy_job job
+             ON job.world_id = employment.world_id AND job.job_id = employment.job_id
+          WHERE employment.world_id = $1 AND employment.worker_kind = 'npc'
+            AND employment.worker_id = $2 AND employment.status = 'active'
+          ORDER BY employment.employment_id LIMIT 1`,
+        [worldId, agent.npc_id],
+      );
+      const link = employment.rows[0];
+      await client.query(
+        `INSERT INTO npc_work_shift
+           (world_id, shift_id, npc_id, cycle_key, place_id, job_id, company_id,
+            employment_id, minutes, output_units, occurred_at_ms)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 1, $10)
+         ON CONFLICT (world_id, npc_id, cycle_key) DO NOTHING`,
+        [
+          worldId,
+          randomUUID(),
+          agent.npc_id,
+          cycleKey,
+          state.locationId,
+          link?.job_id ?? null,
+          link?.company_id ?? null,
+          link?.employment_id ?? null,
+          Math.max(1, Math.round(action.durationMinutes)),
+          worldTimeMs,
+        ],
+      );
+    }
+
     const activity =
       action.targetLocationId !== undefined
         ? 'commuting'
         : action.kind === 'eat'
           ? 'eating'
-          : action.kind === 'rest'
-            ? 'resting'
-            : action.kind === 'work'
-              ? 'working'
-              : action.kind === 'socialize'
-                ? 'socializing'
-                : activityKindFor(selected.slot.activity);
+          : action.kind === 'buy'
+            ? 'buying'
+            : action.kind === 'rest'
+              ? 'resting'
+              : action.kind === 'work'
+                ? 'working'
+                : action.kind === 'socialize'
+                  ? 'socializing'
+                  : activityKindFor(selected.slot.activity);
     const activityLabel =
       action.targetLocationId !== undefined
         ? `Yendo a ${placeFor(action.targetLocationId)?.name ?? 'otro lugar'}`
         : action.kind === 'eat'
           ? 'Comiendo'
-          : action.kind === 'rest'
-            ? 'Descansando'
-            : action.kind === 'work'
-              ? selected.slot.label
-              : action.kind === 'socialize'
-                ? selected.slot.activity === 'visit'
-                  ? selected.slot.label
-                  : 'Conversando con vecinos'
-                : selected.slot.label;
+          : action.kind === 'buy'
+            ? 'Comprando alimentos'
+            : action.kind === 'rest'
+              ? 'Descansando'
+              : action.kind === 'work'
+                ? selected.slot.label
+                : action.kind === 'socialize'
+                  ? selected.slot.activity === 'visit'
+                    ? selected.slot.label
+                    : 'Conversando con vecinos'
+                  : selected.slot.label;
     const activityEndsMs = nowMs + Math.max(1, action.durationMinutes) * 60_000;
     const result = await client.query(
       `UPDATE npc_agent
