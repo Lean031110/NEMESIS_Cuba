@@ -20,7 +20,7 @@ Estado: DRAFT. Se amplía por módulo con la ficha 45 en las Fases B–E; fuente
 1. Navegador del jugador (no confiable) ↔ API/WS del servidor (autoridad).
 2. Dashboard admin (autenticado con MFA) ↔ resto del sistema (RBAC, doble control).
 3. Procesos internos (worker/scheduler) ↔ PostgreSQL (única fuente persistente de verdad).
-4. LLM opcional de texto ambiental (no confiable para dinero/estado) ↔ módulos de dominio.
+4. Catálogos de diálogo y motores deterministas ↔ módulos de dominio (sin llamadas externas ni inferencia generativa).
 
 ## 3. Amenazas y mitigaciones planificadas
 
@@ -34,7 +34,7 @@ Estado: DRAFT. Se amplía por módulo con la ficha 45 en las Fases B–E; fuente
 | XSS/CSRF/SQLi/SSRF | Validación de input, plantillas seguras, SQL parametrizado, revisión por endpoint | B–E |
 | Abuso de WebSocket (flood, duplicación) | Rate limits por identidad/sesión, heartbeats, cursor con control de permisos | E |
 | localStorage editable del prototipo | Fuera de producción (DISCARD; doc 51) | — |
-| LLM que altere economía/sanciones/elecciones | Sin autoridad del LLM sobre dominio; filtros y límites de módulos | permanente |
+| Incorporación accidental de inferencia generativa | Política AI-001: cero LLM local/remoto, cero SDK/endpoints/secretos; tests de dependencias y red saliente | permanente |
 | Falsificación de reloj del cliente | Tiempo autoritativo del servidor, period IDs, pruebas de reloj manipulado | D |
 | Escalado de infraestructura sin métricas | Sin Redis/Kafka/K8s/microservicios hasta evidencia reproducible | permanente |
 | Fuga de secretos en repo o bundle | .env ignorado, sin VITE_ para secretos, revisión de bundle, entornos separados | A→ |
