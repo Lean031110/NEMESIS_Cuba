@@ -56,7 +56,7 @@ Toda nueva idea se evalúa por valor jugable, coste operativo, efecto económico
 - Residentes y trabajadores NPC con horarios razonables.
 - Tráfico peatonal y actividad por franjas horarias.
 - Comercios, oficinas y servicios con horarios/capacidad.
-- Conversaciones mediante opciones estructuradas y respuestas moderadas; no es obligatorio usar LLM.
+- Conversaciones mediante catálogos escritos y versionados: intents, sinónimos, varias respuestas, contexto, memoria limitada y selección determinista. AI-001 prohíbe LLM y generación por modelos en todo el runtime.
 - Rutinas simplificadas con coste de CPU controlado y simulación por eventos, no un tick pesado por cada NPC cada segundo.
 - Reacciones a precios, empleo, apagones y eventos locales.
 
