@@ -14,6 +14,19 @@
 
 <!-- /coderabbit-ai-generated:v1 -->
 
+## Auditoría de experiencia visual — 2026-12-25
+
+**Base examinada:** `main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5`. La revisión contrastó los seis ejemplos visuales aportados con `GameView`, `WorldApp`, `PhoneShell`, `HomeApp`, `EconomyApp`, tipos de API, estilos y documentación canónica.
+
+- **Resultado:** la composición solicitada no está implementada. `PhoneShell` sigue siendo la superficie raíz, el mundo se muestra como una de sus aplicaciones dentro de un marco limitado y la vista no ocupa el viewport completo como pantalla principal.
+- **HUD:** existe una versión de piloto con nombre, estado de conexión/movimiento, hora, ubicación, energía/saciedad y acceso al teléfono; conserva `TEST_ONLY` y métricas técnicas visibles. No agrupa avatar, empleo, asociación/rango, clima, efectivo separado de banco ni el conjunto de barras solicitado.
+- **Teléfono:** hay módulos de Inicio, Gente, Chat, Mundo, Territorio, Cartera, Inventario, Misiones, Perfil y Avisos; Inicio tiene accesos rápidos limitados. El dock/listado de navegación está definido en código, no existe todavía un catálogo universal con búsqueda, carpetas y organización persistente como experiencia completa.
+- **Datos faltantes:** `ProfileView` dispone de ciudad, provincia, ocupación y avatar; `LifeSnapshot` dispone de energía, hambre/saciedad, ánimo y siesta, pero no de salud independiente; el balance actual no distingue efectivo llevado de cuentas bancarias. Clima, asociación/rango y estas separaciones requieren fuentes/modelos antes de mostrarse.
+- **Mundo:** #123 integra un primer barrio `TEST_ONLY`, movimiento por destino y cámara; su alcance documenta que faltan streaming territorial, interiores, vehículos dinámicos y arte final. #122 continúa abierta como Draft en una rama separada y describe integraciones gráficas parciales/preparadas; no equivale a un HUD o teléfono terminados.
+- **Decisión documental:** [UX-001](../ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md) establece la topología de producto y los criterios de aceptación. Estado: **SPECIFIED / NOT IMPLEMENTED / NOT VERIFIED**. No se certifica la composición nueva, el comportamiento tras rotación ni un dispositivo Android físico en este corte.
+
+Este bloque es una auditoría de UX sobre el SHA indicado. No modifica ni sustituye los snapshots históricos, no atribuye checks de PR a otro SHA y no declara CI ni despliegue productivo.
+
 ## 0.0b. Actualización 2026-12-17 — consolidación y reconciliación de staging
 
 Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
