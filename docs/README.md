@@ -210,7 +210,13 @@ Los informes `status/50`, `CONSISTENCY_REPORT_2026-12-03`, los informes de ramas
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El estado de `main` no se determina por este índice. Al corte 2026-12-18, `main` tiene HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` y migraciones SQL `0001`–`0030`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. NC-101–NC-105 están SPECIFIED; el reloj/siesta continuos y el movimiento por destino no están implementados en main. `PR #74` y `0031` siguen candidatos no integrados. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1ab25f19955c6227d9a90ccb0dd067b3b1e6e3ed15b42d650b9ce5b05328f479 -->
+
+El corte del 18 de diciembre es histórico. Al 25 de diciembre main@387e84a incluye 0031/0032, reloj continuo, movimiento por destino y Phaser. [Estado de la base local](status/BASE_V1_ENGINEERING_COMPLETION.md) · [Ramas](audit/BRANCH_RECONCILIATION_MASTER.md) · [IA](architecture/GAME_AI_ARCHITECTURE.md). Las migraciones 0033 y 0034 están en la composición local; no se certifica producción.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 6. Árbol de carpetas
 
