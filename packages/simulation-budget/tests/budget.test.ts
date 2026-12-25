@@ -120,9 +120,7 @@ describe('simulation-budget — planificador determinista', () => {
         policy,
       }),
     ).toThrow('duplicado');
-    expect(() =>
-      planSimulation({ tick: -1, candidates: [], policy }),
-    ).toThrow('tick');
+    expect(() => planSimulation({ tick: -1, candidates: [], policy })).toThrow('tick');
     expect(() =>
       planSimulation({ tick: 1, candidates: [], policy: { ...policy, maxDetailed: 0 } }),
     ).toThrow('maxDetailed');
