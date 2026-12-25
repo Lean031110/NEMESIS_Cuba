@@ -1,6 +1,6 @@
 # 27 — Evaluación comparativa de motores gratuitos para NÉMESIS CUBA
 
-> **Nota de vigencia (NC-107, 2026-12-25):** este documento conserva referencias técnicas de una cámara top-down oblicua 3/4 como parte de su investigación histórica. Esa proyección quedó supersedida para producción. La dirección canónica actual es [VIS-002](../design/ISOMETRIC_PIXEL_ART_DIRECTION.md): pixel art isométrico 2.5D 2:1. No usar las frases históricas de este documento para crear assets nuevos.
+> **Nota de vigencia (NC-107, 2026-12-25):** este documento conserva referencias técnicas de una cámara top-down oblicua 3/4 como parte de su investigación histórica. Esa proyección quedó supersedida para producción. La dirección canónica actual es [VIS-002](design/ISOMETRIC_PIXEL_ART_DIRECTION.md): pixel art isométrico 2.5D 2:1. No usar las frases históricas de este documento para crear assets nuevos.
 
 
 **Fecha de investigación:** 2026-12-02  
