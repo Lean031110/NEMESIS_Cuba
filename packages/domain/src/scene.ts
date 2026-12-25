@@ -117,14 +117,59 @@ export interface BuildingSpec {
   readonly height: number;
 }
 
+/**
+ * Decoraciones colocadas por el contenido del barrio. Cada `kind` corresponde
+ * a un prop real del atlas `props-urban-v002` (ver `decorationSprites.ts`).
+ * `variant` es opcional: el renderizador lo usa para elegir una variante
+ * determinista del mismo prop cuando el atlas la ofrece.
+ */
+export type DecorationKind =
+  | 'palm'
+  | 'lamp'
+  | 'car'
+  | 'clothesline'
+  | 'crates'
+  | 'cart'
+  | 'domino'
+  | 'bench'
+  | 'trash'
+  | 'busstop'
+  | 'sign'
+  | 'hydrant'
+  | 'tree'
+  | 'bush'
+  | 'planter'
+  | 'pottedplant'
+  | 'clothesbasket'
+  | 'grass'
+  | 'rock'
+  | 'urn'
+  | 'table'
+  | 'kiosk'
+  | 'fountain'
+  | 'newsstand'
+  | 'swing'
+  | 'slide'
+  | 'picnic'
+  | 'bikerack'
+  | 'mailbox'
+  | 'fence';
+
 export type Decoration =
   | { readonly kind: 'palm'; readonly x: number; readonly y: number; readonly variant: number }
-  | { readonly kind: 'lamp'; readonly x: number; readonly y: number }
-  | { readonly kind: 'car'; readonly x: number; readonly y: number; readonly color: number }
-  | { readonly kind: 'clothesline'; readonly x: number; readonly y: number }
-  | { readonly kind: 'crates'; readonly x: number; readonly y: number }
-  | { readonly kind: 'cart'; readonly x: number; readonly y: number }
-  | { readonly kind: 'domino'; readonly x: number; readonly y: number };
+  | {
+      readonly kind: 'car';
+      readonly x: number;
+      readonly y: number;
+      readonly color: number;
+      readonly variant?: number;
+    }
+  | {
+      readonly kind: Exclude<DecorationKind, 'palm' | 'car'>;
+      readonly x: number;
+      readonly y: number;
+      readonly variant?: number;
+    };
 
 /** Elementos del conjunto costero. Solo son válidos en un perfil COASTAL. */
 export type CoastalFeature =
@@ -274,6 +319,29 @@ export const DECORATION_FOOTPRINTS_PX: Readonly<Record<Decoration['kind'], Pixel
     crates: Object.freeze({ width: 92, height: 10, offsetX: 0, offsetY: -5 }),
     cart: Object.freeze({ width: 20, height: 15, offsetX: 0, offsetY: -4 }),
     domino: Object.freeze({ width: 18, height: 10, offsetX: 0, offsetY: 0 }),
+    bench: Object.freeze({ width: 26, height: 12, offsetX: -13, offsetY: -8 }),
+    trash: Object.freeze({ width: 10, height: 12, offsetX: -5, offsetY: -10 }),
+    busstop: Object.freeze({ width: 24, height: 24, offsetX: -12, offsetY: -20 }),
+    sign: Object.freeze({ width: 8, height: 18, offsetX: -4, offsetY: -16 }),
+    hydrant: Object.freeze({ width: 8, height: 10, offsetX: -4, offsetY: -9 }),
+    tree: Object.freeze({ width: 22, height: 34, offsetX: -10, offsetY: -30 }),
+    bush: Object.freeze({ width: 16, height: 14, offsetX: -8, offsetY: -10 }),
+    planter: Object.freeze({ width: 14, height: 14, offsetX: -7, offsetY: -10 }),
+    pottedplant: Object.freeze({ width: 12, height: 16, offsetX: -6, offsetY: -14 }),
+    clothesbasket: Object.freeze({ width: 12, height: 10, offsetX: -6, offsetY: -6 }),
+    grass: Object.freeze({ width: 10, height: 8, offsetX: -5, offsetY: -5 }),
+    rock: Object.freeze({ width: 14, height: 10, offsetX: -7, offsetY: -8 }),
+    urn: Object.freeze({ width: 12, height: 16, offsetX: -6, offsetY: -14 }),
+    table: Object.freeze({ width: 20, height: 14, offsetX: -10, offsetY: -8 }),
+    kiosk: Object.freeze({ width: 24, height: 26, offsetX: -12, offsetY: -22 }),
+    fountain: Object.freeze({ width: 24, height: 22, offsetX: -12, offsetY: -18 }),
+    newsstand: Object.freeze({ width: 20, height: 22, offsetX: -10, offsetY: -18 }),
+    swing: Object.freeze({ width: 26, height: 22, offsetX: -13, offsetY: -18 }),
+    slide: Object.freeze({ width: 24, height: 26, offsetX: -12, offsetY: -22 }),
+    picnic: Object.freeze({ width: 24, height: 16, offsetX: -12, offsetY: -10 }),
+    bikerack: Object.freeze({ width: 18, height: 12, offsetX: -9, offsetY: -8 }),
+    mailbox: Object.freeze({ width: 10, height: 14, offsetX: -5, offsetY: -12 }),
+    fence: Object.freeze({ width: 28, height: 12, offsetX: -14, offsetY: -8 }),
   });
 
 /** El muelle dibuja 6 px de tablón más 2 px de borde. */
@@ -488,6 +556,9 @@ export function parseSceneConfig(
     }
     if (decoration['kind'] === 'car' && !finite(decoration['color'])) {
       findings.push(malformed(`decorations[${index}].color debe ser un número`));
+    }
+    if (decoration['variant'] !== undefined && !finite(decoration['variant'])) {
+      findings.push(malformed(`decorations[${index}].variant debe ser un número`));
     }
   }
   for (const [index, feature] of requireArray('coastal').entries()) {

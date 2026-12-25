@@ -91,19 +91,19 @@ const TILE = 16;
 const TERRAIN_FAMILY_STATUS = Object.freeze({
   grass: 'integrated',
   dirt: 'integrated',
+  garden: 'integrated',
+  'interior-wood': 'integrated',
+  path: 'integrated',
+  patio: 'integrated',
+  'commercial-tile': 'integrated',
+  hydraulic: 'integrated',
+  cobblestone: 'integrated',
   sidewalk: 'integrated',
+  curb: 'integrated',
   asphalt: 'integrated',
-  water: 'integrated',
   sand: 'integrated',
-  garden: 'prepared',
-  'interior-wood': 'prepared',
-  path: 'prepared',
-  patio: 'prepared',
-  'commercial-tile': 'prepared',
-  hydraulic: 'prepared',
-  cobblestone: 'prepared',
-  curb: 'prepared',
-  shore: 'prepared',
+  shore: 'integrated',
+  water: 'integrated',
 });
 
 function terrainTileBase(material, variant) {
@@ -2237,10 +2237,13 @@ async function main() {
         maskBits: { north: 1, east: 2, south: 4, west: 8 },
       },
     }),
-    integrationStatus: 'partially-integrated',
-    sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
+    integrationStatus: 'integrated',
+    sceneUsage: [
+      'apps/web/src/game/territory/drawTerritoryScene.ts',
+      'apps/web/src/game/interiors/InteriorScene.ts',
+    ],
     integrationNotes:
-      '6 de 15 familias están integradas en el autotiling actual: grass, dirt, sidewalk y asphalt en el piloto urbano; water y sand en la plantilla costera. Las otras 9 (shore, curb, cobblestone, path, patio, hydraulic, commercial-tile, interior-wood, garden) están producidas y validadas pero ninguna escena actual las pinta. Cada familia declara integrationStatus en los metadatos.',
+      'Las 15 familias tienen consumidor real: grass, dirt, sidewalk, curb, asphalt y patio en calles y viviendas; garden y cobblestone en parques y plazas; path en accesos a lugares; commercial-tile en comercios y bodega; hydraulic y shore en la costa; interior-wood en casas y escuela. Todo material deriva de la geometría autoritativa de la escena. El autotiling mantiene centro o máscara 0-15 y capa inferior opaca.',
     consumerChecks: [
       'apps/web/src/game/territory/terrainAutotile.test.ts',
       'apps/web/src/game/territory/assetConsumers.test.ts',
@@ -2267,10 +2270,10 @@ async function main() {
       frames: props.frames,
       extra: { anchor: { x: 16, y: 46 }, origin: 'bottom-center' },
     }),
-    integrationStatus: 'partially-integrated',
+    integrationStatus: 'integrated',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
     integrationNotes:
-      '7 de 32 frames se consumen en el piloto (palm-large, palm-small, street-lamp, laundry-line, crate, market-stall y domino-table). Los otros 25 props (mobiliario de parque, hidrante, soporte de bicicletas, prensa, cesta de ropa y demás) están producidos y validados, sin consumidor en la escena actual. La farola usa el PNG desde la corrección de drawDecorationSprite.',
+      'Los 32 props tienen consumidor real y colocación en el contenido: vegetación, farolas, bancos, papeleras, parada de guagua, señalización, hidrante, fuente, juegos de parque, kiosco, prensa, buzón, tendedera, mesa de dominó, cesta y vallas. decorationSprites define pivote, política de colisión y variante determinista; cada barrio solo declara tipo y coordenada.',
     consumerChecks: [
       'apps/web/src/game/territory/decorationSprites.test.ts',
       'apps/web/src/game/territory/assetConsumers.test.ts',
@@ -2300,7 +2303,7 @@ async function main() {
     integrationStatus: 'partially-integrated',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
     integrationNotes:
-      '7 de 23 prefabs se consumen en el piloto (bodega, consultorio, escuela, mercado, casa, delegacion y parque). Son arquetipos VIS-001 compartidos con variación de fachada determinista, sin variantes provinciales; los otros 16 prefabs quedan preparados para más barrios y tipologías de vivienda.',
+      'Los 23 frames tienen consumidor en el renderizador: 15 arquetipos VIS-001 y 8 fachadas modulares de vivienda elegidas de forma determinista por id. El contenido actual usa 11 arquetipos y las 8 variantes de vivienda (hospital, postal y cafeteria están listos para nuevas escenas). Sin rasgos provinciales inventados.',
     consumerChecks: [
       'apps/web/src/game/territory/assetConsumers.test.ts',
       'apps/web/src/game/assets.test.ts',
@@ -2353,9 +2356,13 @@ async function main() {
       },
     }),
     integrationStatus: 'partially-integrated',
-    sceneUsage: ['apps/web/src/game/actor.ts', 'apps/web/src/game/NeighborhoodScene.ts'],
+    sceneUsage: [
+      'apps/web/src/game/actor.ts',
+      'apps/web/src/game/NeighborhoodScene.ts',
+      'apps/web/src/game/interiors/InteriorScene.ts',
+    ],
     integrationNotes:
-      'La máquina de estados visual consume idle y walk en cuatro direcciones. Cada orientación tiene dos poses de reposo propias (columnas 0-1, 23-24, 25-26, 27-28) distintas del primer frame de caminar. Los frames interact, sit y phone están producidos y validados, pero el juego todavía no tiene estados de actor que los activen; quedan preparados.',
+      'La máquina de estados visual consume idle y walk en cuatro direcciones, interact al usar puertas u objetos, sit durante la siesta confirmada y en NPC con actividad Descansando/Comiendo, y phone al abrir el teléfono. Cada orientación conserva dos poses de reposo propias (columnas 0-1, 23-24, 25-26, 27-28). El teléfono tapa la escena mientras está abierto, así que el estado phone es real pero poco visible en ese instante.',
     consumerChecks: [
       'apps/web/src/game/actorState.test.ts',
       'apps/web/src/game/territory/assetConsumers.test.ts',
@@ -2386,7 +2393,7 @@ async function main() {
     version: 'v001',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
     integrationNotes:
-      'Solo el almendrón en orientaciones este/oeste se usa como decoración estática (3 coches del piloto). Los otros 7 modelos y las orientaciones norte/sur están producidos y validados; todavía no hay mecánica de vehículos con colisión ni movimiento.',
+      'Los 8 modelos y las 4 orientaciones tienen consumidor real: el contenido elige modelo por variante y la orientación sale de la calle más cercana (este/oeste en horizontal, norte/sur en vertical). Se dibujan con sombra suave y profundidad. Son vehículos aparcados estáticos: no hay conducción ni colisión de tráfico porque el servidor aún no modela vehículos.',
     consumerChecks: [
       'apps/web/src/game/territory/decorationSprites.test.ts',
       'apps/web/src/game/territory/assetConsumers.test.ts',
@@ -2413,12 +2420,18 @@ async function main() {
       frames: furniture.frames,
       extra: { anchor: { x: 16, y: 28 } },
     }),
-    integrationStatus: 'prepared',
+    integrationStatus: 'integrated',
     version: 'v001',
-    sceneUsage: [],
+    sceneUsage: [
+      'apps/web/src/game/interiors/InteriorScene.ts',
+      'apps/web/src/game/interiors/interiorTemplates.ts',
+    ],
     integrationNotes:
-      'Preparado: el piloto no tiene todavía escena interior jugable. Faltan escenas de vivienda/comercio y el consumidor de mobiliario con huella y colisión.',
-    consumerChecks: [],
+      'Los 24 muebles se consumen en cinco plantillas reutilizables (bodega, mercado, consultorio, escuela y casa) con huella, colisión, pivote y profundidad. El atlas se carga de forma perezosa al entrar y se libera al salir; el jugador camina por el interior y las acciones usan contratos existentes (apps del teléfono y siesta).',
+    consumerChecks: [
+      'apps/web/src/game/interiors/interiorTemplates.test.ts',
+      'apps/web/src/game/interiors/assetInteriors.test.ts',
+    ],
   });
 
   const effects = buildEffects();
@@ -2445,12 +2458,18 @@ async function main() {
         loopHazards: false,
       },
     }),
-    integrationStatus: 'prepared',
+    integrationStatus: 'partially-integrated',
     version: 'v001',
-    sceneUsage: [],
+    sceneUsage: [
+      'apps/web/src/game/territory/drawTerritoryScene.ts',
+      'apps/web/src/game/NeighborhoodScene.ts',
+    ],
     integrationNotes:
-      'Preparado: el piloto no activa capas de clima ni partículas. Faltan consumidores de efectos con opción de movimiento reducido antes de integrarlos.',
-    consumerChecks: [],
+      '7 de 16 frames tienen consumidor real: soft-shadow bajo vehículos, leaf-a/leaf-b junto a vegetación, ripple-a/ripple-b si hay mar, dust mientras el personaje camina y sparkle al llegar a un destino confirmado. El plan respeta prefers-reduced-motion y desactiva bucles y partículas cuando está activo. El resto (lluvia, humo, recompensa, etc.) queda preparado para mecánicas futuras.',
+    consumerChecks: [
+      'apps/web/src/game/territory/ambientEffects.test.ts',
+      'apps/web/src/game/territory/assetConsumers.test.ts',
+    ],
   });
 
   const icons = buildIcons();
@@ -2473,12 +2492,12 @@ async function main() {
       frames: icons.frames,
       extra: { sizes: [16, 24, 32], scaling: 'nearest-neighbor entero', textFree: true },
     }),
-    integrationStatus: 'prepared',
+    integrationStatus: 'partially-integrated',
     version: 'v001',
-    sceneUsage: [],
+    sceneUsage: ['apps/web/src/game/NeighborhoodScene.ts'],
     integrationNotes:
-      'Preparado: la interfaz usa el sistema compartido packages/design-system/Icon.tsx. Falta sustituir o complementar esos iconos SVG por la familia PNG sin romper E2E ni accesibilidad.',
-    consumerChecks: [],
+      '1 de 32 iconos tiene consumidor real: el icono door marca las puertas de los edificios con interior en la escena Phaser, con fallback geométrico. La UI React sigue usando packages/design-system/Icon.tsx; sustituir el resto de iconos PNG no es necesario para esta fase.',
+    consumerChecks: ['apps/web/src/game/territory/assetConsumers.test.ts'],
   });
 
   await mergeCatalog();
@@ -2496,7 +2515,7 @@ async function mergeCatalog() {
   const legacy = manifest.assets.filter((asset) => !generated.some((item) => item.id === asset.id));
   manifest.schema = 'nemesis.assets-gallery/2';
   manifest.title = 'NEMESIS CUBA - Catálogo de producción';
-  manifest.updatedAt = '2026-12-23';
+  manifest.updatedAt = '2026-12-25';
   manifest.policy = {
     licenseId: LICENSE.id,
     licenseFile: LICENSE.file,

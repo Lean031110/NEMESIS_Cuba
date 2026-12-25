@@ -19,8 +19,19 @@
  */
 import Phaser from 'phaser';
 import { createActor } from './actor';
+import { actorVisualStateFor, npcVisualState, type ActorVisualState } from './actorState';
+import { GAME_ASSETS } from './assets';
 import { assetLoadFailures, loadedAssetCount, preloadGameAssets } from './sceneAssets';
+import { ensureAtlasFrames, frameIndexFor, readAtlas } from './textureAtlas';
 import { remainingPath, ConfirmedMotion, footDepth, smoothing } from './presentation';
+import {
+  AMBIENT_DUST_INTERVAL_MS,
+  ambientEffectPlan,
+  ambientLoopFrame,
+  leafAnchors,
+  type AmbientEffectPlan,
+} from './territory/ambientEffects';
+import { enterableDoors, findNearbyDoor, type DoorInfo } from './interiors/interiorTemplates';
 import {
   DEFAULT_APPEARANCE,
   FIRST_NEIGHBORHOOD,
@@ -107,6 +118,25 @@ interface NpcSprite {
   readonly halo: Phaser.GameObjects.Arc;
   readonly pose: ReturnType<typeof createActor>['pose'];
   npcId: string;
+  visualState: ActorVisualState;
+}
+
+interface AmbientTransient {
+  readonly image: Phaser.GameObjects.Image;
+  readonly born: number;
+  readonly life: number;
+}
+
+interface AmbientLeaf {
+  readonly image: Phaser.GameObjects.Image;
+  readonly anchorX: number;
+  readonly anchorY: number;
+  readonly seed: number;
+}
+
+interface AmbientRipple {
+  readonly image: Phaser.GameObjects.Image;
+  readonly seed: number;
 }
 
 /** Preferencia del sistema por menos animación; sin navegador, anima. */
@@ -128,6 +158,8 @@ export class NeighborhoodScene extends Phaser.Scene {
   readonly #onSelectPlace: (placeId: string | null) => void;
   readonly #onDestinationChange: (status: DestinationStatus, point: PlayerPosition | null) => void;
   readonly #onCameraChange: (state: CameraUiState) => void;
+  readonly #onDoorChange: (door: DoorInfo | null) => void;
+  readonly #onEnterDoor: (door: DoorInfo) => void;
   #player?: Phaser.GameObjects.Container;
   #actor?: ReturnType<typeof createActor>;
   #appearance: CharacterAppearance = DEFAULT_APPEARANCE;
@@ -162,6 +194,24 @@ export class NeighborhoodScene extends Phaser.Scene {
   #pinchActive = false;
   #lastRefresh = 0;
   #refreshing = false;
+  #doors: readonly DoorInfo[] = [];
+  #nearDoor: DoorInfo | null = null;
+  #interactKey?: Phaser.Input.Keyboard.Key;
+  #interacting = false;
+  #phoneOpen = false;
+  #ambient: AmbientEffectPlan = {
+    leaf: false,
+    ripple: false,
+    dust: false,
+    sparkle: false,
+    vehicleShadow: false,
+    reduceMotion: false,
+  };
+  #effectsReady = false;
+  #leaves: AmbientLeaf[] = [];
+  #ripples: AmbientRipple[] = [];
+  #transients: AmbientTransient[] = [];
+  #lastDust = 0;
 
   constructor(
     client: AuthoritativeMovementClient,
@@ -172,6 +222,8 @@ export class NeighborhoodScene extends Phaser.Scene {
     onDestinationChange: (status: DestinationStatus, point: PlayerPosition | null) => void = () =>
       undefined,
     onCameraChange: (state: CameraUiState) => void = () => undefined,
+    onDoorChange: (door: DoorInfo | null) => void = () => undefined,
+    onEnterDoor: (door: DoorInfo) => void = () => undefined,
   ) {
     super('Neighborhood');
     this.#client = client;
@@ -181,6 +233,23 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#onSelectPlace = onSelectPlace;
     this.#onDestinationChange = onDestinationChange;
     this.#onCameraChange = onCameraChange;
+    this.#onDoorChange = onDoorChange;
+    this.#onEnterDoor = onEnterDoor;
+  }
+
+  /** `true` mientras el jugador está usando una puerta u objeto. */
+  setInteracting(interacting: boolean): void {
+    this.#interacting = interacting;
+  }
+
+  /** El teléfono está abierto: estado visual real del actor. */
+  setPhoneOpen(phoneOpen: boolean): void {
+    this.#phoneOpen = phoneOpen;
+  }
+
+  /** Puerta que el jugador tiene al alcance en este momento. */
+  get nearbyDoor(): DoorInfo | null {
+    return this.#nearDoor;
   }
 
   preload(): void {
@@ -228,10 +297,17 @@ export class NeighborhoodScene extends Phaser.Scene {
     camera.setZoom(this.#zoomTarget);
 
     // Capas y elementos vienen del config de la escena, no de este archivo.
-    this.#placeLabels = drawTerritoryScene(this, pilotNeighborhoodScene()).map((text) => ({
+    const config = pilotNeighborhoodScene();
+    this.#placeLabels = drawTerritoryScene(this, config).map((text) => ({
       text,
       bounds: text.getBounds(),
     }));
+    this.#reduced = prefersReducedMotion();
+    this.#ambient = ambientEffectPlan(config, this.#reduced);
+    this.#effectsReady = ensureAtlasFrames(this, GAME_ASSETS.effects.key);
+    this.#doors = enterableDoors(config);
+    this.#createDoorMarkers();
+    this.#createAmbient(config);
 
     this.events.once('shutdown', () => {
       this.#pointers.clear();
@@ -239,6 +315,12 @@ export class NeighborhoodScene extends Phaser.Scene {
       this.#placeMarkers.clear();
       this.#placeLabels = [];
       this.#pendingCancel = null;
+      this.#nearDoor = null;
+      this.#doors = [];
+      this.#leaves = [];
+      this.#ripples = [];
+      this.#transients = [];
+      this.#onDoorChange(null);
     });
     this.#routeGraphics = this.add.graphics().setDepth(3.4);
     this.#destinationMarker = this.add
@@ -272,9 +354,9 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (canvasData !== undefined) {
       canvasData['assetsLoaded'] = String(loadedAssetCount(this));
       canvasData['assetsFailed'] = assetLoadFailures(this).join(',') || 'none';
+      canvasData['doors'] = String(this.#doors.length);
     }
     this.#player = this.#actor.container.setVisible(false);
-    this.#reduced = prefersReducedMotion();
     this.#playerHalo = this.add
       .ellipse(
         FIRST_NEIGHBORHOOD.spawn.x * SCALE,
@@ -323,6 +405,7 @@ export class NeighborhoodScene extends Phaser.Scene {
 
     const keyboard = this.input.keyboard;
     if (keyboard === null) return;
+    this.#interactKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     this.#keys = {
       north: [
         keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
@@ -376,6 +459,86 @@ export class NeighborhoodScene extends Phaser.Scene {
         .setStrokeStyle(2, PLACE_COLOR, 0.75)
         .setDepth(23);
       this.#placeMarkers.set(place.id, { ring, radiusCircle });
+    }
+  }
+
+  /** Marcadores de puerta con el icono real `door` del atlas ui-icons-v001. */
+  #createDoorMarkers(): void {
+    const key = GAME_ASSETS.icons.key;
+    const ready = ensureAtlasFrames(this, key) && readAtlas(this, key) !== null;
+    const atlas = ready ? readAtlas(this, key) : null;
+    const frame = atlas === null ? null : frameIndexFor(atlas, 'door');
+    const texture = ready ? this.textures.get(key) : null;
+    for (const door of this.#doors) {
+      if (texture !== null && frame !== null && texture.has(String(frame))) {
+        this.add
+          .image(door.x, door.y - 1, key, String(frame))
+          .setOrigin(0.5, 1)
+          .setScale(2)
+          .setDepth(footDepth(door.y) + 0.05);
+        continue;
+      }
+      // Fallback geométrico: umbral visible si falta el atlas de iconos.
+      const g = this.add.graphics().setDepth(footDepth(door.y) + 0.05);
+      g.fillStyle(0xf5c76b, 0.85).fillRect(door.x - 8, door.y - 12, 16, 12);
+      g.fillStyle(0x3a2c22, 1).fillRect(door.x - 6, door.y - 10, 12, 10);
+    }
+  }
+
+  /** Efectos ambientales reales: hojas junto a vegetación y ondas si hay mar. */
+  #createAmbient(config: ReturnType<typeof pilotNeighborhoodScene>): void {
+    if (!this.#effectsReady) return;
+    const key = GAME_ASSETS.effects.key;
+    if (this.#ambient.leaf) {
+      for (const anchor of leafAnchors(config)) {
+        const image = this.add
+          .image(anchor.x, anchor.y, key, 'leaf-a')
+          .setScale(2)
+          .setAlpha(0.7)
+          .setDepth(footDepth(anchor.y));
+        this.#leaves.push({ image, anchorX: anchor.x, anchorY: anchor.y, seed: anchor.seed });
+      }
+    }
+    if (this.#ambient.ripple) {
+      let seaIndex = 0;
+      for (const feature of config.coastal) {
+        if (feature.kind !== 'sea') continue;
+        for (let index = 0; index < 3; index += 1) {
+          const x = (feature.x + feature.width * (0.25 + 0.25 * index)) * config.pixelsPerUnit;
+          const y = (feature.y + feature.height * 0.55) * config.pixelsPerUnit;
+          const image = this.add
+            .image(x, y, key, 'ripple-a')
+            .setScale(2)
+            .setAlpha(0.55)
+            .setDepth(footDepth(y));
+          this.#ripples.push({ image, seed: index + seaIndex * 3 });
+        }
+        seaIndex += 1;
+      }
+    }
+  }
+
+  #spawnTransient(frame: string, x: number, y: number, life: number, alpha = 1): void {
+    if (!this.#effectsReady) return;
+    const image = this.add
+      .image(x, y, GAME_ASSETS.effects.key, frame)
+      .setScale(2)
+      .setAlpha(alpha)
+      .setDepth(footDepth(y) - 0.01);
+    this.#transients.push({ image, born: this.time.now, life });
+  }
+
+  #enterDoor(): void {
+    if (this.#nearDoor === null || this.resting) return;
+    this.setInteracting(true);
+    this.#onEnterDoor(this.#nearDoor);
+  }
+
+  #updateDoor(x: number, y: number): void {
+    const door = findNearbyDoor(this.#doors, x, y);
+    if (door?.buildingId !== this.#nearDoor?.buildingId) {
+      this.#nearDoor = door;
+      this.#onDoorChange(door);
     }
   }
 
@@ -725,6 +888,9 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#routeGraphics?.clear();
     this.#destinationMarker?.setVisible(false);
     this.#destinationLabel?.setVisible(false);
+    if (status === 'arrived' && point !== null && this.#ambient.sparkle) {
+      this.#spawnTransient('sparkle', point.x * SCALE, point.y * SCALE - 10, 520, 0.9);
+    }
     this.#onDestinationChange(status, point);
   }
 
@@ -777,6 +943,10 @@ export class NeighborhoodScene extends Phaser.Scene {
         this.#npcSprites.delete(npcId);
       }
     }
+    for (const npc of npcs) {
+      const sprite = this.#npcSprites.get(npc.npcId);
+      if (sprite !== undefined) sprite.visualState = npcVisualState(npc.activityLabel);
+    }
     if (this.#selectedNpcId !== null && !seen.has(this.#selectedNpcId)) {
       this.#selectedNpcId = null;
       this.#onSelect(null);
@@ -809,7 +979,15 @@ export class NeighborhoodScene extends Phaser.Scene {
     );
     activity.setVisible(this.#selectedNpcId === npc.npcId);
     label.setVisible(this.#selectedNpcId === npc.npcId);
-    this.#npcSprites.set(npc.npcId, { container, label, activity, halo, pose, npcId: npc.npcId });
+    this.#npcSprites.set(npc.npcId, {
+      container,
+      label,
+      activity,
+      halo,
+      pose,
+      npcId: npc.npcId,
+      visualState: npcVisualState(npc.activityLabel),
+    });
     if (this.#selectedNpcId === npc.npcId) halo.setAlpha(0.35).setPosition(x, y - 8);
   }
 
@@ -871,13 +1049,69 @@ export class NeighborhoodScene extends Phaser.Scene {
           text.setVisible(!Phaser.Geom.Intersects.RectangleToRectangle(playerBounds, bounds));
         }
       }
-      this.#actor?.pose(pose.facing, pose.walking && !this.#reduced, time, !this.#reduced);
+      this.#actor?.pose(
+        actorVisualStateFor({
+          walking: pose.walking && !this.#reduced,
+          resting: this.resting,
+          interacting: this.#interacting,
+          phone: this.#phoneOpen,
+        }),
+        pose.facing,
+        time,
+        !this.#reduced,
+      );
+      this.#updateDoor(x, y);
+      if (
+        this.#ambient.dust &&
+        pose.walking &&
+        !this.#reduced &&
+        time - this.#lastDust >= AMBIENT_DUST_INTERVAL_MS
+      ) {
+        this.#lastDust = time;
+        this.#spawnTransient('dust', x, y + 4, 420, 0.7);
+      }
     }
 
-    // Los NPC no son estatuas: respiración idle ligera con movimiento reducido
-    // desactivado cuando el sistema lo pide.
+    // Los NPC no son estatuas: respiran en reposo y se sientan cuando el
+    // servidor confirma una actividad de descanso o comida.
     for (const sprite of this.#npcSprites.values()) {
-      sprite.pose('south', false, time, !this.#reduced);
+      sprite.pose(sprite.visualState, 'south', time, !this.#reduced);
+    }
+
+    // Efectos ambientales: hojas, ondas y partículas de duración corta.
+    for (const leaf of this.#leaves) {
+      const seconds = time * 0.001;
+      leaf.image
+        .setPosition(
+          leaf.anchorX + Math.sin(seconds * 0.9 + leaf.seed) * 12,
+          leaf.anchorY + ((seconds * 14 + leaf.seed * 9) % 36) - 10,
+        )
+        .setFrame(ambientLoopFrame('leaf', time + leaf.seed * 130));
+    }
+    for (const ripple of this.#ripples) {
+      ripple.image
+        .setFrame(ambientLoopFrame('ripple', time + ripple.seed * 150))
+        .setAlpha(0.4 + 0.25 * Math.sin(time / 700 + ripple.seed));
+    }
+    if (this.#transients.length > 0) {
+      for (let index = this.#transients.length - 1; index >= 0; index -= 1) {
+        const transient = this.#transients[index]!;
+        const age = time - transient.born;
+        if (age >= transient.life) {
+          transient.image.destroy();
+          this.#transients.splice(index, 1);
+        } else {
+          transient.image.setAlpha(1 - age / transient.life);
+        }
+      }
+    }
+    if (
+      this.#interactKey !== undefined &&
+      Phaser.Input.Keyboard.JustDown(this.#interactKey) &&
+      this.#nearDoor !== null &&
+      !this.resting
+    ) {
+      this.#enterDoor();
     }
 
     if (state === null) {

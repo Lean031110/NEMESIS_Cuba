@@ -2,9 +2,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   PROP_BY_DECORATION,
+  PROP_PLACEMENTS,
   VEHICLE_DECORATION_MODEL,
+  VEHICLE_DIRECTION_COLUMNS,
+  VEHICLE_MODELS,
   propIdForDecoration,
   vehicleColumnForDecoration,
+  vehicleModelForDecoration,
+  vehicleOrientationForPoint,
 } from './decorationSprites';
 
 describe('sprites de decoración urbana', () => {
@@ -13,13 +18,19 @@ describe('sprites de decoración urbana', () => {
     expect(propIdForDecoration({ kind: 'lamp' })).toBe('street-lamp');
   });
 
-  it('mapea cada decoración del piloto a un frame existente', () => {
+  it('mapea cada decoración del catálogo a un frame existente', () => {
     expect(propIdForDecoration({ kind: 'palm', variant: 0 })).toBe('palm-small');
     expect(propIdForDecoration({ kind: 'palm', variant: 1 })).toBe('palm-large');
     expect(propIdForDecoration({ kind: 'clothesline' })).toBe('laundry-line');
     expect(propIdForDecoration({ kind: 'crates' })).toBe('crate');
     expect(propIdForDecoration({ kind: 'cart' })).toBe('market-stall');
     expect(propIdForDecoration({ kind: 'domino' })).toBe('domino-table');
+    expect(propIdForDecoration({ kind: 'bench' })).toBe('bench');
+    expect(propIdForDecoration({ kind: 'busstop' })).toBe('bus-stop');
+    expect(propIdForDecoration({ kind: 'pottedplant', variant: 0 })).toBe('potted-plant');
+    expect(propIdForDecoration({ kind: 'pottedplant', variant: 1 })).toBe('potted-tree');
+    expect(propIdForDecoration({ kind: 'table', variant: 0 })).toBe('outdoor-table');
+    expect(propIdForDecoration({ kind: 'table', variant: 1 })).toBe('chair');
   });
 
   it('un coche no intenta resolverse como prop y una decoración desconocida conserva fallback', () => {
@@ -27,14 +38,7 @@ describe('sprites de decoración urbana', () => {
     expect(propIdForDecoration({ kind: 'desconocida' })).toBeNull();
   });
 
-  it('los vehículos decorativos usan el almendrón en orientación este u oeste', () => {
-    expect(VEHICLE_DECORATION_MODEL).toBe('almendron');
-    expect(vehicleColumnForDecoration(4169100)).toBe(1);
-    expect(vehicleColumnForDecoration(11814719)).toBe(3);
-    expect(vehicleColumnForDecoration(14267466)).toBe(1);
-  });
-
-  it('los ids mapeados existen en props-urban-v002 y vehicles-cuban-v001', () => {
+  it('los 32 props tienen correspondencia y configuración de pivote', () => {
     const props = JSON.parse(
       readFileSync(
         new URL('../../../../../assets/generated/props/urban-props-v002.json', import.meta.url),
@@ -42,10 +46,51 @@ describe('sprites de decoración urbana', () => {
       ),
     );
     const propIds = new Set((props.frames as { id: string }[]).map((frame) => frame.id));
-    for (const id of Object.values(PROP_BY_DECORATION)) {
-      expect(propIds.has(id), `el atlas de props no contiene ${id}`).toBe(true);
+    expect(propIds.size).toBe(32);
+    const mapped = new Set<string>();
+    for (const kind of Object.keys(PROP_BY_DECORATION)) {
+      for (const variant of [0, 1, 2]) {
+        const id = propIdForDecoration({ kind, variant });
+        if (id !== null) mapped.add(id);
+      }
     }
-    expect(props.assetId).toBe('props-urban-v002');
+    for (const id of propIds) {
+      expect(mapped.has(id), `el atlas de props no se mapea: ${id}`).toBe(true);
+      expect(PROP_PLACEMENTS[id], `sin pivote para ${id}`).toBeDefined();
+      expect(PROP_PLACEMENTS[id]!.pivotY).toBeGreaterThan(0);
+      expect(PROP_PLACEMENTS[id]!.pivotY).toBeLessThanOrEqual(1);
+    }
+    expect(mapped.size).toBe(32);
+  });
+
+  it('los ocho modelos de vehículo se eligen de forma determinista por variante o color', () => {
+    expect(VEHICLE_DECORATION_MODEL).toBe('almendron');
+    expect(VEHICLE_MODELS).toHaveLength(8);
+    for (let variant = 0; variant < VEHICLE_MODELS.length; variant += 1) {
+      expect(vehicleModelForDecoration(0, variant)).toBe(VEHICLE_MODELS[variant]);
+    }
+    expect(vehicleModelForDecoration(4169100)).toBe(vehicleModelForDecoration(4169100));
+    expect(vehicleModelForDecoration(11814719)).toBe(
+      VEHICLE_MODELS[Math.abs(11814719) % VEHICLE_MODELS.length],
+    );
+  });
+
+  it('la orientación del vehículo sale de la calle y del eje del atlas', () => {
+    expect(vehicleColumnForDecoration(4169100)).toBe(1);
+    expect(vehicleColumnForDecoration(11814719)).toBe(3);
+    expect(vehicleColumnForDecoration(4169100, 'vertical')).toBe(0);
+    expect(vehicleColumnForDecoration(11814719, 'vertical')).toBe(2);
+    expect(VEHICLE_DIRECTION_COLUMNS).toEqual({ south: 0, east: 1, north: 2, west: 3 });
+    const roads = [
+      { orientation: 'horizontal' as const, at: 200, width: 40, sidewalk: 8 },
+      { orientation: 'vertical' as const, at: 300, width: 36, sidewalk: 8 },
+    ];
+    expect(vehicleOrientationForPoint(roads, 1, 150, 220)).toBe('horizontal');
+    expect(vehicleOrientationForPoint(roads, 1, 310, 100)).toBe('vertical');
+    expect(vehicleOrientationForPoint(roads, 1, 10, 10)).toBe('horizontal');
+  });
+
+  it('el atlas vehicles-cuban-v001 contiene los ocho modelos', () => {
     const vehicles = JSON.parse(
       readFileSync(
         new URL('../../../../../assets/generated/vehicles/vehicles-v001.json', import.meta.url),
@@ -53,7 +98,7 @@ describe('sprites de decoración urbana', () => {
       ),
     );
     expect(vehicles.assetId).toBe('vehicles-cuban-v001');
-    const models = new Set((vehicles.frames as { id: string }[]).map((frame) => frame.id));
-    expect(models.has(VEHICLE_DECORATION_MODEL)).toBe(true);
+    const models = (vehicles.frames as { id: string }[]).map((frame) => frame.id);
+    for (const model of VEHICLE_MODELS) expect(models).toContain(model);
   });
 });

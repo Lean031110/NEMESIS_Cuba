@@ -119,7 +119,14 @@ Para una familia nueva:
   mapeo: un prop con frame en el catálogo debe intentar usar el PNG.
 - Al integrar un recurso nuevo: añadirlo al consumidor real, escribir o ampliar
   una prueba que lo referencie, actualizar `sceneUsage`, `consumerChecks`,
-  `integrationStatus` e `integrationNotes` en el productor y regenerar.
+  `integrationStatus` e   `integrationNotes` en el productor y regenerar.
+- Fase 2 del barrio (2026-12-25): terreno (15/15), props (32/32) e interiores
+  (24/24 muebles en 5 plantillas) están integrados; el alcance exacto por
+  recurso está en `ASSET_INTEGRATION_STATUS.md`, el sistema de interiores en
+  `INTERIORS_SYSTEM.md` y el registro de la tanda en
+  `ASSET_PRODUCTION_LOG_2026-12-25.md`. El mobiliario interior se carga al
+  entrar y se libera al salir (`preloadInteriorAssets` /
+  `releaseInteriorAssets`).
 
 ## 7. Galería y QA visual
 

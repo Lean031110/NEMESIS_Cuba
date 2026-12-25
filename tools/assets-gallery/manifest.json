@@ -130,8 +130,8 @@
       "metadataPath": "assets/generated/tilesets/caribbean-terrain-v002.json",
       "format": "PNG",
       "status": "draft",
-      "integrationStatus": "partially-integrated",
-      "integrationNotes": "6 de 15 familias están integradas en el autotiling actual: grass, dirt, sidewalk y asphalt en el piloto urbano; water y sand en la plantilla costera. Las otras 9 (shore, curb, cobblestone, path, patio, hydraulic, commercial-tile, interior-wood, garden) están producidas y validadas pero ninguna escena actual las pinta. Cada familia declara integrationStatus en los metadatos.",
+      "integrationStatus": "integrated",
+      "integrationNotes": "Las 15 familias tienen consumidor real: grass, dirt, sidewalk, curb, asphalt y patio en calles y viviendas; garden y cobblestone en parques y plazas; path en accesos a lugares; commercial-tile en comercios y bodega; hydraulic y shore en la costa; interior-wood en casas y escuela. Todo material deriva de la geometría autoritativa de la escena. El autotiling mantiene centro o máscara 0-15 y capa inferior opaca.",
       "consumerChecks": [
         "apps/web/src/game/territory/terrainAutotile.test.ts",
         "apps/web/src/game/territory/assetConsumers.test.ts"
@@ -150,6 +150,7 @@
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
         "apps/web/src/game/territory/drawTerritoryScene.ts",
+        "apps/web/src/game/interiors/InteriorScene.ts",
         "apps/web/src/game/assets.ts"
       ],
       "prompt": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL.",
@@ -169,8 +170,8 @@
       "metadataPath": "assets/generated/props/urban-props-v002.json",
       "format": "PNG",
       "status": "draft",
-      "integrationStatus": "partially-integrated",
-      "integrationNotes": "7 de 32 frames se consumen en el piloto (palm-large, palm-small, street-lamp, laundry-line, crate, market-stall y domino-table). Los otros 25 props (mobiliario de parque, hidrante, soporte de bicicletas, prensa, cesta de ropa y demás) están producidos y validados, sin consumidor en la escena actual. La farola usa el PNG desde la corrección de drawDecorationSprite.",
+      "integrationStatus": "integrated",
+      "integrationNotes": "Los 32 props tienen consumidor real y colocación en el contenido: vegetación, farolas, bancos, papeleras, parada de guagua, señalización, hidrante, fuente, juegos de parque, kiosco, prensa, buzón, tendedera, mesa de dominó, cesta y vallas. decorationSprites define pivote, política de colisión y variante determinista; cada barrio solo declara tipo y coordenada.",
       "consumerChecks": [
         "apps/web/src/game/territory/decorationSprites.test.ts",
         "apps/web/src/game/territory/assetConsumers.test.ts"
@@ -209,7 +210,7 @@
       "format": "PNG",
       "status": "draft",
       "integrationStatus": "partially-integrated",
-      "integrationNotes": "7 de 23 prefabs se consumen en el piloto (bodega, consultorio, escuela, mercado, casa, delegacion y parque). Son arquetipos VIS-001 compartidos con variación de fachada determinista, sin variantes provinciales; los otros 16 prefabs quedan preparados para más barrios y tipologías de vivienda.",
+      "integrationNotes": "Los 23 frames tienen consumidor en el renderizador: 15 arquetipos VIS-001 y 8 fachadas modulares de vivienda elegidas de forma determinista por id. El contenido actual usa 11 arquetipos y las 8 variantes de vivienda (hospital, postal y cafeteria están listos para nuevas escenas). Sin rasgos provinciales inventados.",
       "consumerChecks": [
         "apps/web/src/game/territory/assetConsumers.test.ts",
         "apps/web/src/game/assets.test.ts"
@@ -248,7 +249,7 @@
       "format": "PNG",
       "status": "draft",
       "integrationStatus": "partially-integrated",
-      "integrationNotes": "La máquina de estados visual consume idle y walk en cuatro direcciones. Cada orientación tiene dos poses de reposo propias (columnas 0-1, 23-24, 25-26, 27-28) distintas del primer frame de caminar. Los frames interact, sit y phone están producidos y validados, pero el juego todavía no tiene estados de actor que los activen; quedan preparados.",
+      "integrationNotes": "La máquina de estados visual consume idle y walk en cuatro direcciones, interact al usar puertas u objetos, sit durante la siesta confirmada y en NPC con actividad Descansando/Comiendo, y phone al abrir el teléfono. Cada orientación conserva dos poses de reposo propias (columnas 0-1, 23-24, 25-26, 27-28). El teléfono tapa la escena mientras está abierto, así que el estado phone es real pero poco visible en ese instante.",
       "consumerChecks": [
         "apps/web/src/game/actorState.test.ts",
         "apps/web/src/game/territory/assetConsumers.test.ts"
@@ -268,6 +269,7 @@
       "sceneUsage": [
         "apps/web/src/game/actor.ts",
         "apps/web/src/game/NeighborhoodScene.ts",
+        "apps/web/src/game/interiors/InteriorScene.ts",
         "apps/web/src/game/assets.ts"
       ],
       "prompt": "8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono.",
@@ -288,7 +290,7 @@
       "format": "PNG",
       "status": "draft",
       "integrationStatus": "partially-integrated",
-      "integrationNotes": "Solo el almendrón en orientaciones este/oeste se usa como decoración estática (3 coches del piloto). Los otros 7 modelos y las orientaciones norte/sur están producidos y validados; todavía no hay mecánica de vehículos con colisión ni movimiento.",
+      "integrationNotes": "Los 8 modelos y las 4 orientaciones tienen consumidor real: el contenido elige modelo por variante y la orientación sale de la calle más cercana (este/oeste en horizontal, norte/sur en vertical). Se dibujan con sombra suave y profundidad. Son vehículos aparcados estáticos: no hay conducción ni colisión de tráfico porque el servidor aún no modela vehículos.",
       "consumerChecks": [
         "apps/web/src/game/territory/decorationSprites.test.ts",
         "apps/web/src/game/territory/assetConsumers.test.ts"
@@ -326,9 +328,12 @@
       "metadataPath": "assets/generated/interiors/furniture-atlas-v001.json",
       "format": "PNG",
       "status": "draft",
-      "integrationStatus": "prepared",
-      "integrationNotes": "Preparado: el piloto no tiene todavía escena interior jugable. Faltan escenas de vivienda/comercio y el consumidor de mobiliario con huella y colisión.",
-      "consumerChecks": [],
+      "integrationStatus": "integrated",
+      "integrationNotes": "Los 24 muebles se consumen en cinco plantillas reutilizables (bodega, mercado, consultorio, escuela y casa) con huella, colisión, pivote y profundidad. El atlas se carga de forma perezosa al entrar y se libera al salir; el jugador camina por el interior y las acciones usan contratos existentes (apps del teléfono y siesta).",
+      "consumerChecks": [
+        "apps/web/src/game/interiors/interiorTemplates.test.ts",
+        "apps/web/src/game/interiors/assetInteriors.test.ts"
+      ],
       "validationStatus": "validated",
       "licenseStatus": "owner-review-required",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
@@ -341,7 +346,11 @@
       "licenseEvidence": null,
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
-      "sceneUsage": [],
+      "sceneUsage": [
+        "apps/web/src/game/interiors/InteriorScene.ts",
+        "apps/web/src/game/interiors/interiorTemplates.ts",
+        "apps/web/src/game/assets.ts"
+      ],
       "prompt": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución).",
       "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
       "bytes": 2484
@@ -359,9 +368,12 @@
       "metadataPath": "assets/generated/effects/ambient-fx-v001.json",
       "format": "PNG",
       "status": "draft",
-      "integrationStatus": "prepared",
-      "integrationNotes": "Preparado: el piloto no activa capas de clima ni partículas. Faltan consumidores de efectos con opción de movimiento reducido antes de integrarlos.",
-      "consumerChecks": [],
+      "integrationStatus": "partially-integrated",
+      "integrationNotes": "7 de 16 frames tienen consumidor real: soft-shadow bajo vehículos, leaf-a/leaf-b junto a vegetación, ripple-a/ripple-b si hay mar, dust mientras el personaje camina y sparkle al llegar a un destino confirmado. El plan respeta prefers-reduced-motion y desactiva bucles y partículas cuando está activo. El resto (lluvia, humo, recompensa, etc.) queda preparado para mecánicas futuras.",
+      "consumerChecks": [
+        "apps/web/src/game/territory/ambientEffects.test.ts",
+        "apps/web/src/game/territory/assetConsumers.test.ts"
+      ],
       "validationStatus": "validated",
       "licenseStatus": "owner-review-required",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
@@ -374,7 +386,11 @@
       "licenseEvidence": null,
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
-      "sceneUsage": [],
+      "sceneUsage": [
+        "apps/web/src/game/territory/drawTerritoryScene.ts",
+        "apps/web/src/game/NeighborhoodScene.ts",
+        "apps/web/src/game/assets.ts"
+      ],
       "prompt": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave.",
       "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
       "bytes": 1563
@@ -392,9 +408,9 @@
       "metadataPath": "assets/generated/ui/icons-v001.json",
       "format": "PNG",
       "status": "draft",
-      "integrationStatus": "prepared",
-      "integrationNotes": "Preparado: la interfaz usa el sistema compartido packages/design-system/Icon.tsx. Falta sustituir o complementar esos iconos SVG por la familia PNG sin romper E2E ni accesibilidad.",
-      "consumerChecks": [],
+      "integrationStatus": "partially-integrated",
+      "integrationNotes": "1 de 32 iconos tiene consumidor real: el icono door marca las puertas de los edificios con interior en la escena Phaser, con fallback geométrico. La UI React sigue usando packages/design-system/Icon.tsx; sustituir el resto de iconos PNG no es necesario para esta fase.",
+      "consumerChecks": ["apps/web/src/game/territory/assetConsumers.test.ts"],
       "validationStatus": "validated",
       "licenseStatus": "owner-review-required",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
@@ -407,11 +423,11 @@
       "licenseEvidence": null,
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
-      "sceneUsage": [],
+      "sceneUsage": ["apps/web/src/game/NeighborhoodScene.ts", "apps/web/src/game/assets.ts"],
       "prompt": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos.",
       "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
       "bytes": 3129
     }
   ],
-  "updatedAt": "2026-12-23"
+  "updatedAt": "2026-12-25"
 }

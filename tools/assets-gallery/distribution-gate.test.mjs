@@ -145,7 +145,8 @@ describe('gate de distribución de assets', () => {
   it('bloquea el catálogo real mientras los recursos de ejecución sigan en draft', () => {
     const result = evaluateDistributionGate(defaultRoot);
     assert.equal(result.ok, false);
-    assert.equal(result.runtimeAssets.length, 5);
+    // Terreno, props, edificios, ciudadanos, vehículos, efectos, iconos e interiores.
+    assert.equal(result.runtimeAssets.length, 8);
     assert.ok(result.errors.some((error) => error.includes('sin aprobación del titular')));
     assert.ok(result.errors.some((error) => error.includes('distributionReady=false')));
     assert.ok(result.errors.some((error) => error.includes('sin evidencia de derechos')));

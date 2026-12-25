@@ -13,6 +13,9 @@ import {
 } from './movementClient';
 import { NeighborhoodScene, type CameraUiState, type DestinationStatus } from './NeighborhoodScene';
 import { recalledZoomIndex, zoomLabel } from './cameraView';
+import { InteriorScene, type InteriorUiState } from './interiors/InteriorScene';
+import type { DoorInfo } from './interiors/interiorTemplates';
+import type { SceneApp } from './territory/sceneModel';
 
 export interface GameViewProps {
   readonly api: MovementApi;
@@ -42,6 +45,10 @@ export interface GameViewProps {
    */
   readonly onConfirmedPosition?: (state: AuthoritativeState | null) => void;
   readonly onOpenPhone?: () => void;
+  /** Abre una app del teléfono desde un objeto interactivo del interior. */
+  readonly onOpenApp?: (app: SceneApp) => void;
+  /** Inicia la siesta real del servidor desde la cama de una vivienda. */
+  readonly onRest?: () => void;
   /** Apariencia confirmada por el servidor para el sprite del jugador. */
   readonly appearance?: CharacterAppearance;
 }
@@ -84,6 +91,8 @@ export function GameView({
   walkRequest = null,
   onConfirmedPosition = () => undefined,
   onOpenPhone = () => undefined,
+  onOpenApp = () => undefined,
+  onRest = () => undefined,
   appearance,
 }: GameViewProps): JSX.Element {
   const { isOnline } = useConnectivity();
@@ -91,16 +100,26 @@ export function GameView({
   const gameRef = useRef<Phaser.Game | null>(null);
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
   const sceneRef = useRef<NeighborhoodScene | null>(null);
+  const interiorSceneRef = useRef<InteriorScene | null>(null);
+  const openInteriorRef = useRef<((door: DoorInfo) => void) | null>(null);
+  const appearanceRef = useRef(appearance);
+  appearanceRef.current = appearance;
   const unauthorizedRef = useRef(onUnauthorized);
   const activeRef = useRef(active);
   const selectNpcRef = useRef(onSelectNpc);
   selectNpcRef.current = onSelectNpc;
   const selectPlaceRef = useRef(onSelectPlace);
   const confirmedRef = useRef(onConfirmedPosition);
+  const openAppRef = useRef(onOpenApp);
+  openAppRef.current = onOpenApp;
+  const restRef = useRef(onRest);
+  restRef.current = onRest;
   unauthorizedRef.current = onUnauthorized;
   activeRef.current = active;
   selectPlaceRef.current = onSelectPlace;
   confirmedRef.current = onConfirmedPosition;
+  const [nearDoor, setNearDoor] = useState<DoorInfo | null>(null);
+  const [interior, setInterior] = useState<InteriorUiState | null>(null);
   const acceptedStateRef = useRef<AuthoritativeState | null>(null);
   const [state, setState] = useState<AuthoritativeState | null>(null);
   const [destination, setDestination] = useState<{
@@ -200,6 +219,20 @@ export function GameView({
       while (host.firstChild) host.removeChild(host.firstChild);
     }
 
+    const openInterior = (door: DoorInfo): void => {
+      const gameInstance = gameRef.current;
+      if (gameInstance === null || interiorSceneRef.current === null) return;
+      try {
+        gameInstance.scene.pause('Neighborhood');
+        gameInstance.scene.run('Interior', {
+          templateId: door.templateId,
+          buildingId: door.buildingId,
+          appearance: appearanceRef.current,
+        });
+      } catch {
+        scene.setInteracting(false);
+      }
+    };
     const scene = new NeighborhoodScene(
       client,
       () => activeRef.current,
@@ -208,9 +241,33 @@ export function GameView({
       (placeId) => selectPlaceRef.current(placeId),
       (nextStatus, point) => setDestination({ status: nextStatus, point }),
       (cameraState) => setCamera(cameraState),
+      (door) => setNearDoor(door),
+      (door) => openInterior(door),
     );
     scene.resting = !!life?.siesta;
     sceneRef.current = scene;
+    openInteriorRef.current = openInterior;
+    const interiorScene = new InteriorScene({
+      onState: (next) => setInterior(next),
+      onExit: () => {
+        setInterior(null);
+        const gameInstance = gameRef.current;
+        if (gameInstance !== null) {
+          try {
+            gameInstance.scene.stop('Interior');
+            gameInstance.scene.resume('Neighborhood');
+          } catch {
+            // La escena ya estaba detenida.
+          }
+        }
+        scene.setInteracting(false);
+      },
+      onInteract: (action) => {
+        if (action.kind === 'rest') restRef.current?.();
+        else openAppRef.current?.(action.app);
+      },
+    });
+    interiorSceneRef.current = interiorScene;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       pixelArt: true,
@@ -223,7 +280,7 @@ export function GameView({
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
-      scene,
+      scene: [scene, interiorScene],
     });
     gameRef.current = game;
 
@@ -239,6 +296,10 @@ export function GameView({
       }
       while (host.firstChild) host.removeChild(host.firstChild);
       sceneRef.current = null;
+      interiorSceneRef.current = null;
+      openInteriorRef.current = null;
+      setNearDoor(null);
+      setInterior(null);
       client.dispose();
       clientRef.current = null;
     };
@@ -266,6 +327,12 @@ export function GameView({
   useEffect(() => {
     if (sceneRef.current) sceneRef.current.resting = !!life?.siesta;
   }, [life]);
+
+  // El teléfono abierto es una acción real del jugador: el actor queda con el
+  // estado `phone` hasta que se cierra.
+  useEffect(() => {
+    sceneRef.current?.setPhoneOpen(!active);
+  }, [active]);
 
   useEffect(() => {
     if (appearance !== undefined) sceneRef.current?.setPlayerAppearance(appearance);
@@ -325,8 +392,46 @@ export function GameView({
           ref={hostRef}
           className="game-canvas"
           role="img"
-          aria-label="Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado."
+          aria-label="Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado. Junto a una puerta puedes entrar con E o con el botón de entrada; dentro se camina con WASD, flechas o tocando el suelo."
         />
+        {interior === null && nearDoor !== null && active && (
+          <div className="scene-door" data-testid="door-prompt">
+            <Button
+              type="button"
+              className="small"
+              data-testid="door-action"
+              onClick={() => openInteriorRef.current?.(nearDoor)}
+            >
+              Entrar en {nearDoor.label}
+            </Button>
+          </div>
+        )}
+        {interior !== null && (
+          <div className="scene-interior" data-testid="interior-hud">
+            <span className="scene-interior-title">
+              Interior · <strong data-testid="interior-label">{interior.label}</strong>
+            </span>
+            {interior.nearby !== null && (
+              <Button
+                type="button"
+                className="small"
+                data-testid="interior-action"
+                onClick={() => interiorSceneRef.current?.interact()}
+              >
+                {interior.nearby.label}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="quiet"
+              className="small"
+              data-testid="interior-exit"
+              onClick={() => interiorSceneRef.current?.exitInterior()}
+            >
+              Salir
+            </Button>
+          </div>
+        )}
         {life?.siesta && restSeconds !== null && (
           <div className="scene-rest" data-testid="scene-rest">
             <div>

@@ -606,3 +606,71 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   `docs/art/ASSET_INTEGRATION_STATUS.md` y
   `docs/art/ASSET_RIGHTS_GENERATED_FOUNDATION.md`. La aprobación artística y
   legal (`approved`) sigue pendiente de intervención del titular.
+
+## 10. Fase 2 del barrio: interiores y motor visual (2026-12-25)
+
+- Rama: `feat/neighborhood-interiors-phase2`, creada desde el head de la PR
+  #122 (`feat/assets-gallery-generated-foundation`); la PR nueva contra `main`
+  incluye #122 + fase 2. `main` no se modificó; #122 sigue abierta en Draft y
+  sin fusionar. No se aprobó ningún asset, no se abrió el gate y no hubo
+  despliegue.
+- Terreno: las 15 familias tienen consumidor real derivado de la geometría
+  autoritativa (`integrated`): calles con bordillo (`curb`), zócalos por
+  arquetipo (`patio`, `commercial-tile`, `cobblestone`), senderos (`path`),
+  parque con jardín y cruce de adoquines (`garden`, `cobblestone`), costa con
+  `water`/`sand`/`shore`/`hydraulic` y suelo interior (`interior-wood`,
+  `commercial-tile`). Autotiling determinista y 16 máscaras comprobadas contra
+  píxeles reales.
+- Props: los 32 frames se consumen con pivote en pies, categoría, política de
+  colisión, profundidad por pies y variantes deterministas (`palm`, tiestos,
+  mesas). El contenido solo declara `kind`/posición/variante.
+- Edificios: `buildings.ts` elige prefab determinista; las casas se reparten
+  entre las 8 fachadas `vivienda-*`. Sin piezas modulares separadas ni
+  variantes provinciales inventadas. Sigue `partially-integrated` (7 de 23
+  prefabs en el piloto).
+- Interiores explorables: sistema reutilizable de 5 plantillas puras (bodega,
+  mercado, consultorio, escuela, casa) con los 24 muebles del atlas, muros,
+  colisiones, rutas BFS, cámara 1.4, puertas derivadas de la geometría
+  (`enterableDoors`), icono `door`, tecla E y botones táctiles. El barrio se
+  pausa al entrar y se reanuda al salir conservando posición y contexto. Las
+  acciones reutilizan contratos existentes: mostrador/recepción → app
+  `economy`, aula → `missions`, cama → descanso (`api.rest`). No cambió el
+  contrato del servidor. Detalle en `docs/art/INTERIORS_SYSTEM.md`.
+- Ciudadanos: `interact` (18–19), `sit` (20) y `phone` (21–22) se activan con
+  acciones reales (usar puerta/objeto, siesta, teléfono abierto, entrada en
+  interior); NPC se sientan solo con actividades `Descansando`/`Comiendo`.
+- Vehículos: 8 modelos y 4 orientaciones deterministas según variante/color y
+  calle más cercana; sombra suave con efecto real. Sin colisión ni conducción
+  simulada (el servidor no modela vehículos).
+- Efectos e iconos: hojas, ondas, polvo al caminar, destello al llegar y
+  sombra de vehículos con frames de `effects-ambient-v001`; `door` de
+  `ui-icons-v001` en Phaser. La UI React mantiene design-system.
+- Motor: grupos de assets separados (mundo 7 atlas; interiores 1 atlas
+  perezoso), liberación del mobiliario al salir, diagnóstico en canvas
+  (`assetsLoaded`, `assetsFailed`, `doors`, `interior`, `interiorAssetsLoaded`,
+  `interiorAssetsFailed`) y fallback geométrico en todas las capas.
+- Estados de assets: terreno, props e interiores `integrated`; edificios,
+  ciudadanos, vehículos, efectos e iconos `partially-integrated`; todos siguen
+  `draft`, `owner-review-required`, `distributionReady=false`. Catálogo
+  regenerado con `produce.mjs`; PNG sin cambios.
+- Verificación local de esta rama: pruebas web 500/500 (59 archivos),
+  typecheck, lint, format, build, `design:check`, `validate.mjs` PASS (12
+  assets), `assets:test` 36/36, determinismo PASS (22 archivos), contenido 14/14,
+  `territory:check`, `audit:deps` (0 vulnerabilidades), `review-sheets` y
+  `visual-check` en 5 viewports, y `performance-check` PASS con 8 recursos.
+  El E2E de `tools/e2e/run.mjs` se actualizó (7 atlas, `doors=5`, paso
+  `interior-bodega`) pero no se ejecutó aquí por no haber backend/PostgreSQL ni
+  navegador del sistema en esta sesión; los laboratorios PG17/18, P1/P2,
+  seguridad y E2E deben tomarse de la CI del HEAD de la PR. No se probó en
+  teléfono físico ni se midieron FPS reales.
+- Rendimiento local (`performance-local.json`, Chromium headless): 8 recursos,
+  173 767 B PNG + 46 027 B JSON (107 278 B + 7 855 B gzip); `apps/web/dist/`
+  2 603 917 B (752 629 B gzip); carga normal 8/8 en 93,9 ms; 3G simulada en
+  7 824,7 ms; al bloquear el PNG de props cargan 7/8 y el fallo se registra.
+  Memoria JS medida 10 000 000 B (heap reportado por Chromium); no es una
+  medición en dispositivo.
+- Evidencia visual regenerada: `docs/art/evidence/review-*.png`,
+  `gallery-*.png` y `performance-local.json`. Las capturas de la escena real
+  (`game-*.png`) siguen siendo las del último E2E con backend; el paso nuevo
+  del E2E guarda `interior-bodega.png` cuando se ejecuta con backend y
+  Chromium.

@@ -26,7 +26,13 @@ import {
   type AtlasMetadata,
 } from '../textureAtlas';
 import { decorationSpritePlan, type DecorationSpriteLookup } from './decorationSprites';
-import { planBuildingPlacements, planTerrainStamps, TERRAIN_CELL_PX } from './drawTerritoryScene';
+import {
+  planBuildingPlacements,
+  planDecorationPlacements,
+  planTerrainStamps,
+  TERRAIN_CELL_PX,
+} from './drawTerritoryScene';
+import { HOUSING_PREFAB_IDS, buildingPrefabId } from './buildings';
 import { pilotNeighborhoodScene } from './pilotScene';
 import type { TerritorySceneConfig } from './sceneModel';
 import { buildTerrainGrid, TERRAIN_DRAW_ORDER, TERRAIN_FAMILY_STATUS } from './terrainAutotile';
@@ -128,9 +134,19 @@ describe('consumidor real: terreno', () => {
     const plan = planTerrainStamps(config, size.width, size.height);
     expect(plan.grid.columns).toBe(grid.columns);
     expect(plan.stamps).toHaveLength(grid.columns * grid.rows);
-    expect(new Set(plan.stamps.map((stamp) => stamp.material))).toEqual(
-      new Set(['grass', 'dirt', 'sidewalk', 'asphalt']),
-    );
+    const pilotMaterials = new Set<string>(plan.stamps.map((stamp) => stamp.material));
+    for (const material of [
+      'grass',
+      'dirt',
+      'sidewalk',
+      'curb',
+      'asphalt',
+      'patio',
+      'commercial-tile',
+      'path',
+    ]) {
+      expect(pilotMaterials.has(material), `el piloto no pinta ${material}`).toBe(true);
+    }
     expect(plan.stamps.some((stamp) => stamp.frame.includes(':center:'))).toBe(true);
     expect(plan.stamps.some((stamp) => stamp.frame.includes(':mask:'))).toBe(true);
 
@@ -148,13 +164,14 @@ describe('consumidor real: terreno', () => {
     expect(frames.has('grass:center:0')).toBe(true);
     expect(frames.has('asphalt:mask:0')).toBe(true);
 
-    // La transición costera usa agua y arena con frames reales registrados.
+    // La transición costera usa agua, arena, orilla y malecón con frames reales.
     const coastalConfig = terrainConfig('costa-sintetica');
     const coastalSize = sceneSize(coastalConfig);
     const coastal = planTerrainStamps(coastalConfig, coastalSize.width, coastalSize.height);
-    const coastalMaterials = new Set(coastal.stamps.map((stamp) => stamp.material));
-    expect(coastalMaterials.has('water')).toBe(true);
-    expect(coastalMaterials.has('sand')).toBe(true);
+    const coastalMaterials = new Set<string>(coastal.stamps.map((stamp) => stamp.material));
+    for (const material of ['water', 'sand', 'shore', 'hydraulic']) {
+      expect(coastalMaterials.has(material), `la costa no pinta ${material}`).toBe(true);
+    }
     for (const stamp of coastal.stamps) {
       expect(frames.has(stamp.frame), `frame costero no registrado: ${stamp.frame}`).toBe(true);
     }
@@ -286,14 +303,17 @@ describe('consumidor real: props', () => {
 
   it('corresponde cada decoración con un frame real y registrado', () => {
     const decorations = config.decorations.filter((decoration) => decoration.kind !== 'car');
-    expect(decorations.length).toBeGreaterThan(10);
+    expect(decorations.length).toBeGreaterThan(30);
+    const consumedProps = new Set<string>();
     for (const decoration of decorations) {
       const plan = decorationSpritePlan(decoration, lookup);
       expect(plan.kind, `${decoration.kind} debe usar sprite`).toBe('prop');
       if (plan.kind !== 'prop') continue;
+      consumedProps.add(plan.id);
       const frame = frameIndexFor(metadata, plan.id);
       expect(frame, `frame inexistente para ${plan.id}`).not.toBeNull();
       expect(frames.has(String(frame))).toBe(true);
+      expect(plan.placement.pivotY).toBeGreaterThan(0);
       const entry = (metadata.frames as { id: string; frame?: number }[]).find(
         (item) => item.id === plan.id,
       );
@@ -307,6 +327,26 @@ describe('consumidor real: props', () => {
         ),
         `celda vacía para ${plan.id}`,
       ).toBe(true);
+    }
+  });
+
+  it('el piloto consume los 32 props del atlas con frames registrados', () => {
+    const allProps = (metadata.frames as { id: string }[]).map((frame) => frame.id);
+    expect(allProps).toHaveLength(32);
+    const consumed = new Set<string>();
+    for (const decoration of config.decorations) {
+      if (decoration.kind === 'car') continue;
+      const plan = decorationSpritePlan(decoration, lookup);
+      if (plan.kind === 'prop') consumed.add(plan.id);
+    }
+    expect(consumed).toEqual(new Set(allProps));
+    // El plan de colocación usa el pivote del prop y una profundidad por pies.
+    const placements = planDecorationPlacements(config, lookup);
+    expect(placements.length).toBe(config.decorations.length);
+    for (const placement of placements) {
+      if (placement.plan.kind === 'prop') {
+        expect(placement.depth).toBe(footDepth(placement.y));
+      }
     }
   });
 
@@ -349,14 +389,14 @@ describe('consumidor real: edificios', () => {
       footprint?: { width: number; height: number };
     }[];
     for (const placement of placements) {
-      const frame = frameIndexFor(metadata, placement.archetype);
-      expect(frame, `sin prefab para ${placement.archetype}`).not.toBeNull();
+      const frame = frameIndexFor(metadata, placement.prefabId);
+      expect(frame, `sin prefab para ${placement.prefabId}`).not.toBeNull();
       expect(frames.has(String(frame))).toBe(true);
       expect(placement.rect.width).toBeGreaterThan(0);
       expect(placement.rect.height).toBeGreaterThan(0);
       expect(placement.depth).toBe(footDepth(placement.rect.y + placement.rect.height));
-      const entry = entries.find((item) => item.id === placement.archetype);
-      expect(entry, `metadatos ausentes para ${placement.archetype}`).toBeDefined();
+      const entry = entries.find((item) => item.id === placement.prefabId);
+      expect(entry, `metadatos ausentes para ${placement.prefabId}`).toBeDefined();
       expect(entry?.frame).toBe(frame);
       expect(entry?.anchor ?? { x: 0, y: 0 }).toEqual({ x: 32, y: 62 });
       expect(entry?.anchor!.x).toBeLessThanOrEqual(metadata.cell.width);
@@ -388,6 +428,34 @@ describe('consumidor real: edificios', () => {
     const closest = sortedByBottom.at(-1)!;
     const farthest = sortedByBottom[0]!;
     expect(closest.depth).toBeGreaterThan(farthest.depth);
+  });
+
+  it('las casas eligen de forma determinista entre las ocho fachadas modulares', () => {
+    const houses = config.buildings.filter((building) => building.archetype === 'casa');
+    expect(houses.length).toBeGreaterThan(0);
+    for (const house of houses) {
+      const first = buildingPrefabId(house);
+      expect(HOUSING_PREFAB_IDS).toContain(first);
+      expect(buildingPrefabId({ ...house })).toBe(first);
+      expect(frameIndexFor(metadata, first)).not.toBeNull();
+      expect(frames.has(String(frameIndexFor(metadata, first)))).toBe(true);
+    }
+    // Los ocho frames existen y tienen píxeles; dos casas con id distinto pueden variar.
+    const chosen = new Set<string>();
+    for (let index = 0; index < 40; index += 1) {
+      const id = buildingPrefabId({ id: `casa-${index}`, archetype: 'casa' });
+      chosen.add(id);
+      const frame = frameIndexFor(metadata, id)!;
+      expect(
+        cellHasOpaquePixels(
+          png,
+          metadata,
+          frame % metadata.grid.columns,
+          Math.floor(frame / metadata.grid.columns),
+        ),
+      ).toBe(true);
+    }
+    expect(chosen.size).toBe(HOUSING_PREFAB_IDS.length);
   });
 
   it('si falta el atlas o el frame no hay sprite y se conserva el fallback geométrico', () => {
@@ -481,36 +549,47 @@ describe('consumidor real: vehículos', () => {
     vehicleHasFrame: (frame) => frames.has(frame),
   };
 
-  it('consume el almendrón en las orientaciones este/oeste del piloto', () => {
+  it('los coches del piloto usan modelos variados, su calle real y frames registrados', () => {
     const cars = config.decorations.filter((decoration) => decoration.kind === 'car');
-    expect(cars.length).toBeGreaterThan(0);
-    const columns = new Set<number>();
-    for (const car of cars) {
-      const plan = decorationSpritePlan(car, lookup);
-      expect(plan.kind).toBe('vehicle');
-      if (plan.kind !== 'vehicle') continue;
-      expect(plan.model).toBe('almendron');
-      expect([1, 3]).toContain(plan.column);
-      columns.add(plan.column);
-      const row = atlasRowFor(metadata, 'almendron');
-      expect(row).not.toBeNull();
+    expect(cars.length).toBeGreaterThanOrEqual(6);
+    const placements = planDecorationPlacements(config, lookup);
+    const models = new Set<string>();
+    const directions = new Set<string>();
+    for (const placement of placements) {
+      if (placement.plan.kind !== 'vehicle') continue;
+      const { plan } = placement;
+      models.add(plan.model);
+      directions.add(plan.direction);
+      const row = atlasRowFor(metadata, plan.model);
+      expect(row, `modelo sin fila: ${plan.model}`).not.toBeNull();
       expect(plan.frame).toBe(`${row}:${plan.column}`);
       expect(frames.has(plan.frame)).toBe(true);
       expect(cellHasOpaquePixels(png, metadata, plan.column, row!)).toBe(true);
+      expect(placement.shadowDepth).toBeLessThan(placement.depth);
     }
-    expect(columns.size).toBe(2);
+    expect(models.size).toBeGreaterThanOrEqual(4);
+    expect(directions.has('east') || directions.has('west')).toBe(true);
+    expect(directions.has('north') || directions.has('south')).toBe(true);
   });
 
-  it('declara límites honestos: un solo modelo, estático y con fallback si falta el atlas', () => {
+  it('los ocho modelos y las cuatro orientaciones existen y hay fallback si falta el atlas', () => {
     const models = (metadata.frames as { id: string }[]).map((frame) => frame.id);
     expect(models).toHaveLength(8);
-    const requested = config.decorations
-      .filter((decoration) => decoration.kind === 'car')
-      .map((decoration) => decorationSpritePlan(decoration, lookup))
-      .filter((plan) => plan.kind === 'vehicle');
-    expect(new Set(requested.map((plan) => (plan.kind === 'vehicle' ? plan.model : '')))).toEqual(
-      new Set(['almendron']),
-    );
+    for (const model of models) {
+      for (const column of [0, 1, 2, 3]) {
+        const plan = decorationSpritePlan(
+          { kind: 'car', color: 0, variant: models.indexOf(model) },
+          lookup,
+          column % 2 === 0 ? 'vertical' : 'horizontal',
+        );
+        expect(plan.kind).toBe('vehicle');
+        if (plan.kind !== 'vehicle') continue;
+        expect(plan.model).toBe(model);
+        expect(frames.has(plan.frame)).toBe(true);
+        const row = atlasRowFor(metadata, model)!;
+        expect(cellHasOpaquePixels(png, metadata, plan.column, row)).toBe(true);
+      }
+    }
     const missingAtlas = decorationSpritePlan(
       { kind: 'car', color: 1 },
       { ...lookup, vehiclesAvailable: false },
@@ -521,5 +600,55 @@ describe('consumidor real: vehículos', () => {
       { ...lookup, vehicleHasFrame: () => false },
     );
     expect(missingFrame.kind).toBe('fallback');
+  });
+});
+
+describe('consumidor real: efectos e iconos de escena', () => {
+  const effectsMetadata = metadataFor('assets/generated/effects/ambient-fx-v001');
+  const effectsPng = readPng('assets/generated/effects/ambient-fx-v001.png');
+  const iconsMetadata = metadataFor('assets/generated/ui/icons-v001');
+  const iconsPng = readPng('assets/generated/ui/icons-v001.png');
+
+  it('usa los atlas effects-ambient-v001 y ui-icons-v001 con píxeles reales', () => {
+    expect((effectsMetadata as unknown as { assetId: string }).assetId).toBe(
+      'effects-ambient-v001',
+    );
+    expect((iconsMetadata as unknown as { assetId: string }).assetId).toBe('ui-icons-v001');
+    const effects = sceneWithAtlas(effectsMetadata);
+    expect(ensureAtlasFrames(effects.scene, 'game:test')).toBe(true);
+    for (const id of [
+      'soft-shadow',
+      'dust',
+      'leaf-a',
+      'leaf-b',
+      'ripple-a',
+      'ripple-b',
+      'sparkle',
+    ]) {
+      const frame = frameIndexFor(effectsMetadata, id);
+      expect(frame, `sin frame de efecto ${id}`).not.toBeNull();
+      expect(effects.frames.has(String(frame))).toBe(true);
+      expect(
+        cellHasOpaquePixels(
+          effectsPng,
+          effectsMetadata,
+          frame! % effectsMetadata.grid.columns,
+          Math.floor(frame! / effectsMetadata.grid.columns),
+        ),
+      ).toBe(true);
+    }
+    const icons = sceneWithAtlas(iconsMetadata);
+    expect(ensureAtlasFrames(icons.scene, 'game:test')).toBe(true);
+    const door = frameIndexFor(iconsMetadata, 'door');
+    expect(door).not.toBeNull();
+    expect(icons.frames.has(String(door))).toBe(true);
+    expect(
+      cellHasOpaquePixels(
+        iconsPng,
+        iconsMetadata,
+        door! % iconsMetadata.grid.columns,
+        Math.floor(door! / iconsMetadata.grid.columns),
+      ),
+    ).toBe(true);
   });
 });

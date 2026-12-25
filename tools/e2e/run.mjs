@@ -1438,13 +1438,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const assets = await canvas.evaluate((element) => ({
         loaded: Number(element.dataset.assetsLoaded ?? 0),
         failed: element.dataset.assetsFailed ?? '',
+        doors: Number(element.dataset.doors ?? 0),
       }));
       assert.equal(
         assets.loaded,
-        5,
-        `deben cargar los 5 recursos Phaser; cargaron ${assets.loaded}`,
+        7,
+        `deben cargar los 7 recursos Phaser del mundo; cargaron ${assets.loaded}`,
       );
       assert.equal(assets.failed, 'none', `no debe fallar ningún recurso: ${assets.failed}`);
+      assert.equal(assets.doors, 5, 'el piloto debe marcar las 5 puertas con interior');
     });
 
     const neighborhood = await page.evaluate(async () => {
@@ -1573,6 +1575,61 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         .locator('.game-panel')
         .screenshot({ path: path.join(dir, 'lugar-barrio-dentro.png') });
       await auditAccessibility(page, 'lugar-en-alcance');
+    });
+
+    await step('interior-bodega', async () => {
+      // El jugador sigue dentro del radio de la bodega: la puerta se ofrece.
+      await page.getByTestId('door-prompt').waitFor({ state: 'visible', timeout: 10_000 });
+      const before = await page.getByTestId('place-selected-name').textContent();
+      await page.getByTestId('door-action').click();
+      await page.getByTestId('interior-hud').waitFor({ state: 'visible', timeout: 10_000 });
+      assert.equal(await page.getByTestId('interior-label').textContent(), 'Bodega');
+      const inside = await canvas.evaluate((element) => ({
+        interior: element.dataset.interior ?? '',
+        loaded: Number(element.dataset.interiorAssetsLoaded ?? 0),
+        failed: element.dataset.interiorAssetsFailed ?? '',
+      }));
+      assert.equal(inside.interior, 'bodega', 'la escena interior debe declarar su plantilla');
+      assert.equal(inside.loaded, 1, 'el atlas de muebles debe cargarse al entrar');
+      assert.equal(
+        inside.failed,
+        'none',
+        `no debe fallar ningún recurso interior: ${inside.failed}`,
+      );
+      await sleep(400);
+      await canvas.screenshot({ path: path.join(dir, 'interior-bodega.png') });
+      // Salir devuelve al barrio con la misma posición y el mismo contexto.
+      await page.getByTestId('interior-exit').click();
+      await page.getByTestId('interior-hud').waitFor({ state: 'hidden', timeout: 10_000 });
+      assert.equal(
+        await canvas.evaluate((element) => element.dataset.interior ?? ''),
+        '',
+        'al salir se limpia el diagnóstico de la escena interior',
+      );
+      await page.getByTestId('door-prompt').waitFor({ state: 'visible', timeout: 10_000 });
+      assert.equal(await page.getByTestId('place-selected-name').textContent(), before);
+      assert.equal(await page.getByTestId('place-action').isEnabled(), true);
+      assert.match((await page.getByTestId('hud-location').textContent()) ?? '', /Bodega/);
+      // Reentrar y caminar hasta el mostrador: la acción reutiliza Economía.
+      await page.getByTestId('door-action').click();
+      await page.getByTestId('interior-hud').waitFor({ state: 'visible', timeout: 10_000 });
+      await sleep(300);
+      await page.keyboard.down('ArrowRight');
+      await sleep(850);
+      await page.keyboard.up('ArrowRight');
+      await page.keyboard.down('ArrowUp');
+      await sleep(560);
+      await page.keyboard.up('ArrowUp');
+      await page.getByTestId('interior-action').waitFor({ state: 'visible', timeout: 10_000 });
+      assert.match(
+        (await page.getByTestId('interior-action').textContent()) ?? '',
+        /Atender el mostrador/,
+      );
+      await page.getByTestId('interior-action').click();
+      await page.getByTestId('economy-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await canvas.waitFor({ state: 'visible', timeout: 20_000 });
     });
 
     await step('lugar-al-alejarse', async () => {

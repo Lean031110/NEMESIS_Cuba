@@ -114,7 +114,7 @@
       },
       "collision": "walkable",
       "seamless": true,
-      "integrationStatus": "prepared"
+      "integrationStatus": "integrated"
     },
     {
       "id": "sand",
@@ -168,7 +168,7 @@
       },
       "collision": "slow",
       "seamless": true,
-      "integrationStatus": "prepared"
+      "integrationStatus": "integrated"
     },
     {
       "id": "water",
@@ -222,7 +222,7 @@
       },
       "collision": "walkable",
       "seamless": true,
-      "integrationStatus": "prepared"
+      "integrationStatus": "integrated"
     },
     {
       "id": "asphalt",
@@ -303,7 +303,7 @@
       },
       "collision": "walkable",
       "seamless": true,
-      "integrationStatus": "prepared"
+      "integrationStatus": "integrated"
     },
     {
       "id": "patio",
@@ -330,7 +330,7 @@
       },
       "collision": "walkable",
       "seamless": true,
-      "integrationStatus": "prepared"
+      "integrationStatus": "integrated"
     },
     {
       "id": "hydraulic",
@@ -357,7 +357,7 @@
       },
       "collision": "walkable",
       "seamless": true,
-      "integrationStatus": "prepared"
+      "integrationStatus": "integrated"
     },
     {
       "id": "interior-wood",
@@ -384,7 +384,7 @@
       },
       "collision": "interior",
       "seamless": true,
-      "integrationStatus": "prepared"
+      "integrationStatus": "integrated"
     },
     {
       "id": "commercial-tile",
@@ -411,7 +411,7 @@
       },
       "collision": "walkable",
       "seamless": true,
-      "integrationStatus": "prepared"
+      "integrationStatus": "integrated"
     },
     {
       "id": "garden",
@@ -438,7 +438,7 @@
       },
       "collision": "walkable",
       "seamless": true,
-      "integrationStatus": "prepared"
+      "integrationStatus": "integrated"
     }
   ],
   "maskBits": { "north": 1, "east": 2, "south": 4, "west": 8 }
