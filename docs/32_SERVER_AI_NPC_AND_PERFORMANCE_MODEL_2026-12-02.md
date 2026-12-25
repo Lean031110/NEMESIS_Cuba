@@ -60,7 +60,7 @@ La IA estatal inicial es un conjunto de motores deterministas separados:
 
 Cada decisión registra datos de entrada, versión de reglas, explicación legible, límites, escenarios comparados, resultado esperado, responsable y rollback. Políticas con impacto económico requieren aprobación humana o autorización previa limitada. El sistema no puede inventar saldos, saltarse presupuesto, sancionar basándose únicamente en puntuaciones o cambiar retroactivamente contratos.
 
-Un LLM puede ayudar a redactar diálogos ambientales o borradores de noticias, pero el contenido pasa por filtros, plantillas, validación y aprobación editorial. No tiene acceso directo a base de datos de producción, llaves, ledger o sanciones.
+No se utilizan LLM ni modelos generativos para redactar diálogos, noticias o contenido del juego. El texto se escribe, revisa y versiona dentro del repositorio o del CMS autorizado; los motores deterministas seleccionan plantillas y variantes según hechos y contexto.
 
 ## 5. NPC: tres niveles de detalle
 
