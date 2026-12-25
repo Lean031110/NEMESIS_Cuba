@@ -12,7 +12,7 @@
 
 <!-- coderabbit-ai-generated-section:v1:855e2d6341be2459fb205d47102990e2a14e25a5d0b32d92e8e7fa88ccbc9d34 -->
 
-**Corte de documentación: 2026-12-18.** El HEAD de `main` inspeccionado es `a3e5bfd620990c62e1eed821e628b66f948f8b6e`; el repositorio es público y usa `main` como rama predeterminada. El estado integrado vigente, las funciones parciales y los límites pendientes están en [CURRENT_STATUS](docs/status/CURRENT_STATUS.md). La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). NC-101–NC-105 siguen especificadas, pero la implementación heredada de pausa/offset temporal y movimiento cardinal aún no ha sido sustituida.
+**Corte de documentación: 2026-12-25.** El HEAD de `main` inspeccionado es `387e84aca6fff6a4f9b6764265e5f3fe072abcf5`; el repositorio es público y usa `main` como rama predeterminada. El estado integrado vigente, las funciones parciales y los límites pendientes están en [CURRENT_STATUS](docs/status/CURRENT_STATUS.md). La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). NC-101–NC-105 se consultan en `docs/status/CURRENT_STATUS.md`: #110 integró movimiento por destino y cámara; #114 integró el reloj continuo; #123 añadió el primer barrio jugable Phaser. El alcance nacional, la transferencia/streaming entre zonas y el arte final siguen siendo trabajos separados; no inferir que el primer barrio equivale al mundo completo.
 
 <!-- /coderabbit-ai-generated:v1 -->
 
