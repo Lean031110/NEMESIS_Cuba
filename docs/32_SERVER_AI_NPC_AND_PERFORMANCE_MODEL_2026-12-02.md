@@ -60,7 +60,7 @@ La IA estatal inicial es un conjunto de motores deterministas separados:
 
 Cada decisión registra datos de entrada, versión de reglas, explicación legible, límites, escenarios comparados, resultado esperado, responsable y rollback. Políticas con impacto económico requieren aprobación humana o autorización previa limitada. El sistema no puede inventar saldos, saltarse presupuesto, sancionar basándose únicamente en puntuaciones o cambiar retroactivamente contratos.
 
-Un LLM puede ayudar a redactar diálogos ambientales o borradores de noticias, pero el contenido pasa por filtros, plantillas, validación y aprobación editorial. No tiene acceso directo a base de datos de producción, llaves, ledger o sanciones.
+No se utilizan LLM ni modelos generativos para redactar diálogos, noticias o contenido del juego. El texto se escribe, revisa y versiona dentro del repositorio o del CMS autorizado; los motores deterministas seleccionan plantillas y variantes según hechos y contexto.
 
 ## 5. NPC: tres niveles de detalle
 
@@ -78,10 +78,11 @@ NPC no visibles: no se dibujan ni se mueve cada uno cada frame. Su agenda avanza
 
 La población se representa por grupos estadísticos y sectores: hogares, trabajadores, consumidores, negocios, demanda de transporte y necesidades. La simulación actualiza agregados por intervalos. No se calcula cada ciudadano cada segundo. Un NPC individual se genera cuando una interacción concreta lo necesita, con registro de procedencia y agenda.
 
-## 6. IA conversacional opcional
+## 6. IA conversacional propia, escrita y contextual
 
-La conversación básica usa árboles de diálogo y respuestas estructuradas. Una IA generativa puede producir variaciones de texto no vinculantes, con límites de longitud, tono, filtros de seguridad y respuestas de fallback cuando no hay conexión. No debe ejecutarse una llamada costosa por cada NPC ni bloquear tareas de juego. No decide precios, inventarios, elecciones, sanciones, contratos ni resultados.
+La conversación NPC se implementa con catálogos de intents, patrones/sinónimos, árboles de diálogo y múltiples respuestas redactadas previamente. Un selector determinista filtra y puntúa variantes por personalidad, horario, ubicación, actividad, relación, memoria y hechos verificables. La memoria guarda IDs de turnos y flags estructuradas, con límites de retención. Ante ambigüedad pide aclaración; ante una pregunta no cubierta ofrece un fallback escrito.
 
+No hay generación de texto en runtime, proveedor local/remoto, embeddings ni RAG. El juego debe conversar sin Internet y sin llamadas externas. Las acciones ofrecidas en diálogo se envían como comandos tipados a los servicios de dominio; el texto nunca ejecuta compras, cambios económicos ni mutaciones privilegiadas. La especificación normativa está en docs/architecture/NPC_CONVERSATION_CONTENT_SYSTEM.md.
 ## 7. Procesamiento y ahorro de recursos
 
 - Simulación por eventos o lotes, no loops por jugador/ciudadano a cada frame.

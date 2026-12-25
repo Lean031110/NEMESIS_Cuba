@@ -17,6 +17,7 @@ El índice `docs/README.md` es la puerta de entrada y localizador; no duplica to
 | Blueprint de producto y expansión | `docs/13_EXPANSION_MASTER_BLUEPRINT.md` | Fuente de diseño de destino; no se usa para inferir implementación. |
 | Auditorías de diseño/documentación | `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/35_INTEGRATED_DOCS_AUDIT_AND_RELEASE_GATES_2026-12-02.md` | Snapshots de 2026-12-02; no rigen precedencia ni estado operativo actual. |
 | Arquitectura técnica | `docs/03_TECHNICAL_ARCHITECTURE.md`, `docs/implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md` | Contratos de módulo y estado implementado en sus fuentes especializadas. |
+| Inteligencias del juego y NPC | `docs/architecture/AI_ARCHITECTURE.md` | Decisión AI-001: arquitectura propia, determinista y sin LLM; la conversación NPC se especifica en `docs/architecture/NPC_CONVERSATION_CONTENT_SYSTEM.md`. Los estados implementados se contrastan con código y pruebas en main. |
 | Reloj, siesta, movimiento, proximidad y cámara | `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` | NC-101–NC-105; prevalece sobre contratos, código y ejemplos históricos incompatibles. |
 | Reglas de tiempo y scheduler | `docs/07_REAL_TIME_AND_SCHEDULING.md` | La especificación espacial/temporal detalla las decisiones NC-101/102. |
 | Vida, vivienda y familia | `docs/14_CHARACTER_LIFE_HOME_FAMILY.md` | Valores numéricos sujetos al registro 44. |

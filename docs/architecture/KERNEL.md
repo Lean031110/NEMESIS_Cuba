@@ -60,7 +60,7 @@ aceptan contexto inventado por el cliente.
 - No abre transacciones contables.
 - No valida permisos de negocio por sí solo.
 - No sustituye la autorización de la API.
-- No ejecuta acciones privilegiadas de un LLM.
+- No ejecuta acciones privilegiadas de NPC, diálogo ni módulos automáticos.
 
 ## 4. Integración actual
 

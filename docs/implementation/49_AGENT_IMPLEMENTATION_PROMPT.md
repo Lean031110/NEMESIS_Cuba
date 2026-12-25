@@ -46,7 +46,7 @@ No vuelvas a preguntar al propietario decisiones ya cerradas. No inventes decisi
 - Trabajos: scheduler durable en PostgreSQL; UTC internamente y America/Havana para presentación y periodos.
 - Cache/pubsub externos: no añadir Redis, Kafka, Kubernetes ni microservicios hasta demostrar necesidad por métricas.
 - Staging de frontend: Cloudflare Workers Builds + Workers Static Assets + Worker Previews cuando la GitHub App/proveedor esté conectado y verificado; el repositorio es público en el corte actual. API/DB/worker de simulación staging separados; previews jamás usan datos ni secretos de producción. Usar Wrangler 4.135.0 o posterior.
-- IA estatal: determinista, versionada y auditable. Un LLM no puede editar saldos, precios, impuestos, sanciones, permisos, propiedad, resultados electorales ni decisiones económicas.
+- Todas las inteligencias del juego son propias y sin LLM: reglas, máquinas de estado, puntuación determinista, planificación, simulación por eventos y texto escrito/versionado. Se prohíben modelos locales/remotos, inferencia, embeddings, RAG, SDK y proveedores de generación.
 - El servidor hace la simulación autoritativa. El cliente no calcula el país, no decide dinero y no confirma operaciones.
 
 No cambies estas elecciones por preferencias de librería. Propón alternativas solo si hay prueba reproducible de que la elección falla un criterio obligatorio.
@@ -187,7 +187,7 @@ No declares finalizada una fase con errores conocidos críticos, tests pendiente
 
 ### 12. Seguridad, moderación y operaciones
 
-- No confiar en el cliente ni en LLM.
+- No confiar en el cliente; no incorporar LLM ni inferencia generativa al runtime.
 - Moderación con reporte, bloqueo, filtros, rate limits, revisión humana, apelación y preservación de evidencia mínima.
 - Nunca banear automáticamente por crash o heurística débil.
 - Acciones administrativas de alto impacto requieren reautenticación, motivo, evidencia, RBAC y doble control cuando proceda.

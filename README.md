@@ -42,7 +42,7 @@ NÉMESIS CUBA pretende simular una vida virtual persistente en un país inspirad
 
 El jugador podrá caminar por el mapa 2D, entrar en lugares, visitar vecinos con permiso y viajar entre ciudades mediante guaguas, vehículos propios o transporte particular. Gestionará su vida desde un teléfono personalizable con aplicaciones, carpetas, widgets, notificaciones y funciones disponibles sin conexión de forma limitada.
 
-El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del estado estará en el servidor. Las reglas económicas y administrativas se ejecutarán mediante código determinista y auditable; el núcleo del Estado no dependerá de un LLM.
+El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del estado estará en el servidor. Todas las inteligencias del juego se implementan con código propio, reglas deterministas, simulación y contenido escrito/versionado. NÉMESIS CUBA no utiliza LLM, modelos generativos, embeddings ni proveedores externos de inferencia en su runtime.
 
 ## Misión y visión de destino
 
@@ -165,7 +165,7 @@ El núcleo de simulación, economía, NPC y estado debe permanecer independiente
 
 ## Nota de separación con NÉMESIS MCA
 
-Este directorio describe un producto de videojuego. No equivale a implementar ni validar la arquitectura cognitiva experimental de NÉMESIS MCA. El “Estado inteligente” de NÉMESIS CUBA es inicialmente un sistema algorítmico determinista, no una mente artificial consciente ni un LLM. Si en el futuro se integra una arquitectura cognitiva de NÉMESIS MCA, tendrá que hacerse mediante interfaces separadas y sin concederle autoridad directa sobre el libro contable.
+NÉMESIS CUBA mantiene una arquitectura propia y ligera de inteligencias deterministas, independiente de la arquitectura cognitiva experimental de NÉMESIS MCA. El runtime del juego no utiliza LLM, modelos generativos, embeddings, RAG ni proveedores externos de inferencia. Cualquier cambio futuro a AI-001 requiere una nueva aprobación expresa del propietario y una revisión de arquitectura.
 
 ## Riesgo de licencia y publicación
 

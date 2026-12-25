@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-18 (America/Havana).
-**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` (2026-12-18). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
+**Última revisión documental:** 2026-12-25 (America/Havana).
+**Base de auditoría AI-001:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD inspeccionado `387e84aca6fff6a4f9b6764265e5f3fe072abcf5` (2026-12-25). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
@@ -52,6 +52,8 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | 26 | Motor web, simulación, NPC y clima | Motor y simulación | CANÓNICO |
 | 27 | Evaluación y decisión Phaser 4 | Decisión NC-068; benchmark de aceptación | CANÓNICO / AUDITORÍA |
 | 32 | Servidor, IA, NPC y rendimiento | Presupuesto técnico | CANÓNICO |
+| AI-001 | Arquitectura de inteligencias propias sin LLM | Doce inteligencias, estados, contratos y principios de rendimiento | CANÓNICO (architecture/) |
+| — | Sistema de conversaciones NPC escritas y contextuales | Intents, variantes, contexto, memoria, selección y pruebas sin LLM | CANÓNICO (architecture/) |
 | 39 | Carga, conectividad y errores | Estados del cliente | CANÓNICO (ux/) |
 | 47 | Especificación integral de interfaz | Portal, HUD, teléfono, responsive y accesibilidad | CANÓNICO (ux/) |
 | 40 | GitHub, CI y web de pruebas | Staging y previews | CANÓNICO (operations/) |
@@ -144,6 +146,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | `../README.md` | Presentación del producto y lectura obligatoria |
 | `../AGENT_GUIDE.md` | Reglas de trabajo para agentes |
 | `../MASTER_PROMPT.md` | Prompt maestro de arquitectura |
+| `implementation/AI_NATIVE_SYSTEMS_NO_LLM_IMPLEMENTATION_PROMPT.md` | Prompt operativo para implementar progresivamente las inteligencias propias sin LLM |
 
 ## 3. Fuentes canónicas por dominio
 
@@ -155,6 +158,8 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | Reloj, calendario y tareas | 07 + WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md |
 | Cuentas, privacidad y confianza | 06; administración en 19 y 33 |
 | Modelo de datos | 12 |
+| Inteligencias del juego y NPC | `architecture/AI_ARCHITECTURE.md` |
+| Conversaciones de NPC | `architecture/NPC_CONVERSATION_CONTENT_SYSTEM.md` |
 | Monedas, NEM, CUP-R y mercados | 25; circuitos en 31 |
 | Banca, ahorro y préstamos | 37; instituciones en 04 |
 | Mapa, provincias, perfiles costeros/interiores y parcelas | 05 + VIS-001 |

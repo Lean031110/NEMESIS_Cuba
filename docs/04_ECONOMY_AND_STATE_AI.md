@@ -63,7 +63,7 @@ Cada fuente/sumidero debe tener propietario, regla, límite, frecuencia y cuenta
 
 ## 4. Estado algorítmico sin LLM
 
-Nombre de sistema propuesto: **Núcleo de Gestión Estatal (NGE)**. No es un chatbot ni una mente consciente. Es un controlador económico compuesto por sensores, estimador, simulador de escenarios, motor de reglas, optimizador/controlador, ejecutor y auditor.
+Nombre de sistema propuesto: **Núcleo de Gestión Estatal (NGE)**. No es un chatbot ni una mente consciente. Es un controlador económico compuesto por sensores, estimador, simulador de escenarios, motor de reglas, optimizador/controlador, ejecutor y auditor. Todo se implementa mediante código propio, reglas deterministas, optimización acotada y simulación; no se permite LLM, inferencia generativa, embeddings ni proveedor externo en ningún módulo del juego.
 
 Técnicas a comparar: reglas deterministas, control de realimentación, optimización lineal/entera o heurística bajo restricciones y simulación multiagente. Elegir lo más simple que funcione. No introducir redes neuronales porque “suena a IA”.
 
