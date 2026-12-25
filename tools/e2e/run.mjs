@@ -14,7 +14,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-/* global document, navigator, window */
+/* global Element, document, navigator, window */
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import http from 'node:http';
@@ -2116,18 +2116,55 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       // de foco: se mantiene la tecla hasta que el servidor recibe la
       // intención y se reintenta la pulsación como máximo dos veces. La
       // aserción sigue exigiendo la cancelación real de la ruta.
+      await page.evaluate(() => {
+        globalThis.__cancelKeys = [];
+        globalThis.__cancelKeyProbe = (event) => {
+          const describe = (node) =>
+            node instanceof Element
+              ? `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ''}${
+                  node.getAttribute('data-testid') ? `[${node.getAttribute('data-testid')}]` : ''
+                }`
+              : 'ninguno';
+          globalThis.__cancelKeys.push({
+            key: event.key,
+            target: describe(event.target),
+            active: describe(document.activeElement),
+          });
+        };
+        window.addEventListener('keydown', globalThis.__cancelKeyProbe, true);
+      });
       let command = null;
       for (let attempt = 0; attempt < 3 && command === null; attempt += 1) {
         await page.keyboard.down('ArrowRight');
         try {
           command = await waitForMovement(network, cancelFrom, 2500);
-        } catch (error) {
-          if (attempt === 2) throw error;
+        } catch {
+          // Se reintenta; si se agotan los intentos se informa con diagnóstico.
         } finally {
           await page.keyboard.up('ArrowRight');
         }
       }
-      assert.ok(command !== null, 'la tecla de cancelación debe llegar al servidor');
+      const diagnostics = await page.evaluate(() => {
+        window.removeEventListener('keydown', globalThis.__cancelKeyProbe, true);
+        const text = (id) =>
+          document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
+        const canvas = document.querySelector('canvas');
+        return {
+          keys: globalThis.__cancelKeys,
+          activeElement:
+            document.activeElement instanceof Element
+              ? `${document.activeElement.tagName.toLowerCase()}[${document.activeElement.getAttribute('data-testid') ?? ''}]`
+              : null,
+          destination: text('destination-status'),
+          movement: text('movement-status'),
+          hud: text('hud-metrics'),
+          dataset: canvas ? { ...canvas.dataset } : null,
+        };
+      });
+      assert.ok(
+        command !== null,
+        `la tecla de cancelación debe llegar al servidor: ${JSON.stringify(diagnostics)}`,
+      );
       await command.ready;
       assert.equal(command.status, 200);
       assert.equal(JSON.parse(command.body).route.status, 'cancelled');
