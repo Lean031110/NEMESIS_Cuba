@@ -19,7 +19,7 @@ La única fuente de verdad visual del producto es `packages/design-system/`:
 4. Todos los colores, tamaños, radios, sombras, tipografías y espacios de UI deben venir de variables de `tokens.css`. Prohibidos los valores visuales arbitrarios en CSS, atributos `style` y estilos inline.
 5. No crees variantes visuales locales para una misma función. Si un componente no cubre un caso real, extiende el componente compartido de forma compatible y documenta el cambio.
 6. No inventes estilos por página, agente, provincia, municipio, dispositivo o módulo. Las diferencias funcionales se expresan con composición, variantes semánticas aprobadas y datos; no con diseños independientes.
-7. La identidad visual del mundo (sprites, tiles, fachadas y prefabs) se rige además por VIS-001. No mezcles tokens de UI con colores internos de assets o renderizado del mundo.
+7. La identidad visual del mundo (sprites, tiles, fachadas y prefabs) se rige por VIS-001 y VIS-002 (`docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`). La proyección vigente es isométrica 2.5D 2:1; no reintroducir la cámara top-down oblicua anterior ni mantener proyecciones paralelas. No mezclar tokens de UI con colores internos de assets o renderizado del mundo.
 8. No cambies la paleta ni los tokens sin actualizar la documentación, pruebas y todas las superficies consumidoras.
 9. No elimines ni debilites el control automático de consistencia visual para hacer pasar una PR.
 10. Ejecuta `npm run design:check` antes de entregar cualquier cambio de interfaz. CI lo ejecuta obligatoriamente.

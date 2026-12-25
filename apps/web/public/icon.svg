@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NÉMESIS CUBA">
-  <rect width="64" height="64" rx="12" fill="#0d1b1e"/>
-  <path d="M14 48V16h7l22 22V16h7v32h-7L21 26v22z" fill="#e8dcc0"/>
-  <rect x="14" y="52" width="36" height="4" fill="#c65f3f"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="72" fill="#0D2F38"/><image href="/nemesis-cuba-emblem.png" x="0" y="0" width="512" height="512" preserveAspectRatio="xMidYMid meet" image-rendering="pixelated"/></svg>

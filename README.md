@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="brand/logos/nemesis-cuba-logo-800.png" alt="NÉMESIS CUBA" width="460">
+  <img src="brand/logos/nemesis-cuba-logo-800.png" alt="NÉMESIS CUBA" width="240">
 </p>
 
 <h1 align="center">NÉMESIS CUBA</h1>

@@ -2,7 +2,7 @@
 
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 
-**Reglas de lectura vigentes (actualización 2026-12-17):**
+**Reglas de lectura vigentes (actualización 2026-12-25):**
 - Las decisiones NC-101–NC-105 y `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` superseden cualquier regla histórica de congelación del reloj durante la siesta, pausa global o control cardinal como mecánica principal. NC-101/102 aún no están implementadas por completo en `main`.
 - NC-068 supersede el ranking preliminar de motores: Phaser 4 + TypeScript es la selección de producción web; Godot/Defold no se mantienen como alternativas activas.
 - NC-072 supersede NC-060: Workers Builds + Static Assets + Worker Previews es la ruta elegida; no usar Pages como recomendación vigente.
@@ -331,6 +331,7 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 | ID | Decisión | Regla |
 |---|---|---|
 | NC-106 | El estado de staging con `0018_public_portal.sql` y `0019_admin_presence_editorial.sql` se reconcilia hacia delante con un comando explícito y manifiesto de checksums. | No se editan migraciones aplicadas ni checksums; las filas legadas se archivan completas en `schema_migration_legacy`; `character_origin.province_id` se migra a `character.origin_territory_id` antes de aplicar 0025; toda la operación es una transacción con advisory lock y requiere copia recuperable previa. |
+| NC-107 | 2026-12-25 | La proyección del mundo pasa a pixel art isométrico 2.5D sobre tiles 2:1; TheoTown es solo benchmark visual. | **Aprobada por el propietario; SPECIFIED** | Sustituye exclusivamente la cámara top-down oblicua 3/4 y la presentación con tiles cuadrados de NC-028. Se conserva la cuadrícula lógica X/Y, la autoridad del servidor y el presupuesto ligero de NC-038. La migración del renderizador queda pendiente y debe verificarse por etapas según VIS-002. |
 
 ## 2026-12-18 — Implementación en rama de NC-103/NC-105 (PR Draft #110)
 

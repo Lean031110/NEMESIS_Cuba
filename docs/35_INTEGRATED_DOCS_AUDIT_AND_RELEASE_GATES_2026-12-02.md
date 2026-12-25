@@ -1,6 +1,10 @@
 # 35 — Auditoría integrada de documentación y puertas de publicación
 
-> **HISTORICAL_SNAPSHOT — auditoría documental del 2026-12-02.** Su matriz de documentos, estado del repositorio y orden de precedencia reflejan el corpus de aquella fecha. La gobernanza vigente se encuentra ahora en `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`; los gates y parámetros se consultan en el registro 44; el estado real integrado, en `docs/status/CURRENT_STATUS.md`. No usar la matriz histórica para decidir qué archivo prevalece hoy.
+> **HISTORICAL_SNAPSHOT — auditoría documental del 2026-12-02.**
+
+> **Nota de vigencia (NC-107, 2026-12-25):** este documento conserva referencias técnicas de una cámara top-down oblicua 3/4 como parte de su investigación histórica. Esa proyección quedó supersedida para producción. La dirección canónica actual es [VIS-002](../design/ISOMETRIC_PIXEL_ART_DIRECTION.md): pixel art isométrico 2.5D 2:1. No usar las frases históricas de este documento para crear assets nuevos.
+
+ Su matriz de documentos, estado del repositorio y orden de precedencia reflejan el corpus de aquella fecha. La gobernanza vigente se encuentra ahora en `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`; los gates y parámetros se consultan en el registro 44; el estado real integrado, en `docs/status/CURRENT_STATUS.md`. No usar la matriz histórica para decidir qué archivo prevalece hoy.
 
 **Fecha:** 2026-12-02  
 **Estado:** auditoría documental ampliada. No es una auditoría de código, pentest, benchmark ni aprobación de lanzamiento.

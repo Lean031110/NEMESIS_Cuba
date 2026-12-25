@@ -51,7 +51,7 @@ El mundo debe continuar cuando el jugador está desconectado. La primera versió
 
 ## D. Decisiones provisionales que debes investigar y validar
 
-- Cliente web responsive y mundo **2D** (decisión aprobada). Candidato inicial: TypeScript + React para interfaz y Phaser para mundo 2D; compara proyección cenital y oblicua/isométrica 2D con prototipos y benchmarks. No reabras la opción 3D salvo que el propietario lo solicite expresamente.
+- Cliente web responsive y mundo **2D pixel art con proyección isométrica 2.5D 2:1** (NC-107 aprobada). TypeScript + Phaser 4 renderizan el mundo; React + Vite gestiona interfaz y teléfono. Seguir VIS-002; conservar la cuadrícula lógica y la autoridad del servidor. No reabrir la opción 3D salvo petición expresa.
 - Backend TypeScript sobre un runtime LTS mantenido, con API HTTP y WebSocket.
 - Motor de simulación como paquete puro y headless, independiente del renderizador.
 - PostgreSQL como fuente persistente de verdad; cola duradera y outbox transaccional. Cache/pub-sub adicional solo si las mediciones lo justifican.

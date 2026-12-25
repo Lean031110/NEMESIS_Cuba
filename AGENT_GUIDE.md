@@ -56,6 +56,7 @@ Fuentes generales especialmente importantes:
 - Documento 03: arquitectura técnica.
 - Documento 27: decisión Phaser 4 y benchmark de aceptación.
 - VIS-001: biblioteca visual compartida, perfiles costeros/interiores y categorías de fachada/interior de viviendas.
+- VIS-002: dirección de arte isométrica 2.5D, grilla 2:1, escala, profundidad, picking y criterios de aceptación.
 - Documento 42: checklist de preparación.
 - Documento 44: registro de parámetros y gates.
 - Documento 45: contrato de módulos e integración.
@@ -67,7 +68,7 @@ Fuentes generales especialmente importantes:
 
 Los documentos 47, 48, 49 y 52 deben consultarse antes de implementar vistas, arquitectura, fases o requisitos nuevos. Para el dominio concreto, prevalece su documento canónico más reciente y el registro de decisiones vigente.
 
-Si un documento contiene instrucciones antiguas que contradicen decisiones posteriores del propietario, identifica la contradicción y aplica la decisión posterior que esté documentada. No conserves como vigentes instrucciones históricas supersedidas. Para tareas de tiempo, movimiento, cámara o interacción espacial, WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md y NC-101–NC-105 son lectura obligatoria y prevalecen sobre la pausa y el movimiento cardinal históricos.
+Si un documento contiene instrucciones antiguas que contradicen decisiones posteriores del propietario, identifica la contradicción y aplica la decisión posterior que esté documentada. No conserves como vigentes instrucciones históricas supersedidas. Para tareas de tiempo, movimiento, cámara o interacción espacial, WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md y NC-101–NC-105 gobiernan reloj y movimiento; VIS-002 y NC-107 gobiernan la proyección visual isométrica. Ambas fuentes son lectura obligatoria; la proyección no autoriza cambiar contratos de coordenadas o movimiento.
 
 ## Regla de fuentes documentales
 
@@ -167,7 +168,7 @@ Los mocks y proveedores falsos solo se permiten en tests y demos aisladas. Nunca
 
 ### Mundo visual, estructuras y vivienda
 
-Antes de crear o modificar mapas, ciudades, edificios, instituciones, assets o viviendas, lee `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001) junto con 05, 14, 21, 24, 28 y 30.
+Antes de crear o modificar mapas, ciudades, edificios, instituciones, assets o viviendas, lee `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001) y `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002) junto con 05, 14, 21, 24, 28 y 30.
 
 Reglas que no se pueden reinterpretar:
 - El mismo arquetipo de estructura reutiliza el mismo prefab y assets en todas las provincias; Camagüey y La Habana no tienen versiones gráficas provinciales distintas del mismo banco.

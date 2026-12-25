@@ -19,7 +19,7 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 ## F0 — diseño, licencias y evidencia
 
 - [~] F0-001 Visión, pilares y alcance nacional (docs 01, 05, 28).
-- [~] F0-002 Cámara 2D oblicua 3/4 y dirección artística ligera (docs 24, 27).
+- [~] F0-002 Cámara isométrica 2.5D 2:1 y dirección artística ligera (VIS-002, docs 24 y 27); especificada, migración del render pendiente.
 - [>] F0-003 Repositorio privado independiente creado y licencia provisional de derechos reservados; licencia final de distribución y revisión legal pendientes (doc 54 §7).
 - [~] F0-004 Contratos y límites de módulos, monolito modular y autoridad de servidor (docs 03, 08, 32).
 - [~] F0-005 CUP/NEM/CUP-R y reglas sin pay-to-win (docs 25, 41).
