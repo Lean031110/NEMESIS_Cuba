@@ -18,19 +18,27 @@ export function MissionsApp({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const pending = useRef<{ api: PhoneApi; response: ReturnType<PhoneApi['missions']> } | null>(
+    null,
+  );
   const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
     const request = ++generation.current;
     setLoading(true);
     try {
-      const response = await api.missions();
+      // StrictMode reinstala el efecto: compartir solo la lectura en curso de esta sesión.
+      if (pending.current?.api !== api) pending.current = { api, response: api.missions() };
+      const response = await pending.current.response;
       if (request !== generation.current) return;
       setMissions(response.items);
       setError(null);
     } catch (caught) {
       if (request === generation.current) setError(errorLabel(caught));
     } finally {
-      if (request === generation.current) setLoading(false);
+      if (request === generation.current) {
+        pending.current = null;
+        setLoading(false);
+      }
     }
   }, [api]);
 

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { StrictMode } from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -179,10 +180,24 @@ it('una respuesta anterior no sustituye las misiones de otra sesión', async () 
       }),
   );
   const { rerender } = render(<MissionsApp api={previous.api} onChanged={vi.fn()} />);
+  await waitFor(() => expect(previous.missions).toHaveBeenCalledOnce());
   rerender(<MissionsApp api={fakeApi([mission()]).api} onChanged={vi.fn()} />);
   await screen.findByText('Comprar pan');
   await act(async () => {
     finish({ items: [] });
   });
   expect(screen.getByText('Comprar pan')).toBeTruthy();
+});
+
+it('StrictMode conserva el primer error sin emitir una segunda lectura automática', async () => {
+  const { api, missions } = fakeApi([]);
+  missions.mockRejectedValueOnce(new Error('Servicio no disponible'));
+  render(
+    <StrictMode>
+      <MissionsApp api={api} onChanged={vi.fn()} />
+    </StrictMode>,
+  );
+  expect((await screen.findByRole('alert')).textContent).toContain('Servicio no disponible');
+  expect(missions).toHaveBeenCalledOnce();
+  expect(screen.queryByText('No hay misiones activas todavía.')).toBeNull();
 });

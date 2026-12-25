@@ -36,7 +36,13 @@ Preview Chromium con fixtures de laboratorio: registro y correo local, sesión, 
 
 1. Verificar los [checks de #139](https://github.com/Lean031110/NEMESIS_Cuba/pull/139/checks) sobre una sola revisión. No volver a aplicar el parche. Ejecutar con Node 22 y el lockfile de esa revisión. El laboratorio P1 incluye cuatro workers con 48 relevos y un día de recuperación, además del historial discontinuo y los ciclos agotados.
 
-2. Ejecutar los workflows del nuevo SHA, E2E completo, reconexión, dos jugadores, Docker y [Android físico](../geography/ANDROID_PHYSICAL_QA.md). Resolver el [fallo de Misiones #133](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/51414860792) y comprobar el [E2E de origen #131](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/51413498101). No usar el histórico como CI actual.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ec2b2dc7a6bf9b09688c986793d52e624e433a7e8ec981ab402ff31474ddf500 -->
+
+2. Validar [#139](https://github.com/Lean031110/NEMESIS_Cuba/pull/139/checks) por SHA. En el [E2E de 06eec27](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/51827055610), la traza de 360×640 registró dos GET de Misiones al abrir la aplicación. Tras el 503, el 200 llegó 2 ms después y ocultó la alerta. MissionsApp comparte la promesa mientras está pendiente para la misma API, invalida lecturas anteriores y vuelve a consultar al reabrir. La regresión con StrictMode exige una petición y la alerta. El E2E mantiene el rechazo, reintento, pago y comprobación de un solo asiento. El laboratorio de juego prueba también ocho diálogos concurrentes con el perfil persistido y exige que la respuesta solo contenga texto. Conservar [Android físico](../geography/ANDROID_PHYSICAL_QA.md) como prueba independiente.
+
+<!-- /coderabbit-ai-generated:v1 -->
 3. Decidir UX #138, conectar diálogo en UI, aprobar arte y procedencia, construir zonas con red y portales validados. Validar transferencias en servidor antes de habilitar viajes.
 4. Tras revisión y merge autorizado, comparar cada rama con main, conservar referencias y solo entonces tramitar cierres. El inventario de referencias no equivale a una revisión semántica completa de cada implementación.
 
