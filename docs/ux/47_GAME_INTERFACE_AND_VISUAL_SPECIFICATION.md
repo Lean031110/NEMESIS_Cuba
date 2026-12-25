@@ -4,6 +4,8 @@
 **Alcance:** portal público, entrada, HUD del mundo 2D, teléfono, paneles contextuales, navegación, estados y adaptación móvil/PC.
 **Precedencia:** complementa docs 24, 28, 34 y 39. La dirección visual 2D oblicua 3/4 y el estilo Costumbrismo Pixel Caribeño ya están aprobados. Este documento define cómo debe sentirse y comportarse la interfaz; no afirma que esté implementada.
 
+**Actualización de precedencia — 2026-12-25:** para la composición de la experiencia jugable, este documento se complementa con [UX-001 — Mundo a pantalla completa, HUD persistente y centro de aplicaciones](UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md). UX-001 manda sobre la jerarquía mundo/HUD/teléfono, el viewport completo, la orientación y la composición del centro de aplicaciones cuando una descripción de esta especificación refleje la antigua carcasa estrecha de teléfono. Se mantienen aquí los requisitos de componentes, accesibilidad, contenido, estados y calidad que no entren en conflicto. Ambos documentos están especificados; no implican implementación.
+
 ---
 
 ## 1. Objetivo de experiencia
