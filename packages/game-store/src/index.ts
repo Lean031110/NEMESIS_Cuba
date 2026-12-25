@@ -618,3 +618,5 @@ export class GameStore {
     return this.policies.evaluate(worldId, scope, context, meta);
   }
 }
+
+export * from './npc-dialogue.js';

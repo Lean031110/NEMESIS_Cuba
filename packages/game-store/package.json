@@ -22,7 +22,8 @@
     "@nemesis/npc": "*",
     "@nemesis/policy": "*",
     "@nemesis/runtime": "*",
-    "pg": "^8.13.0"
+    "pg": "^8.13.0",
+    "@nemesis/dialogue": "*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
