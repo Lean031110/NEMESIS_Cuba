@@ -102,6 +102,7 @@ function chainable(overrides: Loose = {}): Loose {
   const target: Loose = { ...overrides };
   const proxy: Loose = new Proxy(target, {
     get(object, property) {
+      if (typeof property === 'symbol') return undefined;
       if (property === 'then') return undefined;
       if (property === 'frame') return object['frame'] ?? { name: '0' };
       if (property in object) return object[property];
@@ -115,6 +116,7 @@ function imageObject(): Loose {
   const frame = { name: '0' };
   const proxy: Loose = new Proxy({} as Loose, {
     get(_object, property) {
+      if (typeof property === 'symbol') return undefined;
       if (property === 'then') return undefined;
       if (property === 'frame') return frame;
       if (property === 'setFrame') {

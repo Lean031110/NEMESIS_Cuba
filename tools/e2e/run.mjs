@@ -1695,15 +1695,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('nav-world').click();
       await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
-      // Continuidad de la sesión al volver al mundo: sin HUD interior, con
-      // la misma selección, la misma posición y el atlas interior liberado.
-      await page.getByTestId('interior-hud').waitFor({ state: 'hidden', timeout: 10_000 });
+      // Continuidad de la sesión al volver al mundo desde Economía: el
+      // interior sigue abierto (no se pierde el estado local) y la posición
+      // confirmada del barrio no cambió.
+      await page.getByTestId('interior-hud').waitFor({ state: 'visible', timeout: 10_000 });
+      assert.equal(await page.getByTestId('interior-label').textContent(), 'Bodega');
       const back = await readDoor();
       const backCanvas = await readInterior();
-      assert.equal(backCanvas.interior, '', 'al volver al mundo no queda escena interior activa');
-      assert.equal(backCanvas.loaded, 0, 'al volver al mundo el atlas interior sigue liberado');
+      assert.equal(backCanvas.interior, 'bodega', 'volver al mundo conserva la escena interior');
+      assert.equal(backCanvas.loaded, 1, 'volver al mundo conserva el atlas interior cargado');
       assert.equal(back.place, before.place, 'volver al mundo conserva el lugar seleccionado');
-      assert.equal(back.actionEnabled, true, 'volver al mundo conserva la interacción del lugar');
       assert.match(back.location, /Bodega/);
       assert.deepEqual(
         back.position,
@@ -1711,6 +1712,23 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         'volver al mundo conserva la posición confirmada del servidor',
       );
       trace.steps.push({ event: 'vuelta-al-mundo', ...back, ...backCanvas });
+      // Salir del interior devuelve al barrio con posición y contexto.
+      await page.getByTestId('interior-exit').click();
+      await page.getByTestId('interior-hud').waitFor({ state: 'hidden', timeout: 10_000 });
+      const exitedFinal = await readInterior();
+      assert.equal(exitedFinal.interior, '');
+      assert.equal(exitedFinal.loaded, 0, 'al salir se libera el atlas interior');
+      await page.getByTestId('door-prompt').waitFor({ state: 'visible', timeout: 10_000 });
+      const backAfterExit = await readDoor();
+      assert.equal(backAfterExit.place, before.place);
+      assert.equal(backAfterExit.actionEnabled, true);
+      assert.match(backAfterExit.location, /Bodega/);
+      assert.deepEqual(
+        backAfterExit.position,
+        before.position,
+        'salir tras volver de Economía conserva la posición confirmada',
+      );
+      trace.steps.push({ event: 'vuelta-al-barrio', ...backAfterExit, ...exitedFinal });
       writeTrace();
     });
 
