@@ -92,7 +92,7 @@
 | REQ-SEC-003 | Sin secretos en repo/frontend (nunca `VITE_*` para secretos); entornos separados | doc 48 §2.5 | revisión + inspección de bundle | IN_PROGRESS |
 | REQ-SEC-004 | Sanciones: revisión humana, apelación y evidencia; nunca baneo automático por crash | doc 48 §9 | flujo de moderación | SPECIFIED |
 | REQ-SEC-005 | Backups cifrados y restore drills con RPO/RTO medidos antes de producción | doc 48 §9 | drill documentado | SPECIFIED |
-| REQ-SEC-006 | LLM sin autoridad sobre saldos, precios, impuestos, sanciones, propiedad, elecciones ni política | prompt 49 §3 | revisión de arquitectura + tests de límites de módulos | SPECIFIED |
+| REQ-SEC-006 | Prohibición de LLM/modelos generativos locales o remotos, embeddings, RAG y proveedores de inferencia en todo el runtime; las conversaciones NPC usan contenido escrito y selección contextual determinista | AI-001; AI_ARCHITECTURE.md; NPC_CONVERSATION_CONTENT_SYSTEM.md | revisión de dependencias/artefactos, pruebas sin red externa y auditoría de contenido | SPECIFIED |
 | REQ-SEC-007 | Moderación con reporte, bloqueo, filtros, rate limits, apelación y preservación de evidencia mínima | doc 48 §9 / módulo 22 | flujo completo | SPECIFIED |
 
 ## 8. Requisitos de interfaz (UI) — resumen ejecutivo
