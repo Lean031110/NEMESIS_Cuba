@@ -3,10 +3,10 @@
 **Estado:** dirección artística aprobada por el propietario; benchmark pendiente para validar motor, rendimiento y legibilidad.
 
 ## 1. Estilo
-Nombre interno: **Costumbrismo Pixel Caribeño**. Combina legibilidad, escala humana y calidez de simuladores de vida pixel-art con la vista compacta, progresión, recolección, construcción, tareas y eventos de Sunflower Land. Identidad cubana propia: portales coloniales, mosaicos hidráulicos, adoquines, tejas, balcones, patios, parques, guaguas, almendrones, bicicletas, malecones, cafeterías, bodegas y vegetación tropical. No copiar sprites, mapas, personajes, iconos, UI ni assets de Stardew Valley o Sunflower Land.
+Nombre interno: **Costumbrismo Pixel Caribeño**. El mundo combina pixel art nítido con proyección isométrica 2.5D, edificios modulares y escala humana. TheoTown es un benchmark de perspectiva y legibilidad, nunca una fuente de assets. La identidad cubana incluye portales coloniales, mosaicos, adoquines, tejas, balcones, patios, parques, guaguas, almendrones, bicicletas, malecones, cafeterías, bodegas y vegetación tropical. No copiar recursos de otros juegos.
 
-## 2. Cámara
-Dirección aprobada: **2D top-down oblicuo 3/4**, cuadrícula ortogonal, no isométrico diamante. Tile base 16×16 píxeles; personaje aprox. 16×32; nearest-neighbor; escalado entero; pivote de personaje en pies; profundidad por coordenada Y. Capas: suelo, suelo superior, sombras, objetos bajos, entidades, oclusores altos, clima y UI. Zoom discreto y movimiento reducido. NC-028 y NC-038 fijan esta dirección visual; se valida en móvil sin reabrir 2D ni la cámara aprobada.
+## 2. Cámara y proyección
+Dirección vigente: **2D isométrica 2.5D**, con celdas en rombo 2:1. Tile de referencia 32×16 píxeles fuente; personaje orientativo 24×32; nearest-neighbor y escalado entero; pivote en los pies; profundidad por posición lógica, elevación y punto de apoyo. La transformación se aplica exclusivamente en el renderizador y no cambia la cuadrícula lógica ni los contratos del servidor. NC-107 sustituye la proyección anterior de NC-028; ver VIS-002.
 
 ## 3. Paleta y texturas
 Caribe: turquesa/azul profundo; vegetación palma/botella/lima moderada; arquitectura crema, coral, ocre, añil, terracota y rosa colonial; sombras azul petróleo/violeta grisáceo; acentos vino y oro envejecido; noche índigo con ventanas cálidas.
@@ -47,7 +47,7 @@ Se generó una lámina original de pueblo caribeño, plaza, edificios, vehículo
 
 El propietario confirma que no busca un apartado gráfico potente. El arte debe ser sencillo, ligero y fácil de producir; el juego debe generar inmersión mediante la vida del mundo.
 
-- Mantener 2D pixel art, escala pequeña y cámara 3/4.
+- Mantener pixel art 2D ligero y escala humana con proyección isométrica 2.5D 2:1; priorizar legibilidad y rendimiento móvil.
 - Priorizar legibilidad, paleta coherente, arquitectura cubana reconocible y animaciones cortas.
 - Evitar 3D, shaders pesados, iluminación dinámica compleja, bloom, blur, partículas abundantes y efectos que consuman memoria o batería.
 - La lluvia puede representarse con capas sencillas; la noche con paleta/overlay ligero y ventanas iluminadas mediante sprites.
@@ -61,7 +61,7 @@ La sensación de presencia debe proceder de la coherencia entre el lugar, la hor
 
 ## 12. Aclaración de escala entre el prototipo y el arte de producción
 
-Los tiles de producción se diseñan a 16×16 píxeles fuente y los personajes son orientativamente 16×32. El prototipo Canvas usa TILE=32 como unidad lógica de dibujo y no como resolución fuente de textura. No existe contradicción: Phaser puede renderizar assets de 16 px en una escala entera (por ejemplo 2×) si viewport, DPR y dispositivo lo permiten. Evitar escalado fraccional y blur; validar nitidez, memoria y consumo en teléfono real. El prototipo actual usa geometría dibujada, no un atlas final.
+Los tiles de producción se diseñan a 32×16 píxeles fuente por celda isométrica. Phaser proyecta las coordenadas lógicas X/Y en el cliente con nearest-neighbor y escala entera; no usar blur ni escalado fraccional. El prototipo actual puede conservar geometría dibujada mientras se desarrolla un laboratorio aislado; no declarar migrado el mundo hasta verificar picking, profundidad, movimiento y rendimiento.
 
 
 ## 13. Sistema de assets reutilizables por territorio y arquetipo
@@ -84,3 +84,8 @@ restaurante, cafetería, vivienda, parque y transporte.
 Las cinco categorías residenciales tienen perfil visual y reglas de colocación
 en `packages/domain/src/housing-visual.ts`. Sus fachadas todavía no son arte
 aprobado: VIS-001 permanece parcial y ninguna categoría se marca `approved`.
+
+
+## 15. Vigencia de la dirección artística — 2026-12-25
+
+NC-107 supersede la proyección top-down oblicua 3/4 y la malla de producción cuadrada 16×16 de NC-028. La fuente canónica de proyección, escala, capas, picking, pipeline y aceptación es [VIS-002 — Dirección de arte isométrica pixel art](design/ISOMETRIC_PIXEL_ART_DIRECTION.md). El cambio afecta a la presentación gráfica, no a coordenadas lógicas, pathfinding ni autoridad del servidor. La escena jugable requiere migración técnica y verificación.
