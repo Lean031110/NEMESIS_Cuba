@@ -1,3 +1,4 @@
+import { DialogueService, localDialogue, simulatedDialogue } from './dialogue.js';
 import path from 'node:path';
 import { API_VERSION, buildApp } from './app.js';
 import { parseApiEnv, type ApiEnv } from './env.js';
@@ -347,6 +348,11 @@ const app = buildApp({
     admins: adminResolver,
   },
   npc: {
+    dialogue: new DialogueService(
+      env.nodeEnv === 'test' ? simulatedDialogue : localDialogue,
+      Date.now,
+      (model, result) => app.log.info({ event: 'npc.dialogue', model, result }),
+    ),
     service: gameStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
