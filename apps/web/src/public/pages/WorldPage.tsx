@@ -94,12 +94,12 @@ export function WorldPage(): JSX.Element {
         }
       />
 
-      <Callout tone="warning" title="Sin mapa inventado:">
-        este catálogo contiene nombres, códigos y jerarquía administrativa. No contiene geometría,
-        límites, barrios ni escenas. Por eso no dibujamos fronteras que no podemos verificar.
+      <Callout tone="warning" title="Sin fronteras oficiales:">
+        este catálogo contiene nombres, códigos y jerarquía administrativa. El atlas inferior usa
+        geometría GAME_GENERATED inspirada en Cuba: no reproduce límites oficiales ni calles reales.
       </Callout>
 
-      <div className="world-layout">
+      <div className="world-layout" data-testid="territory-explorer">
         <section className="world-panel" aria-label="Listado de territorios">
           <div className="world-panel__head">
             <h2>Territorios de primer nivel</h2>

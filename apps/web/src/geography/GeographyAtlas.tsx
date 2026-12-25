@@ -426,7 +426,7 @@ export function GeographyAtlas(): JSX.Element {
             ref={svgRef}
             className="atlas-map"
             viewBox={viewBox}
-            role="img"
+            role="group"
             aria-label={
               level.kind === 'national'
                 ? 'Mapa nacional del mundo de NÉMESIS CUBA'

@@ -107,13 +107,21 @@ for (const viewport of VIEWPORTS) {
   if (overflow > 1) throw new Error(`desbordamiento horizontal: ${overflow}px`);
 
   await page.addScriptTag({ path: AXE_PATH });
-  const axe = await page.evaluate(async () => {
-    const container = document.querySelector('[data-testid="geography-atlas"]');
-    return globalThis.axe.run(container, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+  const audit = async () =>
+    page.evaluate(async () => {
+      const container = document.querySelector('[data-testid="geography-atlas"]');
+      return globalThis.axe.run(container, {
+        runOnly: {
+          type: 'tag',
+          values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+        },
+      });
     });
-  });
-  const blocking = axe.violations.filter(
+  const sceneAxe = await audit();
+  await page.getByRole('button', { name: 'Cuba', exact: true }).click();
+  await page.getByTestId('atlas-map').waitFor();
+  const nationalAxe = await audit();
+  const blocking = [...sceneAxe.violations, ...nationalAxe.violations].filter(
     (violation) => violation.impact === 'serious' || violation.impact === 'critical',
   );
   await page.screenshot({ path: path.join(OUT, `${viewport.name}.png`), fullPage: true });

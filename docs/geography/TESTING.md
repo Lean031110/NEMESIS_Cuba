@@ -97,11 +97,11 @@ y recorre seis tamaños, incluido 640×360 horizontal:
 - abre la provincia 30 y el municipio 3008;
 - comprueba que el detalle muestra Camagüey y 3008;
 - mide desbordamiento horizontal;
-- ejecuta axe WCAG 2.2 AA sobre el atlas.
+- ejecuta axe WCAG 2.2 AA sobre la trama urbana y el mapa nacional.
 
 Resultado local del 2026-12-25: **6/6 tamaños sin desbordamiento, sin
 violaciones graves o críticas y sin errores de página**. Capturas en
-`artifacts/geography-browser/2026-12-25T22-38-56-136Z/` (ignorado por git).
+`artifacts/geography-browser/2026-12-25T22-59-43-044Z/` (ignorado por git).
 El workflow `.github/workflows/e2e-browser.yml` ejecuta este mismo comando sobre
 cada PR.
 
