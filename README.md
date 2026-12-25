@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="brand/logos/nemesis-cuba-logo-800.png" alt="NÉMESIS CUBA" width="240">
+  <img src="brand/logos/nemesis-cuba-logo.png" alt="NÉMESIS CUBA" width="240">
 </p>
 
 <h1 align="center">NÉMESIS CUBA</h1>
@@ -65,9 +65,9 @@ El proyecto está pensado para jugadores de Cuba, de la diáspora y de cualquier
 
 ### Dirección visual
 
-La dirección artística busca un estilo 2D de pixel art ligero, con cámara oblicua, arquitectura y ambientes inspirados en el Caribe. La identidad visual combina tonos profundos, turquesa, crema, coral y dorado.
+La dirección artística de producción utiliza **pixel art isométrico 2.5D**, tiles en rombo 2:1, edificios modulares con volumen por capas y sprites pequeños, limpios y bien definidos. **TheoTown es una referencia de perspectiva, modularidad y legibilidad, no una fuente de recursos:** los mapas, edificios, vehículos, personajes, iconos e interfaz de NÉMESIS son originales y reflejan la arquitectura y vida cotidiana cubanas.
 
-La marca gráfica que aparece arriba es el recurso visual existente en el repositorio. Consulta la [guía de identidad de marca](brand/BRAND.md) para conocer sus archivos, paleta y reglas de uso.
+La nueva dirección está especificada, pero el renderizador jugable aún requiere la migración técnica por etapas. Consulta [VIS-002 — Dirección de arte isométrica](docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md) y la [guía de identidad de marca](brand/BRAND.md).
 
 ## Estado del proyecto
 
@@ -109,7 +109,7 @@ El proyecto separa la presentación visual de la autoridad del mundo. El navegad
 flowchart TD
     A["Jugador · navegador móvil o PC"]
     B["React + Vite · portal e interfaz"]
-    C["Phaser 4 · mundo 2D"]
+    C["Phaser 4 · mundo isométrico 2.5D"]
     D["API Fastify · HTTP y WebSocket"]
     E["Módulos de dominio · vida, mundo, social y economía"]
     F["Worker · tareas y ciclos durables"]
@@ -281,7 +281,8 @@ El repositorio contiene documentación extensa por dominios. Estos son los mejor
 | [Arquitectura técnica](docs/03_TECHNICAL_ARCHITECTURE.md) | Componentes, autoridad del servidor y decisiones de stack. |
 | [Mundo y geografía](docs/05_WORLD_MAP_AND_PROVINCES.md) | Territorio, ciudades, regiones y expansión del mundo. |
 | [Movimiento, cámara y tiempo continuo](docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md) | Contratos y decisiones del movimiento y el reloj del mundo. |
-| [Sistema visual del mundo](docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md) | Reutilización de assets, fachadas y perfiles ambientales. |
+| [Dirección de arte isométrica (VIS-002)](docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md) | Proyección 2.5D, rombos 2:1, pixel art y pipeline de producción. |
+| [Sistema visual del mundo (VIS-001)](docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md) | Reutilización de assets, fachadas y perfiles ambientales. |
 | [Interfaz del juego](docs/ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md) | Portal, HUD, teléfono, responsive y accesibilidad. |
 | [Desarrollo local](docs/operations/LOCAL_DEVELOPMENT.md) | Instalación, servicios, laboratorios y pruebas. |
 | [Identidad visual](brand/BRAND.md) | Logotipo, paleta, tipografía y reglas de marca. |
