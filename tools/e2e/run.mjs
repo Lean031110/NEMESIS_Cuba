@@ -15,7 +15,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 /* global document, navigator, window */
-import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import path from 'node:path';
@@ -1613,6 +1613,53 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         return done;
       };
 
+      // Estar dentro del radio del lugar no garantiza estar a ≤ 30 px de la
+      // puerta (el radio del lugar es mayor). Si la puerta aún no se ofrece,
+      // se camina con pasos confirmados hasta el vano real del edificio.
+      const doorVisible = () =>
+        page
+          .getByTestId('door-prompt')
+          .waitFor({ state: 'visible', timeout: 600 })
+          .then(() => true)
+          .catch(() => false);
+      if (!(await doorVisible())) {
+        const scenes = JSON.parse(
+          readFileSync(
+            path.join(REPO_ROOT, 'apps/web/src/game/territory/data/playable-scenes.json'),
+            'utf8',
+          ),
+        ).scenes;
+        const pilot = scenes.find((entry) => entry.sceneId === 'barrio-primer-encuentro');
+        const building = pilot?.buildings.find((entry) => entry.archetype === 'bodega');
+        assert.ok(building !== undefined, 'la escena del piloto debe incluir la bodega');
+        const doorTarget = {
+          x: building.x + building.width / 2,
+          y: building.y + building.height + 250,
+        };
+        for (let attempt = 0; attempt < 20 && !(await doorVisible()); attempt += 1) {
+          const position = await readConfirmedPosition(page);
+          assert.ok(position !== null, 'sin posición confirmada para acercarse a la puerta');
+          const key =
+            Math.abs(doorTarget.x - position.x) > 150
+              ? position.x < doorTarget.x
+                ? 'd'
+                : 'a'
+              : position.y > doorTarget.y
+                ? 'w'
+                : position.y < doorTarget.y
+                  ? 's'
+                  : null;
+          if (key === null) break;
+          await pressConfirmedStep(
+            page,
+            key,
+            network,
+            [],
+            { label: 'acercarse-a-puerta', target: doorTarget },
+            expectedWalls,
+          );
+        }
+      }
       // El jugador sigue dentro del radio de la bodega: la puerta se ofrece.
       await page.getByTestId('door-prompt').waitFor({ state: 'visible', timeout: 10_000 });
       const before = await readDoor();
