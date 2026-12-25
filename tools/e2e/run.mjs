@@ -1646,8 +1646,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const doorVisible = () =>
         page
           .getByTestId('door-prompt')
-          .waitFor({ state: 'visible', timeout: 600 })
-          .then(() => true)
+          .isVisible()
           .catch(() => false);
       if (!(await doorVisible())) {
         const scenes = JSON.parse(
@@ -1659,24 +1658,35 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         const pilot = scenes.find((entry) => entry.sceneId === 'barrio-primer-encuentro');
         const building = pilot?.buildings.find((entry) => entry.archetype === 'bodega');
         assert.ok(building !== undefined, 'la escena del piloto debe incluir la bodega');
-        const doorTarget = {
-          x: building.x + building.width / 2,
-          y: building.y + building.height + 250,
-        };
-        for (let attempt = 0; attempt < 20 && !(await doorVisible()); attempt += 1) {
+        // El vano está en el borde sur del edificio; la puerta se ofrece a
+        // 30 px (750 unidades). Se apunta a 300 unidades al sur y se corrige
+        // con pasos confirmados. El margen muerto (250) absorbe pasos de unos
+        // cientos de unidades sin oscilar; esperar la visibilidad antes de
+        // cada paso hacía crecer el siguiente salto hasta ~2 000 unidades.
+        const door = { x: building.x + building.width / 2, y: building.y + building.height };
+        const doorTarget = { x: door.x, y: door.y + 300 };
+        for (let attempt = 0; attempt < 40 && !(await doorVisible()); attempt += 1) {
           const position = await readConfirmedPosition(page);
           assert.ok(position !== null, 'sin posición confirmada para acercarse a la puerta');
+          const dx = doorTarget.x - position.x;
+          const dy = doorTarget.y - position.y;
           const key =
-            Math.abs(doorTarget.x - position.x) > 150
-              ? position.x < doorTarget.x
-                ? 'd'
-                : 'a'
-              : position.y > doorTarget.y
-                ? 'w'
-                : position.y < doorTarget.y
+            Math.abs(dx) > 250 || Math.abs(dy) > 250
+              ? Math.abs(dx) >= Math.abs(dy)
+                ? dx > 0
+                  ? 'd'
+                  : 'a'
+                : dy > 0
                   ? 's'
-                  : null;
-          if (key === null) break;
+                  : 'w'
+              : null;
+          if (key === null) {
+            await page
+              .getByTestId('door-prompt')
+              .waitFor({ state: 'visible', timeout: 800 })
+              .catch(() => undefined);
+            continue;
+          }
           await pressConfirmedStep(
             page,
             key,
@@ -2089,12 +2099,21 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
 
     await step('destino-cancelado', async () => {
       const current = await settleMovement(page);
-      const candidates = destinationCandidates(current, [
-        { x: 8_600, y: 7_600 },
-        { x: 12_500, y: 6_500 },
-        { x: 3_500, y: 9_500 },
-        { x: 14_500, y: 12_000 },
-      ]);
+      // Primero las esquinas opuestas: la ruta dura varios segundos aunque el
+      // HUD tarde en confirmar el primer tramo, y sigue activa al pulsar la
+      // tecla de cancelación.
+      const candidates = [
+        { x: 800, y: 800 },
+        { x: 23_000, y: 15_000 },
+        { x: 800, y: 15_000 },
+        { x: 23_000, y: 800 },
+        ...destinationCandidates(current, [
+          { x: 8_600, y: 7_600 },
+          { x: 12_500, y: 6_500 },
+          { x: 3_500, y: 9_500 },
+          { x: 14_500, y: 12_000 },
+        ]),
+      ];
       let walking = false;
       let from = network.length;
       for (const candidate of candidates) {
@@ -2111,6 +2130,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       validateMovements(destinationMoves, 'destino-cancelado (tramo automático)', {
         expectedWalls,
       });
+      assert.equal(
+        await page.getByTestId('destination-cancel').isEnabled(),
+        true,
+        'la ruta debe seguir activa al pulsar la tecla de cancelación',
+      );
       const cancelFrom = network.length;
       // La pulsación puede perderse si coincide con un repintado o un cambio
       // de foco: se mantiene la tecla hasta que el servidor recibe la

@@ -687,6 +687,16 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   mercado. El arnés suelta la tecla con la primera respuesta y solo admite
   un rechazo posterior a la confirmación si no cambia la posición. Reproducido
   y superado en local el flujo completo de 768×1024 con PostgreSQL 16.
+- E2E real, quinto run (`51851633463`, HEAD `6c87fb39`): 360×640 completo;
+  390×844 falló en `destino-cancelado` sin petición de movimiento al pulsar
+  `ArrowRight`; el mismo flujo pasó completo en local con 390×844.
+- E2E real, sexto run (`51854344106`, HEAD `bfb34b67`): 360×640 y 390×844
+  completos; 768×1024 volvió a fallar antes de entrar en la bodega: el bucle
+  de acercamiento oscilaba este-oeste porque esperar `door-prompt` (600 ms)
+  antes de cada paso hacía que el siguiente salto fuese de ~2 000 unidades y
+  el margen fijo de ±150 nunca se cumplía. El arnés apunta ahora a 300
+  unidades al sur del vano, con margen muerto de 250 y sin esperas previas a
+  cada paso.
 - Verificación local de esta rama (HEAD `afbe23b3`): pruebas web 511/511 (61
   archivos), `npm test` completo, typecheck, lint, format, build,
   `design:check`, `validate.mjs` PASS (12 assets), `assets:test` 36/36,
