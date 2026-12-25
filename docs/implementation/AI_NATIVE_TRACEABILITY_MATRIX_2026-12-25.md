@@ -2,25 +2,26 @@
 
 **Regla:** cero LLM, modelos generativos, embeddings, RAG o servicios externos de inferencia.
 **Base:** rama `feat/ai-native-intelligences-2026-12-25`.
-**Evidencia:** comandos ejecutados sobre PostgreSQL 17 real y el SHA final de la rama.
+**Evidencia:** comandos ejecutados sobre PostgreSQL 17 real y el SHA de código `8d65ad34f2f97880f37adc053e67dcfd4be0d7f0`.
 
 | # | Requisito | Código | Pruebas | Estado | Dependencia | Cambio |
 |---|---|---|---|---|---|---|
 | 1 | Prohibición total de inferencia externa | No hay SDK, clave, proveedor ni cliente de inferencia; `docs/architecture/AI_ARCHITECTURE.md` fija AI-001 | `npm run test:tools` (escaneo de secretos), revisión de dependencias | Cumplido | Ninguna | Documento corregido para eliminar el adaptador LLM opcional |
 | 2 | Conversación escrita, intents, variantes, contexto y transiciones | `packages/dialogue`, `packages/game-store/src/npc-dialogue.ts`, `services/api/src/dialogue.ts` | 62 pruebas de diálogo + 9 de API | Implementado y probado | PostgreSQL, contenido versionado | Sin cambio en esta fase; se verificó que PR #139 no aporta catálogo |
-| 3 | Comportamiento NPC, necesidades y metas | `packages/npc`, `packages/priority` | 42 + 11 | Implementado y probado | Dominio y runtime | Sin reconstrucción |
-| 4 | Percepción y conocimiento acotado | `packages/npc/src/knowledge.ts` | Incluido en 42 | Implementado y probado | Mundo autoritativo | Sin reconstrucción |
-| 5 | Memoria episódica y privacidad | `packages/npc/src/episodic.ts` | Incluido en 42 | Implementado y probado | PostgreSQL | Sin reconstrucción |
-| 6 | Relaciones sociales verificadas | `packages/npc/src/bonds.ts`, `packages/game-store/src/npc-social.ts` | 42 + laboratorio de mundo | Implementado y probado | Acciones NPC y eventos | Sin reconstrucción |
-| 7 | Economía inteligente sin ledger paralelo | `packages/economic-intelligence`, `packages/game-store/src/npc-market.ts`, `packages/economy-world/src/merchant.ts` | 7 + 12 + laboratorio de mundo | Implementado y probado | `npc_provision`, `npc_purchase`, `economy_state_product` | Migración `0037_npc_market_quotes.sql`; recotización determinista y auditoría |
+| 3 | Comportamiento NPC, necesidades y metas | `packages/npc`, `packages/priority` | 43 + 11 | Implementado y probado | Dominio y runtime | Se añadió la acción contextual `npc.buy` al decisor existente |
+| 4 | Percepción y conocimiento acotado | `packages/npc/src/knowledge.ts` | Incluido en 43 | Implementado y probado | Mundo autoritativo | Sin reconstrucción |
+| 5 | Memoria episódica y privacidad | `packages/npc/src/episodic.ts` | Incluido en 43 | Implementado y probado | PostgreSQL | Sin reconstrucción |
+| 6 | Relaciones sociales verificadas | `packages/npc/src/bonds.ts`, `packages/game-store/src/npc-social.ts` | 43 + laboratorio de mundo | Implementado y probado | Acciones NPC y eventos | Sin reconstrucción |
+| 7 | Economía inteligente sin ledger paralelo | `packages/economic-intelligence`, `packages/game-store/src/npc-market.ts`, `packages/game-store/src/npc-economy.ts`, `packages/economy-world/src/merchant.ts` | 7 + 12 + 28 de economía nacional + laboratorio de mundo | Implementado y probado | `npc_provision`, `npc_purchase`, `economy_state_product`, `economy_employment`, `economy_payroll_*` | Migraciones `0037_npc_market_quotes.sql`, `0039_npc_employment_households.sql`; compra contextual y nómina sin doble pago |
 | 8 | Estado virtual: servicios, cola, políticas y legitimidad | `packages/state-intelligence`, `packages/game-store/src/state-intelligence.ts` | 14 + laboratorio de mundo + 2 de API | Implementado y probado | PostgreSQL; Tesorería solo como presupuesto declarado | Migración `0038_state_intelligence.sql`; worker ejecuta cola y cartera |
 | 9 | Narrativa dinámica por storylets escritos | `packages/narrative`, `packages/game-store/src/narrative-store.ts`, `services/worker/src/narrative.ts` | 9 + laboratorio de mundo | Implementado y probado | Estado narrativo durable | Sin reconstrucción |
 | 10 | Seguridad y detección de anomalías | `packages/safety`, `packages/game-store/src/world-safety.ts` | 7 + laboratorio de mundo + API | Implementado y probado | Cola, reloj, narrativa y heartbeat | Migración `0036_world_safety_heartbeat.sql`; alertas explicables |
 | 11 | Optimización por niveles y presupuesto | `packages/simulation-budget`, `packages/game-store/src/npc-autonomy.ts` | 8 + laboratorio de mundo | Implementado y probado | Cola durable y reloj | `scheduleDue` asigna detallado/lote/agregado y promociona urgencias |
-| 12 | Mundo autónomo sin jugadores | `services/worker/src/main.ts`, `packages/game-store/src/npc-autonomy.ts` | `npm run test:world-lab` | Implementado y probado | PostgreSQL 17, migraciones | Worker late, recotiza, ejecuta Estado y evalúa seguridad |
-| 13 | Superficies de lectura autenticadas | `services/api/src/npc.ts`, `services/api/src/server.ts` | 14 pruebas API | Implementado y probado | Sesión de jugador o administración | `GET /market/quotes`, `GET /admin/state`, `GET /admin/npcs/safety` |
-| 14 | Migraciones aditivas y compatibilidad | `db/migrations/0036..0038`, `tools/migrations/run.mjs` | `npm run test:migrations` | Implementado y probado | Migraciones históricas intactas | No se reescribió ninguna migración aplicada |
+| 12 | Mundo autónomo sin jugadores | `services/worker/src/main.ts`, `packages/game-store/src/npc-autonomy.ts`, `packages/game-store/src/npc-economy.ts`, `packages/game-store/src/npc-household.ts` | `npm run test:world-lab` | Implementado y probado | PostgreSQL 17, migraciones | Worker late, recotiza, ejecuta Estado, evalúa seguridad, emplea NPC, registra hogares y turnos y compra provisiones |
+| 13 | Superficies de lectura autenticadas | `services/api/src/npc.ts`, `services/api/src/server.ts` | 168 pruebas API | Implementado y probado | Sesión de jugador o administración | `GET /market/quotes`, `GET /admin/state`, `GET /admin/npcs/safety`, `GET /npcs/:npcId/household`, `GET /admin/world/overview` |
+| 14 | Migraciones aditivas y compatibilidad | `db/migrations/0036..0040`, `tools/migrations/run.mjs` | `npm run test:migrations` | Implementado y probado | Migraciones históricas intactas | No se reescribió ninguna migración aplicada; `0039` y `0040` se difieren en la prueba de actualización |
 | 15 | Revisión de PR #139 sin fusionar | `docs/implementation/AI_NATIVE_IMPLEMENTATION_STATUS.md` §7 | Inspección de 138 archivos y del proveedor de diálogo | Revisado, no reutilizado | PR #139 Draft | Sin fusión; migraciones `0033/0034` de esa PR no se usan |
+| 16 | Sociedad autónoma: empleo, hogares, turnos y compras | `packages/economy-world/src/catalog.ts`, `packages/game-store/src/npc-economy.ts`, `packages/game-store/src/npc-household.ts`, `packages/game-store/src/npc-autonomy.ts`, `packages/npc/src/routine.ts` | `npm run test:world-lab`, 28 de economía nacional, 43 de NPC, 168 de API | Implementado y probado | `economy_job`, `economy_employment`, `npc_household`, `npc_work_shift`, `npc_purchase` | Migraciones `0039` y `0040`; nómina sin doble pago, turnos y compra contextual |
 
 ## Límites
 

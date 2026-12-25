@@ -2,7 +2,7 @@
 
 **Rama:** `feat/ai-native-intelligences-2026-12-25`
 **Base de código:** `31798b3` (motor de diálogo), `886353b` (NPC), `83d6e04` (prioridades y comercio), `4e8cf74` (narrativa y Estado), `2d06340` (API de diálogo).
-**Último commit verificado:** `4ae671351a47f2af3f5b94f3609b55bf7908f88e` (mundo autónomo, vínculos y narrativa durable).
+**Último commit de código verificado:** `8d65ad34f2f97880f37adc053e67dcfd4be0d7f0` (empleo NPC, hogares, turnos y compras contextuales).
 **Regla:** cero LLM, modelos generativos, embeddings, RAG, servicios externos de inferencia y dependencias de inferencia. Todo el contenido es escrito, versionado y validado.
 
 Requiere la PR #140 para las fuentes AI-001 que se citan (`docs/architecture/AI_ARCHITECTURE.md` y el prompt operativo); el código de esta rama no depende de esos archivos.
@@ -13,20 +13,21 @@ Este documento registra lo que **está implementado y probado** en esta rama. No
 
 | # | Inteligencia | Estado en esta rama | Módulos | Pruebas |
 |---|---|---|---|---|
-| 1 | Comportamiento NPC | Extendido sobre `@nemesis/npc` existente | `packages/npc` | 42 |
-| 2 | Percepción y conocimiento | Implementado conocimiento acotado por lugar, rol, relación y caducidad | `packages/npc/src/knowledge.ts` | incluido en 42 |
-| 3 | Memoria | Episódica con privacidad, consolidación, retención y recuerdo | `packages/npc/src/episodic.ts` | incluido en 42 |
+| 1 | Comportamiento NPC | Extendido sobre `@nemesis/npc` existente | `packages/npc` | 43 |
+| 2 | Percepción y conocimiento | Implementado conocimiento acotado por lugar, rol, relación y caducidad | `packages/npc/src/knowledge.ts` | incluido en 43 |
+| 3 | Memoria | Episódica con privacidad, consolidación, retención y recuerdo | `packages/npc/src/episodic.ts` | incluido en 43 |
 | 4 | Conversación NPC | Catálogo escrito + selector determinista + API persistente | `packages/dialogue`, `services/api/src/dialogue.ts`, `packages/game-store/src/npc-dialogue.ts` | 62 + 9 |
-| 5 | Inteligencia social | Vínculos con eventos verificados, topes diarios e idempotencia; persistencia bidireccional al conversar | `packages/npc/src/bonds.ts`, `packages/game-store/src/npc-social.ts` | incluido en 42 + laboratorio de mundo |
-| 6 | Inteligencia económica | Reposición, rebajas, venta y **cotización NPC determinista** con auditoría; ledger intacto | `packages/economy-world/src/merchant.ts`, `packages/economic-intelligence`, `packages/game-store/src/npc-market.ts` | 12 + 7 + laboratorio de mundo |
+| 5 | Inteligencia social | Vínculos con eventos verificados, topes diarios e idempotencia; persistencia bidireccional al conversar | `packages/npc/src/bonds.ts`, `packages/game-store/src/npc-social.ts` | incluido en 43 + laboratorio de mundo |
+| 6 | Inteligencia económica | Reposición, rebajas, venta, **cotización NPC determinista** y compra contextual dentro de la transacción NPC; ledger intacto | `packages/economy-world/src/merchant.ts`, `packages/economic-intelligence`, `packages/game-store/src/npc-market.ts`, `packages/game-store/src/npc-economy.ts` | 12 + 7 + 28 de economía nacional + laboratorio de mundo |
 | 7 | Prioridades y metas | Urgencia, plazos, compromiso, crisis y factibilidad | `packages/priority` | 11 |
 | 8 | Estado virtual (NGE) | Servicios, cola, legitimidad y cartera de políticas **persistidas y ejecutadas por el worker** | `packages/state-intelligence`, `packages/game-store/src/state-intelligence.ts` | 14 + laboratorio de mundo + API |
 | 9 | Narrativa | Director de storylets escritos con arcos, tensión y enfriamiento; estado y crónica durables en el worker | `packages/narrative`, `packages/game-store/src/narrative-store.ts`, `services/worker/src/narrative.ts` | 9 + laboratorio de mundo |
 | 10 | Asistencia al jugador | Catálogo de ayuda escrito y motor de ayuda existente | `packages/dialogue/src/packs/help-es.ts` | incluido en 62 |
 | 11 | Ambiental y clima | Clima y ambiente local deterministas, conectados al diálogo | `packages/environment` | 8 |
-| 12 | Mundo autónomo sin jugadores | Reloj continuo, cola NPC durable, reanudación tras reinicio, lazos sociales, latidos narrativos, mercado, Estado y seguridad | `packages/game-store/src/npc-autonomy.ts`, `services/worker/src/main.ts` | laboratorio de mundo |
+| 12 | Mundo autónomo sin jugadores | Reloj continuo, cola NPC durable, reanudación tras reinicio, lazos sociales, latidos narrativos, mercado, Estado, seguridad, empleo, hogares, turnos y compras | `packages/game-store/src/npc-autonomy.ts`, `services/worker/src/main.ts` | laboratorio de mundo |
 | 13 | Optimización adaptativa | Presupuesto de simulación por niveles (detallado, lote, agregado), promociones por urgencia y cadencia | `packages/simulation-budget` | 8 |
 | 14 | Seguridad operativa | Latido del worker, detección de reloj futuro, cola atascada, NPC sin simular y narrativa detenida; alertas explicables | `packages/safety`, `packages/game-store/src/world-safety.ts` | 7 + laboratorio de mundo + API |
+| 15 | Sociedad autónoma | Empleo formal, nómina sin doble pago, hogares persistidos, turnos ligados al empleo y compra contextual | `packages/economy-world/src/catalog.ts`, `packages/game-store/src/npc-economy.ts`, `packages/game-store/src/npc-household.ts`, `packages/game-store/src/npc-autonomy.ts` | `npm run test:world-lab`, 28 de economía nacional, 168 de API |
 
 ## 2. Conversación NPC
 
@@ -60,11 +61,22 @@ durable:
 7. El Estado virtual atiende su cola, planifica cartera y mide legitimidad.
 8. El presupuesto adaptativo decide el nivel de simulación y la seguridad
    operativa alerta si el worker deja de latir.
+9. Los NPC con puesto escrito trabajan para `servicios_barrio`, cobran por la
+   nómina nacional y dejan un turno ligado a su empleo. `payDailyWages` no paga
+   dos veces a quien ya tiene empleo.
+10. Los hogares del barrio son filas persistidas con miembros y jefe de hogar;
+    no son una cohorte agregada ni un saldo compartido.
+11. Cuando un NPC no tiene comida, tiene dinero y está en bodega o mercado,
+    compra una provisión en la misma transacción de su acción. El pago va de su
+    cartera al mercado estatal y queda `npc_purchase` como auditoría.
 
 Superficies de lectura autenticadas:
 
 - `GET /worlds/:worldId/npcs/:npcId/bonds` — vínculos de ida y vuelta.
 - `GET /worlds/:worldId/chronicle` — estado narrativo y últimos latidos.
+- `GET /worlds/:worldId/npcs/:npcId/household` — hogar persistido del NPC.
+- `GET /worlds/:worldId/admin/world/overview` — agentes, empleo, hogares,
+  turnos, cola y actividad reciente; exige administración.
 
 El laboratorio `tools/world-lab/run.mjs` levanta PostgreSQL 17, aplica las
 migraciones y demuestra con `character = 0` que el reloj, seis NPC, la
@@ -82,6 +94,12 @@ reanudación de la cola, los vínculos y la narrativa avanzan solos.
   laboratorio demuestra que dos ejecuciones con la misma observación coinciden y
   que el número de asientos no cambia.
 - `GET /worlds/:worldId/market/quotes` expone las cotizaciones autenticadas.
+- `NpcEconomyStore.ensureEmployment` ocupa puestos reales de `economy_job` con
+  una clave única por mundo, puesto y trabajador. No crea puestos ni dinero.
+- `payDailyWages` solo paga el estipendio a NPC sin empleo; la nómina nacional
+  paga al empleado. Así se evita el doble pago.
+- La compra contextual usa `buyProvisionsInTransaction`: cartera bloqueada,
+  asiento validado, provisión y `npc_purchase` en la misma transacción.
 
 ## 5. Estado virtual conectado
 
@@ -125,12 +143,15 @@ npm run typecheck
 npm run lint
 npm test
 npm run test:migrations
-npm run test:dialogue-lab   # requiere LD_LIBRARY_PATH si falta libpq
-npm run test:world-lab      # mundo autónomo, mercado, Estado y seguridad
+npm run test:portal
+npm run test:economy-world
+npm test -w @nemesis/npc
+npm test -w @nemesis/api
+npm run test:world-lab      # mundo autónomo, empleo, hogares, compras, mercado, Estado y seguridad
 npm run design:check        # no hay cambios de UI, pero el control es obligatorio
 ```
 
-El laboratorio de diálogo usa PostgreSQL 17 real: aplica todas las migraciones, comprueba hechos, memoria, auditoría sin texto y conflicto de turno. El laboratorio de mundo comprueba que no hace falta ninguna fila de jugador para que el mundo viva, que el presupuesto adaptativo no pierde hechos, que el mercado es reproducible y no crea asientos, que la cola estatal decide con reglas escritas y que la seguridad distingue un mundo sano de un worker detenido.
+El laboratorio de diálogo usa PostgreSQL 17 real: aplica todas las migraciones, comprueba hechos, memoria, auditoría sin texto y conflicto de turno. El laboratorio de mundo comprueba que no hace falta ninguna fila de jugador para que el mundo viva, que el presupuesto adaptativo no pierde hechos, que el mercado es reproducible y no crea asientos, que la cola estatal decide con reglas escritas y que la seguridad distingue un mundo sano de un worker detenido. También comprueba cuatro empleos NPC, dos hogares, nómina sin doble pago, un turno ligado a `job-barrio-bodega` y una compra contextual que descuenta exactamente el precio de la cartera.
 
 ## 9. Límites explícitos
 
@@ -140,5 +161,8 @@ El laboratorio de diálogo usa PostgreSQL 17 real: aplica todas las migraciones,
 - La presencia física del jugador necesita un puerto autoritativo antes de exponer el diálogo en `/juego`.
 - El Estado virtual no ejecuta sanciones ni debita presupuestos: produce evaluaciones, colas y carteras que deben pasar por los servicios dueños y autorización humana cuando corresponda.
 - Las cotizaciones NPC ajustan precios de provisiones, no la economía estatal ni el ledger.
+- El empleo individual cubre cuatro puestos escritos; los demás NPC conservan estipendio hasta ampliar el catálogo.
+- Los hogares no comparten saldo automáticamente ni ejecutan transferencias internas.
+- La compra contextual ocurre en bodega o mercado; no hay reparto a domicilio.
 - La seguridad operativa alerta y pide revisión humana; no bloquea ni sanciona.
 - Los documentos obligatorios de IA viven en la PR #140; esta rama los cita desde su head y no los duplica.
