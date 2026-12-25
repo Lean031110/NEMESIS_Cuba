@@ -1,8 +1,10 @@
 # Estado de implementación de inteligencias propias — AI-001
 
 **Rama:** `feat/ai-native-intelligences-2026-12-25`
-**Base de código:** `9fd6295` (motor de diálogo), `d986ee7` (NPC), `8367bf5` (prioridades y comercio), `92f88cd` (narrativa y Estado), `6aa138b` (API de diálogo).
+**Base de código:** `31798b3` (motor de diálogo), `886353b` (NPC), `83d6e04` (prioridades y comercio), `4e8cf74` (narrativa y Estado), `2d06340` (API de diálogo).
 **Regla:** cero LLM, modelos generativos, embeddings, RAG, servicios externos de inferencia y dependencias de inferencia. Todo el contenido es escrito, versionado y validado.
+
+Requiere la PR #140 para las fuentes AI-001 que se citan (`docs/architecture/AI_ARCHITECTURE.md` y el prompt operativo); el código de esta rama no depende de esos archivos.
 
 Este documento registra lo que **está implementado y probado** en esta rama. No asciende por sí solo el estado de `docs/architecture/AI_ARCHITECTURE.md`; la evidencia son los comandos y SHA citados.
 
