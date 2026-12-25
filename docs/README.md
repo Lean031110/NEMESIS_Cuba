@@ -146,6 +146,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | `../README.md` | Presentación del producto y lectura obligatoria |
 | `../AGENT_GUIDE.md` | Reglas de trabajo para agentes |
 | `../MASTER_PROMPT.md` | Prompt maestro de arquitectura |
+| `implementation/AI_NATIVE_SYSTEMS_NO_LLM_IMPLEMENTATION_PROMPT.md` | Prompt operativo para implementar progresivamente las inteligencias propias sin LLM |
 
 ## 3. Fuentes canónicas por dominio
 
