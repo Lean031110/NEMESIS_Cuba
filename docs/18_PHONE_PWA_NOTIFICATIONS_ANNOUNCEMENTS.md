@@ -4,7 +4,7 @@
 
 ## 1. Teléfono virtual
 
-El teléfono es la interfaz principal para gestión; debe permanecer disponible en el juego. En PC puede mostrarse fijo en una esquina como dispositivo compacto y expandirse al abrir una aplicación. En móvil se usa un botón/gesto fijo que abre el teléfono a pantalla completa o en panel, sin tapar permanentemente el mapa.
+El centro de aplicaciones es la interfaz principal de gestión y permanece accesible desde el mundo mediante el botón «Mi teléfono». En PC y landscape se abre como workspace amplio adaptable, no como dispositivo físico pequeño fijo en una esquina. En móvil ocupa el viewport completo. Al abrirlo sustituye el HUD; al cerrarlo restaura mundo, posición y cámara. El reloj mundial y la simulación continúan.
 
 El jugador puede elegir:
 - **Diseño predeterminado:** distribución recomendada por el juego.
