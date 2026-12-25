@@ -135,6 +135,10 @@ La puerta de entrada es **`docs/README.md`**. Para precedencia, fuentes oficiale
 
 La apariencia del mundo sigue VIS-001: las estructuras equivalentes (por ejemplo, bancos) comparten el mismo prefab entre Camagüey, La Habana y todas las provincias; las zonas costeras incorporan mar, playas y elementos litorales donde la geografía lo justifique; las viviendas tienen fachadas comunes por categoría económica y cada jugador personaliza el interior dentro de los límites de su casa. La fuente canónica es [docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md](docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
+## Experiencia visual principal
+
+La jerarquía aprobada para la experiencia jugable es mundo 2D a pantalla completa, HUD compacto y centro de aplicaciones que sustituye temporalmente el HUD: [UX-001 — Mundo a pantalla completa, HUD persistente y centro de aplicaciones](docs/ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md). Especifica el destino, no afirma que la interfaz ya esté implementada.
+
 ## Motor de juego: estado de la decisión
 
 Decisión vigente NC-068: **Phaser 4 + TypeScript** para el mundo 2D web; **React + Vite** para portal, teléfono y paneles. El benchmark de aceptación en Android modesto y navegador móvil sigue pendiente. Godot 4 y Defold no se desarrollarán en paralelo. No se construirá un motor gráfico propio.
