@@ -28,7 +28,11 @@ concurrency:
 jobs:
   preflight:
     name: Comprobar secretos y rama
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/frontend-progressive-development'
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      github.ref == 'refs/heads/feature/frontend-progressive-development' ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/integration/base-ready-v1')
     environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 5
