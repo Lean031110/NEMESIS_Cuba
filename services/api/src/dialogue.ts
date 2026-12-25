@@ -27,6 +27,7 @@ import {
   type StockSignal,
 } from '@nemesis/dialogue';
 import { localMinuteOfWeek, resolveRoutineSlot, type NpcRoutine } from '@nemesis/npc';
+import { weatherFor } from '@nemesis/environment';
 import type { NpcDialogueFacts, SaveDialogueTurnInput } from '@nemesis/game-store';
 
 export interface DialogueRouteOptions {
@@ -239,7 +240,14 @@ export function buildDialogueContext(input: {
     },
     events: eventsFor(input.facts, input.nowMs),
     work: null,
-    weather: null,
+    weather: (() => {
+      const weather = weatherFor({ worldId: input.worldId, nowMs: input.nowMs });
+      return {
+        condition: weather.condition,
+        summary: weather.summary,
+        isDaylight: weather.isDaylight,
+      };
+    })(),
     help: null,
     memory: input.memory,
   };

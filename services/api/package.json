@@ -18,6 +18,7 @@
     "@nemesis/economy": "*",
     "@nemesis/economy-store": "*",
     "@nemesis/economy-world": "*",
+    "@nemesis/environment": "0.1.0",
     "@nemesis/game-store": "*",
     "@nemesis/kernel": "*",
     "@nemesis/notifications": "*",

@@ -2,8 +2,9 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DialogueConflictError, type NpcDialogueFacts } from '@nemesis/game-store';
 
-import { registerDialogueRoutes } from './dialogue.js';
+import { buildDialogueContext, registerDialogueRoutes } from './dialogue.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
+import { emptyMemory } from '@nemesis/dialogue';
 import type {
   DialoguePresencePort,
   DialogueSessionPort,
@@ -97,8 +98,7 @@ async function appWith(options: {
     service: {
       load: (world, player, npc, nowMs) => sessions.load(world, player, npc, nowMs),
       save: (input) => sessions.save(input),
-      facts: async () =>
-        options.factsValue === undefined ? facts() : options.factsValue,
+      facts: async () => (options.factsValue === undefined ? facts() : options.factsValue),
     },
     principals: createStaticTokenPrincipalResolver({
       [TOKEN]: { playerId: PLAYER, worldIds: [WORLD] },
@@ -176,6 +176,20 @@ describe('API de diálogo NPC', () => {
     });
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({ error: 'not_nearby' });
+  });
+
+  it('compone el clima determinista del mundo en el contexto', () => {
+    const context = buildDialogueContext({
+      worldId: WORLD,
+      playerId: PLAYER,
+      facts: facts(),
+      memory: emptyMemory(NOW),
+      nowMs: NOW,
+    });
+    expect(context.weather).not.toBeNull();
+    expect(context.weather?.summary).toContain('°C');
+    expect(context.weather?.condition).toMatch(/^(clear|partly_cloudy|cloudy|rain|storm|heat)$/);
+    expect(context.weather?.isDaylight).toBe(true);
   });
 
   it('responde texto y persiste solo memoria, no el texto', async () => {

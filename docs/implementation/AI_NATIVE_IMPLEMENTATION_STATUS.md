@@ -22,7 +22,8 @@ Este documento registra lo que **está implementado y probado** en esta rama. No
 | 8 | Estado virtual (NGE) | Servicios, cola, legitimidad y cartera de políticas | `packages/state-intelligence` | 14 |
 | 9 | Narrativa | Director de storylets escritos con arcos, tensión y enfriamiento | `packages/narrative` | 9 |
 | 10 | Asistencia al jugador | Catálogo de ayuda escrito y motor de ayuda existente | `packages/dialogue/src/packs/help-es.ts` | incluido en 62 |
-| 11 | Ambiental / seguridad / optimización adaptativa | **No implementado en esta rama** | — | — |
+| 11 | Ambiental y clima | Clima y ambiente local deterministas, conectados al diálogo | `packages/environment` | 8 |
+| — | Seguridad y optimización adaptativa | **No implementado en esta rama** | — | — |
 
 ## 2. Conversación NPC
 
