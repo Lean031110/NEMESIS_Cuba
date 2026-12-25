@@ -104,7 +104,8 @@ async function main() {
       const companies = await world.listCompanies(WORLD, 'ana');
       assert.ok(goods.length >= 30, 'catálogo insuficiente');
       assert.ok(recipes.length >= 20, 'recetas insuficientes');
-      assert.equal(companies.length, 12);
+      assert.equal(companies.length, 13);
+      assert.ok(companies.some((company) => company.companyId === 'servicios_barrio'));
       assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
     });
 

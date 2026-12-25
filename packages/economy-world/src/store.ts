@@ -463,6 +463,9 @@ export class EconomyWorldStore implements WorldEconomyService {
     const cohortIds = COHORT_SEEDS.map((cohort) => cohort.cohortId);
     let jobIndex = 0;
     for (const job of JOB_SEEDS) {
+      // Los puestos de Servicios del Barrio se reservan a NPC individuales;
+      // las cohortes agregadas no deben ocuparlos antes de que existan.
+      if (job.companyId === 'servicios_barrio') continue;
       const cohortId = cohortIds[jobIndex % cohortIds.length];
       if (cohortId === undefined) break;
       jobIndex += 1;

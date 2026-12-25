@@ -35,11 +35,40 @@ export interface NpcAuditPort {
 export interface NpcAutonomyPort {
   queueStats(worldId: string): Promise<unknown>;
   recentRuns(worldId: string, limit?: number): Promise<unknown[]>;
+  worldOverview(worldId: string): Promise<unknown>;
+}
+
+export interface NpcHouseholdPort {
+  householdForNpc(worldId: string, npcId: string): Promise<unknown | null>;
 }
 
 export interface InstitutionPort {
   listInstitutions(worldId: string): Promise<unknown[]>;
   getInstitution(worldId: string, institutionId: string): Promise<unknown>;
+}
+
+export interface NpcSocialPort {
+  listBonds(worldId: string, npcId: string, limit?: number): Promise<unknown[]>;
+  recentEncounters(worldId: string, limit?: number): Promise<unknown[]>;
+}
+
+export interface NarrativePort {
+  latest(worldId: string, limit?: number): Promise<unknown[]>;
+  state(worldId: string): Promise<unknown>;
+}
+
+export interface NpcSafetyPort {
+  evaluate(worldId: string, nowMs?: number): Promise<unknown>;
+}
+
+export interface NpcMarketPort {
+  latest(worldId: string, limit?: number): Promise<readonly unknown[]>;
+}
+
+export interface NpcStatePort {
+  latestPolicy(worldId: string): Promise<unknown>;
+  latestLegitimacy(worldId: string): Promise<unknown>;
+  listRequests(worldId: string, limit?: number): Promise<readonly unknown[]>;
 }
 
 export interface NpcRouteOptions {
@@ -49,6 +78,12 @@ export interface NpcRouteOptions {
   readonly audit?: NpcAuditPort;
   readonly autonomy?: NpcAutonomyPort;
   readonly institutions?: InstitutionPort;
+  readonly social?: NpcSocialPort;
+  readonly households?: NpcHouseholdPort;
+  readonly narrative?: NarrativePort;
+  readonly safety?: NpcSafetyPort;
+  readonly market?: NpcMarketPort;
+  readonly state?: NpcStatePort;
   readonly now?: () => number;
 }
 
@@ -154,6 +189,144 @@ export function registerNpcRoutes(app: FastifyInstance, options: NpcRouteOptions
       } catch {
         return reply.code(404).send({ error: 'institution_not_found' });
       }
+    },
+  );
+
+  app.get<{
+    Params: { worldId: string; npcId: string };
+    Querystring: { limit?: string };
+  }>('/worlds/:worldId/npcs/:npcId/bonds', async (request, reply) => {
+    const access = await authorizePlayer(request, options.principals, request.params.worldId);
+    if (!access.ok) return reply.code(access.status).send({ error: 'unauthorized' });
+    if (options.social === undefined) {
+      return reply.code(503).send({ error: 'social_unavailable' });
+    }
+    const limit = parseLimit(request.query.limit);
+    if (limit === null) return reply.code(400).send({ error: 'invalid_limit' });
+    try {
+      await options.service.getPublic(request.params.worldId, request.params.npcId);
+    } catch {
+      return reply.code(404).send({ error: 'npc_not_found' });
+    }
+    return reply.send({
+      bonds: await options.social.listBonds(request.params.worldId, request.params.npcId, limit),
+    });
+  });
+
+  app.get<{ Params: { worldId: string; npcId: string } }>(
+    '/worlds/:worldId/npcs/:npcId/household',
+    async (request, reply) => {
+      const { worldId, npcId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId) || !NPC_ID_PATTERN.test(npcId)) {
+        return reply.code(404).send({ error: 'npc_not_found' });
+      }
+      const access = await authorizePlayer(request, options.principals, worldId);
+      if (!access.ok) return reply.code(access.status).send({ error: 'unauthorized' });
+      if (options.households === undefined) {
+        return reply.code(503).send({ error: 'households_unavailable' });
+      }
+      try {
+        await options.service.getPublic(worldId, npcId);
+      } catch {
+        return reply.code(404).send({ error: 'npc_not_found' });
+      }
+      const household = await options.households.householdForNpc(worldId, npcId);
+      if (household === null) return reply.code(404).send({ error: 'household_not_found' });
+      return reply.send({ worldId, npcId, household });
+    },
+  );
+
+  app.get<{
+    Params: { worldId: string };
+    Querystring: { limit?: string };
+  }>('/worlds/:worldId/chronicle', async (request, reply) => {
+    const access = await authorizePlayer(request, options.principals, request.params.worldId);
+    if (!access.ok) return reply.code(access.status).send({ error: 'unauthorized' });
+    if (options.narrative === undefined) {
+      return reply.code(503).send({ error: 'narrative_unavailable' });
+    }
+    const limit = parseLimit(request.query.limit);
+    if (limit === null) return reply.code(400).send({ error: 'invalid_limit' });
+    return reply.send({
+      state: await options.narrative.state(request.params.worldId),
+      beats: await options.narrative.latest(request.params.worldId, limit),
+    });
+  });
+
+  app.get<{ Params: { worldId: string }; Querystring: { limit?: string } }>(
+    '/worlds/:worldId/market/quotes',
+    async (request, reply) => {
+      const { worldId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const access = await authorizePlayer(request, options.principals, worldId);
+      if (!access.ok) {
+        return reply
+          .code(access.status)
+          .send({ error: access.status === 401 ? 'unauthenticated' : 'forbidden' });
+      }
+      if (options.market === undefined) {
+        return reply.code(503).send({ error: 'market_unavailable' });
+      }
+      const limit = parseLimit(request.query.limit);
+      if (limit === null) return reply.code(400).send({ error: 'invalid_limit' });
+      return { worldId, items: await options.market.latest(worldId, limit) };
+    },
+  );
+
+  app.get<{ Params: { worldId: string }; Querystring: { limit?: string } }>(
+    '/worlds/:worldId/admin/state',
+    async (request, reply) => {
+      const { worldId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const actor = options.admins === undefined ? null : await options.admins.resolve(request);
+      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
+      if (options.state === undefined) {
+        return reply.code(503).send({ error: 'state_unavailable' });
+      }
+      const limit = parseLimit(request.query.limit);
+      if (limit === null) return reply.code(400).send({ error: 'invalid_limit' });
+      return {
+        worldId,
+        policy: await options.state.latestPolicy(worldId),
+        legitimacy: await options.state.latestLegitimacy(worldId),
+        requests: await options.state.listRequests(worldId, limit),
+      };
+    },
+  );
+
+  app.get<{ Params: { worldId: string } }>(
+    '/worlds/:worldId/admin/npcs/safety',
+    async (request, reply) => {
+      const { worldId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const actor = options.admins === undefined ? null : await options.admins.resolve(request);
+      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
+      if (options.safety === undefined) {
+        return reply.code(503).send({ error: 'safety_unavailable' });
+      }
+      return options.safety.evaluate(worldId, now());
+    },
+  );
+
+  app.get<{ Params: { worldId: string } }>(
+    '/worlds/:worldId/admin/world/overview',
+    async (request, reply) => {
+      const { worldId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const actor = options.admins === undefined ? null : await options.admins.resolve(request);
+      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
+      if (options.autonomy === undefined) {
+        return reply.code(503).send({ error: 'simulation_unavailable' });
+      }
+      return reply.send(await options.autonomy.worldOverview(worldId));
     },
   );
 

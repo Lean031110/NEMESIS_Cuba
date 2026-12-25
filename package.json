@@ -19,11 +19,11 @@
     "lint": "eslint .",
     "design:check": "node tools/ci/check-design-system.mjs",
     "test:design-system": "node --test tools/ci/check-design-system.test.mjs",
-    "typecheck": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build -w @nemesis/territory && npm run build -w @nemesis/economy && npm run build -w @nemesis/notifications && npm run build -w @nemesis/economy-store && npm run build -w @nemesis/economy-world && npm run build -w @nemesis/policy && npm run build -w @nemesis/npc && npm run build -w @nemesis/game-store && npm run build -w @nemesis/kernel && npm run typecheck --if-present --workspaces",
+    "typecheck": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build -w @nemesis/territory && npm run build -w @nemesis/economy && npm run build -w @nemesis/notifications && npm run build -w @nemesis/economy-store && npm run build -w @nemesis/economy-world && npm run build -w @nemesis/environment && npm run build -w @nemesis/policy && npm run build -w @nemesis/npc && npm run build -w @nemesis/dialogue && npm run build -w @nemesis/priority && npm run build -w @nemesis/state-intelligence && npm run build -w @nemesis/narrative && npm run build -w @nemesis/simulation-budget && npm run build -w @nemesis/safety && npm run build -w @nemesis/economic-intelligence && npm run build -w @nemesis/game-store && npm run build -w @nemesis/kernel && npm run typecheck --if-present --workspaces",
     "test": "npm run test --if-present --workspaces",
     "test:tools": "node --test tools/security/scan-secrets.test.mjs",
     "test:territory-content": "node --test tools/world-content/tests/scene-content.test.mjs tools/world-content/tests/territory-ids.test.mjs",
-    "build": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build -w @nemesis/territory && npm run build -w @nemesis/economy && npm run build -w @nemesis/notifications && npm run build -w @nemesis/economy-store && npm run build -w @nemesis/economy-world && npm run build -w @nemesis/policy && npm run build -w @nemesis/npc && npm run build -w @nemesis/game-store && npm run build -w @nemesis/kernel && npm run build --if-present --workspaces",
+    "build": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build -w @nemesis/territory && npm run build -w @nemesis/economy && npm run build -w @nemesis/notifications && npm run build -w @nemesis/economy-store && npm run build -w @nemesis/economy-world && npm run build -w @nemesis/environment && npm run build -w @nemesis/policy && npm run build -w @nemesis/npc && npm run build -w @nemesis/dialogue && npm run build -w @nemesis/priority && npm run build -w @nemesis/state-intelligence && npm run build -w @nemesis/narrative && npm run build -w @nemesis/simulation-budget && npm run build -w @nemesis/safety && npm run build -w @nemesis/economic-intelligence && npm run build -w @nemesis/game-store && npm run build -w @nemesis/kernel && npm run build --if-present --workspaces",
     "migrate": "npm run build --workspace @nemesis/runtime && node packages/runtime/dist/migrate-cli.js",
     "test:pg-p1": "node tools/p1-foundation/run.mjs",
     "test:pg-p2": "node tools/p2-movement/run.mjs",
@@ -58,7 +58,9 @@
     "test:territory-parity": "node --test tools/territory-parity/parity.test.mjs",
     "test:content": "node --test tools/world-content/tests/scene-content.test.mjs",
     "test:economy-world": "node tools/economy-world/run.mjs",
-    "test:admin-ui": "node tools/admin-lab/ui.mjs"
+    "test:admin-ui": "node tools/admin-lab/ui.mjs",
+    "test:dialogue-lab": "node tools/dialogue-lab/run.mjs",
+    "test:world-lab": "node tools/world-lab/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

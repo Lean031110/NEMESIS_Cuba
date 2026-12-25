@@ -22,7 +22,13 @@
     "@nemesis/npc": "*",
     "@nemesis/policy": "*",
     "@nemesis/runtime": "*",
-    "pg": "^8.13.0"
+    "pg": "^8.13.0",
+    "@nemesis/dialogue": "*",
+    "@nemesis/narrative": "*",
+    "@nemesis/simulation-budget": "0.1.0",
+    "@nemesis/safety": "0.1.0",
+    "@nemesis/economic-intelligence": "0.1.0",
+    "@nemesis/state-intelligence": "0.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

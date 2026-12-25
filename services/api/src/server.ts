@@ -13,7 +13,18 @@ import {
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
 import { EconomyWorldStore } from '@nemesis/economy-world';
-import { NpcAutonomyStore, NpcEconomyStore, PolicyGate, PolicyStore } from '@nemesis/game-store';
+import {
+  NarrativeStore,
+  NpcAutonomyStore,
+  NpcEconomyStore,
+  NpcHouseholdStore,
+  NpcMarketIntelligenceStore,
+  NpcSocialStore,
+  PolicyGate,
+  PolicyStore,
+  StateIntelligenceStore,
+  WorldSafetyStore,
+} from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
@@ -107,6 +118,9 @@ const economyStore = new EconomyStore({
 
 const economyWorldStore = new EconomyWorldStore({ pool, ledger: economyStore });
 const npcEconomy = new NpcEconomyStore({ pool });
+const npcSocial = new NpcSocialStore({ pool });
+const npcHouseholds = new NpcHouseholdStore({ pool });
+const narrativeStore = new NarrativeStore({ pool });
 const npcAutonomy = new NpcAutonomyStore({
   pool,
   owner: 'api-seed',
@@ -115,6 +129,13 @@ const npcAutonomy = new NpcAutonomyStore({
   cycleMs: 60_000,
   economy: npcEconomy,
 });
+const worldSafety = new WorldSafetyStore({
+  pool,
+  autonomy: npcAutonomy,
+  narrative: narrativeStore,
+});
+const npcMarket = new NpcMarketIntelligenceStore({ pool });
+const stateIntelligence = new StateIntelligenceStore({ pool });
 const gameStore = createGameStore({
   pool,
   economy: economyStore,
@@ -347,6 +368,12 @@ const app = buildApp({
     audit: gameStore,
     autonomy: npcAutonomy,
     institutions: npcAutonomy,
+    social: npcSocial,
+    households: npcHouseholds,
+    narrative: narrativeStore,
+    safety: worldSafety,
+    market: npcMarket,
+    state: stateIntelligence,
   },
   missions: {
     service: gameStore,
