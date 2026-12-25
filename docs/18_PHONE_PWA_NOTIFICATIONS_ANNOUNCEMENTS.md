@@ -1,5 +1,7 @@
 # 18 — Teléfono virtual, PWA, widgets, notificaciones y anuncios
 
+> **Nota de precedencia — 2026-12-25:** la organización de apps, carpetas, catálogo y semántica de notificaciones de este documento siguen vigentes. La composición visual y la jerarquía de navegación quedan concretadas por [UX-001 — Mundo a pantalla completa, HUD persistente y centro de aplicaciones](UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md): el mundo pasa a ser la superficie principal y el centro de aplicaciones sustituye al HUD cuando se abre. Las referencias a una carcasa física de smartphone o un dispositivo compacto en PC se consideran metáfora funcional heredada, no requisito visual de la shell definitiva.
+
 ## 1. Teléfono virtual
 
 El teléfono es la interfaz principal para gestión; debe permanecer disponible en el juego. En PC puede mostrarse fijo en una esquina como dispositivo compacto y expandirse al abrir una aplicación. En móvil se usa un botón/gesto fijo que abre el teléfono a pantalla completa o en panel, sin tapar permanentemente el mapa.
