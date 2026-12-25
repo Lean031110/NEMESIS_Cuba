@@ -165,7 +165,7 @@ El núcleo de simulación, economía, NPC y estado debe permanecer independiente
 
 ## Nota de separación con NÉMESIS MCA
 
-Este directorio describe un producto de videojuego. No equivale a implementar ni validar la arquitectura cognitiva experimental de NÉMESIS MCA. El “Estado inteligente” de NÉMESIS CUBA es inicialmente un sistema algorítmico determinista, no una mente artificial consciente ni un LLM. NÉMESIS CUBA mantiene una arquitectura propia y ligera de inteligencias deterministas, independiente de la arquitectura experimental de NÉMESIS MCA. No se integran LLM ni modelos generativos en el juego. Cualquier cambio futuro a esta decisión requiere una nueva aprobación expresa del propietario y una revisión de arquitectura.
+NÉMESIS CUBA mantiene una arquitectura propia y ligera de inteligencias deterministas, independiente de la arquitectura cognitiva experimental de NÉMESIS MCA. El runtime del juego no utiliza LLM, modelos generativos, embeddings, RAG ni proveedores externos de inferencia. Cualquier cambio futuro a AI-001 requiere una nueva aprobación expresa del propietario y una revisión de arquitectura.
 
 ## Riesgo de licencia y publicación
 
