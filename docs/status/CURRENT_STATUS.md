@@ -610,10 +610,11 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
 ## 10. Fase 2 del barrio: interiores y motor visual (2026-12-25)
 
 - Rama: `feat/neighborhood-interiors-phase2`, creada desde el head de la PR
-  #122 (`feat/assets-gallery-generated-foundation`); la PR nueva contra `main`
-  incluye #122 + fase 2. `main` no se modificó; #122 sigue abierta en Draft y
-  sin fusionar. No se aprobó ningún asset, no se abrió el gate y no hubo
-  despliegue.
+  #122 (`feat/assets-gallery-generated-foundation`). La PR #141 está apilada:
+  su base es la rama de #122 y el diff contiene solo los cambios de fase 2 y
+  fase 3; cuando #122 se integre podrá volver a apuntar a `main`. `main` no se
+  modificó; #122 sigue abierta en Draft y sin fusionar. No se aprobó ningún
+  asset, no se abrió el gate y no hubo despliegue.
 - Terreno: las 15 familias tienen consumidor real derivado de la geometría
   autoritativa (`integrated`): calles con bordillo (`curb`), zócalos por
   arquetipo (`patio`, `commercial-tile`, `cobblestone`), senderos (`path`),
@@ -635,7 +636,12 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   pausa al entrar y se reanuda al salir conservando posición y contexto. Las
   acciones reutilizan contratos existentes: mostrador/recepción → app
   `economy`, aula → `missions`, cama → descanso (`api.rest`). No cambió el
-  contrato del servidor. Detalle en `docs/art/INTERIORS_SYSTEM.md`.
+  contrato del servidor. Corrección de fase 3: `InteriorScene.create()` emite
+  el estado inicial (`templateId`, `label`, `nearby: null`) para que el HUD
+  aparezca de inmediato; las emisiones se deduplican, se ignoran tras
+  `shutdown`, y `forgetAtlas` permite recargar los frames al reentrar. El
+  reloj global no se detiene durante el interior. Detalle en
+  `docs/art/INTERIORS_SYSTEM.md`.
 - Ciudadanos: `interact` (18–19), `sit` (20) y `phone` (21–22) se activan con
   acciones reales (usar puerta/objeto, siesta, teléfono abierto, entrada en
   interior); NPC se sientan solo con actividades `Descansando`/`Comiendo`.
@@ -653,24 +659,42 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   ciudadanos, vehículos, efectos e iconos `partially-integrated`; todos siguen
   `draft`, `owner-review-required`, `distributionReady=false`. Catálogo
   regenerado con `produce.mjs`; PNG sin cambios.
-- Verificación local de esta rama: pruebas web 500/500 (59 archivos),
-  typecheck, lint, format, build, `design:check`, `validate.mjs` PASS (12
-  assets), `assets:test` 36/36, determinismo PASS (22 archivos), contenido 14/14,
-  `territory:check`, `audit:deps` (0 vulnerabilidades), `review-sheets` y
-  `visual-check` en 5 viewports, y `performance-check` PASS con 8 recursos.
-  El E2E de `tools/e2e/run.mjs` se actualizó (7 atlas, `doors=5`, paso
-  `interior-bodega`) pero no se ejecutó aquí por no haber backend/PostgreSQL ni
-  navegador del sistema en esta sesión; los laboratorios PG17/18, P1/P2,
-  seguridad y E2E deben tomarse de la CI del HEAD de la PR. No se probó en
-  teléfono físico ni se midieron FPS reales.
+- E2E real (fase 3): el primer run de CI (`51829846955`, HEAD `17624227`)
+  falló en 360×640 con timeout esperando `interior-hud`: `create()` no emitía
+  estado y, lejos del mostrador, React nunca montaba el HUD. No se aumentaron
+  timeouts ni se cambiaron expectativas. La corrección (`ee59dde5`,
+  `afbe23b3`) emite el estado inicial en `create()`, deduplica emisiones,
+  ignora callbacks tras `shutdown`, suelta el listener `pointerdown`, olvida
+  los frames al liberar el atlas y añade regresiones de ciclo de vida, sesión
+  barrio↔interior y reloj global. El paso `interior-bodega` comprueba HUD
+  inmediato, atlas, captura, salida con posición/contexto, reentrada, teclado
+  hasta el mostrador, apertura de Economía, vuelta al mundo con interior y
+  posición intactos y salida final, con traza JSON por viewport.
+- E2E real, segundo run (`51841580291`, HEAD `afbe23b3`): 360×640 y 390×844
+  completaron todo el recorrido; 768×1024 superó el paso de interiores y
+  falló después en `destino-cancelado` porque la pulsación breve de
+  `ArrowRight` se perdió antes de llegar al servidor. No era un fallo de
+  interiores. El E2E mantiene ahora la tecla hasta recibir la intención
+  (hasta dos reintentos) sin rebajar la aserción de cancelación real.
+- Verificación local de esta rama (HEAD `afbe23b3`): pruebas web 511/511 (61
+  archivos), `npm test` completo, typecheck, lint, format, build,
+  `design:check`, `validate.mjs` PASS (12 assets), `assets:test` 36/36,
+  determinismo PASS (22 archivos), contenido 14/14, `territory:check`,
+  `scenes:check`, `audit:deps` (0 vulnerabilidades), `review-sheets`,
+  `visual-check` en 5 viewports y `performance-check` PASS con 8 recursos.
+  El E2E con PostgreSQL/Chromium y los laboratorios PG17/18, P1, P2, economía
+  y seguridad se verifican en la CI del HEAD de la PR; sus resultados se
+  registran en la PR #141. No se probó en teléfono físico ni se midieron FPS
+  reales.
 - Rendimiento local (`performance-local.json`, Chromium headless): 8 recursos,
   173 767 B PNG + 46 027 B JSON (107 278 B + 7 855 B gzip); `apps/web/dist/`
   2 603 917 B (752 629 B gzip); carga normal 8/8 en 93,9 ms; 3G simulada en
   7 824,7 ms; al bloquear el PNG de props cargan 7/8 y el fallo se registra.
   Memoria JS medida 10 000 000 B (heap reportado por Chromium); no es una
   medición en dispositivo.
-- Evidencia visual regenerada: `docs/art/evidence/review-*.png`,
-  `gallery-*.png` y `performance-local.json`. Las capturas de la escena real
-  (`game-*.png`) siguen siendo las del último E2E con backend; el paso nuevo
-  del E2E guarda `interior-bodega.png` cuando se ejecuta con backend y
-  Chromium.
+- Evidencia visual: `docs/art/evidence/review-*.png`, `gallery-*.png` y
+  `performance-local.json` son locales (Chromium headless). Las capturas de
+  la escena real (`game-*.png`) siguen siendo las del último E2E con backend;
+  las capturas y trazas del E2E nuevo (`interior-bodega.png`,
+  `interior-bodega-trace.json`) se publican como artefacto de CI y no se
+  mezclan con la evidencia local.

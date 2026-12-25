@@ -135,16 +135,22 @@ escena no se rompe.
 
 ## Pruebas y evidencia
 
-- Web: 59 archivos / 500 pruebas, incluidas las nuevas de terreno, props,
-  edificios, interiores, efectos, iconos, actores, carga y liberación.
+- Web: 61 archivos / 511 pruebas, incluidas las de terreno, props, edificios,
+  interiores (plantillas, consumidor del atlas, ciclo de vida de la escena y
+  sesión barrio↔interior), reloj global, efectos, iconos, actores, carga y
+  liberación.
 - `validate.mjs`: 12 assets válidos; `assets:test`: 36/36;
   determinismo: 22 archivos idénticos; contenido/escenas y territorio: OK.
-- Evidencia visual: `docs/art/evidence/review-*.png` (hojas por familia) y
-  `gallery-*.png` (5 viewports), regeneradas en esta rama con
-  `assets:review-sheets` y `assets:visual-check`; `performance-local.json`
-  regenerado con 8 recursos. `game-*.png` son del último E2E con backend;
-  `interior-bodega.png` lo guarda el paso nuevo del E2E al ejecutarse con
-  backend y Chromium (no ejecutado en esta sesión).
+- Evidencia visual local: `docs/art/evidence/review-*.png` (hojas por
+  familia), `gallery-*.png` (5 viewports) y `performance-local.json`
+  regenerados con `assets:review-sheets`, `assets:visual-check` y
+  `assets:performance` (Chromium headless local, no dispositivo).
+- Evidencia E2E: el run real `51829846955` falló en 360×640 porque
+  `InteriorScene.create()` no emitía estado y el HUD no se montaba; corregido
+  en `afbe23b3`. El paso `interior-bodega` guarda ahora en cada viewport
+  `interior-bodega.png` e `interior-bodega-trace.json` como artefacto de CI.
+  Las capturas `game-*.png` de `docs/art/evidence/` siguen siendo del último
+  E2E con backend; no se mezclan con las de CI.
 
 ## Licencias y distribución
 

@@ -2038,10 +2038,22 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         expectedWalls,
       });
       const cancelFrom = network.length;
-      // La pulsación puede quedar entre frames: debe alcanzar el servidor
-      // aunque el navegador ya haya entregado keyup al pintar el siguiente.
-      await page.keyboard.press('ArrowRight', { delay: 120 });
-      const command = await waitForMovement(network, cancelFrom, 5000);
+      // La pulsación puede perderse si coincide con un repintado o un cambio
+      // de foco: se mantiene la tecla hasta que el servidor recibe la
+      // intención y se reintenta la pulsación como máximo dos veces. La
+      // aserción sigue exigiendo la cancelación real de la ruta.
+      let command = null;
+      for (let attempt = 0; attempt < 3 && command === null; attempt += 1) {
+        await page.keyboard.down('ArrowRight');
+        try {
+          command = await waitForMovement(network, cancelFrom, 2500);
+        } catch (error) {
+          if (attempt === 2) throw error;
+        } finally {
+          await page.keyboard.up('ArrowRight');
+        }
+      }
+      assert.ok(command !== null, 'la tecla de cancelación debe llegar al servidor');
       await command.ready;
       assert.equal(command.status, 200);
       assert.equal(JSON.parse(command.body).route.status, 'cancelled');

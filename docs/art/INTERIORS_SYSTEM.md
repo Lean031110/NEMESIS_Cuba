@@ -48,6 +48,37 @@ el borde inferior (`footDepth(y)`); si falta el frame, se dibuja un bloque
 geométrico con la huella real. Los muros se dibujan por encima del borde
 superior.
 
+## Ciclo de vida y HUD
+
+- `InteriorScene.create()` construye la sala y publica **de inmediato** el
+  estado inicial `{ templateId, label, nearby: null }` mediante `onState`.
+  React monta así `interior-hud`, el nombre del interior y el botón de salida
+  aunque el jugador todavía no esté cerca de ningún mueble. Antes de este
+  arreglo, `nearby` seguía en `null` sin ninguna emisión y el HUD no aparecía
+  (fallo real del E2E en 360×640, run 51829846955).
+- `#publishState` deduplica por `nearby`: no hay emisiones repetidas mientras
+  el objeto cercano no cambie. Tras `shutdown`, las emisiones y las acciones
+  se ignoran y no actualizan React sobre una escena destruida.
+- `shutdown` libera el atlas interior (`releaseInteriorAssets`) y olvida los
+  frames preparados (`forgetAtlas`) para que una reentrada registre los frames
+  sobre la textura nueva. Elimina además el listener `pointerdown`, las teclas
+  y el diagnóstico del canvas (`interior`, `interiorAssetsLoaded`,
+  `interiorAssetsFailed`, `interiorX`, `interiorY`), y emite `onState(null)`.
+- La entrada y la salida se orquestan con `interiorSession.ts`
+  (`openInteriorScene` / `closeInteriorScene`): `pause('Neighborhood')` +
+  `run('Interior', datos)` al entrar, `stop('Interior')` +
+  `resume('Neighborhood')` al salir. El barrio nunca se reinicia ni se
+  destruye, así que se conservan posición confirmada, cámara, NPC y selección
+  del lugar.
+- El reloj global (`worldClock.ts`, `useWorldClock`) vive fuera de Phaser y
+  no depende del estado de la escena exterior: la pausa de `Neighborhood` al
+  entrar en un interior no lo detiene ni lo reinicia. Tampoco hay
+  compensación temporal por personaje.
+- Al abrir una app desde un interior (por ejemplo Economía en el mostrador) y
+  volver al mundo, el interior sigue abierto y la posición confirmada no
+  cambia; salir después devuelve al barrio con el mismo lugar seleccionado y
+  la misma posición.
+
 ## Movimiento y colisiones
 
 - Radio del jugador: 7 px. Se colisiona contra paredes y contra la huella de
@@ -88,12 +119,37 @@ superior.
   contratos de acción, puertas del piloto (5, sin delegación ni parque), radio
   y desempate determinista, frames de suelo con píxeles opacos y orden de
   profundidad.
+- `InteriorScene.test.ts`: ciclo de vida real de la escena con dobles de
+  Phaser: estado inicial en las cinco plantillas, HUD inmediato sin muebles
+  cerca, botón de salida disponible al entrar, movimiento con teclado y toque
+  (BFS), paredes y mostrador con colisión, interacción de cada plantilla con
+  su acción, salida por botón/Escape/vano, liberación del atlas al salir,
+  recarga con frames al reentrar, tres ciclos de entrada/salida sin listeners
+  ni emisiones duplicadas y ningún callback después de apagar.
+- `interiorSession.test.ts`: pausa de `Neighborhood`, arranque de `Interior`,
+  reanudación al salir y recuperación si falla el arranque, sin reiniciar la
+  escena exterior ni tocar su estado.
+- `worldClock.test.ts` (ampliado): el reloj global sigue avanzando durante la
+  estancia en un interior y tras volver al barrio, sin reiniciarse.
 - `assetInteriors.test.ts`: frames registrados en Phaser, píxeles opacos,
   fallback sin atlas, carga perezosa y liberación que conserva el terreno.
-- `tools/e2e/run.mjs` (paso `interior-bodega`, si el entorno tiene el backend y
-  Chromium): entra en la bodega, comprueba diagnóstico y captura, sale
-  conservando posición/contexto, reentra, camina hasta el mostrador y abre
-  Economía.
+- `tools/e2e/run.mjs` (paso `interior-bodega`, Chromium real en cinco
+  viewports): entra en la bodega, comprueba HUD inmediato, atlas cargado y
+  posición de entrada, captura `interior-bodega.png`, sale conservando
+  posición/contexto, reentra, camina con teclado hasta el mostrador, abre
+  Economía, vuelve al mundo con el interior abierto y la posición intacta, y
+  sale al barrio; guarda `interior-bodega-trace.json` con las transiciones.
+
+## Relación con UX-001 (#138)
+
+La especificación UX-001 es una PR independiente y no se afirma implementada
+por este trabajo. El sistema de interiores ya es compatible con ella: el mundo
+ocupa la superficie principal, el HUD de interior es una barra compacta dentro
+de la misma escena sin carcasa de teléfono alrededor del mundo, y el centro de
+aplicaciones sigue siendo una superficie independiente cuyo estado
+(`active`) no destruye el mundo ni el interior abierto. No se duplican
+navegación ni estado: el interior vive dentro de `GameView` y reutiliza
+`onNavigate`/`onRest` de `WorldApp`.
 
 ## Límites conocidos y siguientes pasos
 
