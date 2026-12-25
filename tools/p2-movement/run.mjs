@@ -1110,6 +1110,54 @@ async function main() {
         });
       });
 
+      await suite.test(
+        'una llegada concurrente no mezcla la ruta cerrada con la versión anterior',
+        async () => {
+          await withApp(async ({ app, pool, advance }) => {
+            const first = await app.inject(
+              destinationRequest({ destination: { x: 10000, y: 1000 } }),
+            );
+            assert.equal(first.statusCode, 200);
+            advance(120000);
+            // Intercalar otra conexión real justo después de obtener la fila del jugador.
+            let closed;
+            const reader = new PlayerStateStore({
+              environment: 'test',
+              allowTestOnly: true,
+              pool: {
+                async connect() {
+                  const client = await pool.connect();
+                  return {
+                    release: () => client.release(),
+                    async query(sql, params) {
+                      const result = await client.query(sql, params);
+                      if (
+                        !closed &&
+                        /FROM world_player_state/.test(sql) &&
+                        !sql.includes('FOR UPDATE')
+                      ) {
+                        closed = await app.inject({
+                          method: 'GET',
+                          url: `/worlds/${WORLD}/players/me/position`,
+                          headers: { authorization: 'Bearer p2-token' },
+                        });
+                      }
+                      return result;
+                    },
+                  };
+                },
+              },
+            });
+            const state = await reader.getState(WORLD, 'player-a', 1120000);
+            assert.equal(closed.statusCode, 200);
+            assert.equal(state.route.status, 'arrived');
+            assert.equal(state.version, first.json().version + 1);
+            assert.equal(state.version, closed.json().version);
+            assert.deepEqual([state.x, state.y], [10000, 1000]);
+          });
+        },
+      );
+
       await suite.test('dos consultas simultáneas cierran la llegada una sola vez', async () => {
         await withApp(async ({ app, pool, advance }) => {
           const first = await app.inject(

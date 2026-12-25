@@ -32,7 +32,17 @@ Ubuntu 26.04.1, Node 24.21.0, npm 11.19.0. Instalación npm ci. Build incrementa
 
 Preview Chromium con fixtures de laboratorio: registro y correo local, sesión, creación, seis NPC, Inicio/Mundo, 360×640, 390×844, 844×390, 768×1024, 1280×720 y 1366×768 conservando el canvas. Entrada a consultorio, recarga y reapertura de Mundo, vuelta a barrio. No se afirma cobertura de toda la suite Playwright, hardware Android ni rendimiento físico.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e5568f76a2d3358b332dc17845c46ebd6e288c163adfb21aa7a575370f4d0f9e -->
+
+## Consistencia de llegada P2
+
+Con PostgreSQL 17.12, dos lecturas simultáneas llegaron a devolver una ruta finalizada con versión 2 cuando la posición confirmada tenía versión 3. La regresión de tools/p2-movement/run.mjs intercala una segunda conexión después de leer el jugador: falló antes del arreglo y pasó después (39/39). PlayerStateStore lee el estado y su ruta activa o reciente en una sola sentencia. Si el reloj indica llegada, vuelve a verificar bajo bloqueo en el orden jugador → ruta. Las lecturas durante el trayecto no consumen secuencia ni generan eventos. Reproducir con npm run build y npm run test:pg-p2 sobre cada versión de PostgreSQL.
+
 ## Orden para continuar
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 1. Verificar los [checks de #139](https://github.com/Lean031110/NEMESIS_Cuba/pull/139/checks) sobre una sola revisión. No volver a aplicar el parche. Ejecutar con Node 22 y el lockfile de esa revisión. El laboratorio P1 incluye cuatro workers con 48 relevos y un día de recuperación, además del historial discontinuo y los ciclos agotados.
 

@@ -348,8 +348,8 @@ export class PlayerStateStore implements MovementService {
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
-      const row = await this.#readState(client, worldId, playerId, nowMs);
-      const derived = await this.#deriveState(client, worldId, playerId, viewOf(row), nowMs);
+      const snapshot = await this.#readState(client, worldId, playerId, nowMs);
+      const derived = await this.#deriveState(client, worldId, playerId, snapshot, nowMs);
       await client.query('COMMIT');
       return derived;
     } catch (error) {
@@ -741,14 +741,10 @@ export class PlayerStateStore implements MovementService {
     );
   }
 
-  async #activeRouteRow(
-    client: PoolClient,
-    current: PlayerStateView,
-    lock = true,
-  ): Promise<RouteRow | null> {
+  async #activeRouteRow(client: PoolClient, current: PlayerStateView): Promise<RouteRow | null> {
     const result = await client.query<RouteRow>(
       `SELECT ${ROUTE_COLUMNS} FROM player_movement_route
-        WHERE world_id = $1 AND player_id = $2 AND zone_id = $3 AND status = 'active'${lock ? '\n        FOR UPDATE' : ''}`,
+        WHERE world_id = $1 AND player_id = $2 AND zone_id = $3 AND status = 'active' FOR UPDATE`,
       [current.worldId, current.playerId, current.zoneId],
     );
     return result.rows[0] ?? null;
@@ -888,11 +884,8 @@ export class PlayerStateStore implements MovementService {
     current: PlayerStateView,
     nowMs: number,
   ): Promise<PlayerStateView> {
-    const active = await this.#activeRouteRow(client, current, false);
-    if (active === null) {
-      return { ...current, route: await this.#latestRouteView(client, current) };
-    }
-    const view = routeViewOf(active);
+    const view = current.route;
+    if (view?.status !== 'active') return current;
     const progress = this.#progressAt(view, nowMs, current.zoneId);
     if (!progress.arrived) {
       return {
@@ -927,7 +920,7 @@ export class PlayerStateStore implements MovementService {
     nowMs: number,
   ): Promise<PlayerStateView> {
     const current = viewOf(await this.#lockState(client, worldId, playerId));
-    const active = await this.#activeRouteRow(client, current, true);
+    const active = await this.#activeRouteRow(client, current);
     if (active === null) {
       return { ...current, route: await this.#latestRouteView(client, current) };
     }
@@ -998,19 +991,35 @@ export class PlayerStateStore implements MovementService {
     );
   }
 
-  /** Lectura sin bloqueo de la fila del jugador. */
+  /**
+   * READ COMMITTED da una instantánea por sentencia. Separar la posición y la
+   * ruta permite combinar una versión anterior con una llegada ya confirmada.
+   * Las dos búsquedas usan los índices de ruta activa y reciente por zona.
+   */
   async #readState(
     client: PoolClient,
     worldId: string,
     playerId: string,
     nowMs: number,
-  ): Promise<PlayerRow> {
+  ): Promise<PlayerStateView> {
     await this.#ensureSpawn(client, worldId, playerId, nowMs);
-    const result = await client.query<PlayerRow>(
-      `SELECT world_id, player_id, zone_id, x_milli, y_milli, facing, version,
-              last_sequence, last_move_at_ms
-         FROM world_player_state
-        WHERE world_id = $1 AND player_id = $2`,
+    const result = await client.query<PlayerRow & { route: RouteRow | null }>(
+      `SELECT p.world_id, p.player_id, p.zone_id, p.x_milli, p.y_milli, p.facing,
+              p.version, p.last_sequence, p.last_move_at_ms,
+              COALESCE(row_to_json(active_route), row_to_json(recent_route)) AS route
+         FROM world_player_state p
+         LEFT JOIN LATERAL (
+           SELECT ${ROUTE_COLUMNS} FROM player_movement_route
+            WHERE world_id = p.world_id AND player_id = p.player_id AND zone_id = p.zone_id
+              AND status = 'active'
+         ) active_route ON true
+         LEFT JOIN LATERAL (
+           SELECT ${ROUTE_COLUMNS} FROM player_movement_route
+            WHERE world_id = p.world_id AND player_id = p.player_id AND zone_id = p.zone_id
+              AND active_route.route_id IS NULL
+            ORDER BY started_at_ms DESC, created_at DESC, route_id DESC LIMIT 1
+         ) recent_route ON true
+        WHERE p.world_id = $1 AND p.player_id = $2`,
       [worldId, playerId],
     );
     const row = result.rows[0];
@@ -1018,7 +1027,7 @@ export class PlayerStateStore implements MovementService {
       throw new Error('no se pudo leer el estado del jugador');
     }
     this.#requireZone(row.zone_id);
-    return row;
+    return viewOf(row, row.route === null ? null : routeViewOf(row.route));
   }
 
   /** Lectura con bloqueo de fila; la usan las mutaciones y el cierre de llegada. */
