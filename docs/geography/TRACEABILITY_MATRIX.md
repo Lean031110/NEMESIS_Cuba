@@ -21,7 +21,7 @@ pendiente otra; **PENDING** no ejecutado; **BLOCKED** impedimento externo.
 | 14 | Cámara y movimiento existentes intactos | SERVER_PHASER | — | Sin cambios en `GameView`/movimiento | Suites existentes | `main` intacto | DONE |
 | 15 | Paquetes regenerables y versionados | PACKAGES_VERSIONING | `tools/geography/generate.mjs`, `coverage.ts` | `--write`/`--check` | `npm run test:geography` | 16 + 1 + 1 artefactos | DONE |
 | 16 | Procedencia y clasificación correctas | PROVENANCE_LICENSES | `types.ts`, `coverage.ts` | `GAME_GENERATED`, `ADMINISTRATIVE_REFERENCE` | `canonical.test.ts`, `coverage.test.ts` | Aviso en UI | DONE |
-| 17 | Pruebas unitarias, integración y E2E completas | TESTING | `tests/`, web, API, E2E | 101 pruebas nuevas + E2E | Suites locales y CI | CI Chromium 15m13s | DONE |
+| 17 | Pruebas unitarias, integración y E2E completas | TESTING | `tests/`, web, API, E2E | 101 pruebas nuevas + E2E | Suites locales y CI | CI Chromium verde en PR #143 | DONE |
 | 18 | Workflows verdes sobre el SHA final | TESTING | `.github/workflows/ci.yml` | Paso `test:geography` | CI del PR #143 | Todos los checks verdes en la PR #143 | DONE |
 | 19 | Documentación coincide con el código | Todos los documentos | — | Revisión de esta entrega | Revisión manual | Sin afirmaciones de certificación | DONE |
 | 20 | Sin bloqueadores críticos ocultos | AUDIT, SERVER_PHASER | — | Limitaciones declaradas | — | 2 pendientes explícitos | DONE |
