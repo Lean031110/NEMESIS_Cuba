@@ -2,6 +2,8 @@
 
 Lee primero `AGENT_GUIDE.md`. Sus reglas de ingeniería, seguridad, arquitectura, pruebas y límites de autorización siguen vigentes.
 
+Antes de modificar la experiencia de `/juego`, el HUD, el shell del mundo o las aplicaciones del jugador, lee `docs/ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md`, `docs/ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md` y `docs/18_PHONE_PWA_NOTIFICATIONS_ANNOUNCEMENTS.md`. **UX-001 es la autoridad sobre la jerarquía mundo/HUD/centro de aplicaciones, pantalla completa, orientación y composición visual del teléfono**; conserva la autoridad de los otros documentos sobre diseño compartido, catálogo funcional, accesibilidad y notificaciones. No marques un requisito SPECIFIED como implementado sin pruebas del SHA exacto.
+
 ## Sistema de diseño: autoridad única
 
 La única fuente de verdad visual del producto es `packages/design-system/`:

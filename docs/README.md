@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-18 (America/Havana).
-**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` (2026-12-18). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
+**Última revisión documental:** 2026-12-25 (America/Havana).
+**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `387e84aca6fff6a4f9b6764265e5f3fe072abcf5` (2026-12-23; auditoría UX 2026-12-25). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
@@ -16,7 +16,7 @@ Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://githu
 |---|---|
 | Propietario o revisor | Gobernanza documental → CURRENT_STATUS → DECISION_LOG → este índice → fuentes canónicas del dominio → evidencia necesaria |
 | Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → Gobernanza documental → CURRENT_STATUS → DECISION_LOG → fuente canónica de la tarea → contratos, parámetros y pruebas afectados |
-| Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 → 51 → 52 → 53 |
+| Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → UX-001 → 47 → 48 → 49 → 51 → 52 → 53 |
 | Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
 | Economía | 04 → 25 → 31 → 37 → 41 |
 | Comunidad y moderación | 06 → 17 → 19 → 33 → 36 |
@@ -24,7 +24,7 @@ Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://githu
 
 ## 2. Registro completo de documentos
 
-La especificación visual y funcional integral de interfaz está en [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md) y es canónica para portal, HUD, teléfono, responsive, accesibilidad y estados visuales. La precedencia global está en [Gobernanza documental](DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md); el estado de la rama principal está en [CURRENT_STATUS](status/CURRENT_STATUS.md). La línea base de arquitectura está en [48](implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md); el prompt operativo está en [49](implementation/49_AGENT_IMPLEMENTATION_PROMPT.md).
+La especificación integral de componentes, portal, accesibilidad y estados visuales está en [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md). La jerarquía de la experiencia jugable —mundo full-screen, HUD persistente y centro de aplicaciones— se rige por [UX-001](ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md), que prevalece sobre las composiciones heredadas de 47/18 cuando difieran. La precedencia global está en [Gobernanza documental](DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md); el estado de la rama principal está en [CURRENT_STATUS](status/CURRENT_STATUS.md). La línea base de arquitectura está en [48](implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md); el prompt operativo está en [49](implementation/49_AGENT_IMPLEMENTATION_PROMPT.md).
 
 Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del dominio), **CONTEXTO** (histórico o de apoyo; no prevalece), **AUDITORÍA** (revisión de coherencia), **OPERACIÓN** (procedimientos internos; su configuración/estado se verifica aparte).
 
@@ -54,6 +54,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | 32 | Servidor, IA, NPC y rendimiento | Presupuesto técnico | CANÓNICO |
 | 39 | Carga, conectividad y errores | Estados del cliente | CANÓNICO (ux/) |
 | 47 | Especificación integral de interfaz | Portal, HUD, teléfono, responsive y accesibilidad | CANÓNICO (ux/) |
+| UX-001 | Mundo a pantalla completa, HUD persistente y centro de aplicaciones | Shell del juego, fullscreen, orientación, datos HUD, catálogo, carpetas y carga | CANÓNICO (ux/) |
 | 40 | GitHub, CI y web de pruebas | Staging y previews | CANÓNICO (operations/) |
 | 44 | Registro de parámetros y gates | Valores y configuración | CANÓNICO (status/) |
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
