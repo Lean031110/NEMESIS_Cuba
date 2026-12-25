@@ -21,8 +21,8 @@ pendiente otra; **PENDING** no ejecutado; **BLOCKED** impedimento externo.
 | 14 | Cámara y movimiento existentes intactos | SERVER_PHASER | — | Sin cambios en `GameView`/movimiento | Suites existentes | `main` intacto | DONE |
 | 15 | Paquetes regenerables y versionados | PACKAGES_VERSIONING | `tools/geography/generate.mjs`, `coverage.ts` | `--write`/`--check` | `npm run test:geography` | 16 + 1 + 1 artefactos | DONE |
 | 16 | Procedencia y clasificación correctas | PROVENANCE_LICENSES | `types.ts`, `coverage.ts` | `GAME_GENERATED`, `ADMINISTRATIVE_REFERENCE` | `canonical.test.ts`, `coverage.test.ts` | Aviso en UI | DONE |
-| 17 | Pruebas unitarias, integración y E2E completas | TESTING | `tests/`, web, API, E2E | 101 pruebas + paso E2E | Suites locales | E2E no ejecutado aquí | PARTIAL |
-| 18 | Workflows verdes sobre el SHA final | TESTING | `.github/workflows/ci.yml` | Paso `test:geography` | CI del PR | Pendiente de ejecutar | PENDING |
+| 17 | Pruebas unitarias, integración y E2E completas | TESTING | `tests/`, web, API, E2E | 101 pruebas nuevas + E2E | Suites locales y CI | CI Chromium 15m13s | DONE |
+| 18 | Workflows verdes sobre el SHA final | TESTING | `.github/workflows/ci.yml` | Paso `test:geography` | CI del PR #143 | Todos los checks verdes en `50693cd` | DONE |
 | 19 | Documentación coincide con el código | Todos los documentos | — | Revisión de esta entrega | Revisión manual | Sin afirmaciones de certificación | DONE |
 | 20 | Sin bloqueadores críticos ocultos | AUDIT, SERVER_PHASER | — | Limitaciones declaradas | — | 2 pendientes explícitos | DONE |
 
@@ -33,14 +33,12 @@ pendiente otra; **PENDING** no ejecutado; **BLOCKED** impedimento externo.
    declara hecha.
 2. **Movimiento autoritativo entre municipios** (#12). Requiere almacén de zona
    municipal, migración y pruebas concurrentes; no se declara hecho.
-3. **CI verde y E2E ejecutado sobre el HEAD final** (#17 y #18). Depende de abrir
-   la PR y ejecutar los workflows.
-4. **Certificación física de rendimiento.** Solo hay mediciones en Node; no se
-   afirma rendimiento en móviles reales.
+3. **Certificación física de rendimiento.** Solo hay mediciones en Node y
+   Chromium headless; no se afirma rendimiento en móviles reales.
 
 ## Conclusión
 
 La geografía nacional, la cobertura de los 168 municipios, la generación, las
-rutas, los accesos, el atlas, la API y el streaming existen y están probados. La
-integración jugable completa y el CI del PR siguen abiertos; por eso el veredicto
+rutas, los accesos, el atlas, la API y el streaming existen y están probados, con
+CI verde. La integración jugable completa sigue abierta; por eso el veredicto
 global es **IN_PROGRESS**, no `COMPLETE`.
