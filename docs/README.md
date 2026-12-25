@@ -214,7 +214,13 @@ Los informes `status/50`, `CONSISTENCY_REPORT_2026-12-03`, los informes de ramas
 
 <!-- coderabbit-ai-generated-section:v1:1ab25f19955c6227d9a90ccb0dd067b3b1e6e3ed15b42d650b9ce5b05328f479 -->
 
-El corte del 18 de diciembre es histórico. Al 25 de diciembre main@387e84a incluye 0031/0032, reloj continuo, movimiento por destino y Phaser. [Estado de la base local](status/BASE_V1_ENGINEERING_COMPLETION.md) · [Ramas](audit/BRANCH_RECONCILIATION_MASTER.md) · [IA](architecture/GAME_AI_ARCHITECTURE.md). Las migraciones 0033 y 0034 están en la composición local; no se certifica producción.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:78e0221af5aaad3f8bf5a65e3f679fa885e70f4d0b43a3fc7a3028b4a94d3a40 -->
+
+El corte del 18 de diciembre es histórico. Al 25 de diciembre main@387e84a incluye 0031/0032, reloj continuo, movimiento por destino y Phaser. [Base V1 · PR #139](status/BASE_V1_ENGINEERING_COMPLETION.md) · [Ramas](audit/BRANCH_RECONCILIATION_MASTER.md) · [IA](architecture/GAME_AI_ARCHITECTURE.md). Las migraciones 0033 y 0034 están en la [composición propuesta](https://github.com/Lean031110/NEMESIS_Cuba/pull/139); no se certifica producción.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

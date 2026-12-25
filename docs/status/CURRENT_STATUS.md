@@ -14,7 +14,13 @@
 
 <!-- coderabbit-ai-generated-section:v1:37d74549da66c67b7671ed327fb467e125b255f9c38323e3e68623d655e10a89 -->
 
-**Corte de integración: 2026-12-25.** main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5 incluye #114 y #123. Ver [base de ingeniería](BASE_V1_ENGINEERING_COMPLETION.md) y [matriz](../audit/BRANCH_RECONCILIATION_MASTER.md). Los cortes anteriores inferiores son históricos. Los cambios en integration/base-ready-v1 son locales.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4067669c8bc12b2fc515e0b347ce1a60bee2ed3e38bc69f112257fbdbaac2f3a -->
+
+**Corte de integración: 2026-12-25.** main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5 incluye #114 y #123. Ver [base de ingeniería](BASE_V1_ENGINEERING_COMPLETION.md) y [matriz](../audit/BRANCH_RECONCILIATION_MASTER.md). Los cortes anteriores inferiores son históricos. Los cambios en integration/base-ready-v1 están publicados en [#139](https://github.com/Lean031110/NEMESIS_Cuba/pull/139), pendientes de integración. La PR incluye el rescate de acceso y Misiones, límites para proveedores de diálogo y regresiones de recuperación del reloj.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -1,15 +1,21 @@
 <!-- coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1d04dc1d668446ba4da08204b87795df767f0bc7714aa9daf72eaaf0aa9de5c4 -->
+
 # Reconciliación de ramas · corte del 25 de diciembre de 2026
 
-Lean031110/NEMESIS_Cuba. Base protegida main 387e84aca6fff6a4f9b6764265e5f3fe072abcf5. 84 ramas, 63 PR abiertas. Inventario técnico preliminar, no autorización de borrado. DUPLICADA identifica inclusión por historia, igualdad de árbol o recuperación comprobada; puede ser en otra rama aún sin integrar. COMPLETAR exige revisión funcional, también para posibles squash. No se infiere obsolescencia por fecha. Los nombres de archivo se comparan desde merge-base, los commits excluyen main. La posible detección parcial de renombres no afecta los árboles. El anexo ramas25.json de la entrega conserva rutas, commits, PR, enlaces a comentarios y ejecuciones por SHA (un mismo SHA puede figurar en varias ramas).
+Lean031110/NEMESIS_Cuba. Base protegida main 387e84aca6fff6a4f9b6764265e5f3fe072abcf5. 85 ramas, 64 PR abiertas tras publicar #139. Las 84 referencias del corte inicial conservan su SHA. La fila de #139 identifica la revisión remota al auditar; consultar su HEAD antes de cualquier cierre. Inventario técnico preliminar, no autorización de borrado. DUPLICADA identifica inclusión por historia, igualdad de árbol o recuperación comprobada; puede ser en otra rama aún sin integrar. COMPLETAR exige revisión funcional, también para posibles squash. No se infiere obsolescencia por fecha. Los nombres de archivo se comparan desde merge-base, los commits excluyen main. La posible detección parcial de renombres no afecta los árboles. El anexo ramas25.json de la entrega conserva rutas, commits, PR, enlaces a comentarios y ejecuciones por SHA (un mismo SHA puede figurar en varias ramas).
 
 ## Dependencias y decisiones
 
 1. main (0032) → #131 adaptada: cursor y outbox transaccionales; sin recuperar trabajos vencidos en huecos de versiones anteriores. Un trabajo dead queda para intervención; conflictos reales de identidad siguen abortando. No combinar de nuevo #115.
 2. main → #134 (0033/34) → #135. Conservar el filtro del servidor y comprobar procedencia antes de publicar mapas. No superponer #132; sus regresiones ya están presentes.
 3. API y NPC existentes → diálogo local. #92 es un laboratorio de propuestas, no autoriza ejecución de acciones.
-4. #133 tras #120: [E2E](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/51414860792) falló en 360×640 esperando Cargando misiones en la región Misiones durante 5 s. Falta demostrar carga, saldo y pago único en cinco tamaños antes de rescatar. #138 es diseño UX pendiente, no implementación. Arte pendiente aislado.
+
+4. #133 tras #120: [E2E](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/51414860792) falló en 360×640 esperando Cargando misiones en la región Misiones durante 5 s. El commit 865e0dc recupera las cinco rutas de #133. El escenario retiene todas las solicitudes hasta observar la carga; la aplicación descarta respuestas anteriores. Exigir pago único y recuperación en los cinco tamaños antes de cerrar. Conservar #118 (APK experimental), #119 y #122 (arte y procedencia), #138 (dirección UX) y evaluar dependencias mayores por separado.
+
 5. No cerrar ramas sin comprobar equivalencia funcional en main, consumidores y dependencias. Para cada PR abierta se indica su base. Sin PR no significa sin valor.
 
 | Rama | HEAD | Ancestro con main | Commits / rutas | PR abiertas → base | Runs del SHA / fallos | Clasificación y criterio |
@@ -92,9 +98,12 @@ Lean031110/NEMESIS_Cuba. Base protegida main 387e84aca6fff6a4f9b6764265e5f3fe072
 | integrate/40-metabolism | 809b587a475550708db6fc0b07005851d88b2976 | 61d7a33b83ce07ee4053c480aaf3ccda1cb295f1 | 125 / 134 | #65 → main | 12 / 0 | COMPLETAR: contrastar cambios exclusivos con consumidores actuales |
 | integration/legacy-branches-salvage | fc936841cfcd38eca5fb8410d85e7664222c15d9 | 7332c8a8853ae9528ec1848469a53773efe83a91 | 2 / 422 | — | 7 / 0 | COMPLETAR: contrastar cambios exclusivos con consumidores actuales |
 | integration/omega-0030-49be9b23 | 97d7c3e7e7b99bc5a3a897210289d35642887200 | 9676288f503b60a70a5996f68f050aff404dbf2b | 8 / 88 | #105 → main | 7 / 0 | DUPLICADA: contenida en coderabbit/review-game-and-moderation-prs/a25ae570 |
+| integration/base-ready-v1 | 865e0dc3ee554ac97530157ccb1b2bf2a6b659bc | 387e84aca6fff6a4f9b6764265e5f3fe072abcf5 | 5 / 136 | #139 → main | [CI](https://github.com/Lean031110/NEMESIS_Cuba/pull/139/checks) | COMPLETAR: certificar composición |
 | main | 387e84aca6fff6a4f9b6764265e5f3fe072abcf5 | 387e84aca6fff6a4f9b6764265e5f3fe072abcf5 | 0 / 0 | — | 14 / 3 | REFERENCIA: protegida |
 | maintenance/audit-2026-12-10 | c8ef5db13230399d511fe58158e1c67c43971a13 | 71e9eaeb981a7027ad5f6744954c4d604479e075 | 2 / 8 | #52 → main | 6 / 0 | DUPLICADA: contenida en maintenance/docs-truth-2026-12-10 |
 | maintenance/docs-truth-2026-12-10 | 5365705a1a92678f4f399115963d48df592349e4 | 71e9eaeb981a7027ad5f6744954c4d604479e075 | 10 / 52 | #53 → maintenance/audit-2026-12-10 | 6 / 0 | COMPLETAR: contrastar cambios exclusivos con consumidores actuales |
 | maintenance/m4b-governance-2026-12-10 | f6a66a2732f19f66b755139ab71dd2bb0e82416c | b6e56750e95b572282f5bd9272db13e4ba3b3601 | 7 / 7 | #55 → main | 8 / 0 | COMPLETAR: contrastar cambios exclusivos con consumidores actuales |
 | qa/ensayo-conjunto-49be9b23 | a1ae5ffa46dcfd5725be5b959d0473b8c5bd3b4a | b6e56750e95b572282f5bd9272db13e4ba3b3601 | 179 / 192 | #101 → coderabbit/consolidacion-integral-main/49be9b23 | 6 / 0 | EXPERIMENTAL: aislar hasta prueba de integración |
 | test/revision-es-49be9b23 | c49e90dc268c9c61d7302f784fcca5231e0bcb25 | b6e56750e95b572282f5bd9272db13e4ba3b3601 | 6 / 2 | #94 → coderabbit/coderabbit-review-config/6020da08 | 6 / 0 | EXPERIMENTAL: aislar hasta prueba de integración |
+
+<!-- /coderabbit-ai-generated:v1 -->
