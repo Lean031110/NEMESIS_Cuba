@@ -431,12 +431,13 @@ export class NeighborhoodScene extends Phaser.Scene {
         keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
       ],
     };
-    // Una pulsación breve puede empezar y terminar entre dos frames. Capturar
-    // el inicio para interrumpir la ruta; update gestiona la tecla mantenida.
+    // Una pulsación breve puede empezar y terminar entre dos frames (más aún
+    // con pocos FPS). Capturar el inicio envía la intención de inmediato, tenga
+    // o no una ruta activa; update gestiona la tecla mantenida.
     for (const direction of ['north', 'south', 'east', 'west'] as const) {
       for (const key of this.#keys[direction]) {
         key.on('down', () => {
-          if (!this.#isActive() || this.#destination === null || !this.#pressedDirection()) return;
+          if (!this.#isActive() || !this.#pressedDirection()) return;
           this.#lastIntent = this.time.now;
           this.manualStep(direction);
         });
