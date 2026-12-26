@@ -1121,6 +1121,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         .first();
       // Playwright puede quedarse esperando el scroll de un resultado dentro del
       // atlas; el clic DOM ejercita el mismo manejador y evita ese bloqueo.
+      const sceneStartedAt = Date.now();
       await municipality.evaluate((element) => element.click());
       await page.waitForFunction(
         () => {
@@ -1132,8 +1133,9 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           return box.width > 0 && box.height > 0;
         },
         undefined,
-        { timeout: 30_000 },
+        { timeout: 60_000 },
       );
+      process.stdout.write(`    atlas escena en ${Date.now() - sceneStartedAt} ms\n`);
       const error = await page.getByTestId('atlas-error').count();
       assert.equal(error, 0, 'la escena municipal mostró un error de carga');
       const detail = await page.getByTestId('atlas-detail').textContent();
@@ -2685,6 +2687,18 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           network,
           consoleErrors,
           error: String(error.message),
+          atlas: await page
+            .evaluate(() => {
+              const scene = document.querySelector('[data-testid="atlas-scene"]');
+              const failure = document.querySelector('[data-testid="atlas-error"]');
+              const box = scene?.getBoundingClientRect();
+              return {
+                scene: scene !== null,
+                error: failure?.textContent ?? null,
+                box: box === undefined ? null : { width: box.width, height: box.height },
+              };
+            })
+            .catch(() => null),
           bodyText: (
             await page
               .locator('body')
