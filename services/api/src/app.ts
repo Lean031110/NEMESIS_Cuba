@@ -34,6 +34,7 @@ import { registerChatRoutes, type ChatRouteOptions } from './chat.js';
 import { registerNotificationRoutes, type NotificationRouteOptions } from './notifications.js';
 import { registerPortalRoutes, type PortalRouteOptions } from './portal.js';
 import { registerOnboardingRoutes, type OnboardingRouteOptions } from './onboarding.js';
+import { registerGeographyRoutes } from './geography.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -296,6 +297,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     }
     return options.kernel.snapshot();
   });
+
+  registerGeographyRoutes(app);
 
   if (options.auth !== undefined) {
     registerAuthRoutes(app, options.auth);

@@ -14,6 +14,7 @@ import { ROUTES } from '../../app/routes';
 import { Badge, Card } from '../../ui';
 import { ActionLink } from '../../app/components/ActionLink';
 import { Callout, PageHero, Section } from '../components/content';
+import { GeographyAtlas } from '../../geography/GeographyAtlas';
 
 function availabilityTone(labels: readonly string[]): 'success' | 'warning' | 'info' {
   if (labels.includes('Escena verificada')) return 'success';
@@ -93,12 +94,12 @@ export function WorldPage(): JSX.Element {
         }
       />
 
-      <Callout tone="warning" title="Sin mapa inventado:">
-        este catálogo contiene nombres, códigos y jerarquía administrativa. No contiene geometría,
-        límites, barrios ni escenas. Por eso no dibujamos fronteras que no podemos verificar.
+      <Callout tone="warning" title="Sin fronteras oficiales:">
+        este catálogo contiene nombres, códigos y jerarquía administrativa. El atlas inferior usa
+        geometría GAME_GENERATED inspirada en Cuba: no reproduce límites oficiales ni calles reales.
       </Callout>
 
-      <div className="world-layout">
+      <div className="world-layout" data-testid="territory-explorer">
         <section className="world-panel" aria-label="Listado de territorios">
           <div className="world-panel__head">
             <h2>Territorios de primer nivel</h2>
@@ -241,6 +242,10 @@ export function WorldPage(): JSX.Element {
           )}
         </section>
       </div>
+
+      <Section eyebrow="Atlas del mundo" title="Mapa nacional, provincial y urbano" tone="sunken">
+        <GeographyAtlas />
+      </Section>
 
       <Section eyebrow="Estados" title="Cómo leer la disponibilidad" tone="sunken">
         <ul className="legend-list">

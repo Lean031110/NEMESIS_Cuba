@@ -92,6 +92,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | 29 | Misiones, eventos, encuestas y elecciones | Contenido vivo | CANÓNICO |
 | 30 | Vivienda, hogar y energía | Fachadas, unidades, red eléctrica | CANÓNICO |
 | 36 | Social, amistades, grupos y fiestas | Comunidad | CANÓNICO (social/) |
+| — | [Geografía nacional implementada](geography/README.md) | 16 territorios, 168 municipios, generación, rutas, streaming y atlas | IMPLEMENTACIÓN / EVIDENCIA |
 
 ### Economía, banca y monetización
 

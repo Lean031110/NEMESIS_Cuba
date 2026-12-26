@@ -30,6 +30,8 @@ const SKIP = [
   /package-lock\.json$/,
   /\.md$/,
   /^tools\/runtime-hardening-pg17\/evidence-.*\.json$/,
+  /^packages\/geography\/data\//,
+  /^packages\/geography\/src\/data\/.*\.generated\.ts$/,
 ];
 
 function git(args) {

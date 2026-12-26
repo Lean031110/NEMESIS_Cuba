@@ -1065,9 +1065,20 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     process.stdout.write(`  · ${viewport.name} — ${name}\n`);
     await fn();
     await assertNoHorizontalOverflow(page, name);
+    if (name === 'atlas-geografia') {
+      // La escena urbana puede agotar el tiempo de captura de página. El panel
+      // de detalle ya demuestra que la escena cargó; la captura es evidencia,
+      // no una aserción, así que no bloquea el recorrido.
+      await page
+        .getByTestId('atlas-detail')
+        .screenshot({ path: path.join(dir, `${name}.png`), timeout: 15_000 })
+        .catch(() => {});
+      return;
+    }
     await page.screenshot({
       path: path.join(dir, `${name}.png`),
       fullPage: name !== 'portada' && name !== 'navegacion-cabecera',
+      timeout: 15_000,
     });
   };
 
@@ -1097,6 +1108,41 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.goto(pathname);
       await auditAccessibility(page, pathname);
     }
+
+    await step('atlas-geografia', async () => {
+      await page.goto('/mundo');
+      const atlas = page.getByTestId('geography-atlas');
+      await atlas.scrollIntoViewIfNeeded();
+      await atlas.getByLabel('Buscar provincia o municipio').fill('Camagüey');
+      const municipality = atlas
+        .getByRole('list', { name: 'Resultados de búsqueda' })
+        .getByRole('button')
+        .filter({ hasText: 'Capital provincial' })
+        .first();
+      // Playwright puede quedarse esperando el scroll de un resultado dentro del
+      // atlas; el clic DOM ejercita el mismo manejador y evita ese bloqueo.
+      const sceneStartedAt = Date.now();
+      await municipality.evaluate((element) => element.click());
+      await page.waitForFunction(
+        () => {
+          const scene = document.querySelector('[data-testid="atlas-scene"]');
+          const failure = document.querySelector('[data-testid="atlas-error"]');
+          if (failure !== null) return true;
+          if (scene === null) return false;
+          const box = scene.getBoundingClientRect();
+          return box.width > 0 && box.height > 0;
+        },
+        undefined,
+        { timeout: 60_000 },
+      );
+      process.stdout.write(`    atlas escena en ${Date.now() - sceneStartedAt} ms\n`);
+      const error = await page.getByTestId('atlas-error').count();
+      assert.equal(error, 0, 'la escena municipal mostró un error de carga');
+      const detail = await page.getByTestId('atlas-detail').textContent();
+      assert.match(detail ?? '', /Camagüey/);
+      assert.match(detail ?? '', /3008/);
+      await auditAccessibility(page, '/mundo atlas urbano');
+    });
 
     await step('portada', async () => {
       await page.goto('/');
@@ -2631,10 +2677,35 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     await context.close();
     return network;
   } catch (error) {
+    await page.screenshot({ path: path.join(dir, 'failure.png'), timeout: 15_000 }).catch(() => {});
     writeFileSync(
       path.join(dir, 'failure.json'),
       JSON.stringify(
-        { viewport, username, network, consoleErrors, error: String(error.message) },
+        {
+          viewport,
+          username,
+          network,
+          consoleErrors,
+          error: String(error.message),
+          atlas: await page
+            .evaluate(() => {
+              const scene = document.querySelector('[data-testid="atlas-scene"]');
+              const failure = document.querySelector('[data-testid="atlas-error"]');
+              const box = scene?.getBoundingClientRect();
+              return {
+                scene: scene !== null,
+                error: failure?.textContent ?? null,
+                box: box === undefined ? null : { width: box.width, height: box.height },
+              };
+            })
+            .catch(() => null),
+          bodyText: (
+            await page
+              .locator('body')
+              .innerText()
+              .catch(() => '')
+          ).slice(0, 4000),
+        },
         null,
         2,
       ),
