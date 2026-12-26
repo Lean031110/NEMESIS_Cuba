@@ -1707,13 +1707,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
               .catch(() => undefined);
             continue;
           }
-          await pressConfirmedStep(
-            page,
-            key,
-            network,
-            [],
-            { label: 'acercarse-a-puerta', target: doorTarget },
-            expectedWalls,
+          // Pulsaciones breves con respuesta confirmada: una tecla mantenida
+          // hasta la respuesta puede dar un paso grande y saltar contra la
+          // pared del edificio cuando la CI va lenta. Cada toque exige una
+          // petición real y un 200 que desplace al personaje.
+          const probe = await probeKey(page, key, network, expectedWalls);
+          assert.equal(
+            probe.status,
+            200,
+            `acercarse-a-puerta (${key}) debe avanzar con confirmación 200`,
           );
         }
       }
