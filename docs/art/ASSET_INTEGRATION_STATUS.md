@@ -147,10 +147,13 @@ escena no se rompe.
   `assets:performance` (Chromium headless local, no dispositivo).
 - Evidencia E2E: el run real `51829846955` falló en 360×640 porque
   `InteriorScene.create()` no emitía estado y el HUD no se montaba; corregido
-  en `afbe23b3`. El paso `interior-bodega` guarda ahora en cada viewport
+  en `afbe23b3`. El paso `interior-bodega` guarda en cada viewport
   `interior-bodega.png` e `interior-bodega-trace.json` como artefacto de CI.
-  Las capturas `game-*.png` de `docs/art/evidence/` siguen siendo del último
-  E2E con backend; no se mezclan con las de CI.
+  El run `51956244301` (HEAD `c619dfd5`) terminó en `success` en los cinco
+  viewports con esos archivos y sin fallos; CI, PostgreSQL 17/18, P1, P2 y
+  Economía también quedaron en `success`. Las capturas `game-*.png` de
+  `docs/art/evidence/` siguen siendo del último E2E local con backend; no se
+  mezclan con las de CI.
 
 ## Licencias y distribución
 

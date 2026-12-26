@@ -697,6 +697,31 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   el margen fijo de ±150 nunca se cumplía. El arnés apunta ahora a 300
   unidades al sur del vano, con margen muerto de 250 y sin esperas previas a
   cada paso.
+- E2E real, séptimo run (`51856813093`, HEAD `5c55e19b`): 360×640, 390×844 y
+  768×1024 completos; 1280×720 falló en `destino-cancelado` con
+  `movement-status: queue_full` y el HUD aún en la versión de la ruta: la
+  tecla mantenida durante segundos acumulaba 32 intenciones sin que ninguna
+  recibiera respuesta. El diagnóstico del E2E incluye desde entonces las
+  peticiones POST enviadas aunque no respondan; la cancelación usa pulsaciones
+  breves (una intención cada una) y destinos lejanos para que la ruta siga
+  activa al pulsar.
+- E2E real, octavo run (`51954586465`, HEAD `15485592`): 360×640 completo;
+  390×844 superó bodega, cancelación y cámara, y falló en `teclado-movimiento`
+  (una tecla mantenida no produjo petición). Las sondas de teclado pulsan
+  ahora brevemente con hasta cuatro reintentos y siguen exigiendo una
+  respuesta real: 200 con desplazamiento o 422 de pared sin mover la posición.
+- E2E real, run final (`51956244301`, HEAD `c619dfd5`): **success en los cinco
+  viewports** (360×640, 390×844, 768×1024, 1280×720, 1366×768). Cada viewport
+  generó 60 archivos de artefacto, sin `failure.json`, con
+  `interior-bodega.png` y `interior-bodega-trace.json` con las transiciones
+  `antes-de-entrar → dentro → tras-salir → mostrador → vuelta-al-mundo →
+  vuelta-al-barrio` y la misma posición antes de entrar, tras salir, tras
+  volver de Economía y al volver al barrio. En ese mismo HEAD quedaron en
+  `success` CI, PostgreSQL 17/18, P1, P2, Economía y E2E. El commit final de
+  esta documentación no cambia código.
+- Evidencia E2E de CI: artefacto `e2e-browser-51956244301` (5 viewports) con
+  `interior-bodega.png`, `interior-bodega-trace.json` y el resto de capturas y
+  trazas; no se copian a `docs/art/evidence/` las capturas locales.
 - Verificación local de esta rama (HEAD `afbe23b3`): pruebas web 511/511 (61
   archivos), `npm test` completo, typecheck, lint, format, build,
   `design:check`, `validate.mjs` PASS (12 assets), `assets:test` 36/36,

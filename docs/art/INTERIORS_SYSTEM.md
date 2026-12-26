@@ -139,6 +139,10 @@ superior.
   posición/contexto, reentra, camina con teclado hasta el mostrador, abre
   Economía, vuelve al mundo con el interior abierto y la posición intacta, y
   sale al barrio; guarda `interior-bodega-trace.json` con las transiciones.
+  En CI (run `51956244301`, HEAD `c619dfd5`) el E2E real terminó en `success`
+  en los cinco viewports y cada uno dejó `interior-bodega.png` y su traza
+  completa (misma posición antes de entrar, al salir, tras Economía y al
+  volver al barrio).
 
 ## Relación con UX-001 (#138)
 
