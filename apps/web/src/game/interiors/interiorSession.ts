@@ -23,6 +23,25 @@ export interface OpenInteriorData {
   readonly appearance?: CharacterAppearance;
 }
 
+/**
+ * Abre el interior con una semántica explícita para la ruta exterior activa:
+ * el servidor avanza las rutas con tiempo real y pausar Phaser no las cancela.
+ * Si hay una ruta activa, se cancela en el servidor y se espera su
+ * confirmación; solo entonces se abre el interior. Si la cancelación no se
+ * confirma, no se abre nada y no se inventa ninguna posición.
+ */
+export async function openInteriorAfterRouteCancel(actions: {
+  readonly hasActiveRoute: () => boolean;
+  readonly cancelRoute: () => Promise<boolean>;
+  readonly open: () => boolean;
+}): Promise<boolean> {
+  if (actions.hasActiveRoute()) {
+    const cancelled = await actions.cancelRoute();
+    if (!cancelled) return false;
+  }
+  return actions.open();
+}
+
 /** Pausa el barrio y arranca el interior. Devuelve `false` si Phaser falla. */
 export function openInteriorScene(scenes: SceneManagerLike, data: OpenInteriorData): boolean {
   try {

@@ -1,7 +1,10 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type Phaser from 'phaser';
 import type { TerritorySceneConfig } from './sceneModel';
+import { GAME_ASSETS, metadataKey } from '../assets';
+import { ensureAtlasFrames, frameIndexFor, readAtlas } from '../textureAtlas';
 import {
   AMBIENT_EFFECT_FRAMES,
   ambientEffectPlan,
@@ -134,5 +137,54 @@ describe('efectos ambientales con effects-ambient-v001', () => {
       expect(Number.isFinite(anchor.x)).toBe(true);
       expect(Number.isFinite(anchor.y)).toBe(true);
     }
+  });
+
+  it('cada ID de efecto se resuelve al frame numérico que Phaser registra de verdad', () => {
+    const key = GAME_ASSETS.effects.key;
+    const frames = new Set<string>();
+    const metadata = {
+      schema: 'effects',
+      cell: effectsJson.cell,
+      grid: effectsJson.grid,
+      frames: effectsJson.frames,
+    };
+    const scene = {
+      textures: {
+        exists: (textureKey: string) => textureKey === key,
+        get: () => ({
+          has: (name: string) => frames.has(name),
+          add: (name: string) => frames.add(name),
+        }),
+      },
+      cache: {
+        json: {
+          get: (cacheKey: string) => (cacheKey === metadataKey(key) ? metadata : undefined),
+        },
+      },
+    } as unknown as Phaser.Scene;
+    expect(ensureAtlasFrames(scene, key)).toBe(true);
+    const atlas = readAtlas(scene, key);
+    expect(atlas).not.toBeNull();
+    const ids = [
+      ...AMBIENT_EFFECT_FRAMES.leaf,
+      ...AMBIENT_EFFECT_FRAMES.ripple,
+      ...AMBIENT_EFFECT_FRAMES.dust,
+      ...AMBIENT_EFFECT_FRAMES.sparkle,
+      ...AMBIENT_EFFECT_FRAMES.shadow,
+    ];
+    for (const id of ids) {
+      const index = frameIndexFor(atlas, id);
+      expect(index, `ID sin índice: ${id}`).not.toBeNull();
+      expect(frames.has(String(index)), `frame registrado ausente: ${id}`).toBe(true);
+      // El nombre declarado en el JSON no es un frame de la textura.
+      expect(frames.has(id)).toBe(false);
+    }
+    expect(frameIndexFor(atlas, 'leaf-a')).toBe(5);
+    expect(frameIndexFor(atlas, 'leaf-b')).toBe(6);
+    expect(frameIndexFor(atlas, 'ripple-a')).toBe(3);
+    expect(frameIndexFor(atlas, 'ripple-b')).toBe(4);
+    expect(frameIndexFor(atlas, 'dust')).toBe(15);
+    expect(frameIndexFor(atlas, 'sparkle')).toBe(9);
+    expect(frameIndexFor(atlas, 'soft-shadow')).toBe(14);
   });
 });

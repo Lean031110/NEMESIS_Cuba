@@ -14,7 +14,11 @@ import {
 import { NeighborhoodScene, type CameraUiState, type DestinationStatus } from './NeighborhoodScene';
 import { recalledZoomIndex, zoomLabel } from './cameraView';
 import { InteriorScene, type InteriorUiState } from './interiors/InteriorScene';
-import { closeInteriorScene, openInteriorScene } from './interiors/interiorSession';
+import {
+  closeInteriorScene,
+  openInteriorAfterRouteCancel,
+  openInteriorScene,
+} from './interiors/interiorSession';
 import type { DoorInfo } from './interiors/interiorTemplates';
 import type { SceneApp } from './territory/sceneModel';
 
@@ -103,6 +107,7 @@ export function GameView({
   const sceneRef = useRef<NeighborhoodScene | null>(null);
   const interiorSceneRef = useRef<InteriorScene | null>(null);
   const openInteriorRef = useRef<((door: DoorInfo) => void) | null>(null);
+  const enteringInteriorRef = useRef(false);
   const appearanceRef = useRef(appearance);
   appearanceRef.current = appearance;
   const unauthorizedRef = useRef(onUnauthorized);
@@ -221,14 +226,29 @@ export function GameView({
     }
 
     const openInterior = (door: DoorInfo): void => {
-      const gameInstance = gameRef.current;
-      if (gameInstance === null || interiorSceneRef.current === null) return;
-      const opened = openInteriorScene(gameInstance.scene, {
-        templateId: door.templateId,
-        buildingId: door.buildingId,
-        appearance: appearanceRef.current,
-      });
-      if (!opened) scene.setInteracting(false);
+      if (enteringInteriorRef.current) return;
+      enteringInteriorRef.current = true;
+      void openInteriorAfterRouteCancel({
+        hasActiveRoute: () => scene.hasActiveRoute,
+        cancelRoute: () => scene.cancelActiveRoute(),
+        open: () => {
+          const gameInstance = gameRef.current;
+          if (gameInstance === null || interiorSceneRef.current === null) return false;
+          const opened = openInteriorScene(gameInstance.scene, {
+            templateId: door.templateId,
+            buildingId: door.buildingId,
+            appearance: appearanceRef.current,
+          });
+          if (!opened) scene.setInteracting(false);
+          return opened;
+        },
+      })
+        .then((opened) => {
+          if (!opened) scene.setInteracting(false);
+        })
+        .finally(() => {
+          enteringInteriorRef.current = false;
+        });
     };
     const scene = new NeighborhoodScene(
       client,
@@ -258,6 +278,8 @@ export function GameView({
       },
     });
     interiorSceneRef.current = interiorScene;
+    interiorScene.setSuspended(!activeRef.current);
+    interiorScene.setResting(!!life?.siesta);
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       pixelArt: true,
@@ -316,12 +338,17 @@ export function GameView({
 
   useEffect(() => {
     if (sceneRef.current) sceneRef.current.resting = !!life?.siesta;
+    // La siesta es autoritativa: el interior bloquea movimiento y rutas BFS
+    // mientras dure y solo se reanuda cuando el servidor confirma su fin.
+    interiorSceneRef.current?.setResting(!!life?.siesta);
   }, [life]);
 
   // El teléfono abierto es una acción real del jugador: el actor queda con el
-  // estado `phone` hasta que se cierra.
+  // estado `phone` hasta que se cierra. El interior también se suspende: no
+  // procesa teclas, puntero ni interacciones ocultas y conserva su estado.
   useEffect(() => {
     sceneRef.current?.setPhoneOpen(!active);
+    interiorSceneRef.current?.setSuspended(!active);
   }, [active]);
 
   useEffect(() => {

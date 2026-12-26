@@ -9,9 +9,10 @@ import {
   releaseInteriorAssets,
 } from './sceneAssets';
 
-function fakeScene() {
+function fakeScene(options: { failFirst?: readonly string[] } = {}) {
   const textures = new Map<string, string>();
   const json = new Map<string, unknown>();
+  const failFirst = new Set(options.failFirst ?? []);
   let errorListener: ((file: { key?: string }) => void) | null = null;
   const load = {
     listenerCount: () => (errorListener === null ? 0 : 1),
@@ -19,9 +20,12 @@ function fakeScene() {
       if (event === 'loaderror') errorListener = callback;
     },
     image: vi.fn((key: string, url: string) => {
+      // Primer intento fallido: el recurso no queda en la caché de texturas.
+      if (failFirst.delete(key)) return;
       textures.set(key, url);
     }),
     json: vi.fn((key: string) => {
+      if (failFirst.delete(key)) return;
       json.set(key, {});
     }),
   };
@@ -90,5 +94,29 @@ describe('precarga, diagnóstico y liberación de assets de Phaser', () => {
     expect(assetLoadFailures(scene)).toEqual(['game:terrain', 'game:props:meta']);
     expect(metadataKey('game:terrain')).toBe('game:terrain:meta');
     expect(loadedAssetCount(scene)).toBe(GAME_ASSET_LIST.length);
+  });
+
+  it('un reintento exitoso borra el fallo anterior y conserva solo los fallos actuales', () => {
+    const { scene, triggerError } = fakeScene({
+      failFirst: ['game:terrain', metadataKey('game:terrain')],
+    });
+    preloadGameAssets(scene);
+    // El primer intento no deja textura ni metadatos y notifica loaderror.
+    triggerError('game:terrain');
+    triggerError(metadataKey('game:terrain'));
+    expect(assetLoadFailures(scene)).toEqual(['game:terrain', 'game:terrain:meta']);
+
+    // Segundo intento: los dos recursos faltantes se piden y ahora cargan.
+    preloadGameAssets(scene);
+    expect(assetLoadFailures(scene)).toEqual([]);
+    expect(loadedAssetCount(scene)).toBe(GAME_ASSET_LIST.length);
+
+    // Un fallo nuevo del intento actual sí aparece en el diagnóstico.
+    triggerError('game:props');
+    expect(assetLoadFailures(scene)).toEqual(['game:props']);
+
+    // Tercer intento desde cero tampoco arrastra el fallo recuperado.
+    preloadGameAssets(scene);
+    expect(assetLoadFailures(scene)).toEqual([]);
   });
 });

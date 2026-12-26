@@ -26,6 +26,7 @@ import { ensureAtlasFrames, frameIndexFor, readAtlas } from './textureAtlas';
 import { remainingPath, ConfirmedMotion, footDepth, smoothing } from './presentation';
 import {
   AMBIENT_DUST_INTERVAL_MS,
+  AMBIENT_EFFECT_FRAMES,
   ambientEffectPlan,
   ambientLoopFrame,
   leafAnchors,
@@ -208,6 +209,8 @@ export class NeighborhoodScene extends Phaser.Scene {
     reduceMotion: false,
   };
   #effectsReady = false;
+  /** IDs declarados del atlas de efectos → nombre de frame registrado por Phaser. */
+  #effectFrames = new Map<string, string>();
   #leaves: AmbientLeaf[] = [];
   #ripples: AmbientRipple[] = [];
   #transients: AmbientTransient[] = [];
@@ -304,7 +307,10 @@ export class NeighborhoodScene extends Phaser.Scene {
     }));
     this.#reduced = prefersReducedMotion();
     this.#ambient = ambientEffectPlan(config, this.#reduced);
-    this.#effectsReady = ensureAtlasFrames(this, GAME_ASSETS.effects.key);
+    this.#effectsReady =
+      ensureAtlasFrames(this, GAME_ASSETS.effects.key) &&
+      readAtlas(this, GAME_ASSETS.effects.key) !== null;
+    this.#effectFrames = this.#resolveEffectFrames();
     this.#doors = enterableDoors(config);
     this.#createDoorMarkers();
     this.#createAmbient(config);
@@ -320,6 +326,7 @@ export class NeighborhoodScene extends Phaser.Scene {
       this.#leaves = [];
       this.#ripples = [];
       this.#transients = [];
+      this.#effectFrames = new Map();
       this.#onDoorChange(null);
     });
     this.#routeGraphics = this.add.graphics().setDepth(3.4);
@@ -485,21 +492,51 @@ export class NeighborhoodScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Resuelve los IDs del JSON de efectos (`leaf-a`, `ripple-a`…) al nombre de
+   * frame que Phaser registró realmente (`String(frame)` numérico). Un ID sin
+   * frame registrado no se dibuja: no se pide a la textura un nombre ausente.
+   */
+  #resolveEffectFrames(): Map<string, string> {
+    const map = new Map<string, string>();
+    const key = GAME_ASSETS.effects.key;
+    if (!this.#effectsReady || !this.textures.exists(key)) return map;
+    const atlas = readAtlas(this, key);
+    if (atlas === null) return map;
+    const texture = this.textures.get(key);
+    const ids = [
+      ...AMBIENT_EFFECT_FRAMES.leaf,
+      ...AMBIENT_EFFECT_FRAMES.ripple,
+      ...AMBIENT_EFFECT_FRAMES.dust,
+      ...AMBIENT_EFFECT_FRAMES.sparkle,
+      ...AMBIENT_EFFECT_FRAMES.shadow,
+    ];
+    for (const id of ids) {
+      const index = frameIndexFor(atlas, id);
+      if (index === null) continue;
+      const name = String(index);
+      if (texture.has(name)) map.set(id, name);
+    }
+    return map;
+  }
+
   /** Efectos ambientales reales: hojas junto a vegetación y ondas si hay mar. */
   #createAmbient(config: ReturnType<typeof pilotNeighborhoodScene>): void {
     if (!this.#effectsReady) return;
     const key = GAME_ASSETS.effects.key;
-    if (this.#ambient.leaf) {
+    const leafFrame = this.#effectFrames.get('leaf-a');
+    if (this.#ambient.leaf && leafFrame !== undefined) {
       for (const anchor of leafAnchors(config)) {
         const image = this.add
-          .image(anchor.x, anchor.y, key, 'leaf-a')
+          .image(anchor.x, anchor.y, key, leafFrame)
           .setScale(2)
           .setAlpha(0.7)
           .setDepth(footDepth(anchor.y));
         this.#leaves.push({ image, anchorX: anchor.x, anchorY: anchor.y, seed: anchor.seed });
       }
     }
-    if (this.#ambient.ripple) {
+    const rippleFrame = this.#effectFrames.get('ripple-a');
+    if (this.#ambient.ripple && rippleFrame !== undefined) {
       let seaIndex = 0;
       for (const feature of config.coastal) {
         if (feature.kind !== 'sea') continue;
@@ -507,7 +544,7 @@ export class NeighborhoodScene extends Phaser.Scene {
           const x = (feature.x + feature.width * (0.25 + 0.25 * index)) * config.pixelsPerUnit;
           const y = (feature.y + feature.height * 0.55) * config.pixelsPerUnit;
           const image = this.add
-            .image(x, y, key, 'ripple-a')
+            .image(x, y, key, rippleFrame)
             .setScale(2)
             .setAlpha(0.55)
             .setDepth(footDepth(y));
@@ -518,8 +555,10 @@ export class NeighborhoodScene extends Phaser.Scene {
     }
   }
 
-  #spawnTransient(frame: string, x: number, y: number, life: number, alpha = 1): void {
+  #spawnTransient(frameId: string, x: number, y: number, life: number, alpha = 1): void {
     if (!this.#effectsReady) return;
+    const frame = this.#effectFrames.get(frameId);
+    if (frame === undefined) return;
     const image = this.add
       .image(x, y, GAME_ASSETS.effects.key, frame)
       .setScale(2)
@@ -796,6 +835,45 @@ export class NeighborhoodScene extends Phaser.Scene {
   /** `true` mientras hay un destino activo. */
   get hasDestination(): boolean {
     return this.#destination !== null;
+  }
+
+  /**
+   * `true` si hay una ruta exterior activa (propia, pendiente de cancelar o
+   * confirmada por el servidor). Un interior no se abre con una ruta activa:
+   * el servidor la seguiría avanzando con tiempo real.
+   */
+  get hasActiveRoute(): boolean {
+    return (
+      this.#destination !== null ||
+      this.#pendingCancel !== null ||
+      this.#client.state?.route?.status === 'active'
+    );
+  }
+
+  /**
+   * Cancela la ruta exterior en el servidor y espera la confirmación.
+   * Devuelve `true` solo si el servidor ya no tiene una ruta activa. La
+   * posición confirmada se conserva; el cliente no calcula ninguna posición.
+   */
+  async cancelActiveRoute(): Promise<boolean> {
+    const hasRoute =
+      this.#client.state?.route?.status === 'active' ||
+      this.#destination !== null ||
+      this.#pendingCancel !== null;
+    if (hasRoute) {
+      this.#pendingCancel = null;
+      await this.#client.cancelTravel();
+    }
+    const route = this.#client.state?.route;
+    if (route?.status === 'active') return false;
+    if (this.#destination !== null || this.#pendingCancel !== null) {
+      this.#pendingCancel = null;
+      this.#clearDestination(
+        route?.status === 'arrived' ? 'arrived' : 'cancelled',
+        route?.destination ?? this.#destination,
+      );
+    }
+    return true;
   }
 
   /** Nivel de zoom actual (índice de la lista publicada). */
@@ -1081,17 +1159,17 @@ export class NeighborhoodScene extends Phaser.Scene {
     // Efectos ambientales: hojas, ondas y partículas de duración corta.
     for (const leaf of this.#leaves) {
       const seconds = time * 0.001;
-      leaf.image
-        .setPosition(
-          leaf.anchorX + Math.sin(seconds * 0.9 + leaf.seed) * 12,
-          leaf.anchorY + ((seconds * 14 + leaf.seed * 9) % 36) - 10,
-        )
-        .setFrame(ambientLoopFrame('leaf', time + leaf.seed * 130));
+      const frame = this.#effectFrames.get(ambientLoopFrame('leaf', time + leaf.seed * 130));
+      leaf.image.setPosition(
+        leaf.anchorX + Math.sin(seconds * 0.9 + leaf.seed) * 12,
+        leaf.anchorY + ((seconds * 14 + leaf.seed * 9) % 36) - 10,
+      );
+      if (frame !== undefined) leaf.image.setFrame(frame);
     }
     for (const ripple of this.#ripples) {
-      ripple.image
-        .setFrame(ambientLoopFrame('ripple', time + ripple.seed * 150))
-        .setAlpha(0.4 + 0.25 * Math.sin(time / 700 + ripple.seed));
+      const frame = this.#effectFrames.get(ambientLoopFrame('ripple', time + ripple.seed * 150));
+      if (frame !== undefined) ripple.image.setFrame(frame);
+      ripple.image.setAlpha(0.4 + 0.25 * Math.sin(time / 700 + ripple.seed));
     }
     if (this.#transients.length > 0) {
       for (let index = this.#transients.length - 1; index >= 0; index -= 1) {

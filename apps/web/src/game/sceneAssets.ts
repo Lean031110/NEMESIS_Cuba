@@ -27,9 +27,20 @@ function failuresFor(scene: Phaser.Scene): string[] {
 
 function preloadEntries(scene: Phaser.Scene, entries: readonly GameAssetEntry[]): void {
   const list = failuresFor(scene);
+  // Un nuevo intento de carga de un recurso borra su fallo anterior. Así un
+  // error recuperado no sigue apareciendo en el diagnóstico ni un fallo de
+  // una visita previa contamina la siguiente.
+  for (const asset of entries) {
+    for (const key of [asset.key, metadataKey(asset.key)]) {
+      const index = list.indexOf(key);
+      if (index !== -1) list.splice(index, 1);
+    }
+  }
   if (!scene.load.listenerCount('loaderror')) {
     scene.load.on('loaderror', (file: { key?: string }) => {
-      list.push(file.key ?? 'unknown');
+      const current = failuresFor(scene);
+      const key = file.key ?? 'unknown';
+      if (!current.includes(key)) current.push(key);
     });
   }
   for (const asset of entries) {
