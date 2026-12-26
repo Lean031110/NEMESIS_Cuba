@@ -1067,7 +1067,10 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     await assertNoHorizontalOverflow(page, name);
     await page.screenshot({
       path: path.join(dir, `${name}.png`),
-      fullPage: name !== 'portada' && name !== 'navegacion-cabecera',
+      // La trama urbana tiene miles de nodos: la captura de página completa
+      // agota el tiempo del navegador y no aporta más que la del viewport.
+      fullPage: name !== 'portada' && name !== 'navegacion-cabecera' && name !== 'atlas-geografia',
+      timeout: 15_000,
     });
   };
 
@@ -2654,7 +2657,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     await context.close();
     return network;
   } catch (error) {
-    await page.screenshot({ path: path.join(dir, 'failure.png'), fullPage: true }).catch(() => {});
+    await page.screenshot({ path: path.join(dir, 'failure.png'), timeout: 15_000 }).catch(() => {});
     writeFileSync(
       path.join(dir, 'failure.json'),
       JSON.stringify(
