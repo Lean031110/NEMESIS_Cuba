@@ -732,6 +732,30 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   volver de Economía y al volver al barrio. En ese mismo HEAD quedaron en
   `success` CI, PostgreSQL 17/18, P1, P2, Economía y E2E. El commit final de
   esta documentación no cambia código.
+- Revisión CodeRabbit (13 hallazgos, HEAD `386609fb`): corregidos suspensión
+  del interior con `active=false`, siesta autoritativa, BFS con celdas
+  transitables reales, cancelación confirmada de la ruta exterior antes de
+  entrar, frames de efectos resueltos con `frameIndexFor`, limpieza de fallos
+  de carga al reintentar, pivotes de props desde el alfa real del PNG, pruebas
+  reales de las 16 máscaras, límites del PNG en la lectura de alfa, senderos
+  por toda la banda de la calle, malecón según la geometría del mar y
+  corrección de las acciones de interiores y de la orientación de vehículos en
+  la documentación. Regresiones nuevas en `InteriorScene.test.ts` (11),
+  `interiorTemplates.test.ts` (7), `interiorSession.test.ts` (6),
+  `sceneAssets.test.ts` (4), `decorationSprites.test.ts` (8),
+  `terrainAutotile.test.ts` (11) y `ambientEffects.test.ts` (5).
+- E2E real, run `51980536472` (HEAD `386609fb`): **success en los cinco
+  viewports** con 60 archivos por viewport, sin `failure.json`. El paso
+  `interior-bodega` añade `app-oculta`: con Chat abierto y el interior detrás,
+  E, WASD y un clic no abren Economía ni mueven al jugador
+  (`before = after` en los cinco viewports); al volver a Mundo la posición, la
+  escena y la acción del mostrador siguen intactas. CI, PostgreSQL 17/18, P1,
+  P2 y Economía quedaron en `success` en ese mismo HEAD. En local: pruebas web
+  526/526 (61 archivos), pruebas de raíz, lint, formato, build web,
+  `design:check`, validador de assets, `assets:test` 36/36, determinismo,
+  contenido/territorio y auditoría de dependencias en `success`; los
+  laboratorios PostgreSQL se ejecutaron en CI (PG17/18). El commit final de
+  esta documentación no cambia código.
 - Evidencia E2E de CI: artefacto `e2e-browser-51956244301` (5 viewports) con
   `interior-bodega.png`, `interior-bodega-trace.json` y el resto de capturas y
   trazas; no se copian a `docs/art/evidence/` las capturas locales.

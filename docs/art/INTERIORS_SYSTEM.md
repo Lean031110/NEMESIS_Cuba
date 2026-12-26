@@ -173,7 +173,11 @@ superior.
   En CI (run `51956244301`, HEAD `c619dfd5`) el E2E real terminó en `success`
   en los cinco viewports y cada uno dejó `interior-bodega.png` y su traza
   completa (misma posición antes de entrar, al salir, tras Economía y al
-  volver al barrio).
+  volver al barrio). El run `51980536472` (HEAD `386609fb`) repite el
+  `success` en los cinco viewports y añade el paso `app-oculta`: con Chat
+  abierto y el interior detrás, E, WASD y un clic no ejecutan acción ni mueven
+  al jugador; al volver a Mundo siguen la misma posición, la escena y la
+  acción del mostrador.
 
 ## Relación con UX-001 (#138)
 
