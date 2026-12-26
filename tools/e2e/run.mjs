@@ -1122,10 +1122,18 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       // Playwright puede quedarse esperando el scroll de un resultado dentro del
       // atlas; el clic DOM ejercita el mismo manejador y evita ese bloqueo.
       await municipality.evaluate((element) => element.click());
-      await page
-        .getByTestId('atlas-scene')
-        .or(page.getByTestId('atlas-error'))
-        .waitFor({ timeout: 30_000 });
+      await page.waitForFunction(
+        () => {
+          const scene = document.querySelector('[data-testid="atlas-scene"]');
+          const failure = document.querySelector('[data-testid="atlas-error"]');
+          if (failure !== null) return true;
+          if (scene === null) return false;
+          const box = scene.getBoundingClientRect();
+          return box.width > 0 && box.height > 0;
+        },
+        undefined,
+        { timeout: 30_000 },
+      );
       const error = await page.getByTestId('atlas-error').count();
       assert.equal(error, 0, 'la escena municipal mostró un error de carga');
       const detail = await page.getByTestId('atlas-detail').textContent();
