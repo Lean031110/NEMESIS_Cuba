@@ -1024,6 +1024,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   const dir = path.join(ARTIFACTS, viewport.name);
   mkdirSync(dir, { recursive: true });
   const network = [];
+  const movementRequests = [];
   const consoleErrors = [];
   /** 422 concretos que el arnés aceptó como pared o borde esperado. */
   const expectedWalls = new Set();
@@ -1060,6 +1061,12 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
             .catch(() => undefined),
         });
       }
+    }
+  });
+  // Diagnóstico: una petición enviada sin respuesta no aparece en `network`.
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/movement')) {
+      movementRequests.push({ at: Date.now(), url: request.url() });
     }
   });
   page.on('requestfailed', (request) => {
@@ -2157,18 +2164,20 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         };
         window.addEventListener('keydown', globalThis.__cancelKeyProbe, true);
       });
+      const requestsBefore = movementRequests.length;
       let command = null;
-      for (let attempt = 0; attempt < 3 && command === null; attempt += 1) {
-        await page.keyboard.down('ArrowRight');
+      // Pulsaciones breves (una intención cada una) en vez de mantener la tecla:
+      // mantenerla durante segundos llena la cola del cliente (queue_full) si
+      // la primera petición tarda, y oculta el motivo real.
+      for (let attempt = 0; attempt < 5 && command === null; attempt += 1) {
+        await page.keyboard.press('ArrowRight', { delay: 60 });
         try {
-          command = await waitForMovement(network, cancelFrom, 2500);
+          command = await waitForMovement(network, cancelFrom, 1500);
         } catch {
-          // Se reintenta; si se agotan los intentos se informa con diagnóstico.
-        } finally {
-          await page.keyboard.up('ArrowRight');
+          await sleep(250);
         }
       }
-      const diagnostics = await page.evaluate(() => {
+      const browserDiagnostics = await page.evaluate(() => {
         window.removeEventListener('keydown', globalThis.__cancelKeyProbe, true);
         const text = (id) =>
           document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
@@ -2185,6 +2194,12 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           dataset: canvas ? { ...canvas.dataset } : null,
         };
       });
+      const diagnostics = {
+        ...browserDiagnostics,
+        sent: movementRequests
+          .slice(requestsBefore)
+          .map((request) => request.url.replace(/^https?:\/\/[^/]+/, '')),
+      };
       assert.ok(
         command !== null,
         `la tecla de cancelación debe llegar al servidor: ${JSON.stringify(diagnostics)}`,
