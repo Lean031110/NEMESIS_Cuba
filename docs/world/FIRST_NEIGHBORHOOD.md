@@ -270,4 +270,26 @@ teléfono no se activan mientras no exista la acción real de juego. El
 movimiento reducido desactiva la animación.
 Los marcadores, el HUD, la autoridad del servidor y la cámara no cambian.
 El paso `escena-phaser` de `tools/e2e/run.mjs` exige que el canvas tenga
-`assetsLoaded=5` y `assetsFailed=none` además de una escena real pintada.
+`assetsLoaded=7`, `assetsFailed=none` y `doors=5` además de una escena real
+pintada.
+
+## Interiores explorables (fase 3)
+
+El barrio incluye puertas reales en los cinco edificios con interior (bodega,
+mercado, consultorio, escuela y casa). Al acercarse a una puerta (≤ 30 px) se
+debe ofrecer `door-action` o pulsar E. Dentro, `InteriorScene` carga de forma
+perezosa `interiors-furniture-v001` y publica el estado inicial en `create()`
+para que el HUD (`interior-hud`) aparezca de inmediato, incluso lejos de los
+muebles. Se camina con WASD/flechas o tocando el suelo (BFS), se colisiona con
+paredes y muebles, y se interactúa en el mostrador (bodega y mercado →
+Economía), el consultorio (Perfil), el pupitre de la escuela (Misiones) y la
+cama de la casa (descanso). La recepción del mercado no tiene acción. Se sale con el
+botón `interior-exit`, Escape o el vano; el barrio se reanuda con la misma
+posición confirmada y el mismo contexto. El reloj global sigue avanzando
+durante el interior.
+
+El paso `interior-bodega` de `tools/e2e/run.mjs` recorre ese flujo completo en
+los cinco viewports y guarda `interior-bodega.png` e
+`interior-bodega-trace.json`. En CI (run `51956244301`, HEAD `c619dfd5`) el
+recorrido real terminó en `success` en 360×640, 390×844, 768×1024, 1280×720 y
+1366×768. Detalle técnico en `docs/art/INTERIORS_SYSTEM.md`.

@@ -1,57 +1,128 @@
 # Estado de integración de assets
 
-Actualizado: 2026-12-24. La presencia de un recurso en la galería no equivale
-por sí sola a integración; esta tabla refleja el código real de la rama y los
-estados honestos de `tools/assets-gallery/manifest.json`.
+Actualizado: 2026-12-25. La presencia de un recurso en la galería no equivale
+por sí sola a integración; esta tabla refleja el código real de la rama
+`feat/neighborhood-interiors-phase2` y los estados honestos de
+`tools/assets-gallery/manifest.json`.
 
 Estados: `produced`, `validated`, `partially-integrated`, `integrated`,
 `prepared`, `approved`. Ningún recurso está en `approved`: todos siguen en
 `draft`, `licenseStatus=owner-review-required`, `embeddedDistribution=true`,
 `standaloneRedistribution=false` y `distributionReady=false`.
 
-## Parcialmente integrado
+## Integrado con consumidor y pruebas
 
-### Terreno (`terrain-caribbean-v002`)
+### Terreno (`terrain-caribbean-v002`) — `integrated`
 
-`buildTerrainGrid` + `terrainAutotile.ts` construyen la cuadrícula (30×20 celdas
-de 16 px a escala 2), eligen centro o máscara 0–15 y estampan en una
-`RenderTexture`. Cada máscara recortada lleva una capa inferior opaca del
-material vecino para que el PNG real no deje huecos. Hay fallback `Graphics` si
-falta el atlas.
+`buildTerrainGrid` + `terrainAutotile.ts` construyen la cuadrícula, eligen
+centro o máscara 0–15 y estampan en una `RenderTexture`. Cada máscara recortada
+lleva una capa inferior opaca del material vecino para que el PNG real no deje
+huecos. El autotiling es determinista y las 16 máscaras se verifican contra los
+píxeles reales del PNG: 15 configuraciones reales de vecinos llaman a
+`terrainFrameAt` (máscaras 0–14 con su borde y 15 con variante de centro) y la
+lectura de alfa rechaza celdas fuera de los límites reales del PNG. Los
+senderos de acceso usan ambos bordes de la banda de calle (calles de varias
+celdas) y el malecón se coloca en el lado terrestre deducido de la geometría
+del mar (arriba, abajo, izquierda o derecha). Hay fallback `Graphics` si falta
+el atlas.
 
-De las 15 familias del atlas, 6 están integradas en las escenas actuales:
+Las 15 familias tienen consumidor real derivado de la geometría autoritativa
+del barrio:
 
-| Estado | Familias |
+| Familias | Consumidor real |
 |---|---|
-| `integrated` | `grass`, `dirt`, `sidewalk`, `asphalt` (barrio urbano); `water`, `sand` (plantilla costera `costa-sintetica`) |
-| `prepared` | `shore`, `curb`, `cobblestone`, `path`, `patio`, `hydraulic`, `commercial-tile`, `interior-wood`, `garden` |
+| `grass`, `dirt`, `sidewalk`, `curb`, `asphalt` | Calles, aceras, bordillos y tierra del borde en el piloto |
+| `patio`, `commercial-tile`, `cobblestone` | Zócalos por arquetipo de edificio (`BUILDING_APRON_MATERIAL`): casa, bodega/mercado, escuela/consultorio/delegación |
+| `path` | Senderos desde cada punto de interacción a la calle más cercana |
+| `garden`, `cobblestone` | Parque: marco verde de jardín y cruce de adoquines |
+| `water`, `sand`, `shore`, `hydraulic` | Costa: mar, arena, anillo de orilla y franja de malecón en el lado terrestre |
+| `interior-wood`, `commercial-tile` | Suelo de las plantillas de interior (casa/escuela: madera; bodega/mercado/consultorio: losa) |
 
 El estado por familia está en los metadatos del atlas (`families[].integrationStatus`)
-y en `TERRAIN_FAMILY_STATUS`; `terrainAutotile.test.ts` comprueba que ninguna
-familia sin consumidor figure como integrada. Pruebas: `terrainAutotile.test.ts`,
-`assetConsumers.test.ts`.
+y en `TERRAIN_FAMILY_STATUS`; `terrainAutotile.test.ts` comprueba que todas
+figuren como `integrated` y que las escenas actuales produzcan las 15.
 
-| Recurso | Consumidor | Alcance real | Pendiente |
-|---|---|---|---|
-| `props-urban-v002` | `drawTerritoryScene.ts`, `decorationSprites.ts` | 7 de 32 frames en el piloto: `palm-large`, `palm-small`, `street-lamp`, `laundry-line`, `crate`, `market-stall`, `domino-table`. La decisión real la toma `decorationSpritePlan` | 25 props producidos y validados sin consumidor en la escena actual |
-| `buildings-community-v002` | `drawTerritoryScene.ts` | 7 de 23 prefabs en el piloto: bodega, consultorio, escuela, mercado, casa, delegación y parque; el resto son 15 arquetipos y 8 diseños de vivienda con huella, ancla y pivote | 16 prefabs preparados; sin piezas modulares separadas ni variantes provinciales |
-| `characters-citizens-v002` | `actor.ts`, `actorState.ts`, `NeighborhoodScene.ts` | `idle` direccional con 2 poses propias por orientación (S: 0–1, N: 23–24, E: 25–26, W: 27–28) y `walk` con 4 frames por dirección; el jugador compone su apariencia con `composeAvatar` | `interact`, `sit` y `phone` preparados sin estado de juego que los active |
-| `vehicles-cuban-v001` | `drawTerritoryScene.ts` | 3 almendrones decorativos estáticos en orientaciones este/oeste (columnas 1 y 3); `decorationSpritePlan` decide el frame | Sin colisión, sin mecánica de conducción y sin el resto de 7 modelos ni orientaciones norte/sur |
+### Props (`props-urban-v002`) — `integrated`
 
-Cada recurso parcial tiene `integrationNotes` en el manifiesto y pruebas que
-mencionan el recurso. `assetConsumers.test.ts` ejecuta los consumidores reales
-sobre los JSON y PNG del catálogo: registra frames en la textura Phaser,
-verifica píxeles visibles, cobertura sin huecos, posiciones, profundidad y
-fallbacks cuando falta el recurso. El validador rechaza un estado integrado o
-parcial sin consumidor o sin prueba real.
+`decorationSprites.ts` + `drawTerritoryScene.ts`: los 32 frames del atlas
+tienen correspondencia (`PROP_BY_DECORATION`, `propIdForDecoration`), pivote
+en los pies visible (`PROP_ALPHA_BOTTOM_ROW` y `propPivotY`: última fila con
+alfa de cada frame auditada contra el PNG real, no un 46/48 común), categoría,
+política de colisión y profundidad por pies (`planDecorationPlacements`). El
+piloto consume los 32
+props y los datos de escena declaran solo `kind`/posición/variante; el
+renderizador decide el frame. Variantes deterministas: `palm` → `palm-small` /
+`palm-large`, `pottedplant` → `potted-plant` / `potted-tree`, `table` →
+`outdoor-table` / `chair`. Si falta el atlas, el frame o la decoración es
+desconocida, se dibuja el fallback geométrico.
 
-## Preparado, no integrado todavía
+### Edificios (`buildings-community-v002`) — `partially-integrated`
 
-| Recurso | Motivo | Qué falta para integrarlo |
-|---|---|---|
-| `interiors-furniture-v001` | No existe escena interior jugable en el barrio piloto | Sistema de interiores/plantas y mobiliario interactivo |
-| `effects-ambient-v001` | No hay capas de clima o partículas activas | Un consumidor de ambiente que las active y las pruebe |
-| `ui-icons-v001` | La UI usa `packages/design-system/Icon.tsx` | Sustituir los iconos SVG por la familia PNG sin romper E2E ni accesibilidad |
+`buildings.ts` elige el prefab de forma determinista: las casas reparten su id
+entre las 8 fachadas `vivienda-*` (FNV-1a); el resto de arquetipos usan su
+prefab. El renderizador usa `placement.prefabId` con fallback al arquetipo y
+si falta el atlas, al dibujo geométrico. El piloto consume 7 de 23 prefabs
+(bodega, consultorio, escuela, mercado, casa, delegación y parque): las 8
+viviendas se usan para casas, pero los prefabs de otros arquetipos (p. ej.
+cadeca, banco, farmacia, restaurante, cafetería, postal, hospital) siguen sin
+consumidor en el piloto. La base es modular por selección de prefab, no hay
+piezas separadas de fachada/puerta/ventana/balcón/tejado ni variantes
+provinciales verificadas.
+
+### Interiores (`interiors-furniture-v001`) — `integrated`
+
+Sistema reutilizable de plantillas puras (`interiorTemplates.ts`) + escena
+Phaser (`InteriorScene.ts`). Los 24 muebles del atlas se usan en 5 plantillas
+(bodega, mercado, consultorio, escuela, casa). Detalle en
+[`INTERIORS_SYSTEM.md`](INTERIORS_SYSTEM.md). Pruebas:
+`interiorTemplates.test.ts` (atlas, colisiones, rutas BFS, salida,
+interactuables, puertas del barrio, profundidad y frames de suelo/muebles) y
+`assetInteriors.test.ts` (frames registrados, píxeles opacos, fallback, carga
+perezosa y liberación). El piloto marca 5 puertas con el icono `door`; la
+delegación y el parque no tienen interior.
+
+### Ciudadanos (`characters-citizens-v002`) — `partially-integrated`
+
+`actorState.ts` + `actor.ts` consumen poses reales: `idle` direccional,
+`walk` de 4 frames, `interact` (columnas 18–19), `sit` (20) y `phone` (21–22).
+Los estados responden a acciones reales: caminar, usar una puerta, descansar
+(`siesta`), abrir el teléfono o entrar en un interior; los NPC se sientan solo
+si su actividad confirmada es `Descansando…` o `Comiendo…`. Quedan 0 estados
+del atlas sin consumidor, pero el recurso sigue `partially-integrated` porque
+solo hay 8 ciudadanos y las animaciones de `interact`/`phone` son de 2 poses
+sin variantes por dirección; no hubo ampliación de contrato de servidor.
+
+### Vehículos (`vehicles-cuban-v001`) — `partially-integrated`
+
+Los 8 modelos (`VEHICLE_MODELS`) y las 4 orientaciones se usan de forma
+determinista: `variant`/color elige modelo; `vehicleOrientationForPoint`
+devuelve la orientación de la primera carretera en orden cuyos límites
+(incluida la acera) contienen el punto, y horizontal si ninguna coincide. En
+una calle horizontal la orientación es este/oeste y en una vertical sur/norte.
+El piloto incluye coches en calles horizontales y uno vertical.
+Cada coche lleva sombra suave con el frame `soft-shadow` de
+`effects-ambient-v001`. Sin colisión ni conducción: el servidor no modela
+vehículos, así que no se simula una mecánica inexistente. Sigue
+`partially-integrated` porque la decoración no tiene capa de obstáculos local.
+
+### Efectos (`effects-ambient-v001`) — `partially-integrated`
+
+`ambientEffects.ts` + `NeighborhoodScene.ts`: hojas que caen, ondas de agua,
+polvo al caminar y destello al llegar a un lugar, con frames reales del atlas y
+respeto a `prefers-reduced-motion` (desactiva bucles y partículas). Los IDs del
+JSON (`leaf-a`, `ripple-a`, `dust`, `sparkle`, `soft-shadow`…) se resuelven
+con `frameIndexFor` al nombre numérico que Phaser registra en la textura; si un
+ID o su frame no existe, el efecto no se dibuja. La sombra suave de vehículos
+es otro consumidor real. Sigue `partially-integrated` por
+los frames del atlas sin uso (clima/lluvia u otros efectos no justificados por
+mecánicas actuales).
+
+### Iconos (`ui-icons-v001`) — `partially-integrated`
+
+La escena Phaser consume el frame `door` (1 de 32) para marcar las puertas
+interactuables, con fallback geométrico si falta el atlas. La UI React sigue
+usando `packages/design-system/Icon.tsx` (SVG); no se sustituyó para no romper
+E2E ni accesibilidad. Por eso el recurso sigue `partially-integrated`.
 
 ## Históricos sin integrar
 
@@ -60,38 +131,43 @@ Los cuatro SVG de legado (`generated-ground-tileset-v001`,
 `generated-citizens-v001`) están en `draft` y `not-integrated`; se conservan
 como referencia, no son autotiles, prefabs ni animaciones aprobadas.
 
-## Carga, fallback y diagnóstico
+## Carga perezosa, liberación, fallback y diagnóstico
 
-`apps/web/src/game/sceneAssets.ts` precarga cada imagen y su JSON una sola vez,
-registra fallos en `scene.load` y publica `canvas.dataset.assetsLoaded` /
-`assetsFailed`. `textureAtlas.ts` añade frames con nombre estable a partir de
-los metadatos reales. Si un PNG, su JSON o un frame no está disponible, la capa
-correspondiente usa el dibujo geométrico anterior y la escena no se rompe; el
-motor no registra como aprobados los recursos ausentes.
+`apps/web/src/game/assets.ts` separa grupos: mundo (`GAME_ASSET_LIST`, 7
+atlas: terrain, props, buildings, citizens, vehicles, effects, icons) e
+interiores (`INTERIOR_ASSET_LIST`, 1 atlas: interiors). `sceneAssets.ts`
+precarga cada imagen y su JSON una sola vez, registra fallos en `scene.load` y
+publica `canvas.dataset.assetsLoaded` / `assetsFailed` / `doors`.
+`preloadInteriorAssets` carga el mobiliario solo al entrar en un interior;
+`releaseInteriorAssets` elimina textura y metadatos al salir, conservando el
+mundo. `InteriorScene` publica `interior`, `interiorAssetsLoaded` e
+`interiorAssetsFailed` en el canvas. `textureAtlas.ts` añade frames con nombre
+estable desde los metadatos reales. Si un PNG, su JSON o un frame no está
+disponible, la capa correspondiente usa el dibujo geométrico anterior y la
+escena no se rompe.
 
-## Evidencia visual
+## Pruebas y evidencia
 
-- `docs/art/evidence/gallery-360x640.png`, `gallery-390x844.png`,
-  `gallery-768x1024.png`, `gallery-1280x720.png`, `gallery-1366x768.png`:
-  catálogo completo sin desbordamiento ni imágenes rotas en los cinco
-  viewports.
-- `docs/art/evidence/gallery-detail-tileset-3x3.png`,
-  `gallery-detail-masks.png`, `gallery-detail-frames.png` y
-  `gallery-detail-animation.png`: repetición de centros, máscara de transición
-  con leyenda, frames individuales a 1×/2×/3× y animación en marcha.
-- `docs/art/evidence/review-terrain.png`, `review-buildings.png`,
-  `review-citizens.png`, `review-props.png`, `review-vehicles.png` y
-  `review-interiors-effects-ui.png`: hojas de revisión por familia con tamaño
-  nativo 1×, ampliaciones 2× y 3×, transparencia visible, frames/máscaras y
-  captura de la escena Phaser real.
-- `docs/art/evidence/game-phaser-360x640.png`,
-  `game-barrio-dentro-360x640.png`, `game-phaser-1366x768.png` y
-  `game-barrio-dentro-1366x768.png`: escena Phaser real del E2E.
-
-La comprobación automática de la galería es `node
-tools/assets-gallery/visual-check.mjs`; la del juego es el paso
-`escena-phaser` de `tools/e2e/run.mjs`, que exige 5 recursos cargados y ninguno
-fallido.
+- Web: 61 archivos / 511 pruebas, incluidas las de terreno, props, edificios,
+  interiores (plantillas, consumidor del atlas, ciclo de vida de la escena y
+  sesión barrio↔interior), reloj global, efectos, iconos, actores, carga y
+  liberación.
+- `validate.mjs`: 12 assets válidos; `assets:test`: 36/36;
+  determinismo: 22 archivos idénticos; contenido/escenas y territorio: OK.
+- Evidencia visual local: `docs/art/evidence/review-*.png` (hojas por
+  familia), `gallery-*.png` (5 viewports) y `performance-local.json`
+  regenerados con `assets:review-sheets`, `assets:visual-check` y
+  `assets:performance` (Chromium headless local, no dispositivo).
+- Evidencia E2E: el run real `51829846955` falló en 360×640 porque
+  `InteriorScene.create()` no emitía estado y el HUD no se montaba; corregido
+  en `afbe23b3`. El paso `interior-bodega` guarda en cada viewport
+  `interior-bodega.png` e `interior-bodega-trace.json` como artefacto de CI.
+  El run `51956244301` (HEAD `c619dfd5`) y el run `51980536472` (HEAD
+  `386609fb`) terminaron en `success` en los cinco viewports con esos archivos
+  y sin fallos; CI, PostgreSQL 17/18, P1, P2 y Economía también quedaron en
+  `success`. Las capturas `game-*.png` de
+  `docs/art/evidence/` siguen siendo del último E2E local con backend; no se
+  mezclan con las de CI.
 
 ## Licencias y distribución
 
@@ -100,18 +176,19 @@ fallido.
   estados, consumidores, máscaras PNG 0–15 (bordes y esquinas), pivotes,
   huellas, hashes, huérfanos y paridad con el registro.
 - `distribution-gate.mjs` bloquea el deploy oficial (`deploy-cloudflare.yml`) y
-  `npm run deploy:edge` (vía `predeploy:edge`) mientras algún recurso de
-  ejecución no esté `approved` con `licenseStatus=rights-cleared`, revisor,
-  fecha, evidencia, licencia y archivos reales coincidentes.
-- La CI normal y las previews de QA no pasan por el gate. Staging es un entorno
-  público y por eso el gate se ejecuta antes de publicar.
+  `npm run deploy:edge` mientras algún recurso de ejecución no esté `approved`
+  con `licenseStatus=rights-cleared`, revisor, fecha, evidencia, licencia y
+  archivos reales coincidentes. Ahora hay 8 recursos de ejecución.
+- La CI normal y las previews de QA no pasan por el gate.
 - La validación técnica no es aprobación legal ni artística.
 
 ## Pendiente de revisión
 
 - Aprobación expresa del titular (`status=approved`) para cada recurso; hasta
   entonces el gate bloquea la distribución oficial.
-- Pruebas visuales, memoria y FPS en teléfono Android físico.
-- Revisión artística humana de los recursos preparados antes de integrarlos.
-- Piezas modulares de edificios, variantes por tipología y props adicionales
-  con consumidor real.
+- Pruebas visuales, memoria y FPS en teléfono Android físico (guía en
+  `docs/art/ASSET_SYSTEM_FINALIZATION_PLAN.md`).
+- Piezas modulares separadas de edificios y variantes provinciales con fuentes
+  fiables.
+- Frames de efectos e iconos sin consumidor; iconos en UI React.
+- Revisión artística humana de todos los recursos antes de integrarlos.

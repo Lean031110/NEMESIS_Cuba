@@ -606,3 +606,178 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   `docs/art/ASSET_INTEGRATION_STATUS.md` y
   `docs/art/ASSET_RIGHTS_GENERATED_FOUNDATION.md`. La aprobación artística y
   legal (`approved`) sigue pendiente de intervención del titular.
+
+## 10. Fase 2 del barrio: interiores y motor visual (2026-12-25)
+
+- Rama: `feat/neighborhood-interiors-phase2`, creada desde el head de la PR
+  #122 (`feat/assets-gallery-generated-foundation`). La PR #141 está apilada:
+  su base es la rama de #122 y el diff contiene solo los cambios de fase 2 y
+  fase 3; cuando #122 se integre podrá volver a apuntar a `main`. `main` no se
+  modificó; #122 sigue abierta en Draft y sin fusionar. No se aprobó ningún
+  asset, no se abrió el gate y no hubo despliegue.
+- Terreno: las 15 familias tienen consumidor real derivado de la geometría
+  autoritativa (`integrated`): calles con bordillo (`curb`), zócalos por
+  arquetipo (`patio`, `commercial-tile`, `cobblestone`), senderos (`path`),
+  parque con jardín y cruce de adoquines (`garden`, `cobblestone`), costa con
+  `water`/`sand`/`shore`/`hydraulic` y suelo interior (`interior-wood`,
+  `commercial-tile`). Autotiling determinista y 16 máscaras comprobadas contra
+  píxeles reales.
+- Props: los 32 frames se consumen con pivote en pies, categoría, política de
+  colisión, profundidad por pies y variantes deterministas (`palm`, tiestos,
+  mesas). El contenido solo declara `kind`/posición/variante.
+- Edificios: `buildings.ts` elige prefab determinista; las casas se reparten
+  entre las 8 fachadas `vivienda-*`. Sin piezas modulares separadas ni
+  variantes provinciales inventadas. Sigue `partially-integrated` (7 de 23
+  prefabs en el piloto).
+- Interiores explorables: sistema reutilizable de 5 plantillas puras (bodega,
+  mercado, consultorio, escuela, casa) con los 24 muebles del atlas, muros,
+  colisiones, rutas BFS, cámara 1.4, puertas derivadas de la geometría
+  (`enterableDoors`), icono `door`, tecla E y botones táctiles. El barrio se
+  pausa al entrar y se reanuda al salir conservando posición y contexto. Las
+  acciones reutilizan contratos existentes: mostrador de la bodega y mostrador
+  del mercado → app `economy`; consultorio → app `profile` («Consultar el
+  expediente»); escuela → app `missions` («Revisar las tareas»); cama de la
+  casa → descanso (`api.rest`). La recepción del mercado es mobiliario sin
+  acción: no es un interactuable. No cambió el contrato del servidor. Corrección de fase 3: `InteriorScene.create()` emite
+  el estado inicial (`templateId`, `label`, `nearby: null`) para que el HUD
+  aparezca de inmediato; las emisiones se deduplican, se ignoran tras
+  `shutdown`, y `forgetAtlas` permite recargar los frames al reentrar. El
+  reloj global no se detiene durante el interior. Revisión posterior: el
+  interior se suspende cuando Mundo no está activo (sin teclas, puntero ni
+  interacciones ocultas), la siesta autoritativa bloquea movimiento y ruta BFS
+  sin quitar la salida, `findInteriorPath` resuelve origen y destino a celdas
+  transitables y verifica cada segmento, y una ruta exterior activa se cancela
+  en el servidor con confirmación antes de abrir el interior. Los efectos usan
+  el frame numérico registrado (`frameIndexFor`), los fallos de carga se
+  limpian al reintentar, los pivotes de props salen del alfa real del PNG, los
+  senderos usan toda la banda de la calle y el malecón sale del lado terrestre
+  real. Detalle en `docs/art/INTERIORS_SYSTEM.md`; la siguiente fase (fuera de
+  esta PR) está en `docs/art/NEXT_PHASE_PLAN.md`.
+- Ciudadanos: `interact` (18–19), `sit` (20) y `phone` (21–22) se activan con
+  acciones reales (usar puerta/objeto, siesta, teléfono abierto, entrada en
+  interior); NPC se sientan solo con actividades `Descansando`/`Comiendo`.
+- Vehículos: 8 modelos y 4 orientaciones deterministas según variante/color y
+  la primera carretera en orden cuyos límites (incluida la acera) contienen el
+  punto; si ninguna coincide, la orientación es horizontal. Sombra suave con
+  efecto real. Sin colisión ni conducción simulada (el servidor no modela
+  vehículos).
+- Efectos e iconos: hojas, ondas, polvo al caminar, destello al llegar y
+  sombra de vehículos con frames de `effects-ambient-v001`; `door` de
+  `ui-icons-v001` en Phaser. La UI React mantiene design-system.
+- Motor: grupos de assets separados (mundo 7 atlas; interiores 1 atlas
+  perezoso), liberación del mobiliario al salir, diagnóstico en canvas
+  (`assetsLoaded`, `assetsFailed`, `doors`, `interior`, `interiorAssetsLoaded`,
+  `interiorAssetsFailed`) y fallback geométrico en todas las capas.
+- Estados de assets: terreno, props e interiores `integrated`; edificios,
+  ciudadanos, vehículos, efectos e iconos `partially-integrated`; todos siguen
+  `draft`, `owner-review-required`, `distributionReady=false`. Catálogo
+  regenerado con `produce.mjs`; PNG sin cambios.
+- E2E real (fase 3): el primer run de CI (`51829846955`, HEAD `17624227`)
+  falló en 360×640 con timeout esperando `interior-hud`: `create()` no emitía
+  estado y, lejos del mostrador, React nunca montaba el HUD. No se aumentaron
+  timeouts ni se cambiaron expectativas. La corrección (`ee59dde5`,
+  `afbe23b3`) emite el estado inicial en `create()`, deduplica emisiones,
+  ignora callbacks tras `shutdown`, suelta el listener `pointerdown`, olvida
+  los frames al liberar el atlas y añade regresiones de ciclo de vida, sesión
+  barrio↔interior y reloj global. El paso `interior-bodega` comprueba HUD
+  inmediato, atlas, captura, salida con posición/contexto, reentrada, teclado
+  hasta el mostrador, apertura de Economía, vuelta al mundo con interior y
+  posición intactos y salida final, con traza JSON por viewport.
+- E2E real, segundo run (`51841580291`, HEAD `afbe23b3`): 360×640 y 390×844
+  completaron todo el recorrido; 768×1024 superó el paso de interiores y
+  falló después en `destino-cancelado` porque la pulsación breve de
+  `ArrowRight` se perdió antes de llegar al servidor. No era un fallo de
+  interiores. El E2E mantiene ahora la tecla hasta recibir la intención
+  (hasta dos reintentos) sin rebajar la aserción de cancelación real.
+- E2E real, tercer run (`51846074773`, HEAD `2578131b`): 360×640 y 390×844
+  completos; 768×1024 falló antes de entrar porque el jugador se detuvo a
+  32 px de la puerta (radio del lugar 700 unidades frente a radio de puerta
+  30 px). El arnés camina ahora con pasos confirmados hasta el vano real.
+- E2E real, cuarto run (`51848132146`, HEAD `c006683e`): 360×640,
+  390×844, 768×1024 y 1280×720 completos, incluida la bodega; 1366×768
+  falló en el paso previo `ruta-obstaculo-preparacion` con un 422 `blocked`
+  al encadenar una segunda intención con la tecla aún pulsada junto al
+  mercado. El arnés suelta la tecla con la primera respuesta y solo admite
+  un rechazo posterior a la confirmación si no cambia la posición. Reproducido
+  y superado en local el flujo completo de 768×1024 con PostgreSQL 16.
+- E2E real, quinto run (`51851633463`, HEAD `6c87fb39`): 360×640 completo;
+  390×844 falló en `destino-cancelado` sin petición de movimiento al pulsar
+  `ArrowRight`; el mismo flujo pasó completo en local con 390×844.
+- E2E real, sexto run (`51854344106`, HEAD `bfb34b67`): 360×640 y 390×844
+  completos; 768×1024 volvió a fallar antes de entrar en la bodega: el bucle
+  de acercamiento oscilaba este-oeste porque esperar `door-prompt` (600 ms)
+  antes de cada paso hacía que el siguiente salto fuese de ~2 000 unidades y
+  el margen fijo de ±150 nunca se cumplía. El arnés apunta ahora a 300
+  unidades al sur del vano, con margen muerto de 250 y sin esperas previas a
+  cada paso.
+- E2E real, séptimo run (`51856813093`, HEAD `5c55e19b`): 360×640, 390×844 y
+  768×1024 completos; 1280×720 falló en `destino-cancelado` con
+  `movement-status: queue_full` y el HUD aún en la versión de la ruta: la
+  tecla mantenida durante segundos acumulaba 32 intenciones sin que ninguna
+  recibiera respuesta. El diagnóstico del E2E incluye desde entonces las
+  peticiones POST enviadas aunque no respondan; la cancelación usa pulsaciones
+  breves (una intención cada una) y destinos lejanos para que la ruta siga
+  activa al pulsar.
+- E2E real, octavo run (`51954586465`, HEAD `15485592`): 360×640 completo;
+  390×844 superó bodega, cancelación y cámara, y falló en `teclado-movimiento`
+  (una tecla mantenida no produjo petición). Las sondas de teclado pulsan
+  ahora brevemente con hasta cuatro reintentos y siguen exigiendo una
+  respuesta real: 200 con desplazamiento o 422 de pared sin mover la posición.
+- E2E real, run final (`51956244301`, HEAD `c619dfd5`): **success en los cinco
+  viewports** (360×640, 390×844, 768×1024, 1280×720, 1366×768). Cada viewport
+  generó 60 archivos de artefacto, sin `failure.json`, con
+  `interior-bodega.png` y `interior-bodega-trace.json` con las transiciones
+  `antes-de-entrar → dentro → tras-salir → mostrador → vuelta-al-mundo →
+  vuelta-al-barrio` y la misma posición antes de entrar, tras salir, tras
+  volver de Economía y al volver al barrio. En ese mismo HEAD quedaron en
+  `success` CI, PostgreSQL 17/18, P1, P2, Economía y E2E. El commit final de
+  esta documentación no cambia código.
+- Revisión CodeRabbit (13 hallazgos, HEAD `386609fb`): corregidos suspensión
+  del interior con `active=false`, siesta autoritativa, BFS con celdas
+  transitables reales, cancelación confirmada de la ruta exterior antes de
+  entrar, frames de efectos resueltos con `frameIndexFor`, limpieza de fallos
+  de carga al reintentar, pivotes de props desde el alfa real del PNG, pruebas
+  reales de las 16 máscaras, límites del PNG en la lectura de alfa, senderos
+  por toda la banda de la calle, malecón según la geometría del mar y
+  corrección de las acciones de interiores y de la orientación de vehículos en
+  la documentación. Regresiones nuevas en `InteriorScene.test.ts` (11),
+  `interiorTemplates.test.ts` (7), `interiorSession.test.ts` (6),
+  `sceneAssets.test.ts` (4), `decorationSprites.test.ts` (8),
+  `terrainAutotile.test.ts` (11) y `ambientEffects.test.ts` (5).
+- E2E real, run `51980536472` (HEAD `386609fb`): **success en los cinco
+  viewports** con 60 archivos por viewport, sin `failure.json`. El paso
+  `interior-bodega` añade `app-oculta`: con Chat abierto y el interior detrás,
+  E, WASD y un clic no abren Economía ni mueven al jugador
+  (`before = after` en los cinco viewports); al volver a Mundo la posición, la
+  escena y la acción del mostrador siguen intactas. CI, PostgreSQL 17/18, P1,
+  P2 y Economía quedaron en `success` en ese mismo HEAD. En local: pruebas web
+  526/526 (61 archivos), pruebas de raíz, lint, formato, build web,
+  `design:check`, validador de assets, `assets:test` 36/36, determinismo,
+  contenido/territorio y auditoría de dependencias en `success`; los
+  laboratorios PostgreSQL se ejecutaron en CI (PG17/18). El commit final de
+  esta documentación no cambia código.
+- Evidencia E2E de CI: artefacto `e2e-browser-51956244301` (5 viewports) con
+  `interior-bodega.png`, `interior-bodega-trace.json` y el resto de capturas y
+  trazas; no se copian a `docs/art/evidence/` las capturas locales.
+- Verificación local de esta rama (HEAD `afbe23b3`): pruebas web 511/511 (61
+  archivos), `npm test` completo, typecheck, lint, format, build,
+  `design:check`, `validate.mjs` PASS (12 assets), `assets:test` 36/36,
+  determinismo PASS (22 archivos), contenido 14/14, `territory:check`,
+  `scenes:check`, `audit:deps` (0 vulnerabilidades), `review-sheets`,
+  `visual-check` en 5 viewports y `performance-check` PASS con 8 recursos.
+  El E2E con PostgreSQL/Chromium y los laboratorios PG17/18, P1, P2, economía
+  y seguridad se verifican en la CI del HEAD de la PR; sus resultados se
+  registran en la PR #141. No se probó en teléfono físico ni se midieron FPS
+  reales.
+- Rendimiento local (`performance-local.json`, Chromium headless): 8 recursos,
+  173 767 B PNG + 46 027 B JSON (107 278 B + 7 855 B gzip); `apps/web/dist/`
+  2 603 917 B (752 629 B gzip); carga normal 8/8 en 93,9 ms; 3G simulada en
+  7 824,7 ms; al bloquear el PNG de props cargan 7/8 y el fallo se registra.
+  Memoria JS medida 10 000 000 B (heap reportado por Chromium); no es una
+  medición en dispositivo.
+- Evidencia visual: `docs/art/evidence/review-*.png`, `gallery-*.png` y
+  `performance-local.json` son locales (Chromium headless). Las capturas de
+  la escena real (`game-*.png`) siguen siendo las del último E2E con backend;
+  las capturas y trazas del E2E nuevo (`interior-bodega.png`,
+  `interior-bodega-trace.json`) se publican como artefacto de CI y no se
+  mezclan con la evidencia local.

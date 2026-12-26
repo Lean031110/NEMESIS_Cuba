@@ -704,7 +704,7 @@
       "reviewedBy": null,
       "reviewedAt": null,
       "licenseEvidence": null,
-      "integrationStatus": "partially-integrated",
+      "integrationStatus": "integrated",
       "note": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     },
     {
@@ -733,7 +733,7 @@
       "reviewedBy": null,
       "reviewedAt": null,
       "licenseEvidence": null,
-      "integrationStatus": "partially-integrated",
+      "integrationStatus": "integrated",
       "note": "32 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     },
     {
@@ -849,7 +849,7 @@
       "reviewedBy": null,
       "reviewedAt": null,
       "licenseEvidence": null,
-      "integrationStatus": "prepared",
+      "integrationStatus": "integrated",
       "note": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     },
     {
@@ -878,7 +878,7 @@
       "reviewedBy": null,
       "reviewedAt": null,
       "licenseEvidence": null,
-      "integrationStatus": "prepared",
+      "integrationStatus": "partially-integrated",
       "note": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     },
     {
@@ -907,7 +907,7 @@
       "reviewedBy": null,
       "reviewedAt": null,
       "licenseEvidence": null,
-      "integrationStatus": "prepared",
+      "integrationStatus": "partially-integrated",
       "note": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     }
   ],

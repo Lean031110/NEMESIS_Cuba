@@ -11,7 +11,7 @@
  * prioridad mayor (que se pintarán encima y recortarán su propio borde). Fuera
  * del mapa el vecino se trata como el mismo material para no recortar el marco.
  */
-import type { TerritorySceneConfig } from './sceneModel';
+import { PARK_FOOTPRINT_PX, type ArchetypeId, type TerritorySceneConfig } from './sceneModel';
 
 export const TERRAIN_MATERIALS = Object.freeze([
   'grass',
@@ -45,19 +45,19 @@ export const TERRAIN_FAMILY_STATUS: Readonly<Record<TerrainMaterial, TerrainFami
   Object.freeze({
     grass: 'integrated',
     dirt: 'integrated',
+    garden: 'integrated',
+    'interior-wood': 'integrated',
+    path: 'integrated',
+    patio: 'integrated',
+    'commercial-tile': 'integrated',
+    hydraulic: 'integrated',
+    cobblestone: 'integrated',
     sidewalk: 'integrated',
+    curb: 'integrated',
     asphalt: 'integrated',
-    water: 'integrated',
     sand: 'integrated',
-    garden: 'prepared',
-    'interior-wood': 'prepared',
-    path: 'prepared',
-    patio: 'prepared',
-    'commercial-tile': 'prepared',
-    hydraulic: 'prepared',
-    cobblestone: 'prepared',
-    curb: 'prepared',
-    shore: 'prepared',
+    shore: 'integrated',
+    water: 'integrated',
   });
 
 export const TERRAIN_MASK_BITS = Object.freeze({
@@ -81,7 +81,8 @@ export const TERRAIN_PRIORITY: Readonly<Record<TerrainMaterial, number>> = Objec
   hydraulic: 2,
   cobblestone: 3,
   sidewalk: 3,
-  curb: 3,
+  // La acera corta hacia la calzada y el bordillo media entre ambas.
+  curb: 3.5,
   asphalt: 4,
   sand: 5,
   shore: 6,
@@ -244,7 +245,188 @@ function alignedBandCells(
   return { from, to: from + span };
 }
 
-/** Construye la cuadrícula de materiales del terreno para una escena. */
+/** Material del zócalo que rodea cada tipo de edificio. */
+export const BUILDING_APRON_MATERIAL: Readonly<Record<ArchetypeId, TerrainMaterial | null>> =
+  Object.freeze({
+    casa: 'patio',
+    bodega: 'commercial-tile',
+    mercado: 'commercial-tile',
+    cadeca: 'commercial-tile',
+    banco: 'commercial-tile',
+    farmacia: 'commercial-tile',
+    restaurante: 'commercial-tile',
+    cafeteria: 'commercial-tile',
+    postal: 'commercial-tile',
+    escuela: 'cobblestone',
+    consultorio: 'cobblestone',
+    hospital: 'cobblestone',
+    delegacion: 'cobblestone',
+    transporte: 'cobblestone',
+    parque: null,
+  });
+
+/** Pinta el zócalo de una construcción (patio, losa comercial o plaza). */
+function paintBuildingApron(
+  grid: TerrainGrid,
+  building: TerritorySceneConfig['buildings'][number],
+  pixelsPerUnit: number,
+  cellPx: number,
+): void {
+  const material = BUILDING_APRON_MATERIAL[building.archetype];
+  if (material === null || material === undefined) return;
+  const range = cellRangeForRect(
+    grid,
+    building.x * pixelsPerUnit,
+    building.y * pixelsPerUnit,
+    (building.x + building.width) * pixelsPerUnit,
+    (building.y + building.height) * pixelsPerUnit,
+    cellPx,
+  );
+  paintTerrainRect(
+    grid,
+    {
+      fromColumn: range.fromColumn - 1,
+      toColumn: range.toColumn + 1,
+      fromRow: range.fromRow - 1,
+      toRow: range.toRow + 1,
+    },
+    material,
+  );
+}
+
+/**
+ * Borde real de una banda de calle más cercano a una coordenada: usa toda la
+ * banda alineada (`from`..`to`), no solo su primera celda. Devuelve la fila o
+ * columna de asfalto que el sendero debe tocar y la distancia en celdas.
+ */
+function nearestBandEdge(
+  coordinate: number,
+  band: { readonly from: number; readonly to: number },
+): { edge: number; distance: number } {
+  if (coordinate < band.from) return { edge: band.from, distance: band.from - coordinate };
+  if (coordinate >= band.to) return { edge: band.to - 1, distance: coordinate - (band.to - 1) };
+  return { edge: Math.floor(coordinate), distance: 0 };
+}
+
+/** Pinta un sendero de dos celdas desde cada punto de interacción a la calle más cercana. */
+function paintAccessPaths(
+  grid: TerrainGrid,
+  config: TerritorySceneConfig,
+  pixelsPerUnit: number,
+  cellPx: number,
+): void {
+  const px = (value: number): number => value * pixelsPerUnit;
+  for (const point of config.interactionPoints) {
+    const column = Math.min(grid.columns - 1, Math.max(0, Math.round(px(point.x) / cellPx)));
+    const row = Math.min(grid.rows - 1, Math.max(0, Math.round(px(point.y) / cellPx)));
+    let best: { distance: number; orientation: 'horizontal' | 'vertical'; edge: number } | null =
+      null;
+    for (const road of config.roads) {
+      const at = px(road.at);
+      const size = px(road.width);
+      if (road.orientation === 'horizontal') {
+        const band = alignedBandCells(at, at + size, cellPx, grid.rows);
+        const { edge, distance } = nearestBandEdge(px(point.y) / cellPx, band);
+        if (best === null || distance < best.distance)
+          best = { distance, orientation: 'horizontal', edge };
+      } else {
+        const band = alignedBandCells(at, at + size, cellPx, grid.columns);
+        const { edge, distance } = nearestBandEdge(px(point.x) / cellPx, band);
+        if (best === null || distance < best.distance)
+          best = { distance, orientation: 'vertical', edge };
+      }
+    }
+    if (best === null) continue;
+    if (best.orientation === 'horizontal') {
+      paintTerrainRect(
+        grid,
+        {
+          fromColumn: column,
+          toColumn: column + 2,
+          fromRow: Math.min(row, best.edge),
+          toRow: Math.max(row, best.edge) + 1,
+        },
+        'path',
+      );
+    } else {
+      paintTerrainRect(
+        grid,
+        {
+          fromColumn: Math.min(column, best.edge),
+          toColumn: Math.max(column, best.edge) + 1,
+          fromRow: row,
+          toRow: row + 2,
+        },
+        'path',
+      );
+    }
+  }
+}
+
+export type CoastalSide = 'north' | 'south' | 'east' | 'west';
+
+/**
+ * Lado terrestre de una playa según la geometría real del mar más cercano:
+ * si el mar queda al norte, la tierra queda al sur; si queda al oeste, la
+ * tierra queda al este, etc. No supone que la costa siempre esté arriba.
+ */
+export function landwardSideForBeach(
+  beach: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  },
+  seas: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  }[],
+): CoastalSide | null {
+  const beachRight = beach.x + beach.width;
+  const beachBottom = beach.y + beach.height;
+  let best: { side: CoastalSide; gap: number } | null = null;
+  for (const sea of seas) {
+    const seaRight = sea.x + sea.width;
+    const seaBottom = sea.y + sea.height;
+    const xOverlap = Math.min(beachRight, seaRight) - Math.max(beach.x, sea.x);
+    const yOverlap = Math.min(beachBottom, seaBottom) - Math.max(beach.y, sea.y);
+    const candidates: { seaSide: CoastalSide; gap: number; landSide: CoastalSide }[] = [];
+    if (xOverlap > 0) {
+      if (seaBottom <= beach.y + 0.5) {
+        candidates.push({ seaSide: 'north', gap: beach.y - seaBottom, landSide: 'south' });
+      }
+      if (sea.y >= beachBottom - 0.5) {
+        candidates.push({ seaSide: 'south', gap: sea.y - beachBottom, landSide: 'north' });
+      }
+    }
+    if (yOverlap > 0) {
+      if (seaRight <= beach.x + 0.5) {
+        candidates.push({ seaSide: 'west', gap: beach.x - seaRight, landSide: 'east' });
+      }
+      if (sea.x >= beachRight - 0.5) {
+        candidates.push({ seaSide: 'east', gap: sea.x - beachRight, landSide: 'west' });
+      }
+    }
+    for (const candidate of candidates) {
+      if (best === null || candidate.gap < best.gap) {
+        best = { side: candidate.landSide, gap: candidate.gap };
+      }
+    }
+  }
+  return best?.side ?? null;
+}
+
+/**
+ * Construye la cuadrícula de materiales del terreno para una escena.
+ *
+ * Todo material sale de datos reales de la escena: calles y aceras con
+ * bordillo, zócalos por arquetipo de edificio, parques con jardín y cruce de
+ * adoquines, senderos a la calle más cercana, costa con orilla y malecón
+ * hidráulico y suelo interior de madera. No hay decoración territorial
+ * inventada: el material es consecuencia de la geometría autoritativa.
+ */
 export function buildTerrainGrid(
   config: TerritorySceneConfig,
   options: TerrainGridOptions,
@@ -252,12 +434,62 @@ export function buildTerrainGrid(
   const { cellPx, widthPx, heightPx } = options;
   const columns = Math.max(1, Math.ceil(widthPx / cellPx));
   const rows = Math.max(1, Math.ceil(heightPx / cellPx));
-  const grid = createTerrainGrid(columns, rows, 'grass');
+  const interior = config.ground.kind === 'interior-floor';
+  const grid = createTerrainGrid(columns, rows, interior ? 'interior-wood' : 'grass');
   const px = (value: number): number => value * config.pixelsPerUnit;
+  if (interior) return grid;
 
   if (config.ground.dirtEdge === true) {
     paintTerrainRect(grid, { fromColumn: 0, toColumn: columns, fromRow: 0, toRow: 1 }, 'dirt');
   }
+
+  // Parques: jardín con cruce de adoquines en el centro del parque.
+  for (const park of config.parks) {
+    const full = cellRangeForRect(
+      grid,
+      px(park.x) + PARK_FOOTPRINT_PX.offsetX,
+      px(park.y) + PARK_FOOTPRINT_PX.offsetY,
+      px(park.x) + PARK_FOOTPRINT_PX.offsetX + PARK_FOOTPRINT_PX.width,
+      px(park.y) + PARK_FOOTPRINT_PX.offsetY + PARK_FOOTPRINT_PX.height,
+      cellPx,
+    );
+    // Marco verde de dos celdas alrededor del parque: deja jardín visible
+    // aunque la calle cruce la huella central.
+    const green = {
+      fromColumn: Math.max(0, full.fromColumn - 2),
+      toColumn: Math.min(grid.columns, full.toColumn + 2),
+      fromRow: Math.max(0, full.fromRow - 2),
+      toRow: Math.min(grid.rows, full.toRow + 2),
+    };
+    paintTerrainRect(grid, green, 'garden');
+    const middleColumn = Math.floor((green.fromColumn + green.toColumn) / 2);
+    const middleRow = Math.floor((green.fromRow + green.toRow) / 2);
+    paintTerrainRect(
+      grid,
+      {
+        fromColumn: green.fromColumn,
+        toColumn: green.toColumn,
+        fromRow: middleRow,
+        toRow: middleRow + 1,
+      },
+      'cobblestone',
+    );
+    paintTerrainRect(
+      grid,
+      {
+        fromColumn: middleColumn,
+        toColumn: middleColumn + 1,
+        fromRow: green.fromRow,
+        toRow: green.toRow,
+      },
+      'cobblestone',
+    );
+  }
+
+  for (const building of config.buildings) {
+    paintBuildingApron(grid, building, config.pixelsPerUnit, cellPx);
+  }
+  paintAccessPaths(grid, config, config.pixelsPerUnit, cellPx);
 
   for (const road of config.roads) {
     const at = px(road.at);
@@ -266,16 +498,26 @@ export function buildTerrainGrid(
     if (road.orientation === 'horizontal') {
       const band = alignedBandCells(at, at + size, cellPx, rows);
       if (sidewalk > 0) {
-        // Una fila de acera a cada lado del asfalto: las aceras son continuas
-        // y el autotiling dibuja la transición incluso si la banda original
-        // medía pocos píxeles.
-        for (const row of [band.from - 1, band.to]) {
-          if (row < 0 || row >= rows) continue;
-          paintTerrainRect(
-            grid,
-            { fromColumn: 0, toColumn: columns, fromRow: row, toRow: row + 1 },
-            'sidewalk',
-          );
+        // Acera y bordillo continuos a cada lado del asfalto: el bordillo
+        // mantiene una franja intermedia para que la transición no sea brusca.
+        for (const [curbRow, walkRow] of [
+          [band.from - 1, band.from - 2],
+          [band.to, band.to + 1],
+        ] as const) {
+          if (curbRow >= 0 && curbRow < rows) {
+            paintTerrainRect(
+              grid,
+              { fromColumn: 0, toColumn: columns, fromRow: curbRow, toRow: curbRow + 1 },
+              'curb',
+            );
+          }
+          if (walkRow >= 0 && walkRow < rows) {
+            paintTerrainRect(
+              grid,
+              { fromColumn: 0, toColumn: columns, fromRow: walkRow, toRow: walkRow + 1 },
+              'sidewalk',
+            );
+          }
         }
       }
       paintTerrainRect(
@@ -286,13 +528,24 @@ export function buildTerrainGrid(
     } else {
       const band = alignedBandCells(at, at + size, cellPx, columns);
       if (sidewalk > 0) {
-        for (const column of [band.from - 1, band.to]) {
-          if (column < 0 || column >= columns) continue;
-          paintTerrainRect(
-            grid,
-            { fromColumn: column, toColumn: column + 1, fromRow: 0, toRow: rows },
-            'sidewalk',
-          );
+        for (const [curbColumn, walkColumn] of [
+          [band.from - 1, band.from - 2],
+          [band.to, band.to + 1],
+        ] as const) {
+          if (curbColumn >= 0 && curbColumn < columns) {
+            paintTerrainRect(
+              grid,
+              { fromColumn: curbColumn, toColumn: curbColumn + 1, fromRow: 0, toRow: rows },
+              'curb',
+            );
+          }
+          if (walkColumn >= 0 && walkColumn < columns) {
+            paintTerrainRect(
+              grid,
+              { fromColumn: walkColumn, toColumn: walkColumn + 1, fromRow: 0, toRow: rows },
+              'sidewalk',
+            );
+          }
         }
       }
       paintTerrainRect(
@@ -318,18 +571,106 @@ export function buildTerrainGrid(
         'water',
       );
     } else if (feature.kind === 'beach') {
-      paintTerrainRect(
-        grid,
-        cellRangeForRect(
-          grid,
-          px(feature.x),
-          px(feature.y),
-          px(feature.x + feature.width),
-          px(feature.y + feature.height),
-          cellPx,
+      // La playa cubre las celdas completas que toca; así el ancho real de 24 px
+      // deja una fila de arena visible junto a la orilla.
+      const beach: TerrainCellRange = {
+        fromColumn: Math.max(0, Math.floor(px(feature.x) / cellPx)),
+        toColumn: Math.min(columns, Math.ceil(px(feature.x + feature.width) / cellPx)),
+        fromRow: Math.max(0, Math.floor(px(feature.y) / cellPx)),
+        // Dos filas como mínimo si la playa toca el borde superior: una queda
+        // como orilla y la siguiente conserva arena visible.
+        toRow: Math.min(
+          rows,
+          Math.max(
+            Math.floor(px(feature.y) / cellPx) + 2,
+            Math.ceil(px(feature.y + feature.height) / cellPx),
+          ),
         ),
-        'sand',
-      );
+      };
+      paintTerrainRect(grid, beach, 'sand');
+      // Malecón hidráulico: franja de dos celdas del lado terrestre real de la
+      // playa, calculado con la geometría del mar (arriba, abajo o a un lado).
+      const side =
+        landwardSideForBeach(
+          {
+            x: px(feature.x),
+            y: px(feature.y),
+            width: px(feature.width),
+            height: px(feature.height),
+          },
+          config.coastal
+            .filter((item) => item.kind === 'sea')
+            .map((item) => ({
+              x: px(item.x),
+              y: px(item.y),
+              width: px(item.width),
+              height: px(item.height),
+            })),
+        ) ?? (beach.fromRow <= 1 ? 'south' : 'north');
+      if (side === 'south') {
+        paintTerrainRect(
+          grid,
+          {
+            fromColumn: beach.fromColumn,
+            toColumn: beach.toColumn,
+            fromRow: beach.toRow,
+            toRow: beach.toRow + 2,
+          },
+          'hydraulic',
+        );
+      } else if (side === 'north') {
+        paintTerrainRect(
+          grid,
+          {
+            fromColumn: beach.fromColumn,
+            toColumn: beach.toColumn,
+            fromRow: beach.fromRow - 2,
+            toRow: beach.fromRow,
+          },
+          'hydraulic',
+        );
+      } else if (side === 'east') {
+        paintTerrainRect(
+          grid,
+          {
+            fromColumn: beach.toColumn,
+            toColumn: beach.toColumn + 2,
+            fromRow: beach.fromRow,
+            toRow: beach.toRow,
+          },
+          'hydraulic',
+        );
+      } else {
+        paintTerrainRect(
+          grid,
+          {
+            fromColumn: beach.fromColumn - 2,
+            toColumn: beach.fromColumn,
+            fromRow: beach.fromRow,
+            toRow: beach.toRow,
+          },
+          'hydraulic',
+        );
+      }
+    }
+  }
+
+  // Orilla: una celda de arena junto al agua se convierte en transición shore.
+  for (let row = 0; row < grid.rows; row += 1) {
+    for (let column = 0; column < grid.columns; column += 1) {
+      if (terrainAt(grid, column, row) !== 'water') continue;
+      for (const [deltaColumn, deltaRow] of [
+        [0, -1],
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+      ] as const) {
+        const neighbourColumn = column + deltaColumn;
+        const neighbourRow = row + deltaRow;
+        if (terrainAt(grid, neighbourColumn, neighbourRow) === 'sand') {
+          grid.cells[neighbourRow * grid.columns + neighbourColumn] = 'shore';
+        }
+      }
     }
   }
 

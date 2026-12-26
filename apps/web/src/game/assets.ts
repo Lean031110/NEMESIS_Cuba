@@ -6,6 +6,13 @@
  * nunca por ruta dispersa, y conserva el dibujo por geometría como fallback si
  * una textura no carga.
  *
+ * Los recursos se agrupan por uso para cargarlos de forma perezosa:
+ * - `world`: barrio exterior (terreno, props, edificios, ciudadanos, vehículos,
+ *   efectos ambientales e iconos de puerta en la escena).
+ * - `interior`: muebles de interiores. Solo se piden al entrar en un edificio y
+ *   se liberan al salir, de modo que el arranque del barrio no carga mobiliario
+ *   que el jugador quizá no use.
+ *
  * Cada `new URL` usa una ruta literal: Vite solo empaqueta como recurso las
  * URLs estáticas. Una ruta construida en tiempo de ejecución apuntaría a
  * `dist/assets/` y produciría un 404 en producción.
@@ -68,9 +75,54 @@ export const GAME_ASSETS = Object.freeze({
       .href,
     label: 'Vehículos cubanos',
   }),
+  effects: Object.freeze({
+    key: 'game:effects',
+    image: new URL('../../../../assets/generated/effects/ambient-fx-v001.png', import.meta.url)
+      .href,
+    metadata: new URL('../../../../assets/generated/effects/ambient-fx-v001.json', import.meta.url)
+      .href,
+    label: 'Efectos ambientales',
+  }),
+  icons: Object.freeze({
+    key: 'game:icons',
+    image: new URL('../../../../assets/generated/ui/icons-v001.png', import.meta.url).href,
+    metadata: new URL('../../../../assets/generated/ui/icons-v001.json', import.meta.url).href,
+    label: 'Iconos de escena',
+  }),
+  interiors: Object.freeze({
+    key: 'game:interiors',
+    image: new URL(
+      '../../../../assets/generated/interiors/furniture-atlas-v001.png',
+      import.meta.url,
+    ).href,
+    metadata: new URL(
+      '../../../../assets/generated/interiors/furniture-atlas-v001.json',
+      import.meta.url,
+    ).href,
+    label: 'Mobiliario de interiores',
+  }),
 }) satisfies Readonly<Record<string, GameAssetEntry>>;
 
-export const GAME_ASSET_LIST: readonly GameAssetEntry[] = Object.freeze(Object.values(GAME_ASSETS));
+/** Grupo del barrio exterior; es lo único que se pide al abrir `/juego`. */
+export const GAME_ASSET_LIST: readonly GameAssetEntry[] = Object.freeze([
+  GAME_ASSETS.terrain,
+  GAME_ASSETS.props,
+  GAME_ASSETS.buildings,
+  GAME_ASSETS.citizens,
+  GAME_ASSETS.vehicles,
+  GAME_ASSETS.effects,
+  GAME_ASSETS.icons,
+]);
+
+/** Grupo perezoso de interiores: se carga al entrar y se libera al salir. */
+export const INTERIOR_ASSET_LIST: readonly GameAssetEntry[] = Object.freeze([
+  GAME_ASSETS.interiors,
+]);
+
+export const ALL_GAME_ASSET_LIST: readonly GameAssetEntry[] = Object.freeze([
+  ...GAME_ASSET_LIST,
+  ...INTERIOR_ASSET_LIST,
+]);
 
 export function metadataKey(key: string): string {
   return `${key}:meta`;
