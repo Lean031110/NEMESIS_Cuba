@@ -634,20 +634,33 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   colisiones, rutas BFS, cámara 1.4, puertas derivadas de la geometría
   (`enterableDoors`), icono `door`, tecla E y botones táctiles. El barrio se
   pausa al entrar y se reanuda al salir conservando posición y contexto. Las
-  acciones reutilizan contratos existentes: mostrador/recepción → app
-  `economy`, aula → `missions`, cama → descanso (`api.rest`). No cambió el
-  contrato del servidor. Corrección de fase 3: `InteriorScene.create()` emite
+  acciones reutilizan contratos existentes: mostrador de la bodega y mostrador
+  del mercado → app `economy`; consultorio → app `profile` («Consultar el
+  expediente»); escuela → app `missions` («Revisar las tareas»); cama de la
+  casa → descanso (`api.rest`). La recepción del mercado es mobiliario sin
+  acción: no es un interactuable. No cambió el contrato del servidor. Corrección de fase 3: `InteriorScene.create()` emite
   el estado inicial (`templateId`, `label`, `nearby: null`) para que el HUD
   aparezca de inmediato; las emisiones se deduplican, se ignoran tras
   `shutdown`, y `forgetAtlas` permite recargar los frames al reentrar. El
-  reloj global no se detiene durante el interior. Detalle en
-  `docs/art/INTERIORS_SYSTEM.md`.
+  reloj global no se detiene durante el interior. Revisión posterior: el
+  interior se suspende cuando Mundo no está activo (sin teclas, puntero ni
+  interacciones ocultas), la siesta autoritativa bloquea movimiento y ruta BFS
+  sin quitar la salida, `findInteriorPath` resuelve origen y destino a celdas
+  transitables y verifica cada segmento, y una ruta exterior activa se cancela
+  en el servidor con confirmación antes de abrir el interior. Los efectos usan
+  el frame numérico registrado (`frameIndexFor`), los fallos de carga se
+  limpian al reintentar, los pivotes de props salen del alfa real del PNG, los
+  senderos usan toda la banda de la calle y el malecón sale del lado terrestre
+  real. Detalle en `docs/art/INTERIORS_SYSTEM.md`; la siguiente fase (fuera de
+  esta PR) está en `docs/art/NEXT_PHASE_PLAN.md`.
 - Ciudadanos: `interact` (18–19), `sit` (20) y `phone` (21–22) se activan con
   acciones reales (usar puerta/objeto, siesta, teléfono abierto, entrada en
   interior); NPC se sientan solo con actividades `Descansando`/`Comiendo`.
 - Vehículos: 8 modelos y 4 orientaciones deterministas según variante/color y
-  calle más cercana; sombra suave con efecto real. Sin colisión ni conducción
-  simulada (el servidor no modela vehículos).
+  la primera carretera en orden cuyos límites (incluida la acera) contienen el
+  punto; si ninguna coincide, la orientación es horizontal. Sombra suave con
+  efecto real. Sin colisión ni conducción simulada (el servidor no modela
+  vehículos).
 - Efectos e iconos: hojas, ondas, polvo al caminar, destello al llegar y
   sombra de vehículos con frames de `effects-ambient-v001`; `door` de
   `ui-icons-v001` en Phaser. La UI React mantiene design-system.

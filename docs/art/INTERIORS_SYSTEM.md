@@ -31,9 +31,12 @@ salir.
 |---|---|---|---|
 | `bodega` | 20×14 celdas (640×448 px) | `commercial-tile` | Mostrador → app `economy` |
 | `mercado` | 20×14 celdas | `commercial-tile` | Mostrador → app `economy` |
-| `consultorio` | 16×12 celdas | `commercial-tile` | Recepción → app `economy` |
-| `escuela` | 18×12 celdas | `interior-wood` | Mesa del aula → app `missions` |
-| `casa` | 16×12 celdas | `interior-wood` | Cama → `rest` (llama a `api.rest()`) |
+| `consultorio` | 16×12 celdas | `commercial-tile` | Consultorio («Consultar el expediente») → app `profile` |
+| `escuela` | 18×12 celdas | `interior-wood` | Pupitre del aula («Revisar las tareas») → app `missions` |
+| `casa` | 16×12 celdas | `interior-wood` | Cama («Descansar en la cama») → `rest` (llama a `api.rest()`) |
+
+La recepción del mercado es mobiliario sin acción: no es un interactuable.
+Cada plantilla tiene exactamente un interactuable real.
 
 Cada plantilla define muro de 32 px, vano de salida de 64 px centrado abajo,
 punto de entrada, lista de muebles del atlas `interiors-furniture-v001`
@@ -77,7 +80,20 @@ superior.
 - Al abrir una app desde un interior (por ejemplo Economía en el mostrador) y
   volver al mundo, el interior sigue abierto y la posición confirmada no
   cambia; salir después devuelve al barrio con el mismo lugar seleccionado y
-  la misma posición.
+  la misma posición. Mientras Mundo no está activo (`active=false`),
+  `InteriorScene.setSuspended(true)` suspende teclas, puntero, interacciones,
+  salida y movimiento, limpia las teclas pulsadas y conserva escena, posición
+  y estado; al volver a Mundo se reanuda sin reiniciar la escena.
+- La siesta es autoritativa: `InteriorScene.setResting(true)` bloquea el
+  movimiento manual, descarta la ruta BFS pendiente y el botón de acción, sin
+  tocar el reloj global. La salida por botón o Escape sigue disponible. El
+  movimiento solo vuelve cuando el estado del servidor confirma el fin de la
+  siesta (`siesta` deja de estar activa).
+- Antes de abrir el interior, si hay una ruta exterior activa, se cancela en el
+  servidor con `cancelTravel` y se espera su confirmación
+  (`openInteriorAfterRouteCancel`). Si la cancelación no se confirma, el
+  interior no se abre. El servidor avanza las rutas con tiempo real: pausar
+  Phaser no cancela una ruta y el cliente nunca inventa una posición.
 
 ## Movimiento y colisiones
 
@@ -87,6 +103,13 @@ superior.
   se calcula una ruta BFS (`findInteriorPath`) y se sigue con resolución de
   colisiones real. Al chocar contra un eje, el otro sigue deslizando
   (`moveInInterior`).
+- `findInteriorPath` no redondea a ciegas: exige que origen y destino sean
+  caminables, resuelve cada uno a la celda transitable más cercana con un
+  segmento recto transitable (`isWalkableSegment`), comprueba cada arista de la
+  rejilla y comprueba conectividad real. Una posición caminable junto al borde
+  de un mueble (por ejemplo `(430, 307)` en la bodega) produce una ruta válida
+  que nunca cruza muebles ni paredes; un destino bloqueado o desconectado
+  devuelve `null`.
 - La cámara sigue al jugador con zoom 1.4 y límites en el tamaño de la sala.
 - Salir: botón `interior-exit`, tecla Escape o cruzar el vano de salida
   (`exitTriggered`). Al salir se detiene `Interior` y se reanuda `Neighborhood`
@@ -126,9 +149,17 @@ superior.
   su acción, salida por botón/Escape/vano, liberación del atlas al salir,
   recarga con frames al reentrar, tres ciclos de entrada/salida sin listeners
   ni emisiones duplicadas y ningún callback después de apagar.
+- `interiorTemplates.test.ts` (ampliado): BFS con `(430, 307)`, posiciones
+  fraccionarias, límites de habitación, destinos bloqueados, fuera de límites y
+  zona desconectada; cada ruta se valida punto a punto y por segmentos.
+- `InteriorScene.test.ts` (ampliado): suspensión al abrir otra app (E, WASD,
+  puntero e interacción ocultos no ejecutan nada; al volver, la misma posición
+  y las acciones funcionan) y siesta autoritativa (sin movimiento manual, sin
+  ruta BFS residual, salida disponible, reanudación al confirmar el fin).
 - `interiorSession.test.ts`: pausa de `Neighborhood`, arranque de `Interior`,
-  reanudación al salir y recuperación si falla el arranque, sin reiniciar la
-  escena exterior ni tocar su estado.
+  reanudación al salir, recuperación si falla el arranque y cancelación
+  confirmada de la ruta exterior antes de abrir, sin reiniciar la escena
+  exterior ni tocar su estado.
 - `worldClock.test.ts` (ampliado): el reloj global sigue avanzando durante la
   estancia en un interior y tras volver al barrio, sin reiniciarse.
 - `assetInteriors.test.ts`: frames registrados en Phaser, píxeles opacos,

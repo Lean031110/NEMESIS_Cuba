@@ -1794,6 +1794,60 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
       const atCounter = await readInterior();
       trace.steps.push({ event: 'mostrador', ...atCounter });
+      // Abrir otra app con el interior detrás (suspensión por `active=false`):
+      // E, WASD y un clic no deben ejecutar acciones ni mover al jugador.
+      await page.getByTestId('hud-phone').click();
+      await page.getByTestId('nav-chat').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-chat').click();
+      await page.getByTestId('chat-app').waitFor({ state: 'visible', timeout: 20_000 });
+      const hiddenBefore = await readInterior();
+      await page.keyboard.press('e');
+      await page.keyboard.down('w');
+      await sleep(120);
+      await page.keyboard.up('w');
+      await page.keyboard.down('d');
+      await sleep(120);
+      await page.keyboard.up('d');
+      if (await canvas.isVisible().catch(() => false)) {
+        const box = await sceneCanvasBox(canvas);
+        if (box !== null) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      } else {
+        await page.getByTestId('chat-app').click({ position: { x: 4, y: 4 } });
+      }
+      await sleep(450);
+      const hiddenAfter = await readInterior();
+      assert.equal(
+        await page.getByTestId('economy-app').count(),
+        0,
+        'la tecla E con la app abierta no debe abrir Economía de forma oculta',
+      );
+      assert.equal(hiddenAfter.interior, 'bodega', 'la escena interior debe seguir detrás');
+      assert.deepEqual(
+        { x: hiddenAfter.x, y: hiddenAfter.y },
+        { x: hiddenBefore.x, y: hiddenBefore.y },
+        'el interior no debe moverse con entrada oculta',
+      );
+      trace.steps.push({
+        event: 'app-oculta',
+        before: { x: hiddenBefore.x, y: hiddenBefore.y },
+        after: { x: hiddenAfter.x, y: hiddenAfter.y },
+      });
+      // Volver a Mundo: mismo interior, misma posición y la acción sigue viva.
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('interior-hud').waitFor({ state: 'visible', timeout: 10_000 });
+      const afterApp = await readInterior();
+      assert.equal(afterApp.interior, 'bodega');
+      assert.deepEqual(
+        { x: afterApp.x, y: afterApp.y },
+        { x: atCounter.x, y: atCounter.y },
+        'volver a Mundo conserva la posición interior',
+      );
+      assert.match(
+        (await page.getByTestId('interior-action').textContent()) ?? '',
+        /Atender el mostrador/,
+        'la interacción del mostrador sigue disponible al volver a Mundo',
+      );
       await page.getByTestId('interior-action').click();
       await page.getByTestId('economy-app').waitFor({ state: 'visible', timeout: 20_000 });
       await page.getByTestId('nav-world').click();

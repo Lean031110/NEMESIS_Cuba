@@ -18,7 +18,13 @@ Estados: `produced`, `validated`, `partially-integrated`, `integrated`,
 centro o máscara 0–15 y estampan en una `RenderTexture`. Cada máscara recortada
 lleva una capa inferior opaca del material vecino para que el PNG real no deje
 huecos. El autotiling es determinista y las 16 máscaras se verifican contra los
-píxeles reales del PNG. Hay fallback `Graphics` si falta el atlas.
+píxeles reales del PNG: 15 configuraciones reales de vecinos llaman a
+`terrainFrameAt` (máscaras 0–14 con su borde y 15 con variante de centro) y la
+lectura de alfa rechaza celdas fuera de los límites reales del PNG. Los
+senderos de acceso usan ambos bordes de la banda de calle (calles de varias
+celdas) y el malecón se coloca en el lado terrestre deducido de la geometría
+del mar (arriba, abajo, izquierda o derecha). Hay fallback `Graphics` si falta
+el atlas.
 
 Las 15 familias tienen consumidor real derivado de la geometría autoritativa
 del barrio:
@@ -39,9 +45,11 @@ figuren como `integrated` y que las escenas actuales produzcan las 15.
 ### Props (`props-urban-v002`) — `integrated`
 
 `decorationSprites.ts` + `drawTerritoryScene.ts`: los 32 frames del atlas
-tienen correspondencia (`PROP_BY_DECORATION`, `propIdForDecoration`), pivote en
-los pies (`PROP_PLACEMENTS`, 46/48), categoría, política de colisión y
-profundidad por pies (`planDecorationPlacements`). El piloto consume los 32
+tienen correspondencia (`PROP_BY_DECORATION`, `propIdForDecoration`), pivote
+en los pies visible (`PROP_ALPHA_BOTTOM_ROW` y `propPivotY`: última fila con
+alfa de cada frame auditada contra el PNG real, no un 46/48 común), categoría,
+política de colisión y profundidad por pies (`planDecorationPlacements`). El
+piloto consume los 32
 props y los datos de escena declaran solo `kind`/posición/variante; el
 renderizador decide el frame. Variantes deterministas: `palm` → `palm-small` /
 `palm-large`, `pottedplant` → `potted-plant` / `potted-tree`, `table` →
@@ -87,9 +95,11 @@ sin variantes por dirección; no hubo ampliación de contrato de servidor.
 ### Vehículos (`vehicles-cuban-v001`) — `partially-integrated`
 
 Los 8 modelos (`VEHICLE_MODELS`) y las 4 orientaciones se usan de forma
-determinista: `variant`/color elige modelo; la calle más cercana decide
-orientación (`vehicleOrientationForPoint`: horizontal → este/oeste, vertical →
-sur/norte). El piloto incluye coches en calles horizontales y uno vertical.
+determinista: `variant`/color elige modelo; `vehicleOrientationForPoint`
+devuelve la orientación de la primera carretera en orden cuyos límites
+(incluida la acera) contienen el punto, y horizontal si ninguna coincide. En
+una calle horizontal la orientación es este/oeste y en una vertical sur/norte.
+El piloto incluye coches en calles horizontales y uno vertical.
 Cada coche lleva sombra suave con el frame `soft-shadow` de
 `effects-ambient-v001`. Sin colisión ni conducción: el servidor no modela
 vehículos, así que no se simula una mecánica inexistente. Sigue
@@ -99,8 +109,11 @@ vehículos, así que no se simula una mecánica inexistente. Sigue
 
 `ambientEffects.ts` + `NeighborhoodScene.ts`: hojas que caen, ondas de agua,
 polvo al caminar y destello al llegar a un lugar, con frames reales del atlas y
-respeto a `prefers-reduced-motion` (desactiva bucles y partículas). La sombra
-suave de vehículos es otro consumidor real. Sigue `partially-integrated` por
+respeto a `prefers-reduced-motion` (desactiva bucles y partículas). Los IDs del
+JSON (`leaf-a`, `ripple-a`, `dust`, `sparkle`, `soft-shadow`…) se resuelven
+con `frameIndexFor` al nombre numérico que Phaser registra en la textura; si un
+ID o su frame no existe, el efecto no se dibuja. La sombra suave de vehículos
+es otro consumidor real. Sigue `partially-integrated` por
 los frames del atlas sin uso (clima/lluvia u otros efectos no justificados por
 mecánicas actuales).
 

@@ -281,7 +281,9 @@ debe ofrecer `door-action` o pulsar E. Dentro, `InteriorScene` carga de forma
 perezosa `interiors-furniture-v001` y publica el estado inicial en `create()`
 para que el HUD (`interior-hud`) aparezca de inmediato, incluso lejos de los
 muebles. Se camina con WASD/flechas o tocando el suelo (BFS), se colisiona con
-paredes y muebles, y se interactúa en el mostrador/aula/cama. Se sale con el
+paredes y muebles, y se interactúa en el mostrador (bodega y mercado →
+Economía), el consultorio (Perfil), el pupitre de la escuela (Misiones) y la
+cama de la casa (descanso). La recepción del mercado no tiene acción. Se sale con el
 botón `interior-exit`, Escape o el vano; el barrio se reanuda con la misma
 posición confirmada y el mismo contexto. El reloj global sigue avanzando
 durante el interior.
