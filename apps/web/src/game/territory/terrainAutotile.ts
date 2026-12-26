@@ -294,6 +294,20 @@ function paintBuildingApron(
   );
 }
 
+/**
+ * Borde real de una banda de calle más cercano a una coordenada: usa toda la
+ * banda alineada (`from`..`to`), no solo su primera celda. Devuelve la fila o
+ * columna de asfalto que el sendero debe tocar y la distancia en celdas.
+ */
+function nearestBandEdge(
+  coordinate: number,
+  band: { readonly from: number; readonly to: number },
+): { edge: number; distance: number } {
+  if (coordinate < band.from) return { edge: band.from, distance: band.from - coordinate };
+  if (coordinate >= band.to) return { edge: band.to - 1, distance: coordinate - (band.to - 1) };
+  return { edge: Math.floor(coordinate), distance: 0 };
+}
+
 /** Pinta un sendero de dos celdas desde cada punto de interacción a la calle más cercana. */
 function paintAccessPaths(
   grid: TerrainGrid,
@@ -311,15 +325,13 @@ function paintAccessPaths(
       const at = px(road.at);
       const size = px(road.width);
       if (road.orientation === 'horizontal') {
-        const band = alignedBandCells(at, at + size, cellPx, grid.rows).from;
-        const edge = px(point.y) / cellPx < band ? band : band + 1;
-        const distance = Math.abs(row - edge);
+        const band = alignedBandCells(at, at + size, cellPx, grid.rows);
+        const { edge, distance } = nearestBandEdge(px(point.y) / cellPx, band);
         if (best === null || distance < best.distance)
           best = { distance, orientation: 'horizontal', edge };
       } else {
-        const band = alignedBandCells(at, at + size, cellPx, grid.columns).from;
-        const edge = px(point.x) / cellPx < band ? band : band + 1;
-        const distance = Math.abs(column - edge);
+        const band = alignedBandCells(at, at + size, cellPx, grid.columns);
+        const { edge, distance } = nearestBandEdge(px(point.x) / cellPx, band);
         if (best === null || distance < best.distance)
           best = { distance, orientation: 'vertical', edge };
       }
@@ -349,6 +361,61 @@ function paintAccessPaths(
       );
     }
   }
+}
+
+export type CoastalSide = 'north' | 'south' | 'east' | 'west';
+
+/**
+ * Lado terrestre de una playa según la geometría real del mar más cercano:
+ * si el mar queda al norte, la tierra queda al sur; si queda al oeste, la
+ * tierra queda al este, etc. No supone que la costa siempre esté arriba.
+ */
+export function landwardSideForBeach(
+  beach: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  },
+  seas: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  }[],
+): CoastalSide | null {
+  const beachRight = beach.x + beach.width;
+  const beachBottom = beach.y + beach.height;
+  let best: { side: CoastalSide; gap: number } | null = null;
+  for (const sea of seas) {
+    const seaRight = sea.x + sea.width;
+    const seaBottom = sea.y + sea.height;
+    const xOverlap = Math.min(beachRight, seaRight) - Math.max(beach.x, sea.x);
+    const yOverlap = Math.min(beachBottom, seaBottom) - Math.max(beach.y, sea.y);
+    const candidates: { seaSide: CoastalSide; gap: number; landSide: CoastalSide }[] = [];
+    if (xOverlap > 0) {
+      if (seaBottom <= beach.y + 0.5) {
+        candidates.push({ seaSide: 'north', gap: beach.y - seaBottom, landSide: 'south' });
+      }
+      if (sea.y >= beachBottom - 0.5) {
+        candidates.push({ seaSide: 'south', gap: sea.y - beachBottom, landSide: 'north' });
+      }
+    }
+    if (yOverlap > 0) {
+      if (seaRight <= beach.x + 0.5) {
+        candidates.push({ seaSide: 'west', gap: beach.x - seaRight, landSide: 'east' });
+      }
+      if (sea.x >= beachRight - 0.5) {
+        candidates.push({ seaSide: 'east', gap: sea.x - beachRight, landSide: 'west' });
+      }
+    }
+    for (const candidate of candidates) {
+      if (best === null || candidate.gap < best.gap) {
+        best = { side: candidate.landSide, gap: candidate.gap };
+      }
+    }
+  }
+  return best?.side ?? null;
 }
 
 /**
@@ -521,8 +588,26 @@ export function buildTerrainGrid(
         ),
       };
       paintTerrainRect(grid, beach, 'sand');
-      // Malecón hidráulico: franja de dos celdas del lado terrestre de la playa.
-      if (beach.fromRow <= 1) {
+      // Malecón hidráulico: franja de dos celdas del lado terrestre real de la
+      // playa, calculado con la geometría del mar (arriba, abajo o a un lado).
+      const side =
+        landwardSideForBeach(
+          {
+            x: px(feature.x),
+            y: px(feature.y),
+            width: px(feature.width),
+            height: px(feature.height),
+          },
+          config.coastal
+            .filter((item) => item.kind === 'sea')
+            .map((item) => ({
+              x: px(item.x),
+              y: px(item.y),
+              width: px(item.width),
+              height: px(item.height),
+            })),
+        ) ?? (beach.fromRow <= 1 ? 'south' : 'north');
+      if (side === 'south') {
         paintTerrainRect(
           grid,
           {
@@ -533,7 +618,7 @@ export function buildTerrainGrid(
           },
           'hydraulic',
         );
-      } else {
+      } else if (side === 'north') {
         paintTerrainRect(
           grid,
           {
@@ -541,6 +626,28 @@ export function buildTerrainGrid(
             toColumn: beach.toColumn,
             fromRow: beach.fromRow - 2,
             toRow: beach.fromRow,
+          },
+          'hydraulic',
+        );
+      } else if (side === 'east') {
+        paintTerrainRect(
+          grid,
+          {
+            fromColumn: beach.toColumn,
+            toColumn: beach.toColumn + 2,
+            fromRow: beach.fromRow,
+            toRow: beach.toRow,
+          },
+          'hydraulic',
+        );
+      } else {
+        paintTerrainRect(
+          grid,
+          {
+            fromColumn: beach.fromColumn - 2,
+            toColumn: beach.fromColumn,
+            fromRow: beach.fromRow,
+            toRow: beach.toRow,
           },
           'hydraulic',
         );

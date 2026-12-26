@@ -9,6 +9,7 @@ import {
   TERRAIN_PRIORITY,
   buildTerrainGrid,
   createTerrainGrid,
+  landwardSideForBeach,
   paintTerrainRect,
   terrainAt,
   terrainFrameAt,
@@ -28,6 +29,25 @@ const { PNG } = require('pngjs') as { PNG: { sync: { read: (bytes: Buffer) => Pn
 const CELL = 32;
 const WIDTH = 960;
 const HEIGHT = 640;
+
+/**
+ * `true` solo si la celda de 16×16 px cabe completa en el PNG y tiene al
+ * menos un píxel con alfa definido mayor que cero.
+ */
+function cellOpaque(png: PngImage, familyRow: number, columnIndex: number): boolean {
+  const left = columnIndex * 16;
+  const top = familyRow * 16;
+  if (left < 0 || top < 0 || left + 16 > png.width || top + 16 > png.height) return false;
+  if (png.data.length < png.width * png.height * 4) return false;
+  for (let y = top; y < top + 16; y += 1) {
+    for (let x = left; x < left + 16; x += 1) {
+      const alpha = png.data[(y * png.width + x) * 4 + 3];
+      if (alpha === undefined) return false;
+      if (alpha > 0) return true;
+    }
+  }
+  return false;
+}
 
 function pilotConfig(overrides: Partial<TerritorySceneConfig> = {}): TerritorySceneConfig {
   return {
@@ -148,14 +168,256 @@ describe('autotiling del terreno', () => {
     expect(terrainFrameAt(dirt, 1, 1)).toBe('dirt:mask:0');
     // El césped rodeado de tierra conserva todos los bordes (centro).
     expect(terrainFrameAt(dirt, 0, 0)).toBe('grass:center:3');
-    // Las 16 máscaras producen un frame distinto y válido.
-    const maskFrames = new Set<string>();
-    for (let mask = 0; mask <= 15; mask += 1) {
-      const cell = createTerrainGrid(1, 1, 'asphalt');
-      void cell;
-      maskFrames.add(`asphalt:mask:${mask}`);
+  });
+
+  it('las 16 máscaras salen de configuraciones reales de vecinos en terrainFrameAt', () => {
+    const metadata = JSON.parse(
+      readFileSync(
+        new URL(
+          '../../../../../assets/generated/tilesets/caribbean-terrain-v002.json',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    ) as {
+      cell: { width: number; height: number };
+      grid: { columns: number; rows: number };
+      families: { id: string; maskColumns: Record<string, number> }[];
+    };
+    const asphaltFamily = metadata.families.find((family) => family.id === 'asphalt')!;
+    expect(Object.keys(asphaltFamily.maskColumns).sort((a, b) => Number(a) - Number(b))).toEqual(
+      Array.from({ length: 16 }, (_, mask) => String(mask)),
+    );
+    const bits: readonly (readonly [number, number, number])[] = [
+      [TERRAIN_MASK_BITS.north, 0, -1],
+      [TERRAIN_MASK_BITS.east, 1, 0],
+      [TERRAIN_MASK_BITS.south, 0, 1],
+      [TERRAIN_MASK_BITS.west, -1, 0],
+    ];
+    const frames = new Set<string>();
+    const selectedColumns = new Set<number>();
+    for (let expected = 0; expected <= 15; expected += 1) {
+      const grid = createTerrainGrid(3, 3, 'grass');
+      paintTerrainRect(grid, { fromColumn: 1, toColumn: 2, fromRow: 1, toRow: 2 }, 'asphalt');
+      for (const [bit, deltaColumn, deltaRow] of bits) {
+        if ((expected & bit) === 0) continue;
+        // Bit activo: el vecino conserva el borde (mismo material u otro de
+        // prioridad mayor; fuera del mapa también conserva).
+        const column = 1 + deltaColumn;
+        const row = 1 + deltaRow;
+        grid.cells[row * grid.columns + column] = 'asphalt';
+      }
+      expect(terrainMaskAt(grid, 1, 1), `máscara ${expected}`).toBe(expected);
+      const frame = terrainFrameAt(grid, 1, 1);
+      // La máscara completa (15) se dibuja con una variante de centro; las 15
+      // restantes con su máscara de borde.
+      const variantMatch = /^asphalt:center:([0-3])$/.exec(frame);
+      if (expected === 15) {
+        expect(variantMatch, `centro esperado para la máscara 15: ${frame}`).not.toBeNull();
+        const variant = Number(variantMatch![1]);
+        const columnIndex = (asphaltFamily as { centerColumns?: number[] }).centerColumns?.[
+          variant
+        ];
+        if (columnIndex !== undefined) {
+          expect(columnIndex * metadata.cell.width + metadata.cell.width).toBeLessThanOrEqual(
+            metadata.grid.columns * metadata.cell.width,
+          );
+          selectedColumns.add(columnIndex);
+        }
+      } else {
+        expect(frame).toBe(`asphalt:mask:${expected}`);
+        const columnIndex = asphaltFamily.maskColumns[String(expected)]!;
+        expect(Number.isInteger(columnIndex)).toBe(true);
+        expect(columnIndex * metadata.cell.width + metadata.cell.width).toBeLessThanOrEqual(
+          metadata.grid.columns * metadata.cell.width,
+        );
+        expect(asphaltFamily.maskColumns[String(expected - 1)]).not.toBe(columnIndex);
+        selectedColumns.add(columnIndex);
+      }
+      frames.add(frame);
     }
-    expect(maskFrames.size).toBe(16);
+    expect(frames.size).toBe(16);
+    expect(selectedColumns.size).toBe(16);
+  });
+
+  it('cada una de las 15 máscaras de borde tiene columna propia y no vacía', () => {
+    const metadata = JSON.parse(
+      readFileSync(
+        new URL(
+          '../../../../../assets/generated/tilesets/caribbean-terrain-v002.json',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    ) as {
+      families: { id: string; maskColumns: Record<string, number>; centerColumns: number[] }[];
+    };
+    const asphalt = metadata.families.find((family) => family.id === 'asphalt')!;
+    const maskColumns = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(
+      (mask) => asphalt.maskColumns[String(mask)]!,
+    );
+    expect(new Set(maskColumns).size).toBe(15);
+    for (const column of asphalt.centerColumns) expect(maskColumns).not.toContain(column);
+  });
+
+  it('los senderos conectan el punto de interacción con el borde real de calles anchas', () => {
+    // Calle horizontal de 160 px (5 celdas) y calle vertical de 160 px.
+    const horizontal = pilotConfig({
+      pixelsPerUnit: 1,
+      roads: [{ id: 'avenida', orientation: 'horizontal', at: 64, width: 160, sidewalk: 0 }],
+      interactionPoints: [
+        { locationId: 'norte', x: 320, y: 20 },
+      ] as unknown as TerritorySceneConfig['interactionPoints'],
+    });
+    const above = buildTerrainGrid(horizontal, { cellPx: CELL, widthPx: 640, heightPx: 320 });
+    // El asfalto ocupa las filas 2..6 (banda 64..224 px). El punto está en la fila 1.
+    expect(terrainAt(above, 10, 2)).toBe('asphalt');
+    expect(terrainAt(above, 10, 6)).toBe('asphalt');
+    expect(terrainAt(above, 10, 1)).toBe('path');
+    expect(terrainAt(above, 10, 7)).toBe('grass');
+    const belowConfig = pilotConfig({
+      pixelsPerUnit: 1,
+      roads: [{ id: 'avenida', orientation: 'horizontal', at: 64, width: 160, sidewalk: 0 }],
+      interactionPoints: [
+        { locationId: 'sur', x: 320, y: 260 },
+      ] as unknown as TerritorySceneConfig['interactionPoints'],
+    });
+    const below = buildTerrainGrid(belowConfig, { cellPx: CELL, widthPx: 640, heightPx: 320 });
+    // El punto está en la fila 8: el sendero toca la fila 6 (borde inferior real),
+    // no la fila 3 ni el lado opuesto de la calle.
+    expect(terrainAt(below, 10, 8)).toBe('path');
+    expect(terrainAt(below, 10, 7)).toBe('path');
+    expect(terrainAt(below, 10, 6)).toBe('asphalt');
+    expect(terrainAt(below, 10, 5)).toBe('asphalt');
+    expect(terrainAt(below, 10, 9)).toBe('grass');
+    expect(terrainAt(below, 10, 4)).toBe('asphalt');
+    // Lado opuesto de la calle: sin sendero en la fila 0 ni en la 1.
+    expect(terrainAt(below, 10, 1)).toBe('grass');
+
+    const vertical = pilotConfig({
+      pixelsPerUnit: 1,
+      roads: [{ id: 'calle', orientation: 'vertical', at: 64, width: 160, sidewalk: 0 }],
+      interactionPoints: [
+        { locationId: 'este', x: 260, y: 160 },
+      ] as unknown as TerritorySceneConfig['interactionPoints'],
+    });
+    const right = buildTerrainGrid(vertical, { cellPx: CELL, widthPx: 640, heightPx: 320 });
+    // El asfalto ocupa las columnas 2..6. El punto está en la columna 8.
+    expect(terrainAt(right, 2, 5)).toBe('asphalt');
+    expect(terrainAt(right, 6, 5)).toBe('asphalt');
+    expect(terrainAt(right, 7, 5)).toBe('path');
+    expect(terrainAt(right, 8, 5)).toBe('path');
+    expect(terrainAt(right, 9, 5)).toBe('grass');
+    expect(terrainAt(right, 1, 5)).toBe('grass');
+    expect(terrainAt(right, 0, 5)).toBe('grass');
+    const leftConfig = pilotConfig({
+      pixelsPerUnit: 1,
+      roads: [{ id: 'calle', orientation: 'vertical', at: 64, width: 160, sidewalk: 0 }],
+      interactionPoints: [
+        { locationId: 'oeste', x: 20, y: 160 },
+      ] as unknown as TerritorySceneConfig['interactionPoints'],
+    });
+    const left = buildTerrainGrid(leftConfig, { cellPx: CELL, widthPx: 640, heightPx: 320 });
+    expect(terrainAt(left, 0, 5)).toBe('grass');
+    expect(terrainAt(left, 1, 5)).toBe('path');
+    expect(terrainAt(left, 2, 5)).toBe('asphalt');
+    expect(terrainAt(left, 6, 5)).toBe('asphalt');
+    expect(terrainAt(left, 15, 5)).toBe('grass');
+  });
+
+  it('el malecón queda en el lado terrestre real con el mar en cualquier orientación', () => {
+    // Mar arriba: la tierra está al sur de la playa.
+    expect(
+      landwardSideForBeach({ x: 0, y: 64, width: 200, height: 24 }, [
+        { x: 0, y: 0, width: 200, height: 64 },
+      ]),
+    ).toBe('south');
+    // Mar abajo: la tierra está al norte.
+    expect(
+      landwardSideForBeach({ x: 0, y: 48, width: 200, height: 32 }, [
+        { x: 0, y: 96, width: 200, height: 64 },
+      ]),
+    ).toBe('north');
+    // Mar a la izquierda: la tierra está a la derecha.
+    expect(
+      landwardSideForBeach({ x: 64, y: 0, width: 64, height: 160 }, [
+        { x: 0, y: 0, width: 64, height: 160 },
+      ]),
+    ).toBe('east');
+    // Mar a la derecha: la tierra está a la izquierda.
+    expect(
+      landwardSideForBeach({ x: 32, y: 0, width: 64, height: 160 }, [
+        { x: 96, y: 0, width: 64, height: 160 },
+      ]),
+    ).toBe('west');
+
+    const coastalConfig = (coastal: Record<string, unknown>[]) =>
+      pilotConfig({
+        pixelsPerUnit: 1,
+        roads: [],
+        ground: { kind: 'urban-earth', dirtEdge: false },
+        coastal: coastal as unknown as TerritorySceneConfig['coastal'],
+      });
+    // Mar arriba (escena del piloto): hidráulico en las filas 4 y 5, nunca en el agua.
+    const topWithBeach = buildTerrainGrid(
+      coastalConfig([
+        { kind: 'sea', x: 0, y: 0, width: 200, height: 64 },
+        { kind: 'beach', x: 0, y: 64, width: 200, height: 24 },
+      ]),
+      { cellPx: CELL, widthPx: 224, heightPx: 320 },
+    );
+    expect(terrainAt(topWithBeach, 2, 1)).toBe('water');
+    expect(terrainAt(topWithBeach, 2, 2)).toBe('shore');
+    expect(terrainAt(topWithBeach, 2, 3)).toBe('sand');
+    expect(terrainAt(topWithBeach, 2, 4)).toBe('hydraulic');
+    expect(terrainAt(topWithBeach, 2, 5)).toBe('hydraulic');
+    expect(terrainAt(topWithBeach, 2, 0)).toBe('water');
+
+    // Mar abajo: la playa está arriba del mar y el malecón, encima de la playa.
+    const bottom = buildTerrainGrid(
+      coastalConfig([
+        { kind: 'beach', x: 0, y: 48, width: 200, height: 32 },
+        { kind: 'sea', x: 0, y: 96, width: 200, height: 64 },
+      ]),
+      { cellPx: CELL, widthPx: 224, heightPx: 320 },
+    );
+    expect(terrainAt(bottom, 2, 0)).toBe('hydraulic');
+    expect(terrainAt(bottom, 2, 1)).toBe('sand');
+    expect(terrainAt(bottom, 2, 2)).toBe('shore');
+    expect(terrainAt(bottom, 2, 3)).toBe('water');
+    expect(terrainAt(bottom, 2, 4)).toBe('water');
+    expect(terrainAt(bottom, 2, 5)).toBe('grass');
+
+    // Mar a la izquierda: arena y orilla a la izquierda, malecón a la derecha.
+    const leftSea = buildTerrainGrid(
+      coastalConfig([
+        { kind: 'sea', x: 0, y: 0, width: 64, height: 160 },
+        { kind: 'beach', x: 64, y: 0, width: 64, height: 160 },
+      ]),
+      { cellPx: CELL, widthPx: 224, heightPx: 160 },
+    );
+    expect(terrainAt(leftSea, 0, 2)).toBe('water');
+    expect(terrainAt(leftSea, 1, 2)).toBe('water');
+    expect(terrainAt(leftSea, 2, 2)).toBe('shore');
+    expect(terrainAt(leftSea, 3, 2)).toBe('sand');
+    expect(terrainAt(leftSea, 4, 2)).toBe('hydraulic');
+    expect(terrainAt(leftSea, 5, 2)).toBe('hydraulic');
+    expect(terrainAt(leftSea, 6, 2)).toBe('grass');
+
+    // Mar a la derecha: malecón a la izquierda de la playa.
+    const rightSea = buildTerrainGrid(
+      coastalConfig([
+        { kind: 'sea', x: 96, y: 0, width: 64, height: 160 },
+        { kind: 'beach', x: 32, y: 0, width: 64, height: 160 },
+      ]),
+      { cellPx: CELL, widthPx: 224, heightPx: 160 },
+    );
+    expect(terrainAt(rightSea, 0, 2)).toBe('hydraulic');
+    expect(terrainAt(rightSea, 1, 2)).toBe('sand');
+    expect(terrainAt(rightSea, 2, 2)).toBe('shore');
+    expect(terrainAt(rightSea, 3, 2)).toBe('water');
+    expect(terrainAt(rightSea, 4, 2)).toBe('water');
+    expect(terrainAt(rightSea, 5, 2)).toBe('grass');
   });
 
   it('todas las familias figuran como integradas y las escenas actuales producen las 15', () => {
@@ -260,15 +522,17 @@ describe('autotiling del terreno', () => {
           match?.[2] !== undefined
             ? family!.centerColumns[Number(match[2])]!
             : family!.maskColumns[String(match?.[3])]!;
-        let opaque = false;
-        for (let y = 0; y < 16 && !opaque; y += 1) {
-          for (let x = 0; x < 16 && !opaque; x += 1) {
-            const offset = ((family!.row * 16 + y) * png.width + columnIndex * 16 + x) * 4;
-            if (png.data[offset + 3] !== 0) opaque = true;
-          }
-        }
-        expect(opaque, `celda vacía para ${frame}`).toBe(true);
+        expect(
+          cellOpaque(png, family!.row, columnIndex),
+          `celda vacía o fuera de límites para ${frame}`,
+        ).toBe(true);
       }
     }
+    // Una celda fuera del PNG real se rechaza antes de leer alfa.
+    const family = (metadata.families as { id: string; row: number }[])[0]!;
+    expect(cellOpaque(png, family.row, Math.ceil(png.width / 16))).toBe(false);
+    expect(cellOpaque(png, Math.ceil(png.height / 16), 0)).toBe(false);
+    expect(cellOpaque(png, family.row, -1)).toBe(false);
+    expect(cellOpaque(png, family.row, 0)).toBe(true);
   });
 });
