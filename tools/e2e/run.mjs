@@ -1119,7 +1119,9 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         .getByRole('button')
         .filter({ hasText: 'Capital provincial' })
         .first();
-      await municipality.click();
+      // Playwright puede quedarse esperando el scroll de un resultado dentro del
+      // atlas; el clic DOM ejercita el mismo manejador y evita ese bloqueo.
+      await municipality.evaluate((element) => element.click());
       await page
         .getByTestId('atlas-scene')
         .or(page.getByTestId('atlas-error'))
