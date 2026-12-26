@@ -404,9 +404,31 @@ export function findInteriorInteractable(
   return best;
 }
 
+/** `true` si todo el segmento recto entre dos puntos caminables es transitable. */
+export function isWalkableSegment(
+  layout: InteriorLayout,
+  from: InteriorPoint,
+  to: InteriorPoint,
+): boolean {
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  const samples = Math.max(1, Math.ceil(distance / 2));
+  for (let index = 0; index <= samples; index += 1) {
+    const t = index / samples;
+    if (!isWalkable(layout, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
- * Ruta local por BFS sobre una rejilla de 8 px. El interior es pequeño, así
- * que el coste es mínimo y el movimiento táctil funciona sin teclado.
+ * Ruta local por BFS sobre una rejilla de 8 px.
+ *
+ * La celda que corresponde a una posición caminable puede estar ocupada (por
+ * ejemplo, junto al borde de un mueble). Por eso el origen y el destino se
+ * resuelven a la celda transitable más cercana con un segmento recto
+ * transitable desde la posición real; la ruta final encadena esos segmentos
+ * y nunca cruza paredes ni muebles.
  */
 export function findInteriorPath(
   layout: InteriorLayout,
@@ -414,22 +436,53 @@ export function findInteriorPath(
   target: InteriorPoint,
   step = 8,
 ): readonly InteriorPoint[] | null {
+  if (!isWalkable(layout, from.x, from.y)) return null;
+  if (!isWalkable(layout, target.x, target.y)) return null;
   const columns = Math.floor(layout.widthPx / step);
   const rows = Math.floor(layout.heightPx / step);
-  const toCell = (point: InteriorPoint) => ({
-    column: Math.min(columns - 1, Math.max(0, Math.round(point.x / step))),
-    row: Math.min(rows - 1, Math.max(0, Math.round(point.y / step))),
-  });
+  const key = (column: number, row: number) => row * columns + column;
   const center = (column: number, row: number): InteriorPoint => ({
     x: column * step,
     y: row * step,
   });
-  const start = toCell(from);
-  const goal = toCell(target);
-  const startPoint = center(start.column, start.row);
-  const startOk = isWalkable(layout, startPoint.x, startPoint.y);
-  if (!startOk) return null;
-  const key = (column: number, row: number) => row * columns + column;
+  const nearest = (
+    point: InteriorPoint,
+  ): { column: number; row: number; point: InteriorPoint } | null => {
+    const baseColumn = Math.min(columns - 1, Math.max(0, Math.round(point.x / step)));
+    const baseRow = Math.min(rows - 1, Math.max(0, Math.round(point.y / step)));
+    let best: { column: number; row: number; point: InteriorPoint; distance: number } | null = null;
+    for (let radius = 0; radius <= 8; radius += 1) {
+      for (let row = baseRow - radius; row <= baseRow + radius; row += 1) {
+        for (let column = baseColumn - radius; column <= baseColumn + radius; column += 1) {
+          if (column < 0 || row < 0 || column >= columns || row >= rows) continue;
+          // Solo el anillo exterior de cada radio para no repetir celdas.
+          if (
+            radius > 0 &&
+            Math.abs(column - baseColumn) !== radius &&
+            Math.abs(row - baseRow) !== radius
+          ) {
+            continue;
+          }
+          const candidate = center(column, row);
+          if (!isWalkable(layout, candidate.x, candidate.y)) continue;
+          if (!isWalkableSegment(layout, point, candidate)) continue;
+          const distance = Math.hypot(candidate.x - point.x, candidate.y - point.y);
+          if (
+            best === null ||
+            distance < best.distance ||
+            (distance === best.distance && key(column, row) < key(best.column, best.row))
+          ) {
+            best = { column, row, point: candidate, distance };
+          }
+        }
+      }
+      if (best !== null) break;
+    }
+    return best;
+  };
+  const start = nearest(from);
+  const goal = nearest(target);
+  if (start === null || goal === null) return null;
   const previous = new Map<number, number>();
   const queue: { column: number; row: number }[] = [start];
   previous.set(key(start.column, start.row), -1);
@@ -442,6 +495,7 @@ export function findInteriorPath(
       found = true;
       break;
     }
+    const currentPoint = center(current.column, current.row);
     for (const [deltaColumn, deltaRow] of [
       [1, 0],
       [-1, 0],
@@ -455,21 +509,35 @@ export function findInteriorPath(
       if (previous.has(id)) continue;
       const point = center(column, row);
       if (!isWalkable(layout, point.x, point.y)) continue;
+      if (!isWalkableSegment(layout, currentPoint, point)) continue;
       previous.set(id, key(current.column, current.row));
       queue.push({ column, row });
     }
   }
   if (!found) return null;
-  const path: InteriorPoint[] = [];
+  const cells: InteriorPoint[] = [];
   let cursor = key(goal.column, goal.row);
   while (cursor !== -1) {
     const column = cursor % columns;
     const row = Math.floor(cursor / columns);
-    path.push(center(column, row));
+    cells.push(center(column, row));
     cursor = previous.get(cursor) ?? -1;
   }
-  path.reverse();
-  path.shift();
+  cells.reverse();
+  const path: InteriorPoint[] = [];
+  // Primer punto: el centro de la celda de origen si el jugador no está ya en él.
+  if (Math.hypot(start.point.x - from.x, start.point.y - from.y) > 0.001) {
+    path.push(start.point);
+  }
+  for (const cell of cells.slice(1)) {
+    const last = path.at(-1) ?? start.point;
+    if (Math.hypot(cell.x - last.x, cell.y - last.y) > 0.001) path.push(cell);
+  }
+  const last = path.at(-1) ?? start.point;
+  if (Math.hypot(target.x - last.x, target.y - last.y) > 0.001) {
+    if (!isWalkableSegment(layout, last, target)) return null;
+    path.push({ x: target.x, y: target.y });
+  }
   return path;
 }
 

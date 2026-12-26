@@ -15,6 +15,7 @@ import {
   findNearbyDoor,
   interiorTemplateForArchetype,
   isWalkable,
+  isWalkableSegment,
   moveInInterior,
   planInteriorFloor,
   planInteriorFurniture,
@@ -266,5 +267,80 @@ describe('plantillas de interior reutilizables', () => {
         [...furniture].sort((left, right) => left.y - right.y).map((item) => item.y),
       );
     }
+  });
+
+  it('findInteriorPath resuelve origen y destino a celdas transitables sin cruzar obstáculos', () => {
+    const layout = buildInteriorLayout('bodega');
+    const assertValidPath = (
+      from: { x: number; y: number },
+      target: { x: number; y: number },
+      path: readonly { x: number; y: number }[] | null,
+    ) => {
+      expect(path, `sin ruta de (${from.x},${from.y}) a (${target.x},${target.y})`).not.toBeNull();
+      let previous = from;
+      for (const point of path!) {
+        expect(
+          isWalkable(layout, point.x, point.y),
+          `punto no transitable (${point.x},${point.y})`,
+        ).toBe(true);
+        expect(
+          isWalkableSegment(layout, previous, point),
+          `segmento cruza obstáculo (${previous.x},${previous.y})→(${point.x},${point.y})`,
+        ).toBe(true);
+        previous = point;
+      }
+      expect(Math.hypot(previous.x - target.x, previous.y - target.y)).toBeLessThanOrEqual(0.001);
+    };
+
+    // (430, 307) es caminable (7 px bajo el mostrador), pero su celda redondeada
+    // (432, 304) queda ocupada por la huella del mostrador.
+    expect(isWalkable(layout, 430, 307)).toBe(true);
+    expect(isWalkable(layout, 432, 304)).toBe(false);
+    const fromBelowCounter = { x: 430, y: 307 };
+    const toEntry = { x: layout.template.entry.x, y: layout.template.entry.y };
+    const path = findInteriorPath(layout, fromBelowCounter, toEntry);
+    assertValidPath(fromBelowCounter, toEntry, path);
+    expect(path!.length).toBeGreaterThan(0);
+
+    // Posiciones fraccionarias junto al borde del mostrador.
+    const fractionalFrom = { x: 430.25, y: 307.4 };
+    const fractionalTarget = { x: 429.75, y: 308.6 };
+    expect(isWalkable(layout, fractionalFrom.x, fractionalFrom.y)).toBe(true);
+    expect(isWalkable(layout, fractionalTarget.x, fractionalTarget.y)).toBe(true);
+    assertValidPath(
+      fractionalFrom,
+      fractionalTarget,
+      findInteriorPath(layout, fractionalFrom, fractionalTarget),
+    );
+    const nearTopCounter = { x: 430.5, y: 307.25 };
+    assertValidPath(
+      nearTopCounter,
+      { x: 200, y: 350 },
+      findInteriorPath(layout, nearTopCounter, { x: 200, y: 350 }),
+    );
+
+    // Límites de la habitación: posiciones caminables cerca de muros y vano.
+    const nearWall = { x: 40, y: 40 };
+    const nearExit = { x: 320, y: 408 };
+    expect(isWalkable(layout, nearWall.x, nearWall.y)).toBe(true);
+    expect(isWalkable(layout, nearExit.x, nearExit.y)).toBe(true);
+    assertValidPath(nearWall, nearExit, findInteriorPath(layout, nearWall, nearExit));
+
+    // Destinos bloqueados o fuera de la habitación: sin ruta.
+    expect(isWalkable(layout, 430, 295)).toBe(false);
+    expect(findInteriorPath(layout, fromBelowCounter, { x: 430, y: 295 })).toBeNull();
+    expect(findInteriorPath(layout, fromBelowCounter, { x: 10, y: 10 })).toBeNull();
+    expect(findInteriorPath(layout, fromBelowCounter, { x: 700, y: 200 })).toBeNull();
+    expect(findInteriorPath(layout, fromBelowCounter, { x: -5, y: 200 })).toBeNull();
+    expect(findInteriorPath(layout, { x: 10, y: 10 }, fromBelowCounter)).toBeNull();
+
+    // Destino inalcanzable: un muro local separa por completo dos zonas.
+    const divided = {
+      ...layout,
+      colliders: [...layout.colliders, { x: 300, y: 32, width: 32, height: 384 }],
+    };
+    expect(isWalkable(divided, 540, 350)).toBe(true);
+    expect(isWalkable(divided, 150, 350)).toBe(true);
+    expect(findInteriorPath(divided, { x: 540, y: 350 }, { x: 150, y: 350 })).toBeNull();
   });
 });

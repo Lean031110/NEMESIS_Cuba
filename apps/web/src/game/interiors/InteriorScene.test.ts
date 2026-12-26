@@ -246,6 +246,10 @@ function createHarness(): Harness {
           get isDown() {
             return phaserState.keyState.get(code) === true;
           },
+          reset: () => {
+            phaserState.keyState.delete(code);
+            phaserState.justPressed.delete(code);
+          },
         }),
       },
     },
@@ -522,5 +526,140 @@ describe('InteriorScene: reentrada, liberación y apagado', () => {
     expect(harness.callbacks.onState.mock.calls).toHaveLength(6);
     expect(harness.callbacks.onState.mock.calls.filter((call) => call[0] === null)).toHaveLength(3);
     expect(harness.pointerListeners()).toBe(0);
+  });
+});
+
+describe('InteriorScene: suspensión al abrir otra app', () => {
+  it('no ejecuta teclas, interacciones, puntero ni movimiento oculto y conserva la escena', () => {
+    const harness = createHarness();
+    harness.enter('bodega');
+    const interactable = INTERIOR_TEMPLATES.bodega.interactables[0]!;
+    harness.tap(interactable.x, interactable.y);
+    for (let frame = 0; frame < 160; frame += 1) {
+      harness.step(1);
+      const state = harness.callbacks.onState.mock.calls.at(-1)?.[0];
+      if (state?.nearby?.id === interactable.id) break;
+    }
+    expect(harness.callbacks.onState.mock.calls.at(-1)?.[0]?.nearby?.id).toBe(interactable.id);
+    const beforeSuspend = harness.position();
+    const stateCalls = harness.callbacks.onState.mock.calls.length;
+
+    // Abrir Chat/Perfil/Economía: Mundo deja de estar activo.
+    harness.scene.setSuspended(true);
+    expect(harness.scene.suspended).toBe(true);
+    harness.press(phaserState.codes.E);
+    harness.setKey(phaserState.codes.D, true);
+    harness.setKey(phaserState.codes.W, true);
+    harness.tap(200, 220);
+    harness.step(12);
+    expect(harness.callbacks.onInteract).not.toHaveBeenCalled();
+    expect(harness.position()).toEqual(beforeSuspend);
+    expect(harness.callbacks.onState.mock.calls.length).toBe(stateCalls);
+    // El botón de interacción y la salida no actúan mientras está oculto.
+    harness.scene.interact();
+    harness.scene.exitInterior();
+    expect(harness.callbacks.onInteract).not.toHaveBeenCalled();
+    expect(harness.callbacks.onExit).not.toHaveBeenCalled();
+    harness.setKey(phaserState.codes.D, false);
+    harness.setKey(phaserState.codes.W, false);
+
+    // Volver a Mundo: misma posición, mismo HUD y las acciones funcionan.
+    harness.scene.setSuspended(false);
+    expect(harness.scene.suspended).toBe(false);
+    expect(harness.position()).toEqual(beforeSuspend);
+    harness.step(1);
+    harness.scene.interact();
+    expect(harness.callbacks.onInteract).toHaveBeenCalledTimes(1);
+    expect(harness.callbacks.onInteract).toHaveBeenCalledWith({ kind: 'app', app: 'economy' });
+    harness.tap(200, 220);
+    harness.step(40);
+    expect(harness.position()).not.toEqual(beforeSuspend);
+    harness.scene.exitInterior();
+    expect(harness.callbacks.onExit).toHaveBeenCalledTimes(1);
+    harness.shutdown();
+  });
+
+  it('una tecla pulsada durante la suspensión no se ejecuta al reanudar', () => {
+    const harness = createHarness();
+    harness.enter('bodega');
+    harness.scene.setSuspended(true);
+    harness.press(phaserState.codes.ESC);
+    harness.setKey(phaserState.codes.D, true);
+    harness.step(3);
+    harness.scene.setSuspended(false);
+    harness.step(3);
+    expect(harness.callbacks.onExit).not.toHaveBeenCalled();
+    expect(harness.position()).toEqual({ x: 320, y: 406 });
+    harness.setKey(phaserState.codes.D, false);
+    harness.shutdown();
+  });
+});
+
+describe('InteriorScene: siesta autoritativa', () => {
+  it('durante la siesta bloquea teclado y rutas BFS pendientes y la salida sigue disponible', () => {
+    const harness = createHarness();
+    harness.enter('bodega');
+    const start = harness.position();
+    // Iniciar una ruta BFS y congelarla con la siesta antes de terminarla.
+    harness.tap(200, 220);
+    harness.step(2);
+    const beforeSleep = harness.position();
+    harness.scene.setResting(true);
+    expect(harness.scene.resting).toBe(true);
+    harness.setKey(phaserState.codes.D, true);
+    harness.setKey(phaserState.codes.UP, true);
+    harness.step(30);
+    expect(harness.position()).toEqual(beforeSleep);
+    harness.setKey(phaserState.codes.D, false);
+    harness.setKey(phaserState.codes.UP, false);
+    // La ruta BFS pendiente se limpió: al despertar no hay movimiento residual.
+    harness.scene.setResting(false);
+    harness.step(30);
+    expect(harness.position()).toEqual(beforeSleep);
+    expect(beforeSleep).not.toEqual(start);
+    // Al despertar, el movimiento manual vuelve a funcionar.
+    harness.setKey(phaserState.codes.D, true);
+    harness.step(4);
+    harness.setKey(phaserState.codes.D, false);
+    expect(harness.position().x).toBeGreaterThan(beforeSleep.x);
+    harness.shutdown();
+
+    // Salida disponible durante la siesta: botón/Escape.
+    const sleeping = createHarness();
+    sleeping.enter('casa');
+    sleeping.scene.setResting(true);
+    sleeping.setKey(phaserState.codes.D, true);
+    sleeping.step(10);
+    sleeping.setKey(phaserState.codes.D, false);
+    expect(sleeping.position()).toEqual({ x: 256, y: 342 });
+    sleeping.press(phaserState.codes.ESC);
+    sleeping.step(1);
+    expect(sleeping.callbacks.onExit).toHaveBeenCalledTimes(1);
+
+    const sleepingButton = createHarness();
+    sleepingButton.enter('casa');
+    sleepingButton.scene.setResting(true);
+    sleepingButton.tap(90, 175);
+    sleepingButton.step(20);
+    sleepingButton.scene.interact();
+    expect(sleepingButton.callbacks.onInteract).not.toHaveBeenCalled();
+    sleepingButton.scene.exitInterior();
+    expect(sleepingButton.callbacks.onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('la siesta se activa y se termina solo con el estado recibido y conserva el HUD', () => {
+    const harness = createHarness();
+    harness.enter('casa');
+    const initial = harness.callbacks.onState.mock.calls.at(-1)?.[0];
+    harness.scene.setResting(true);
+    harness.step(2);
+    // El HUD sigue mostrando el interior y el botón de salida depende de él.
+    const during = harness.callbacks.onState.mock.calls.at(-1)?.[0];
+    expect(during?.templateId).toBe('casa');
+    expect(during?.label).toBe(initial?.label);
+    harness.scene.setResting(false);
+    harness.step(2);
+    expect(harness.scene.resting).toBe(false);
+    harness.shutdown();
   });
 });

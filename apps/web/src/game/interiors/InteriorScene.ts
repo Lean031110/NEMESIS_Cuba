@@ -92,6 +92,8 @@ export class InteriorScene extends Phaser.Scene {
     undefined;
   #exiting = false;
   #shutdown = true;
+  #suspended = false;
+  #resting = false;
   #pointerHandler?: (pointer: Phaser.Input.Pointer) => void;
 
   constructor(callbacks: InteriorSceneCallbacks) {
@@ -106,6 +108,59 @@ export class InteriorScene extends Phaser.Scene {
     this.#path = [];
     this.#lastEmittedNearby = undefined;
     this.#shutdown = true;
+    if (this.#suspended || this.#resting) this.#resetKeys();
+  }
+
+  /**
+   * Suspende la entrada y el movimiento cuando Mundo deja de estar activo (por
+   * ejemplo, al abrir otra app del teléfono). La escena, la posición y el
+   * estado se conservan; al reanudar se vuelve a leer el teclado y el puntero.
+   */
+  setSuspended(suspended: boolean): void {
+    if (this.#suspended === suspended) return;
+    this.#suspended = suspended;
+    if (suspended) this.#stopMovement();
+  }
+
+  /** `true` mientras la entrada está suspendida. */
+  get suspended(): boolean {
+    return this.#suspended;
+  }
+
+  /**
+   * Aplica el estado autoritativo de descanso: sin movimiento manual ni ruta
+   * BFS pendiente; la salida (botón, Escape o vano) sigue disponible.
+   */
+  setResting(resting: boolean): void {
+    if (this.#resting === resting) return;
+    this.#resting = resting;
+    if (resting) this.#stopMovement();
+  }
+
+  /** `true` mientras el personaje descansa según el servidor. */
+  get resting(): boolean {
+    return this.#resting;
+  }
+
+  #stopMovement(): void {
+    this.#path = [];
+    this.#resetKeys();
+  }
+
+  #resetKeys(): void {
+    if (this.#keys === undefined) return;
+    const all = [
+      ...this.#keys.up,
+      ...this.#keys.down,
+      ...this.#keys.left,
+      ...this.#keys.right,
+      this.#keys.interact,
+      this.#keys.exit,
+    ];
+    for (const key of all) {
+      const reset = (key as { reset?: () => void }).reset;
+      if (typeof reset === 'function') reset.call(key);
+    }
   }
 
   /**
@@ -332,7 +387,7 @@ export class InteriorScene extends Phaser.Scene {
 
   #bindInput(): void {
     this.#pointerHandler = (pointer: Phaser.Input.Pointer) => {
-      if (this.#shutdown || this.#exiting) return;
+      if (this.#shutdown || this.#exiting || this.#suspended || this.#resting) return;
       const target = { x: pointer.worldX, y: pointer.worldY };
       if (!isWalkable(this.#layout, target.x, target.y)) return;
       const path = findInteriorPath(this.#layout, this.#position, target);
@@ -365,7 +420,7 @@ export class InteriorScene extends Phaser.Scene {
 
   /** Acción del botón táctil o de la tecla E. */
   interact(): void {
-    if (this.#shutdown || this.#exiting) return;
+    if (this.#shutdown || this.#exiting || this.#suspended || this.#resting) return;
     const hit = findInteriorInteractable(this.#layout, this.#position);
     if (hit === null) return;
     this.#callbacks.onInteract(hit.interactable.action);
@@ -373,7 +428,7 @@ export class InteriorScene extends Phaser.Scene {
 
   /** Salir del interior (botón, Escape o vano de salida). */
   exitInterior(): void {
-    if (this.#shutdown || this.#exiting) return;
+    if (this.#shutdown || this.#exiting || this.#suspended) return;
     this.#exiting = true;
     this.#callbacks.onExit();
   }
@@ -401,6 +456,13 @@ export class InteriorScene extends Phaser.Scene {
 
   override update(time: number, delta = 1000 / 60): void {
     if (this.#shutdown || this.#exiting || this.#player === undefined) return;
+    // Oculta para el jugador: no se procesan teclas, puntero ni movimiento.
+    // Se limpia el estado de las teclas para que una pulsación oculta no se
+    // ejecute al volver a Mundo.
+    if (this.#suspended) {
+      this.#resetKeys();
+      return;
+    }
     const keys = this.#keys;
     if (keys !== undefined) {
       if (Phaser.Input.Keyboard.JustDown(keys.interact)) this.interact();
@@ -408,6 +470,20 @@ export class InteriorScene extends Phaser.Scene {
         this.exitInterior();
         return;
       }
+    }
+    if (this.#resting) {
+      this.#path = [];
+      this.#resetKeys();
+      if (this.#actor !== undefined) {
+        this.#actor.pose(actorVisualStateFor({ walking: false }), this.#facing, time, false);
+      }
+      const sleepingHit = findInteriorInteractable(this.#layout, this.#position);
+      const sleepingNearby =
+        sleepingHit === null
+          ? null
+          : { id: sleepingHit.interactable.id, label: sleepingHit.interactable.label };
+      this.#publishState(sleepingNearby);
+      return;
     }
     const step = (PLAYER_SPEED_PX_S * Math.min(delta, 100)) / 1000;
     const manual = this.#pressedDirection();
