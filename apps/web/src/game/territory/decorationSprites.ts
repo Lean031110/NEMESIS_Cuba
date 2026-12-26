@@ -51,6 +51,53 @@ export interface PropPlacement {
 }
 
 /**
+ * Última fila con alfa de cada frame en la celda de 48 px del atlas
+ * `props-urban-v002` (auditoría del PNG real, no del ancla declarada). El
+ * pivote vertical es `(últimaFila + 1) / 48`: los pies visibles quedan en la
+ * posición lógica del prop y la profundidad se ordena por ese mismo punto.
+ */
+export const PROP_ALPHA_BOTTOM_ROW: Readonly<Record<string, number>> = Object.freeze({
+  'palm-large': 45,
+  'palm-small': 33,
+  'tropical-tree': 41,
+  bush: 16,
+  'flower-planter': 16,
+  'potted-plant': 20,
+  bench: 13,
+  'street-lamp': 43,
+  'trash-can': 14,
+  'bus-stop': 29,
+  'street-sign': 28,
+  fence: 14,
+  fountain: 29,
+  mailbox: 20,
+  'outdoor-table': 14,
+  chair: 14,
+  kiosk: 33,
+  'market-stall': 29,
+  crate: 12,
+  'colonial-urn': 13,
+  rock: 11,
+  'grass-tuft': 9,
+  'laundry-line': 21,
+  'domino-table': 16,
+  'fire-hydrant': 16,
+  'park-swing': 37,
+  slide: 35,
+  'picnic-table': 19,
+  'bicycle-rack': 17,
+  'potted-tree': 38,
+  'newspaper-stand': 35,
+  'clothes-basket': 14,
+});
+
+/** Pivote auditado de un prop: origen vertical en la base visible del sprite. */
+export function propPivotY(id: string): number {
+  const row = PROP_ALPHA_BOTTOM_ROW[id];
+  return row === undefined ? 46 / 48 : (row + 1) / 48;
+}
+
+/**
  * Tabla reutilizable por barrio. Las colisiones de props en el mundo exterior
  * no las decide el cliente: el servidor solo conoce obstáculos de dominio, así
  * que aquí se documenta la política para interiores y futuras capas.
@@ -61,7 +108,7 @@ export const PROP_PLACEMENTS: Readonly<Record<string, PropPlacement>> = Object.f
       (id) => [
         id,
         Object.freeze({
-          pivotY: 46 / 48,
+          pivotY: propPivotY(id),
           collision: ![
             'grass-tuft',
             'laundry-line',
@@ -108,7 +155,7 @@ export const PROP_PLACEMENTS: Readonly<Record<string, PropPlacement>> = Object.f
 export function propPlacement(id: string): PropPlacement {
   return (
     PROP_PLACEMENTS[id] ?? {
-      pivotY: 46 / 48,
+      pivotY: propPivotY(id),
       collision: false,
       category: 'object',
     }

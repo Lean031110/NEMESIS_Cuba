@@ -1,8 +1,11 @@
+import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  PROP_ALPHA_BOTTOM_ROW,
   PROP_BY_DECORATION,
   PROP_PLACEMENTS,
+  propPivotY,
   VEHICLE_DECORATION_MODEL,
   VEHICLE_DIRECTION_COLUMNS,
   VEHICLE_MODELS,
@@ -61,6 +64,57 @@ describe('sprites de decoración urbana', () => {
       expect(PROP_PLACEMENTS[id]!.pivotY).toBeLessThanOrEqual(1);
     }
     expect(mapped.size).toBe(32);
+  });
+
+  it('cada pivote coincide con la última fila alfa real del PNG de props', () => {
+    const require = createRequire(import.meta.url);
+    const { PNG } = require('pngjs') as {
+      PNG: {
+        sync: { read: (bytes: Buffer) => { width: number; height: number; data: Uint8Array } };
+      };
+    };
+    const metadata = JSON.parse(
+      readFileSync(
+        new URL('../../../../../assets/generated/props/urban-props-v002.json', import.meta.url),
+        'utf8',
+      ),
+    ) as {
+      cell: { width: number; height: number };
+      grid: { columns: number };
+      frames: { id: string; frame: number }[];
+    };
+    const png = PNG.sync.read(
+      readFileSync(
+        new URL('../../../../../assets/generated/props/urban-props-v002.png', import.meta.url),
+      ),
+    );
+    expect(metadata.cell).toEqual({ width: 32, height: 48 });
+    for (const frame of metadata.frames) {
+      const column = frame.frame % metadata.grid.columns;
+      const row = Math.floor(frame.frame / metadata.grid.columns);
+      let bottom = -1;
+      for (let y = 0; y < metadata.cell.height; y += 1) {
+        for (let x = 0; x < metadata.cell.width; x += 1) {
+          const offset =
+            ((row * metadata.cell.height + y) * png.width + column * metadata.cell.width + x) * 4;
+          if ((png.data[offset + 3] ?? 0) > 0) {
+            bottom = y;
+            break;
+          }
+        }
+      }
+      // La fila inferior con alfa del sprite real define el pivote.
+      expect(PROP_ALPHA_BOTTOM_ROW[frame.id], `fila alfa ausente: ${frame.id}`).toBe(bottom);
+      expect(PROP_PLACEMENTS[frame.id]!.pivotY).toBeCloseTo(
+        (bottom + 1) / metadata.cell.height,
+        10,
+      );
+      expect(propPivotY(frame.id)).toBe(PROP_PLACEMENTS[frame.id]!.pivotY);
+      expect(PROP_PLACEMENTS[frame.id]!.pivotY * metadata.cell.height - 1).toBe(bottom);
+    }
+    // Los pivotes no son todos iguales: cada recurso usa su base visible.
+    const pivots = new Set(metadata.frames.map((frame) => PROP_PLACEMENTS[frame.id]!.pivotY));
+    expect(pivots.size).toBeGreaterThan(10);
   });
 
   it('los ocho modelos de vehículo se eligen de forma determinista por variante o color', () => {
