@@ -447,14 +447,27 @@ function validateMovements(moves, label, { allowWall = false, expectedWalls = nu
 async function probeKey(page, key, network, expectedWalls) {
   const before = await settleMovement(page);
   assert.ok(before !== null, `sin posición confirmada antes de la tecla ${key}`);
-  const from = network.length;
-  await page.keyboard.down(key);
-  try {
-    await waitForMovement(network, from, 5_000);
-    await sleep(40);
-  } finally {
-    await page.keyboard.up(key);
+  let from = network.length;
+  let entries = [];
+  // Pulsaciones breves con reintento: una tecla mantenida puede perderse o
+  // llenar la cola si la primera respuesta tarda. Cada intento sigue
+  // exigiendo una petición real y su respuesta del servidor.
+  for (let attempt = 0; attempt < 4 && entries.length === 0; attempt += 1) {
+    from = network.length;
+    await page.keyboard.press(key, { delay: 90 });
+    const start = Date.now();
+    while (Date.now() - start < 1_000 && entries.length === 0) {
+      entries = movementEntries(network, from);
+      if (entries.length === 0) await sleep(20);
+    }
   }
+  assert.ok(
+    entries.length > 0,
+    `la tecla ${key} no generó ninguna petición de movimiento (${JSON.stringify(
+      network.slice(from),
+    )})`,
+  );
+  await sleep(60);
   const after = await settleMovement(page);
   assert.ok(after !== null, `sin posición confirmada después de la tecla ${key}`);
   const moves = await inspectMovements(network, from);
