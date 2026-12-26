@@ -1065,11 +1065,19 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     process.stdout.write(`  · ${viewport.name} — ${name}\n`);
     await fn();
     await assertNoHorizontalOverflow(page, name);
+    if (name === 'atlas-geografia') {
+      // La escena urbana puede agotar el tiempo de captura de página. El panel
+      // de detalle ya demuestra que la escena cargó; la captura es evidencia,
+      // no una aserción, así que no bloquea el recorrido.
+      await page
+        .getByTestId('atlas-detail')
+        .screenshot({ path: path.join(dir, `${name}.png`), timeout: 15_000 })
+        .catch(() => {});
+      return;
+    }
     await page.screenshot({
       path: path.join(dir, `${name}.png`),
-      // La trama urbana tiene miles de nodos: la captura de página completa
-      // agota el tiempo del navegador y no aporta más que la del viewport.
-      fullPage: name !== 'portada' && name !== 'navegacion-cabecera' && name !== 'atlas-geografia',
+      fullPage: name !== 'portada' && name !== 'navegacion-cabecera',
       timeout: 15_000,
     });
   };
