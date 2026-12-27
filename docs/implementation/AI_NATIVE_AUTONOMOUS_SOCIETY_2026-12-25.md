@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-25
 **Rama:** `feat/ai-native-intelligences-2026-12-25`
-**SHA de código verificado:** `27203c517c8c2f2e3657bd9fd21d13de49070419`
+**SHA de código verificado:** `dd372f77dc3064aea59f24055fe381157bf3ae10`
 **Regla:** cero LLM, modelos generativos, embeddings, RAG o servicios externos de inferencia.
 
 ## 1. Alcance entregado

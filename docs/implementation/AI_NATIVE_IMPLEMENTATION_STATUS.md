@@ -2,7 +2,7 @@
 
 **Rama:** `feat/ai-native-intelligences-2026-12-25`
 **Base de código:** `31798b3` (motor de diálogo), `886353b` (NPC), `83d6e04` (prioridades y comercio), `4e8cf74` (narrativa y Estado), `2d06340` (API de diálogo).
-**Último commit de código verificado:** `27203c517c8c2f2e3657bd9fd21d13de49070419` (diálogo autoritativo, vacantes reales y carreras económicas cerradas).
+**Último commit de código verificado:** `dd372f77dc3064aea59f24055fe381157bf3ae10` (diálogo autoritativo, vacantes reales y carreras económicas cerradas).
 **Regla:** cero LLM, modelos generativos, embeddings, RAG, servicios externos de inferencia y dependencias de inferencia. Todo el contenido es escrito, versionado y validado.
 
 Requiere la PR #140 para las fuentes AI-001 que se citan (`docs/architecture/AI_ARCHITECTURE.md` y el prompt operativo); el código de esta rama no depende de esos archivos.

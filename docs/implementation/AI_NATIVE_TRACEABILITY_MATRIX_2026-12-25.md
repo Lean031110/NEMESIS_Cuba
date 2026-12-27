@@ -2,7 +2,7 @@
 
 **Regla:** cero LLM, modelos generativos, embeddings, RAG o servicios externos de inferencia.
 **Base:** rama `feat/ai-native-intelligences-2026-12-25`.
-**Evidencia:** comandos ejecutados sobre PostgreSQL 17 real y el SHA de código `27203c517c8c2f2e3657bd9fd21d13de49070419`.
+**Evidencia:** comandos ejecutados sobre PostgreSQL 17 real y el SHA de código `dd372f77dc3064aea59f24055fe381157bf3ae10`.
 
 | # | Requisito | Código | Pruebas | Estado | Dependencia | Cambio |
 |---|---|---|---|---|---|---|
