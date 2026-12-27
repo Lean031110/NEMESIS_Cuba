@@ -774,6 +774,14 @@ export class NeighborhoodScene extends Phaser.Scene {
    */
   manualStep(direction: MovementDirection): void {
     if (this.resting || this.#interiorEntryPending) return;
+    // Si un comando cardinal se está procesando no se encola otro paso. Un
+    // comando retenido tras fallo de transporte se reanuda con la misma clave;
+    // la tecla no genera un paso adicional.
+    if (this.#client.processing) return;
+    if (this.#client.pendingWork?.commandRetained) {
+      void this.#client.resume();
+      return;
+    }
     const command = this.#client.intend(direction);
     if (this.#destination !== null) this.#awaitCancellation(command);
   }

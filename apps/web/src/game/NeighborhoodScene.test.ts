@@ -102,6 +102,32 @@ it('serializa la entrada, sella destinos y pasos durante la barrera y la libera 
   expect(client.intend).toHaveBeenCalledExactlyOnceWith('east');
 });
 
+it('una tecla con un comando retenido lo reanuda sin encolar un paso nuevo', () => {
+  const client = {
+    state: { x: 2000, y: 2000 },
+    processing: false,
+    pendingWork: {
+      manual: 1,
+      commandInFlight: false,
+      commandRetained: true,
+      destination: false,
+      mutating: false,
+      refreshing: false,
+    },
+    intend: vi.fn(),
+    resume: vi.fn(async () => undefined),
+  };
+  const scene = new NeighborhoodScene(client as unknown as AuthoritativeMovementClient);
+  scene.manualStep('east');
+  expect(client.resume).toHaveBeenCalledTimes(1);
+  expect(client.intend).not.toHaveBeenCalled();
+  // Cuando ya no queda comando retenido, la tecla vuelve a enviar intención.
+  client.pendingWork.commandRetained = false;
+  scene.manualStep('east');
+  expect(client.intend).toHaveBeenCalledExactlyOnceWith('east');
+  expect(client.resume).toHaveBeenCalledTimes(1);
+});
+
 it('durante el descanso no envía pasos ni destinos y al despertar admite otra orden', () => {
   const client = {
     state: { x: 2000, y: 2000 },
