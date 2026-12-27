@@ -145,3 +145,13 @@ Reglas obligatorias para todos los agentes y colaboradores:
 6. Mantén los recursos nuevos en `draft`, `licenseStatus=owner-review-required`, `embeddedDistribution=true`, `standaloneRedistribution=false` y `distributionReady=false` hasta que el Titular revise y apruebe la evidencia del recurso. La aprobación (`status=approved`) exige `licenseStatus=rights-cleared`, `distributionReady=true`, `integrationStatus=integrated`, `validationStatus=validated`, `reviewedBy`, `reviewedAt` y `licenseEvidence` coherentes en manifiesto y registro. `approved` significa elegibilidad completa para distribución; los estados `prepared` y `partially-integrated` no se aprueban ni se distribuyen. La validación técnica no sustituye la evidencia de titularidad. No uses el campo obsoleto `license.redistribution`. La asignación de la licencia no equivale a una aprobación automática de titularidad.
 7. No publiques packs de recursos fuente ni builds distribuibles con assets pendientes de aprobación. Las previews y pruebas internas (QA) deben distinguirse de la distribución oficial. El deploy público de staging (`deploy-cloudflare.yml`) y `npm run deploy:edge` ejecutan el gate de distribución; una preview local o de CI no es distribución pública.
 8. Antes de cerrar una tarea de assets, ejecuta `node tools/assets-gallery/validate.mjs` y `node --test tools/assets-gallery/validate.test.mjs`; añade pruebas si modificas el generador, metadatos o registro. Nunca debilites el validador para hacer pasar una entrega.
+
+## Tecnologías opcionales de navegación y efectos
+
+Antes de incorporar o activar Recast Navigation JS, EffekseerForWeb u otra extensión gráfica/de navegación, lee `docs/architecture/OPTIONAL_GAME_TECHNOLOGY_INTEGRATIONS.md` y el inventario `docs/research/GITHUB_RESOURCES_2026-12-27.md`.
+
+- Recast es opcional. No sustituye `findPath()` ni permite al navegador confirmar posición, ruta o llegada. El servidor sigue siendo la autoridad y la geometría debe estar validada.
+- Effekseer es exclusivamente cosmético. Debe integrarse mediante un adaptador compatible con el renderer de Phaser 4, cargarse bajo demanda y tener fallback ligero.
+- Ninguna de estas tecnologías entra en el bundle inicial ni se carga desde un CDN externo en tiempo de partida.
+- No añadas dependencias ni archivos binarios sin fijar versión/commit, licencia, hash, actualización de lockfile, pruebas de navegador y benchmark en hardware modesto.
+- No marques estas capacidades como implementadas hasta superar todos los gates del documento de integración.
