@@ -7,7 +7,7 @@ import {
 } from '@nemesis/runtime';
 import { parseWorkerEnv } from './env.js';
 import { createHandlers } from './handlers.js';
-import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './economy.js';
+import { createEconomyOutboxPublisher, economyWindows } from './economy.js';
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
 import { EconomyWorldStore } from '@nemesis/economy-world';
@@ -116,6 +116,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 
 try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
+  await store.verifyTickKeys(env.worldId);
   await economyStore.bootstrap(env.worldId);
   await economyWorldStore.bootstrap(env.worldId);
   await npcAutonomy.ensureFirstNeighborhood(env.worldId);
@@ -127,10 +128,13 @@ try {
     tick: state?.clock.tick ?? 0,
   });
 
-  // Ciclos económicos de esta ventana de ticks (idempotente por dedupe_key).
-  const state0 = await worker.persistedState();
-  if (state0 !== null) {
-    await scheduleEconomyCycleJobs(worker, env.worldId, state0.clock.tick);
+  // Verificar antes de reanudar: nunca sintetizar trabajos ya vencidos.
+  if (!state) throw new Error('Mundo sin cursor persistido');
+  const cursor = state.clock.tick;
+  for (const job of economyWindows(cursor, cursor)) {
+    if (cursor > 0 && job.runAtTick <= cursor) continue;
+    if (await worker.scheduleJob(job)) continue;
+    await store.requirePeriodicJob(env.worldId, job);
   }
 
   const report = await runWorkerLoop({
@@ -138,6 +142,8 @@ try {
     publish: createEconomyOutboxPublisher({
       store: economyStore,
       world: economyWorldStore,
+      worldEpochMs: state.clock.epochMs,
+      tickMs: state.clock.tickMs,
       worldId: env.worldId,
       write: (line) => process.stdout.write(line),
     }),
@@ -147,8 +153,7 @@ try {
     maxMessages: env.maxMessages,
     maxCatchUpTicks: env.maxCatchUpTicks,
     maxJobsPerIteration: env.maxJobsPerIteration,
-    onTick: async (tick) => {
-      await scheduleEconomyCycleJobs(worker, env.worldId, tick);
+    onTick: async () => {
       if (env.npcSimulationEnabled) {
         try {
           await npcAutonomy.scheduleDue(env.worldId, Date.now());

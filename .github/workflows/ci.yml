@@ -60,6 +60,21 @@ jobs:
           npm run territory:parity
           npm run test:territory-parity
 
+      - name: Integridad del atlas y contratos geográficos
+        run: |
+          node tools/world-content/scripts/settlements.mjs
+          node tools/world-content/scripts/corridor.mjs
+          npm run test:geo --prefix tools/world-content
+
+      - name: Evidencia de sectores TEST_ONLY
+        run: node --experimental-strip-types apps/web/streamEvidence.mjs
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sectores-${{ github.sha }}
+          path: artifacts/stream-evidence/
+          if-no-files-found: error
+
       - name: Pruebas del contenido jugable
         run: npm run test:territory-content
 

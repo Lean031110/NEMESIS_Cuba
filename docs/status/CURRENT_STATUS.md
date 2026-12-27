@@ -10,7 +10,19 @@
 
 <!-- coderabbit-ai-generated-section:v1:e2720925ae0d577345374c9fea6b29d2605ce48dfeee286c3ba95514ad5dbf5b -->
 
-**Corte de integración: 2026-12-22.** La base verificada es `main@30b873128409d2e06f09e01f82d00d047e46337d`. El estado de las ramas se indica por separado. El bloque del 17 de diciembre es histórico.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:37d74549da66c67b7671ed327fb467e125b255f9c38323e3e68623d655e10a89 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4067669c8bc12b2fc515e0b347ce1a60bee2ed3e38bc69f112257fbdbaac2f3a -->
+
+**Corte de integración: 2026-12-25.** main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5 incluye #114 y #123. Ver [base de ingeniería](BASE_V1_ENGINEERING_COMPLETION.md) y [matriz](../audit/BRANCH_RECONCILIATION_MASTER.md). Los cortes anteriores inferiores son históricos. Los cambios en integration/base-ready-v1 están publicados en [#139](https://github.com/Lean031110/NEMESIS_Cuba/pull/139), pendientes de integración. La PR incluye el rescate de acceso y Misiones, límites para proveedores de diálogo y regresiones de recuperación del reloj.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

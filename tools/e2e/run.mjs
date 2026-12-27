@@ -123,7 +123,7 @@ async function freshDatabase(adminUrl, name) {
 }
 
 function serveStaticWithApi(distDir, apiPort, webPort) {
-  const server = http.createServer((request, response) => {
+  const server = http.createServer(async (request, response) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     const isApi =
       url.pathname.startsWith('/auth/') ||
@@ -132,6 +132,11 @@ function serveStaticWithApi(distDir, apiPort, webPort) {
       url.pathname === '/health' ||
       url.pathname === '/ready';
     if (isApi) {
+      const gate = missionGates.get(request.method);
+      if (gate && url.pathname.endsWith(gate.suffix)) {
+        await gate.promise;
+        if (response.destroyed) return;
+      }
       const upstream = http.request(
         {
           host: '127.0.0.1',
@@ -244,6 +249,27 @@ async function mailboxToken(base, pathname) {
   ).exec(messages.at(-1).text);
   assert.ok(match, `el correo debe contener ${pathname}?token=`);
   return match[1];
+}
+
+// Los viewports se ejecutan en serie. Retener en el proxy evita competir con
+// el ciclo de vida de las rutas de Playwright. Fastify produce la respuesta.
+const missionGates = new Map();
+function holdRequests(method, suffix) {
+  assert.ok(!missionGates.has(method));
+  const { promise, resolve } = Promise.withResolvers();
+  missionGates.set(method, { suffix, promise });
+  return () => {
+    missionGates.delete(method);
+    resolve();
+  };
+}
+
+/** Mismo formato que `formatMinor` del cliente, para comparar el saldo visible. */
+function formatMinorCup(value) {
+  return `${new Intl.NumberFormat('es-CU', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value / 100)} CUP`;
 }
 
 async function auditAccessibility(page, label) {
@@ -1003,6 +1029,18 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   // Durante las interrupciones simuladas, el navegador registra errores de red
   // esperados; fuera de esa ventana cualquier error de consola es un fallo.
   let outageConsoleWindow = false;
+  // Los rechazos 503/409 que la propia prueba provoca también aparecen como
+  // error de consola; solo se toleran mientras dura esa comprobación.
+  // Admitir una sola emisión de consola por respuesta simulada y URL exacta.
+  const simulatedErrors = new Map();
+  function simulateFailure(route, status, error) {
+    simulatedErrors.set(route.request().url(), status);
+    return route.fulfill({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify({ error }),
+    });
+  }
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     baseURL: WEB_ORIGIN,
@@ -1051,6 +1089,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       outageConsoleWindow &&
       /net::ERR_(INTERNET_DISCONNECTED|NETWORK|FAILED|ABORTED|CONNECTION_)/.test(text)
     ) {
+      return;
+    }
+    const url = message.location().url;
+    const failure =
+      /^Failed to load resource: the server responded with a status of (503|409)\b/.exec(text);
+    if (failure && simulatedErrors.get(url) === Number(failure[1])) {
+      simulatedErrors.delete(url);
       return;
     }
     consoleErrors.push(text);
@@ -1407,6 +1452,33 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
+    await step('atlas-camaguey', async () => {
+      await page.goto('/juego');
+      await page.getByTestId('nav-territory').click();
+      const country = page.getByTestId('territory-national');
+      await country.getByText('16 referencias · 1–16', { exact: true }).waitFor();
+      await assertNoHorizontalOverflow(page, 'atlas-nacional');
+      await country.getByTestId('province-cu-camaguey').click();
+      await page.getByText('1343 referencias · 1–16', { exact: true }).waitFor();
+      await page.getByTestId('municipality-cu-camaguey-camaguey').click();
+      const municipality = page.getByTestId('ficha-cu-camaguey-camaguey');
+      await municipality.getByLabel('Buscar en este mapa').fill('camaguey');
+      const city = municipality.getByRole('link', { name: 'Camagüey', exact: true });
+      await city.waitFor();
+      assert.equal(await city.getAttribute('href'), 'https://www.geonames.org/3566067/');
+      await municipality.getByLabel('Referencia de destino').selectOption('3558771');
+      await municipality.getByText(/41\.4 km entre vértices/).waitFor();
+      const markers = municipality.locator('svg g circle');
+      const left = await markers.nth(1).boundingBox();
+      const right = await markers.nth(2).boundingBox();
+      assert.ok(
+        left && right && right.x - left.x > 80,
+        'el mapa debe encuadrar los resultados locales',
+      );
+      await assertNoHorizontalOverflow(page, 'atlas-camaguey');
+      await auditAccessibility(page, 'atlas-camaguey');
+    });
+
     await step('volver-al-mundo', async () => {
       await page.goto('/juego');
       await page.getByTestId('nav-world').click();
@@ -1420,7 +1492,19 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
+    const waitForSector = async (indices) =>
+      page.waitForFunction(
+        (expected) => {
+          const info = document.querySelector('.game-canvas canvas')?.dataset.sectors;
+          if (!info) return false;
+          const { current, visible, pending, errors } = JSON.parse(info);
+          return expected.includes(current) && visible >= 3 && pending === 0 && errors === 0;
+        },
+        indices,
+        { timeout: 20000 },
+      );
     await step('escena-phaser', async () => {
+      await waitForSector([0]);
       const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
       await sleep(600);
@@ -1437,6 +1521,31 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.ok(stats.orange > 20, 'debe verse el personaje naranja de la escena');
     });
 
+    if (viewport.width === 390) {
+      await step('giro-del-telefono', async () => {
+        const canvas = await page.locator('.game-canvas canvas').elementHandle();
+        for (const [width, height] of [
+          [844, 390],
+          [390, 844],
+        ]) {
+          await page.setViewportSize({ width, height });
+          await page.waitForFunction(
+            (original) => {
+              const area = document.querySelector('.phone__screen').getBoundingClientRect();
+              const box = original.getBoundingClientRect();
+              return (
+                original === document.querySelector('.game-canvas canvas') &&
+                box.width > 0 &&
+                box.top >= Math.max(area.top, 0) - 1 &&
+                box.bottom <= Math.min(area.bottom, window.innerHeight) + 1
+              );
+            },
+            canvas,
+            { timeout: 5000 },
+          );
+        }
+      });
+    }
     const neighborhood = await page.evaluate(async () => {
       const world = (await (await fetch('/auth/session')).json()).character.worldId;
       return (await fetch(`/worlds/${world}/neighborhood`)).json();
@@ -1563,6 +1672,96 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         .locator('.game-panel')
         .screenshot({ path: path.join(dir, 'lugar-barrio-dentro.png') });
       await auditAccessibility(page, 'lugar-en-alcance');
+    });
+
+    await step('bodega-entrada-salida', async () => {
+      const door = page.getByTestId('zone-door');
+      const original = await page.locator('.game-canvas canvas').elementHandle();
+      for (const [label, zone] of [
+        ['Entrar a la bodega', 'interior-bodega-la-esquina'],
+        ['Salir al barrio', 'barrio-primer-encuentro'],
+      ]) {
+        await page.getByRole('button', { name: label, exact: true }).waitFor();
+        const confirmed = page.waitForResponse(
+          (r) => r.request().method() === 'POST' && r.url().endsWith('/players/me/zone'),
+        );
+        await door.click();
+        const response = await confirmed;
+        assert.equal(response.status(), 200);
+        assert.equal((await response.json()).zoneId, zone);
+        await page.locator('canvas').first().waitFor({ state: 'visible' });
+        await page.waitForFunction(
+          (expected) => document.querySelector('.game-canvas canvas')?.dataset.zone === expected,
+          zone,
+        );
+        assert.ok(
+          await original.evaluate((c) => c === document.querySelector('.game-canvas canvas')),
+          'cambiar de zona debe conservar el canvas',
+        );
+        assert.equal(await page.locator('.game-canvas canvas').count(), 1);
+        if (zone === 'interior-bodega-la-esquina') {
+          await page.getByText('Bodega La Esquina · salón', { exact: true }).first().waitFor();
+          await page
+            .getByRole('img', {
+              name: 'Interior: Bodega La Esquina · salón. Salida al sur. Usa WASD, flechas o toca el piso.',
+              exact: true,
+            })
+            .waitFor();
+          await page.getByRole('button', { name: 'Salir al barrio', exact: true }).waitFor();
+          await auditAccessibility(page, 'bodega-interior');
+        }
+      }
+      await page.getByTestId('place-action').waitFor();
+      await page.locator('canvas').first().click({ trial: true });
+    });
+    await step('consultorio-entrada-retorno', async () => {
+      const approach = async (id, label) => {
+        await page.getByTestId('place-select-' + id).click();
+        await page.getByTestId('place-walk').click();
+        await page.getByRole('button', { name: label, exact: true }).waitFor({ timeout: 20000 });
+      };
+      const cross = async (label, zone) => {
+        const [response] = await Promise.all([
+          page.waitForResponse(
+            (r) => r.request().method() === 'POST' && r.url().endsWith('/players/me/zone'),
+          ),
+          page.getByRole('button', { name: label, exact: true }).click(),
+        ]);
+        assert.equal(response.status(), 200);
+        const state = await response.json();
+        assert.equal(state.zoneId, zone);
+        return state;
+      };
+      await approach('consultorio-28', 'Entrar al consultorio');
+      await waitForSector([1, 5]);
+      await cross('Entrar al consultorio', 'interior-consultorio-28');
+      await page.getByText('Consultorio 28 · sala de espera', { exact: true }).first().waitFor();
+      await page.reload();
+      await page.getByTestId('nav-world').click();
+      await page.getByText('Consultorio 28 · sala de espera', { exact: true }).first().waitFor();
+      await page.locator('.game-canvas canvas').waitFor({ state: 'visible' });
+      await page
+        .getByRole('img', {
+          name: 'Interior: Consultorio 28 · sala de espera. Salida al sur. Usa WASD, flechas o toca el piso.',
+          exact: true,
+        })
+        .waitFor();
+      await page.getByRole('button', { name: 'Salir al barrio', exact: true }).waitFor();
+      await auditAccessibility(page, 'consultorio');
+      // El primer vecino devuelve un cuerpo corrupto con HTTP 200.
+      // La escena básica debe activarse igual y recuperar la tesela sin otro POST.
+      await page.route('**/world/*.json', (route) => route.fulfill({ json: {} }), { times: 1 });
+      const back = await cross('Salir al barrio', 'barrio-primer-encuentro');
+      assert.deepEqual([back.x, back.y], [10600, 5900]);
+      await waitForSector([1]);
+      const recovered = await page
+        .locator('.game-canvas canvas')
+        .evaluate((c) => JSON.parse(c.dataset.sectors));
+      assert.equal(recovered.visible, 4);
+      assert.ok(recovered.retries >= 1, 'el paquete inválido debe rechazarse y recuperarse');
+      await approach('bodega-la-esquina', 'Entrar a la bodega');
+      await page.getByTestId('place-action').waitFor();
+      await settleMovement(page);
     });
 
     await step('lugar-al-alejarse', async () => {
@@ -2364,18 +2563,251 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('quick-inventory').click();
       await page.getByTestId('inventory-app').waitFor({ timeout: 10_000 });
       await page.getByTestId('nav-home').click();
-      await page.getByTestId('quick-missions').click();
+    });
+
+    await step('misiones-carga-vacia', async () => {
+      assert.equal(new URL(page.url()).pathname, '/juego');
+      const list = '**/players/me/missions';
+      const release = holdRequests('GET', '/players/me/missions');
+      const empty = page.waitForResponse(list);
       const missions = page.getByRole('region', { name: 'Misiones', exact: true });
-      await missions.waitFor({ timeout: 10_000 });
+      try {
+        await page.getByTestId('quick-missions').click();
+        await missions
+          .getByRole('status')
+          .filter({ hasText: 'Cargando misiones…' })
+          .waitFor({ timeout: 5000 });
+        assert.equal(await missions.getAttribute('aria-busy'), 'true');
+        assert.equal(await missions.getByText('No hay misiones activas todavía.').count(), 0);
+        await page.screenshot({ path: path.join(dir, 'misiones-cargando.png'), fullPage: true });
+      } finally {
+        release();
+      }
+      const initial = await empty;
+      assert.equal(initial.status(), 200);
+      assert.deepEqual((await initial.json()).items, []);
+      await missions.getByText('No hay misiones activas todavía.').waitFor();
+      assert.notEqual(await missions.getAttribute('aria-busy'), 'true');
+      await page.screenshot({ path: path.join(dir, 'misiones-vacia.png'), fullPage: true });
       await missions.focus();
       assert.equal(await missions.and(page.locator(':focus[tabindex="0"]')).count(), 1);
       await auditAccessibility(page, 'misiones');
       await page.getByTestId('nav-home').click();
-      await page.getByTestId('quick-chat').click();
-      await page.getByTestId('chat-app').waitFor({ timeout: 10_000 });
+    });
+
+    await step('misiones-error-y-reintento', async () => {
+      const list = '**/players/me/missions';
+      const missions = page.getByRole('region', { name: 'Misiones', exact: true });
+      // Simular una sola respuesta 503; el reintento sí llega a la API.
+      await page.route(list, (route) => simulateFailure(route, 503, 'service_unavailable'), {
+        times: 1,
+      });
+      await page.getByTestId('quick-missions').click();
+      const alert = missions.getByRole('alert');
+      await alert.waitFor({ timeout: 10_000 });
+      const message = (await alert.innerText()).trim();
+      assert.ok(message.length > 0, 'el error debe anunciarse con texto');
+      assert.match(message, /servicio|servidor|service/i);
+      assert.equal(await missions.getByText('No hay misiones activas todavía.').count(), 0);
+      await page.screenshot({ path: path.join(dir, 'misiones-error.png'), fullPage: true });
+      await auditAccessibility(page, 'misiones con error');
+      await page.getByTestId('nav-home').click();
+
+      simulatedErrors.clear();
+      // Reintento contra el servidor real: el catálogo vuelve y el error desaparece.
+      const retried = page.waitForResponse(list);
+      await page.getByTestId('quick-missions').click();
+      assert.equal((await retried).status(), 200);
+      await missions.getByText('No hay misiones activas todavía.').waitFor();
+      assert.equal(await missions.getByRole('alert').count(), 0);
+      await page.getByTestId('nav-home').click();
+    });
+
+    await step('misiones-reclamacion-autenticada', async () => {
+      const session = await page.evaluate(async () => {
+        const response = await fetch('/auth/session');
+        return { status: response.status, body: await response.json() };
+      });
+      assert.equal(session.status, 200);
+      const { worldId, characterId } = session.body.character;
+      // El aviso de recuperación del paso anterior es informativo y descartable.
+      const recovery = page.getByRole('button', { name: 'Entendido' });
+      if ((await recovery.count()) > 0) {
+        await recovery.click();
+        await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
+      }
+      const id = 'paseo-' + viewport.width;
+      const list = '**/players/me/missions';
+      const claim = list + '/' + id + '/claim';
+      const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+      const walletPath = `/worlds/${encodeURIComponent(worldId)}/economy/me`;
+      const balance = async () =>
+        page.evaluate(async (path) => (await (await fetch(path)).json()).balances.CUP, walletPath);
+      const before = await balance();
+      try {
+        // Solo se define la misión. El progreso procede de la caminata anterior.
+        await pool.query(
+          `INSERT INTO game_mission (world_id, mission_id, title, condition, reward_cup_minor)
+           VALUES ($1,$2,'Primer paseo','{"type":"movement_count","min":1}',100)
+           ON CONFLICT (world_id, mission_id) DO UPDATE
+             SET title = EXCLUDED.title, condition = EXCLUDED.condition,
+                 reward_cup_minor = EXCLUDED.reward_cup_minor, active = true`,
+          [worldId, id],
+        );
+        const loaded = page.waitForResponse(list);
+        await page.getByTestId('quick-missions').click();
+        const region = page.getByRole('region', { name: 'Misiones', exact: true });
+        const response = await loaded;
+        assert.equal(response.status(), 200);
+        const [mission] = (await response.json()).items;
+        assert.equal(mission.missionId, id);
+        assert.equal(mission.completed, true);
+        assert.equal(mission.claimStatus, 'none');
+        const card = region.getByRole('article', { name: 'Primer paseo' });
+        const progress = card.getByRole('progressbar', { name: 'Progreso de Primer paseo' });
+        assert.match(
+          await progress.getAttribute('aria-valuetext'),
+          /^\d+ de 1$/,
+          'el progreso anunciado sale del servidor',
+        );
+        assert.equal(await progress.getAttribute('value'), '100');
+        const button = card.getByRole('button', { name: 'Reclamar' });
+        await button.waitFor();
+        await auditAccessibility(page, 'misiones disponibles');
+
+        // Un rechazo del servidor no paga, se anuncia y devuelve el control.
+        await page.route(claim, (route) => simulateFailure(route, 409, 'mission_not_completed'), {
+          times: 1,
+        });
+        const rejected = page.waitForResponse(claim);
+        await button.press('Enter');
+        assert.equal((await rejected).status(), 409);
+        await region
+          .getByRole('alert')
+          .filter({ hasText: /mission not completed/i })
+          .waitFor();
+        simulatedErrors.clear();
+        assert.equal(await button.isEnabled(), true);
+        const noClaim = await pool.query(
+          `SELECT count(*)::int AS n FROM game_mission_claim
+            WHERE world_id=$1 AND character_id=$2 AND mission_id=$3`,
+          [worldId, characterId, id],
+        );
+        assert.equal(noClaim.rows[0].n, 0, 'un rechazo no crea reclamo');
+
+        // Teclado real: foco en la región, Tab hasta el botón y Enter para pagar.
+        await region.focus();
+        await page.keyboard.press('Tab');
+        assert.equal(
+          await page.evaluate(() => document.activeElement?.textContent?.trim()),
+          'Reclamar',
+          'Tab debe llevar el foco al botón de reclamar',
+        );
+        const release = holdRequests('POST', '/players/me/missions/' + id + '/claim');
+        const result = page.waitForResponse(claim);
+        const refreshed = page.waitForResponse(list);
+        try {
+          await page.keyboard.press('Enter');
+          await region.and(page.locator('[aria-busy="true"]')).waitFor({ timeout: 5000 });
+          assert.ok(await region.getByRole('button', { name: 'Pagando…' }).isDisabled());
+        } finally {
+          release();
+        }
+        const paid = await result;
+        assert.equal(paid.request().method(), 'POST');
+        assert.equal(paid.status(), 200);
+        const receipt = await paid.json();
+        assert.equal(receipt.missionId, id);
+        assert.equal(receipt.status, 'paid');
+        assert.equal(receipt.rewardCupMinor, 100);
+        assert.equal(receipt.replayed, false);
+        assert.ok(receipt.journalId);
+        assert.equal(
+          receipt.balances.CUP,
+          before + 100,
+          'el saldo autoritativo sube exactamente la recompensa',
+        );
+        const reloaded = await refreshed;
+        assert.equal(reloaded.status(), 200);
+        const [updated] = (await reloaded.json()).items;
+        assert.equal(updated.missionId, id);
+        assert.equal(updated.claimStatus, 'paid');
+        assert.equal(updated.journalId, receipt.journalId);
+        assert.ok(updated.current >= 1, 'el progreso cuenta movimientos reales');
+        assert.equal(updated.target, 1);
+        const confirmation = region
+          .getByRole('status')
+          .filter({ hasText: /Recompensa pagada: 1[.,]00 CUP/ });
+        await confirmation.waitFor();
+        assert.equal(await confirmation.getAttribute('role'), 'status');
+        await card.getByText('pagada', { exact: true }).waitFor();
+        assert.equal(await progress.getAttribute('value'), '100');
+        assert.equal(await button.count(), 0);
+        await page.screenshot({ path: path.join(dir, 'misiones-pagada.png'), fullPage: true });
+
+        // Repetir el reclamo contra la API real no duplica el pago.
+        const replay = await page.evaluate(
+          async ({ path, missionId }) => {
+            const csrf = document.cookie
+              .split(';')
+              .map((part) => part.trim())
+              .find((part) => part.startsWith('__Host-nemesis_csrf='));
+            const token =
+              csrf === undefined
+                ? ''
+                : decodeURIComponent(csrf.slice('__Host-nemesis_csrf='.length));
+            const answer = await fetch(`${path}/${missionId}/claim`, {
+              method: 'POST',
+              headers: { accept: 'application/json', 'x-csrf-token': token },
+            });
+            return { status: answer.status, body: await answer.json() };
+          },
+          { path: `/worlds/${encodeURIComponent(worldId)}/players/me/missions`, missionId: id },
+        );
+        assert.equal(replay.status, 200);
+        assert.equal(replay.body.replayed, true);
+        assert.equal(replay.body.journalId, receipt.journalId);
+        assert.equal(replay.body.balances.CUP, before + 100, 'repetir no vuelve a pagar');
+        assert.equal(await balance(), before + 100, 'el saldo real no cambia al repetir');
+
+        const stored = await pool.query(
+          `SELECT journal_id FROM game_mission_claim WHERE world_id=$1 AND character_id=$2
+            AND mission_id=$3 AND status='paid'`,
+          [worldId, characterId, id],
+        );
+        assert.deepEqual(stored.rows, [{ journal_id: receipt.journalId }]);
+        const journals = await pool.query(
+          `SELECT count(*)::int AS n FROM economy_journal
+            WHERE world_id=$1 AND actor_id=$2 AND idempotency_key=$3`,
+          [worldId, characterId, `mission:${worldId}:${characterId}:${id}:journal`],
+        );
+        assert.equal(journals.rows[0].n, 1, 'un solo asiento por misión y personaje');
+        await auditAccessibility(page, 'misiones pagadas');
+        await assertNoHorizontalOverflow(page, 'misiones pagadas');
+      } finally {
+        // La base se comparte entre resoluciones. Conservar el recibo y retirar la definición.
+        await pool.query(
+          'UPDATE game_mission SET active=false WHERE world_id=$1 AND mission_id=$2',
+          [worldId, id],
+        );
+        await pool.end();
+      }
+
+      // El saldo visible refleja la respuesta del servidor, no un cálculo local.
       await page.getByTestId('nav-home').click();
       await page.getByTestId('nav-economy').click();
       await page.getByTestId('economy-app').waitFor({ timeout: 10_000 });
+      await page.waitForFunction(
+        (expected) =>
+          (document.querySelector('.wallet-hero h2')?.textContent ?? '')
+            .replace(/\s+/g, ' ')
+            .includes(expected),
+        formatMinorCup(before + 100),
+        { timeout: 20_000 },
+      );
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('quick-chat').click();
+      await page.getByTestId('chat-app').waitFor({ timeout: 10_000 });
       await page.getByTestId('nav-home').click();
     });
 
@@ -2435,6 +2867,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
 
     await step('conectividad-navegacion-degradada', async () => {
       await page.getByTestId('nav-home').click();
+      await page.getByTestId('quick-missions').click();
+      const alert = page.getByTestId('missions-app').getByRole('alert');
+      await alert.waitFor({ timeout: 10000 });
+      assert.match(
+        (await alert.innerText()).trim(),
+        /No se pudo contactar con el servidor\./,
+        'sin red, Misiones explica que no hay contacto con el servidor',
+      );
+      await page.getByTestId('nav-home').click();
       await page.getByTestId('nav-world').click();
       await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 10_000 });
       await page.locator('.game-canvas canvas').waitFor({ state: 'visible', timeout: 10_000 });
@@ -2463,6 +2904,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         undefined,
         { timeout: 20_000 },
       );
+      // Reintento real tras recuperar: el mismo catálogo vuelve a cargar.
+      const missionsRetry = page.waitForResponse('**/players/me/missions');
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('quick-missions').click();
+      assert.equal((await missionsRetry).status(), 200);
+      await page.getByText('No hay misiones activas todavía.').waitFor({ timeout: 10_000 });
+      await page.getByTestId('nav-home').click();
       outageConsoleWindow = false;
     });
 
@@ -2721,6 +3169,7 @@ async function main() {
     env: {
       ...process.env,
       NODE_ENV: 'test',
+      MOVEMENT_ALLOW_TEST_ONLY: 'true',
       PORT: String(API_PORT),
       DATABASE_URL: databaseUrl,
       APP_ORIGIN: WEB_ORIGIN,

@@ -195,7 +195,7 @@ async function main() {
       client.release();
     }
     let now = 1_000_000;
-    const service = new PlayerStateStore({ pool });
+    const service = new PlayerStateStore({ environment: 'test', allowTestOnly: true, pool });
     const app = buildApp({
       pool,
       nodeEnv: 'test',
@@ -217,6 +217,151 @@ async function main() {
 
   try {
     await group('posición y movimiento', async (suite) => {
+      await suite.test(
+        'política territorial: deniega todas las vías en producción y conserva filas antiguas',
+        async () => {
+          await withApp(async ({ pool, app }) => {
+            const get = (path) => ({
+              method: 'GET',
+              url: '/worlds/' + WORLD + path,
+              headers: { authorization: 'Bearer p2-token' },
+            });
+            const read = get('/players/me/position');
+            const door = {
+              ...moveRequest({ payload: { zoneId: 'interior-bodega-la-esquina', sequence: 1 } }),
+              url: '/worlds/' + WORLD + '/players/me/zone',
+            };
+            for (const environment of ['production', 'staging', 'development']) {
+              const service = new PlayerStateStore({
+                pool,
+                environment,
+                allowTestOnly: environment !== 'development',
+              });
+              const locked = buildApp({
+                pool,
+                nodeEnv: environment,
+                logger: false,
+                expectedMigrations: migrationIdentities(files),
+                movement: { service, principals: PRINCIPALS },
+              });
+              try {
+                for (const input of [
+                  get('/neighborhood'),
+                  get('/neighborhood?zone=interior-consultorio-28&allowTestOnly=true'),
+                  read,
+                  moveRequest(),
+                  destinationRequest(),
+                  cancelRequest(),
+                  door,
+                ]) {
+                  assert.equal((await locked.inject(input)).statusCode, 503, input.url);
+                }
+                await assert.rejects(service.getState(WORLD, 'player-a', 1000));
+                assert.equal((await pool.query('SELECT * FROM world_player_state')).rowCount, 0);
+              } finally {
+                await locked.close();
+              }
+            }
+            const allowed = new PlayerStateStore({
+              pool,
+              environment: 'development',
+              allowTestOnly: true,
+            });
+            assert.equal(
+              (await allowed.getState(WORLD, 'player-a', 1000)).zoneId,
+              'barrio-primer-encuentro',
+            );
+            await pool.query("UPDATE world_player_state SET zone_id='interior-bodega-la-esquina'");
+            const restricted = new PlayerStateStore({
+              pool,
+              environment: 'test',
+              allowTestOnly: true,
+              zones: [allowed.zone],
+            });
+            const limited = buildApp({
+              pool,
+              nodeEnv: 'test',
+              logger: false,
+              expectedMigrations: migrationIdentities(files),
+              movement: { service: restricted, principals: PRINCIPALS },
+            });
+            try {
+              for (const input of [read, moveRequest(), destinationRequest(), cancelRequest()])
+                assert.equal((await limited.inject(input)).statusCode, 503, input.url);
+              assert.equal(
+                (await pool.query('SELECT zone_id FROM world_player_state')).rows[0].zone_id,
+                'interior-bodega-la-esquina',
+              );
+              assert.equal((await app.inject(read)).statusCode, 200);
+            } finally {
+              await limited.close();
+            }
+          });
+        },
+      );
+      await suite.test('puerta: distancia, concurrencia, replay, reconexión y vuelta', async () => {
+        await withApp(async ({ app, pool }) => {
+          const zoneId = 'interior-bodega-la-esquina';
+          const door = (target, sequence) => ({
+            ...moveRequest({ version: sequence, payload: { zoneId: target, sequence } }),
+            url: '/worlds/' + WORLD + '/players/me/zone',
+          });
+          const read = () =>
+            app.inject({
+              method: 'GET',
+              url: '/worlds/' + WORLD + '/players/me/position',
+              headers: { authorization: 'Bearer p2-token' },
+            });
+          await read();
+          assert.equal((await app.inject(door(zoneId, 1))).statusCode, 422);
+          const forged = door(zoneId, 1);
+          forged.payload.x = 5500;
+          assert.equal((await app.inject(forged)).statusCode, 400);
+          await pool.query(
+            "UPDATE world_player_state SET x_milli=5500,y_milli=5700 WHERE player_id='player-a'",
+          );
+          await pool.query(
+            `INSERT INTO player_movement_route
+            (world_id,player_id,route_id,status,destination_x_milli,destination_y_milli,path,route_length_milli,travelled_milli,started_at_ms,last_advanced_at_ms)
+            VALUES ($1,'player-a','outside','cancelled',5500,5700,'[{"x":5500,"y":5700}]',0,0,0,0)`,
+            [WORLD],
+          );
+          const clinic = 'interior-consultorio-28';
+          assert.equal((await app.inject(door(clinic, 1))).statusCode, 422);
+          const request = door(zoneId, 1);
+          const results = await Promise.all([app.inject(request), app.inject(request)]);
+          for (const r of results) {
+            assert.equal(r.statusCode, 200, r.body);
+            assert.equal(r.json().zoneId, zoneId);
+            assert.equal(r.json().version, 2);
+          }
+          const restored = await new PlayerStateStore({
+            environment: 'test',
+            allowTestOnly: true,
+            pool,
+          }).getState(WORLD, 'player-a', 1000001);
+          assert.equal(restored.zoneId, zoneId);
+          assert.equal(restored.route, null);
+          assert.equal(restored.y, 14500);
+          assert.equal((await app.inject(door(zoneId, 2))).statusCode, 422);
+          assert.equal((await app.inject(door(clinic, 2))).statusCode, 422);
+          const back = await app.inject(door('barrio-primer-encuentro', 2));
+          assert.equal(back.statusCode, 200, back.body);
+          assert.equal(back.json().x, 5500);
+          assert.equal((await read()).json().version, 3);
+          await pool.query(
+            "UPDATE world_player_state SET x_milli=10600,y_milli=5900 WHERE player_id='player-a'",
+          );
+          const entered = await app.inject(door(clinic, 3));
+          assert.equal(entered.statusCode, 200, entered.body);
+          assert.equal((await read()).json().zoneId, clinic);
+          assert.equal((await app.inject(door(zoneId, 4))).statusCode, 422);
+          const exit = await app.inject(door('barrio-primer-encuentro', 4));
+          assert.equal(exit.statusCode, 200, exit.body);
+          assert.equal(exit.json().x, 10600);
+          assert.equal(exit.json().y, 5900);
+        });
+      });
       await suite.test('aparición confirmada y movimiento dentro de límites', async () => {
         await withApp(async ({ app, advance }) => {
           const spawn = await app.inject({
@@ -309,7 +454,12 @@ async function main() {
           logger: false,
           expectedMigrations: migrationIdentities(files),
           movement: {
-            service: new PlayerStateStore({ pool, zone: BLOCKED_ZONE }),
+            service: new PlayerStateStore({
+              environment: 'test',
+              allowTestOnly: true,
+              pool,
+              zone: BLOCKED_ZONE,
+            }),
             principals: PRINCIPALS,
             now: () => now,
           },
@@ -960,6 +1110,54 @@ async function main() {
         });
       });
 
+      await suite.test(
+        'una llegada concurrente no mezcla la ruta cerrada con la versión anterior',
+        async () => {
+          await withApp(async ({ app, pool, advance }) => {
+            const first = await app.inject(
+              destinationRequest({ destination: { x: 10000, y: 1000 } }),
+            );
+            assert.equal(first.statusCode, 200);
+            advance(120000);
+            // Intercalar otra conexión real justo después de obtener la fila del jugador.
+            let closed;
+            const reader = new PlayerStateStore({
+              environment: 'test',
+              allowTestOnly: true,
+              pool: {
+                async connect() {
+                  const client = await pool.connect();
+                  return {
+                    release: () => client.release(),
+                    async query(sql, params) {
+                      const result = await client.query(sql, params);
+                      if (
+                        !closed &&
+                        /FROM world_player_state/.test(sql) &&
+                        !sql.includes('FOR UPDATE')
+                      ) {
+                        closed = await app.inject({
+                          method: 'GET',
+                          url: `/worlds/${WORLD}/players/me/position`,
+                          headers: { authorization: 'Bearer p2-token' },
+                        });
+                      }
+                      return result;
+                    },
+                  };
+                },
+              },
+            });
+            const state = await reader.getState(WORLD, 'player-a', 1120000);
+            assert.equal(closed.statusCode, 200);
+            assert.equal(state.route.status, 'arrived');
+            assert.equal(state.version, first.json().version + 1);
+            assert.equal(state.version, closed.json().version);
+            assert.deepEqual([state.x, state.y], [10000, 1000]);
+          });
+        },
+      );
+
       await suite.test('dos consultas simultáneas cierran la llegada una sola vez', async () => {
         await withApp(async ({ app, pool, advance }) => {
           const first = await app.inject(
@@ -1263,7 +1461,7 @@ async function main() {
             logger: false,
             expectedMigrations: migrationIdentities(files),
             movement: {
-              service: new PlayerStateStore({ pool }),
+              service: new PlayerStateStore({ environment: 'test', allowTestOnly: true, pool }),
               principals: PRINCIPALS,
               now: () => now.value,
             },
@@ -1339,7 +1537,7 @@ async function main() {
             logger: false,
             expectedMigrations: migrationIdentities(files),
             movement: {
-              service: new PlayerStateStore({ pool }),
+              service: new PlayerStateStore({ environment: 'test', allowTestOnly: true, pool }),
               principals: PRINCIPALS,
               now: () => 2_000_000,
             },

@@ -162,7 +162,7 @@ async function main() {
       expectedMigrations: migrationIdentities(files),
       auth: { store, config },
       movement: {
-        service: new PlayerStateStore({ pool }),
+        service: new PlayerStateStore({ environment: 'test', allowTestOnly: true, pool }),
         principals: new SessionPrincipalResolver(store, () => now),
         now: () => now.getTime(),
       },

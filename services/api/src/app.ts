@@ -22,6 +22,7 @@ import {
   type EconomyService,
 } from './economy.js';
 import { registerEconomyWorldRoutes, type EconomyWorldRouteOptions } from './economy-world.js';
+import { TerritoryUnavailable } from './player-store.js';
 import { registerMovementRoutes, type MovementService } from './movement.js';
 import { registerGameRoutes, type GameRouteOptions } from './game.js';
 import { registerNpcRoutes, type NpcRouteOptions } from './npc.js';
@@ -409,6 +410,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   });
 
   app.setErrorHandler(async (error: unknown, request, reply) => {
+    if (error instanceof TerritoryUnavailable)
+      return reply.code(503).send({ error: 'movement_zone_unavailable' });
     // Nunca se devuelve el mensaje interno: puede citar SQL, rutas o configuración.
     request.log.error({ event: 'request.error', error: String(error), url: request.url });
     const declared = (error as { statusCode?: unknown }).statusCode;

@@ -244,8 +244,8 @@ function GameRoute(): JSX.Element {
       <PhoneShell
         key={session.character.characterId}
         session={session}
-        onSignOut={() => void signOut()}
-        onUnauthorized={() => void signOut()}
+        onSignOut={signOut}
+        onUnauthorized={signOut}
       />
     </NotificationProvider>
   );

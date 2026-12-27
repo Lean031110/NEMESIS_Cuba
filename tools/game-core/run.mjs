@@ -236,7 +236,7 @@ async function main() {
       });
 
       await test('NC-102 excluye pasos y destinos hasta el fin y serializa órdenes concurrentes', async () => {
-        const movement = new PlayerStateStore({ pool });
+        const movement = new PlayerStateStore({ environment: 'test', allowTestOnly: true, pool });
         const initial = await movement.getState(WORLD, characterId, 4_000_000);
         const command = {
           principal: { playerId: characterId },
@@ -1926,6 +1926,27 @@ async function main() {
         });
         assert.equal(list.statusCode, 200);
         assert.ok(list.json().items.some((item) => item.npcId === 'npc-api'));
+        const url = `/worlds/${WORLD}/npcs/npc-api/dialogue`;
+        const headers = { authorization: 'Bearer token-game' };
+        assert.equal((await app.inject({ method: 'POST', url })).statusCode, 401);
+        const read = () =>
+          app.inject({ method: 'GET', url: `/worlds/${WORLD}/npcs/npc-api`, headers });
+        const before = await read();
+        assert.equal(before.statusCode, 200);
+        const responses = await Promise.all(
+          Array.from({ length: 8 }, () => app.inject({ method: 'POST', url, headers })),
+        );
+        for (const response of responses) {
+          assert.equal(response.statusCode, 200);
+          assert.deepEqual(Object.keys(response.json()), ['text']);
+          assert.ok(response.json().text.length > 0);
+        }
+        assert.equal(
+          (await app.inject({ method: 'POST', url, headers, payload: { activity: 'working' } }))
+            .statusCode,
+          400,
+        );
+        assert.deepEqual((await read()).json(), before.json());
         const decided = await app.inject({
           method: 'POST',
           url: `/worlds/${WORLD}/admin/npcs/npc-api/decide`,

@@ -1,3 +1,4 @@
+import { DialogueService, dialogueProviders } from './dialogue.js';
 import path from 'node:path';
 import { API_VERSION, buildApp } from './app.js';
 import { parseApiEnv, type ApiEnv } from './env.js';
@@ -318,7 +319,13 @@ const app = buildApp({
     expectedMigrations,
   },
   movement: {
-    service: new PlayerStateStore({ pool }),
+    service: new PlayerStateStore({
+      pool,
+      environment: env.nodeEnv,
+      allowTestOnly:
+        process.env['MOVEMENT_ALLOW_TEST_ONLY'] === 'true' &&
+        process.env['NODE_ENV'] === env.nodeEnv,
+    }),
     // El personaje de la sesión autenticada es la única fuente del playerId.
     principals: new SessionPrincipalResolver(identity, () => new Date()),
   },
@@ -341,6 +348,11 @@ const app = buildApp({
     admins: adminResolver,
   },
   npc: {
+    dialogue: new DialogueService(
+      dialogueProviders[env.dialogueProvider],
+      Date.now,
+      (model, result) => app.log.info({ event: 'npc.dialogue', model, result }),
+    ),
     service: gameStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,

@@ -1,3 +1,4 @@
+import { DialogueService } from './dialogue.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type {
   AppendAuditInput,
@@ -44,6 +45,7 @@ export interface InstitutionPort {
 
 export interface NpcRouteOptions {
   readonly service: NpcService;
+  readonly dialogue?: DialogueService;
   readonly principals: PlayerPrincipalResolver;
   readonly admins?: AdminResolver;
   readonly audit?: NpcAuditPort;
@@ -58,13 +60,13 @@ async function authorizePlayer(
   request: FastifyRequest,
   principals: PlayerPrincipalResolver,
   worldId: string,
-): Promise<{ ok: true } | { ok: false; status: 401 | 403 }> {
+): Promise<{ ok: true; playerId: string } | { ok: false; status: 401 | 403 }> {
   const principal = await principals.resolve(request);
   if (principal === null) return { ok: false, status: 401 };
   if (principal.worldIds !== undefined && !principal.worldIds.includes(worldId)) {
     return { ok: false, status: 403 };
   }
-  return { ok: true };
+  return { ok: true, playerId: principal.playerId };
 }
 
 function parseLimit(value: unknown): number | null {
@@ -76,6 +78,30 @@ function parseLimit(value: unknown): number | null {
 
 export function registerNpcRoutes(app: FastifyInstance, options: NpcRouteOptions): void {
   const now = options.now ?? (() => Date.now());
+  const dialogue = options.dialogue ?? new DialogueService();
+  app.post<{ Params: { worldId: string; npcId: string } }>(
+    '/worlds/:worldId/npcs/:npcId/dialogue',
+    async (request, reply) => {
+      const { worldId, npcId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId) || !NPC_ID_PATTERN.test(npcId))
+        return reply.code(404).send({ error: 'npc_not_found' });
+      const auth = await authorizePlayer(request, options.principals, worldId);
+      if (!auth.ok)
+        return reply
+          .code(auth.status)
+          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
+      if (request.body !== undefined) return reply.code(400).send({ error: 'invalid_request' });
+      try {
+        const npc = await options.service.getPublic(worldId, npcId);
+        if (!npc.visible) return reply.code(404).send({ error: 'npc_not_found' });
+        return await dialogue.respond(worldId, auth.playerId, npcId, npc.activityKind);
+      } catch (error) {
+        if (error instanceof Error && error.message === 'npc_not_found')
+          return reply.code(404).send({ error: 'npc_not_found' });
+        return reply.code(503).send({ error: 'simulation_unavailable' });
+      }
+    },
+  );
 
   app.get<{ Params: { worldId: string } }>('/worlds/:worldId/npcs', async (request, reply) => {
     const worldId = request.params.worldId;

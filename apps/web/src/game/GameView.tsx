@@ -1,3 +1,4 @@
+import { FIRST_NEIGHBORHOOD, lookupZone, inDoorRange } from '@nemesis/domain';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { useConnectivity } from '../connectivity';
@@ -99,6 +100,14 @@ export function GameView({
   confirmedRef.current = onConfirmedPosition;
   const acceptedStateRef = useRef<AuthoritativeState | null>(null);
   const [state, setState] = useState<AuthoritativeState | null>(null);
+  const entry = lookupZone(state?.zoneId ?? FIRST_NEIGHBORHOOD.id);
+  const venue = entry?.venue;
+  const indoor = !!venue;
+  const zone = entry?.zone ?? FIRST_NEIGHBORHOOD;
+  const door = entry?.doors.find(
+    (d) => d.from === zone.id && (indoor || (state && inDoorRange(d, state))),
+  );
+  const nearDoor = door && state && inDoorRange(door, state);
   const [destination, setDestination] = useState<{
     status: DestinationStatus;
     point: { x: number; y: number } | null;
@@ -176,37 +185,15 @@ export function GameView({
       }
     });
 
+    return () => {
+      client.dispose();
+      clientRef.current = null;
+    };
+  }, [api]);
+
+  useEffect(() => {
     const host = hostRef.current;
-    if (host === null) {
-      return () => {
-        client.dispose();
-        clientRef.current = null;
-      };
-    }
-
-    // Garantiza una única instancia: si ya existía un juego (StrictMode o
-    // re-montaje), se destruye antes de crear el nuevo.
-    if (gameRef.current !== null) {
-      try {
-        gameRef.current.destroy(true);
-      } catch {
-        // ignorar: el juego ya estaba destruido
-      }
-      gameRef.current = null;
-      while (host.firstChild) host.removeChild(host.firstChild);
-    }
-
-    const scene = new NeighborhoodScene(
-      client,
-      () => activeRef.current,
-      (npc) => selectNpcRef.current(npc),
-      npcs,
-      (placeId) => selectPlaceRef.current(placeId),
-      (nextStatus, point) => setDestination({ status: nextStatus, point }),
-      (cameraState) => setCamera(cameraState),
-    );
-    scene.resting = !!life?.siesta;
-    sceneRef.current = scene;
+    if (!host) return;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       pixelArt: true,
@@ -219,7 +206,7 @@ export function GameView({
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
-      scene,
+      scene: [],
     });
     gameRef.current = game;
 
@@ -235,11 +222,45 @@ export function GameView({
       }
       while (host.firstChild) host.removeChild(host.firstChild);
       sceneRef.current = null;
-      client.dispose();
-      clientRef.current = null;
     };
-    // La escena se monta una vez; los NPC llegan por `setNpcs`.
   }, [api]);
+
+  // Solo una posición aceptada puede activar una zona. Desmontar la escena
+  // libera objetos y descargas, pero conserva renderer, canvas y texturas.
+  const confirmedZone = state && (state.zoneId ?? FIRST_NEIGHBORHOOD.id);
+  useEffect(() => {
+    const game = gameRef.current;
+    const client = clientRef.current;
+    if (!game || !client || !confirmedZone) return;
+    if (confirmedZone !== zone.id) {
+      setStatus('Zona no disponible');
+      return;
+    }
+    setDestination({ status: 'none', point: null });
+    const scene = new NeighborhoodScene(
+      client,
+      () => activeRef.current,
+      (npc) => selectNpcRef.current(npc),
+      indoor ? [] : npcs,
+      (placeId) => selectPlaceRef.current(placeId),
+      (nextStatus, point) => setDestination({ status: nextStatus, point }),
+      (cameraState) => setCamera(cameraState),
+      zone,
+    );
+    scene.resting = !!life?.siesta;
+    sceneRef.current = scene;
+    const mount = () => {
+      game.scene.add('Neighborhood', scene, true);
+      if (activeRef.current) hostRef.current?.scrollIntoView?.({ block: 'nearest' });
+    };
+    if (game.scene.isBooted) mount();
+    else game.events.once('ready', mount);
+    return () => {
+      game.events.off('ready', mount);
+      if (game.scene.getScene('Neighborhood') === scene) game.scene.remove('Neighborhood');
+      sceneRef.current = null;
+    };
+  }, [api, zone, confirmedZone]);
 
   useEffect(() => {
     if (!active) return;
@@ -255,8 +276,17 @@ export function GameView({
       });
     };
     resume();
+    const landscape = window.matchMedia?.('(orientation: landscape) and (max-height: 540px)');
+    const refit = () => {
+      gameRef.current?.scale.refresh();
+      hostRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+    };
+    landscape?.addEventListener('change', refit);
     document.addEventListener('visibilitychange', resume);
-    return () => document.removeEventListener('visibilitychange', resume);
+    return () => {
+      landscape?.removeEventListener('change', refit);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, [active, isOnline]);
 
   useEffect(() => {
@@ -264,8 +294,8 @@ export function GameView({
   }, [life]);
 
   useEffect(() => {
-    sceneRef.current?.setNpcs(npcs);
-  }, [npcs]);
+    sceneRef.current?.setNpcs(indoor ? [] : npcs);
+  }, [npcs, indoor]);
 
   useEffect(() => {
     sceneRef.current?.setPlaceSelection(selectedPlaceId, placeAvailable);
@@ -296,7 +326,17 @@ export function GameView({
         <div className="hud-chips">
           <span data-testid="hud-havana">🇨🇺 {havana}</span>
           <span data-testid="hud-world-clock">{worldClockLabel(clockMs)}</span>
-          <span data-testid="hud-location">{locationName}</span>
+          <span data-testid="hud-location">{indoor ? zone.name : locationName}</span>
+          {door && (
+            <Button
+              type="button"
+              data-testid="zone-door"
+              disabled={!nearDoor || walking || !!life?.siesta || !active}
+              onClick={() => void clientRef.current?.changeZone(door.to)}
+            >
+              {nearDoor ? door.label : 'Acércate a la salida'}
+            </Button>
+          )}
           <span data-testid="hud-life">
             ⚡ {energy === null ? '—' : Math.round(energy)} · 🍽{' '}
             {hunger === null ? '—' : Math.round(hunger)}
@@ -317,7 +357,11 @@ export function GameView({
           ref={hostRef}
           className="game-canvas"
           role="img"
-          aria-label="Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado."
+          aria-label={
+            indoor
+              ? `Interior: ${zone.name}. Salida al sur. Usa WASD, flechas o toca el piso.`
+              : 'Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado.'
+          }
         />
         {life?.siesta && restSeconds !== null && (
           <div className="scene-rest" data-testid="scene-rest">

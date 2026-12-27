@@ -83,7 +83,8 @@ describe('services/worker — bucle', () => {
     let clock = 0;
     let scheduled = 0;
     const fake = {
-      async advanceWorldToNow() {
+      async advanceWorldToNow(_now: number, options: { scheduleTick?: boolean }) {
+        if (options.scheduleTick) scheduled++;
         clock += 1;
         return {
           previousTick: clock - 1,
@@ -92,10 +93,6 @@ describe('services/worker — bucle', () => {
           targetTick: clock,
           catchUpPending: false,
         };
-      },
-      async scheduleWorldTick() {
-        scheduled += 1;
-        return true;
       },
       async runOnce() {
         return 'idle';

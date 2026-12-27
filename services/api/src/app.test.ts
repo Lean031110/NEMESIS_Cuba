@@ -1,3 +1,4 @@
+import { FIRST_NEIGHBORHOOD, AUTHORITATIVE_NEIGHBORHOODS } from '@nemesis/domain';
 import type { Pool } from 'pg';
 import { describe, expect, it } from 'vitest';
 import type { MigrationIdentity } from '@nemesis/runtime';
@@ -55,6 +56,7 @@ function applied(...migrations: readonly MigrationIdentity[]) {
 }
 
 const STATE: PlayerStateView = {
+  zoneId: 'barrio-primer-encuentro',
   worldId: 'test-zone-01',
   playerId: 'player-1',
   x: 2_000,
@@ -67,6 +69,8 @@ const STATE: PlayerStateView = {
 
 function fakeService(overrides: Partial<MovementService> = {}): MovementService {
   return {
+    zone: FIRST_NEIGHBORHOOD,
+    zones: AUTHORITATIVE_NEIGHBORHOODS,
     async getState() {
       return STATE;
     },

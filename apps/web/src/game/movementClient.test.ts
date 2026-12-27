@@ -853,3 +853,53 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(subject.state?.version).toBe(confirmed);
   });
 });
+
+it('procesa una nueva pulsación después de vaciar varias órdenes juntas', async () => {
+  const api = new SimServer();
+  const subject = client(api);
+  await subject.sync();
+  await Promise.all([subject.intend('east'), subject.intend('east')]);
+  await subject.intend('south');
+  expect(api.calls.map((call) => call.direction)).toEqual(['east', 'east', 'south']);
+  expect(subject.pending).toBe(0);
+});
+
+it('acepta otro destino después de agrupar dos toques rápidos', async () => {
+  const api = new SimServer();
+  const subject = client(api);
+  await subject.sync();
+  await Promise.all([
+    subject.travelTo({ x: 3000, y: 2000 }),
+    subject.travelTo({ x: 4000, y: 2000 }),
+  ]);
+  await subject.travelTo({ x: 5000, y: 2000 });
+  expect(api.destCalls.map((call) => call.x)).toEqual([4000, 5000]);
+  expect(subject.state?.route?.destination).toEqual({ x: 5000, y: 2000 });
+});
+
+it('repite la misma transferencia tras perder la respuesta sin anticipar la llegada', async () => {
+  const calls: string[] = [];
+  const api = Object.assign(new SimServer(), {
+    async changeZone(
+      input: Parameters<NonNullable<MovementApi['changeZone']>>[0],
+    ): Promise<MoveApiResult> {
+      calls.push(
+        JSON.stringify([input.zoneId, input.sequence, input.expectedVersion, input.idempotencyKey]),
+      );
+      if (calls.length === 1) throw new Error('ACK perdido');
+      return {
+        kind: 'ok',
+        state: state({ version: 2, sequence: 1, zoneId: input.zoneId, x: 12000, y: 14500 }),
+        replayed: true,
+      };
+    },
+  });
+  const events: string[] = [];
+  const subject = client(api, events);
+  await subject.sync();
+  await subject.changeZone('interior-consultorio-28');
+  expect(calls).toHaveLength(2);
+  expect(calls[0]).toEqual(calls[1]);
+  expect(events).toEqual(['state:v1', 'transport:Error: ACK perdido', 'state:v2']);
+  expect(subject.state?.zoneId).toBe('interior-consultorio-28');
+});

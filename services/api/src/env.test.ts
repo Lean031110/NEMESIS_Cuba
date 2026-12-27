@@ -422,3 +422,18 @@ describe('parseApiEnv — correo Brevo y borde', () => {
     expect(short.issues.some((issue) => issue.field === 'EDGE_PROXY_SECRET')).toBe(true);
   });
 });
+
+it('limita el proveedor simulado a desarrollo y pruebas y rechaza nombres no registrados', () => {
+  for (const NODE_ENV of ['development', 'test', 'staging', 'production']) {
+    const config = { DATABASE_URL: VALID_URL, NODE_ENV, NPC_DIALOGUE_PROVIDER: 'simulated' };
+    const { issues, env } = parseApiEnv(config);
+    if (NODE_ENV === 'development' || NODE_ENV === 'test') {
+      expect(env?.dialogueProvider).toBe('simulated');
+    } else {
+      expect(issues.map((issue) => issue.field)).toContain('NPC_DIALOGUE_PROVIDER');
+    }
+  }
+  expect(
+    parseApiEnv({ DATABASE_URL: VALID_URL, NPC_DIALOGUE_PROVIDER: 'constructor' }).env,
+  ).toBeNull();
+});
