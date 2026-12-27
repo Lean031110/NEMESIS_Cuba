@@ -36,8 +36,9 @@ const NOW = Date.UTC(2026, 11, 25, 16, 0, 0);
 const TICK_MS = 60_000;
 
 const server = await startPostgres({ database: 'world_lab' });
+const auth = server.password === undefined ? '' : `:${encodeURIComponent(server.password)}`;
 const pool = createPgPool({
-  connectionString: `postgres://${encodeURIComponent(server.user)}@${server.host}:${server.port}/world_lab`,
+  connectionString: `postgres://${encodeURIComponent(server.user)}${auth}@${server.host}:${server.port}/world_lab`,
   maxConnections: 6,
   applicationName: 'world-lab',
 });

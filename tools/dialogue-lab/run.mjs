@@ -24,8 +24,9 @@ const NPC = 'npc-marta-bodega';
 const NOW = Date.UTC(2026, 11, 25, 16, 0, 0);
 
 const server = await startPostgres({ database: 'dialogue_lab' });
+const auth = server.password === undefined ? '' : `:${encodeURIComponent(server.password)}`;
 const pool = createPgPool({
-  connectionString: `postgres://${encodeURIComponent(server.user)}@${server.host}:${server.port}/dialogue_lab`,
+  connectionString: `postgres://${encodeURIComponent(server.user)}${auth}@${server.host}:${server.port}/dialogue_lab`,
   maxConnections: 4,
   applicationName: 'dialogue-lab',
 });
