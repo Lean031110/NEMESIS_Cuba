@@ -471,56 +471,45 @@ async function probeKey(page, key, network, expectedWalls) {
     };
     window.addEventListener('keydown', globalThis.__probeKeysHandler, true);
   });
-  await page.evaluate(() => {
-    globalThis.__probeKeys = [];
-    globalThis.__probeKeysHandler = (event) => {
-      globalThis.__probeKeys.push({
-        key: event.key,
-        target: event.target instanceof Element ? event.target.tagName : null,
-        active:
-          document.activeElement instanceof Element
-            ? `${document.activeElement.tagName}[${document.activeElement.getAttribute('data-testid') ?? ''}]`
-            : null,
-        prevented: event.defaultPrevented,
-      });
-    };
-    window.addEventListener('keydown', globalThis.__probeKeysHandler, true);
-  });
   let from = network.length;
   let entries = [];
-  // Pulsaciones breves con reintento: una tecla mantenida puede perderse o
-  // llenar la cola si la primera respuesta tarda. Cada intento sigue
-  // exigiendo una petición real y su respuesta del servidor.
-  for (let attempt = 0; attempt < 4 && entries.length === 0; attempt += 1) {
-    from = network.length;
-    await page.keyboard.press(key, { delay: 90 });
-    const start = Date.now();
-    while (Date.now() - start < 1_000 && entries.length === 0) {
-      entries = movementEntries(network, from);
-      if (entries.length === 0) await sleep(20);
+  try {
+    // Pulsaciones breves con reintento: una tecla mantenida puede perderse o
+    // llenar la cola si la primera respuesta tarda. Cada intento sigue
+    // exigiendo una petición real y su respuesta del servidor.
+    for (let attempt = 0; attempt < 4 && entries.length === 0; attempt += 1) {
+      from = network.length;
+      await page.keyboard.press(key, { delay: 90 });
+      const start = Date.now();
+      while (Date.now() - start < 1_000 && entries.length === 0) {
+        entries = movementEntries(network, from);
+        if (entries.length === 0) await sleep(20);
+      }
     }
-  }
-  if (entries.length === 0) {
-    const diag = await page.evaluate(() => {
+    if (entries.length === 0) {
+      const diag = await page.evaluate(() => {
+        const text = (id) =>
+          document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
+        const canvas = document.querySelector('canvas');
+        return {
+          keys: globalThis.__probeKeys,
+          hud: text('hud-metrics'),
+          movement: text('movement-status'),
+          destination: text('destination-status'),
+          dataset: canvas ? { ...canvas.dataset } : null,
+        };
+      });
+      throw new Error(
+        `la tecla ${key} no generó ninguna petición de movimiento: ${JSON.stringify(diag)}`,
+      );
+    }
+  } finally {
+    // Un solo handler registrado: se elimina el mismo aunque el probe falle.
+    await page.evaluate(() => {
       window.removeEventListener('keydown', globalThis.__probeKeysHandler, true);
-      const text = (id) =>
-        document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
-      const canvas = document.querySelector('canvas');
-      return {
-        keys: globalThis.__probeKeys,
-        hud: text('hud-metrics'),
-        movement: text('movement-status'),
-        destination: text('destination-status'),
-        dataset: canvas ? { ...canvas.dataset } : null,
-      };
+      delete globalThis.__probeKeysHandler;
     });
-    throw new Error(
-      `la tecla ${key} no generó ninguna petición de movimiento: ${JSON.stringify(diag)}`,
-    );
   }
-  await page.evaluate(() =>
-    window.removeEventListener('keydown', globalThis.__probeKeysHandler, true),
-  );
   await sleep(60);
   const after = await settleMovement(page);
   assert.ok(after !== null, `sin posición confirmada después de la tecla ${key}`);

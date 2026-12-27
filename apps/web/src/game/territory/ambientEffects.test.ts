@@ -48,22 +48,65 @@ function scene(sceneId: string): TerritorySceneConfig {
   return found;
 }
 
-function opaqueCell(id: string): boolean {
-  const entry = effectsJson.frames.find((frame) => frame.id === id);
-  if (entry === undefined) return false;
-  const column = entry.frame % effectsJson.grid.columns;
-  const row = Math.floor(entry.frame / effectsJson.grid.columns);
-  for (let y = 0; y < effectsJson.cell.height; y += 1) {
-    for (let x = 0; x < effectsJson.cell.width; x += 1) {
-      const offset =
-        ((row * effectsJson.cell.height + y) * effectsPng.width +
-          column * effectsJson.cell.width +
-          x) *
-        4;
-      if (effectsPng.data[offset + 3] !== 0) return true;
+/**
+ * Comprueba que la celda del frame exista completa dentro del PNG y contenga
+ * al menos un píxel con alfa definido y mayor que cero. Un índice fuera del
+ * PNG devuelve `undefined`, que nunca debe contar como píxel visible.
+ */
+function cellOpaqueIn(
+  metadata: {
+    readonly cell: { readonly width: number; readonly height: number };
+    readonly grid: { readonly columns: number; readonly rows: number };
+    readonly frames: readonly { readonly id: string; readonly frame: number }[];
+  },
+  png: { readonly width: number; readonly height: number; readonly data: Uint8Array },
+  id: string,
+): boolean {
+  const cellWidth = metadata.cell.width;
+  const cellHeight = metadata.cell.height;
+  const columns = metadata.grid.columns;
+  const rows = metadata.grid.rows;
+  if (
+    !Number.isInteger(cellWidth) ||
+    !Number.isInteger(cellHeight) ||
+    !Number.isInteger(columns) ||
+    !Number.isInteger(rows) ||
+    cellWidth <= 0 ||
+    cellHeight <= 0 ||
+    columns <= 0 ||
+    rows <= 0 ||
+    cellWidth * columns > png.width ||
+    cellHeight * rows > png.height
+  ) {
+    return false;
+  }
+  const entry = metadata.frames.find((frame) => frame.id === id);
+  if (entry === undefined || !Number.isInteger(entry.frame)) return false;
+  if (entry.frame < 0 || entry.frame >= columns * rows) return false;
+  const column = entry.frame % columns;
+  const row = Math.floor(entry.frame / columns);
+  if (column < 0 || column >= columns || row < 0 || row >= rows) return false;
+  const originX = column * cellWidth;
+  const originY = row * cellHeight;
+  if (originX + cellWidth > png.width || originY + cellHeight > png.height) return false;
+  const total = png.width * png.height * 4;
+  // La celda completa debe caber en los bytes disponibles del PNG.
+  const lastOffset = ((originY + cellHeight - 1) * png.width + (originX + cellWidth - 1)) * 4 + 3;
+  if (lastOffset < 0 || lastOffset >= total || lastOffset >= png.data.length) return false;
+  for (let y = 0; y < cellHeight; y += 1) {
+    for (let x = 0; x < cellWidth; x += 1) {
+      const offset = ((originY + y) * png.width + (originX + x)) * 4 + 3;
+      if (offset < 0 || offset >= total || offset >= png.data.length) return false;
+      const alpha = png.data[offset];
+      if (typeof alpha !== 'number' || !Number.isFinite(alpha)) return false;
+      if (alpha > 0) return true;
     }
   }
   return false;
+}
+
+function opaqueCell(id: string): boolean {
+  return cellOpaqueIn(effectsJson, effectsPng, id);
 }
 
 describe('efectos ambientales con effects-ambient-v001', () => {
@@ -137,6 +180,61 @@ describe('efectos ambientales con effects-ambient-v001', () => {
       expect(Number.isFinite(anchor.x)).toBe(true);
       expect(Number.isFinite(anchor.y)).toBe(true);
     }
+  });
+
+  it('opaqueCell valida límites completos de celda, bytes disponibles y alfa definido', () => {
+    const base = {
+      cell: { width: 16, height: 16 },
+      grid: { columns: 8, rows: 2 },
+      frames: [{ id: 'x', frame: 0 }],
+    };
+    expect(cellOpaqueIn(base, effectsPng, 'x')).toBe(true);
+    expect(cellOpaqueIn(base, effectsPng, 'ausente')).toBe(false);
+    // Cuadrícula mayor que el PNG: fuera de rango.
+    expect(cellOpaqueIn({ ...base, grid: { columns: 9, rows: 2 } }, effectsPng, 'x')).toBe(false);
+    // Celda más alta que las filas reales del PNG.
+    expect(cellOpaqueIn({ ...base, cell: { width: 16, height: 17 } }, effectsPng, 'x')).toBe(false);
+    // Frame negativo, no entero o fuera del total de celdas.
+    expect(cellOpaqueIn({ ...base, frames: [{ id: 'x', frame: -1 }] }, effectsPng, 'x')).toBe(
+      false,
+    );
+    expect(cellOpaqueIn({ ...base, frames: [{ id: 'x', frame: 16 }] }, effectsPng, 'x')).toBe(
+      false,
+    );
+    expect(cellOpaqueIn({ ...base, frames: [{ id: 'x', frame: 1.5 }] }, effectsPng, 'x')).toBe(
+      false,
+    );
+    // Celda real en la esquina inferior derecha: si faltan bytes del PNG, falla.
+    const lastFrame = { ...base, frames: [{ id: 'x', frame: 15 }] };
+    expect(cellOpaqueIn(lastFrame, effectsPng, 'x')).toBe(true);
+    const truncated = {
+      width: effectsPng.width,
+      height: effectsPng.height,
+      data: effectsPng.data.subarray(0, effectsPng.data.length - 1),
+    };
+    expect(cellOpaqueIn(lastFrame, truncated, 'x')).toBe(false);
+    // Una celda completamente transparente no cuenta como visible.
+    const transparent = {
+      width: 16,
+      height: 16,
+      data: new Uint8Array(16 * 16 * 4),
+    };
+    expect(
+      cellOpaqueIn(
+        { ...base, grid: { columns: 1, rows: 1 }, frames: [{ id: 'x', frame: 0 }] },
+        transparent,
+        'x',
+      ),
+    ).toBe(false);
+    // Alfa indefinido por datos ausentes: tampoco cuenta.
+    const missingBytes = { width: 16, height: 16, data: new Uint8Array(16 * 16 * 4 - 4) };
+    expect(
+      cellOpaqueIn(
+        { ...base, grid: { columns: 1, rows: 1 }, frames: [{ id: 'x', frame: 0 }] },
+        missingBytes,
+        'x',
+      ),
+    ).toBe(false);
   });
 
   it('cada ID de efecto se resuelve al frame numérico que Phaser registra de verdad', () => {

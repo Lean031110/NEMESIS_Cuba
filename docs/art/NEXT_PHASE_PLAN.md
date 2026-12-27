@@ -37,8 +37,17 @@ Recursos del proyecto sin consumidor real en las escenas jugables actuales:
 - **Iconos `ui-icons-v001`** (32 frames): en Phaser solo se usa `door`; la UI
   React usa `packages/design-system`. Un icono nuevo en el mundo debe
   corresponder a un objeto o marcador con contrato real.
-- **Props, interiores, terreno, ciudadanos y vehículos**: todos sus frames
-  tienen consumidor en el piloto; mantener sus fallbacks geométricos.
+- **Vehículos `vehicles-cuban-v001`** (32 frames: 8 modelos × 4 orientaciones):
+  el piloto coloca 6 coches y consume solo 6 combinaciones modelo/orientación:
+  `almendron` este (frame 8), `car-modern` oeste (25), `van` este (14),
+  `motorcycle` oeste (26), `bicycle` este (11) y `tricycle` oeste (28).
+  Quedan 26 frames sin consumidor: `guagua` y `service-vehicle` en sus 4
+  orientaciones (8 frames) y las tres orientaciones no usadas de los otros
+  seis modelos (18 frames). No son vehículos jugables: son decoración estática
+  sin conducción ni colisión. Un uso nuevo exige mecánica y consumidor reales.
+- **Props, interiores, terreno y ciudadanos**: los frames declarados en su
+  consumidor tienen uso en el piloto según el manifiesto; mantener sus
+  fallbacks geométricos.
 - Cada consumidor nuevo se documenta en `docs/art/ASSET_INTEGRATION_STATUS.md`
   y en el manifiesto, con prueba que compruebe que el frame pedido existe en
   la textura registrada. Todos los recursos siguen en `draft`,

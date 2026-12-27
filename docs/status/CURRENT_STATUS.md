@@ -823,3 +823,48 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   el gate de distribución sigue bloqueado. SVG históricos y placeholders quedan
   excluidos. El validador invalida la aceptación si cambia el hash, falta el
   archivo o cambia la procedencia.
+
+## Correcciones de la revisión del 27/12 (FASE 2 de #141)
+
+- **A. Exterior e interiores**: `AuthoritativeMovementClient` expone
+  `pendingWork`, `hasPendingWork` y `processing`, y añade la barrera
+  serializada `settleForInteriorEntry()`: espera el paso cardinal en vuelo, los
+  destinos y las cancelaciones anteriores, descarta intenciones y destinos no
+  enviados, cancela la ruta en el servidor y confirma con una lectura que no
+  queda ruta activa. `NeighborhoodScene.cancelActiveRoute()` serializa las
+  entradas concurrentes, sella destinos y pasos durante la entrada y libera el
+  sello al terminar o fallar; `openInteriorAfterRouteCancel` siempre ejecuta y
+  espera la barrera. Regresiones en `movementClient.test.ts` (paso en vuelo +
+  destino en cola + rechazo; destino en vuelo; cancelaciones concurrentes;
+  cancelación no confirmada), `NeighborhoodScene.test.ts` (serialización y
+  sello) e `interiorSession.test.ts`.
+- **B. Épocas**: el comando cardinal verifica `manualEpoch` antes de cada envío,
+  incluidos los que esperan un reintento de transporte; un destino o una
+  cancelación lo invalidan y no se envía después.
+- **C. Recuperación**: `refresh()` (lectura de reconexión) reanuda el comando
+  retenido con la misma clave, secuencia y versión; `#pumpDestination` limpia
+  `#destinationRunning` igual que `#pump`, sin dejar promesas resueltas como "en
+  vuelo". Regresión de desconexión/reconexión sin pasos duplicados.
+- **D. Rutas interiores**: `isSafeInteriorSegment` en `interiorTemplates.ts`
+  comprueba los samples caminables y que el segmento no cruza `exitTriggered`
+  si el origen ya no estaba en el umbral; se usa en el vecino inicial, las
+  aristas BFS y la validación final de toda la polilínea. Regresiones en
+  `interiorTemplates.test.ts` (origen a 0,5 px del umbral en las cinco
+  plantillas) e `InteriorScene.test.ts` (toque hacia dentro junto al umbral).
+- **E. E2E**: `probeKey` registra un solo listener `keydown` y lo elimina en
+  `finally` aunque el probe falle; sin timeouts nuevos ni aserciones relajadas.
+- **F. Vehículos**: `docs/art/NEXT_PHASE_PLAN.md` distingue los 32 frames
+  soportados del atlas de las 6 combinaciones reales del piloto
+  (`almendron` este, `car-modern` oeste, `van` este, `motorcycle` oeste,
+  `bicycle` este, `tricycle` oeste) y enumera los 26 frames sin consumidor.
+- **G. Alfa PNG**: `ambientEffects.test.ts` valida la celda completa, la
+  cuadrícula y los bytes disponibles del PNG, y exige alfa numérico, finito y
+  mayor que cero; casos fuera de rango, frame negativo/no entero, PNG
+  recortado, celda transparente y datos ausentes.
+- Verificación local sobre este cambio: pruebas web 537/537 (61 archivos),
+  `typecheck` web, ESLint, Prettier, build web, `design:check`, validador de
+  assets PASS (12 assets) y `assets:test` 41/41; `node --check
+  tools/e2e/run.mjs` OK. Los laboratorios PostgreSQL 17/18, P1, P2, economía,
+  escaneo de secretos y E2E con Chromium se ejecutan en la CI del HEAD de la PR
+  #141; su resultado se registra en la PR. No se afirma E2E local ni CI verde
+  hasta verlo en el run de ese HEAD.
