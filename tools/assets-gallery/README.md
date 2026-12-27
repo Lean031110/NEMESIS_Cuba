@@ -48,6 +48,12 @@ node tools/assets-gallery/distribution-gate.mjs # bloquea deploy sin aprobación
 
 El gate de distribución se ejecuta en el workflow de deploy y en `npm run deploy:edge` (vía `predeploy:edge`), no en la CI normal ni en previews de QA. Los scripts `npm run assets:test`, `assets:distribution-gate`, `assets:reproducibility`, `assets:visual-check`, `assets:review-sheets` y `assets:performance` agrupan estos comandos. `npm run audit:deps` comprueba vulnerabilidades altas/críticas en CI sin actualizaciones forzadas.
 
+## Aceptación visual del titular
+
+`owner-approvals.json` registra la aceptación visual provisional de la primera versión jugable, separada del estado legal y técnico. Cada entrada guarda el `assetId`, archivo, `sha256`, proveedor, procedencia, titular (`holder`), fecha, alcance y la referencia al comentario de GitHub del titular. Solo aplica a los atlas PNG aceptados; los SVG históricos y los placeholders de código quedan excluidos.
+
+El productor y el validador aplican esa aceptación al metadato `ownerVisualReview` del manifiesto y del registro canónico. La aceptación se conserva al regenerar si el `assetId`, el archivo, el `sha256`, el proveedor y la procedencia siguen siendo idénticos; si cambia el hash, desaparece el archivo o cambia la procedencia, la aceptación queda invalidada y el validador lo informa. `ownerVisualReview` no cambia `status`, `licenseStatus`, `integrationStatus` ni `distributionReady`: los recursos siguen en `draft`, `owner-review-required` y `distributionReady=false`, y el gate de distribución sigue cerrado.
+
 La licencia usa `embeddedDistribution=true` y `standaloneRedistribution=false`; el campo obsoleto `redistribution` se rechaza. Una aprobación futura exige `status=approved`, `licenseStatus=rights-cleared`, `distributionReady=true`, `integrationStatus=integrated`, `validationStatus=validated`, `reviewedBy`, `reviewedAt` y `licenseEvidence`. `approved` representa elegibilidad completa para distribución, no solo aceptación artística; los recursos `prepared` o `partially-integrated` no cumplen ese contrato.
 
 El validador comprueba que la licencia coincida en manifiesto, registro y JSON de los atlas. No sustituye la revisión legal ni artística, no demuestra titularidad y no aprueba derechos ni marca recursos como `approved`.

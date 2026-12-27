@@ -606,3 +606,28 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   `docs/art/ASSET_INTEGRATION_STATUS.md` y
   `docs/art/ASSET_RIGHTS_GENERATED_FOUNDATION.md`. La aprobación artística y
   legal (`approved`) sigue pendiente de intervención del titular.
+
+## 10. Aceptación visual del titular para V0.1 (2026-12-27)
+
+- El titular `Lean031110` registró en el comentario
+  [#8097483198](https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198)
+  la aceptación visual provisional de los ocho atlas PNG
+  (`terrain-caribbean-v002`, `props-urban-v002`, `buildings-community-v002`,
+  `characters-citizens-v002`, `vehicles-cuban-v001`, `interiors-furniture-v001`,
+  `effects-ambient-v001` y `ui-icons-v001`) para la primera versión jugable.
+- Esa aceptación vive en el registro canónico `tools/assets-gallery/owner-approvals.json`
+  (asset, archivo, `sha256`, proveedor, procedencia, titular, fecha, alcance y
+  referencia al comentario). Se sincroniza como `ownerVisualReview` en el
+  manifiesto y en el registro canónico mediante `owner-approvals.mjs`; el
+  productor la reaplica al regenerar si el hash y la procedencia no cambian.
+- La aceptación es independiente del estado legal y técnico: no cambia
+  `status`, `licenseStatus`, `integrationStatus` ni `distributionReady`. Los 12
+  recursos siguen en `draft`, `owner-review-required` y `distributionReady=false`;
+  el gate de distribución sigue bloqueado. Los cuatro SVG históricos y los 20
+  placeholders `prefab-*` quedan excluidos.
+- El validador invalida y denuncia aprobaciones cuyo hash cambie, cuyo archivo
+  falte o cuya procedencia cambie, y rechaza aprobaciones de SVG, placeholders
+  o recursos ausentes del manifiesto. Pruebas en
+  `tools/assets-gallery/validate.test.mjs` (aceptación válida, regeneración,
+  cambio de hash, archivo ausente, procedencia distinta, recursos no autorizados
+  y metadatos sin aprobación).
