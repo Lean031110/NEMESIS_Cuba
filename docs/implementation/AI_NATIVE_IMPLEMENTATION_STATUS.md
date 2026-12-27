@@ -157,6 +157,8 @@ npm test -w @nemesis/npc
 npm test -w @nemesis/api
 npm run test:world-lab      # mundo autónomo, empleo, hogares, compras, mercado, Estado y seguridad
 npm run test:dialogue-lab   # hechos, presencia, memoria, auditoría y conflicto
+npm run test:e2e            # 5 viewports, axe WCAG 2.2 AA, teclado y capturas
+npm run test:admin-ui       # panel /admin, axe y teclado en 5 tamaños
 npm run design:check        # no hay cambios de UI, pero el control es obligatorio
 ```
 
@@ -191,7 +193,7 @@ agente:
 | Saldo o transferencias compartidas en hogares | Deliberadamente fuera de alcance | El ledger pertenece a cuentas individuales. Un fondo familiar exige una regla económica/legal nueva; no se implementa un ledger doméstico paralelo. |
 | Superficie de ayuda y UI de diálogo en `/juego` | Pendiente de producto | El catálogo/motor de ayuda y la API de diálogo existen. Falta decidir ubicación, contrato de UI y prueba E2E antes de anunciarlo al jugador. |
 | Ampliación de empleo a más NPC | Pendiente de contenido | Solo se ocupan cuatro puestos escritos. Crear puestos nuevos sin catálogo aprobado inventaría economía; no se hace. |
-| Evidencia PostgreSQL 18, CodeQL y escaneo de secretos | Pendiente de CI remoto | La evidencia local es PostgreSQL 17 embebido. El SHA de código debe pasar la matriz PG17/PG18, CodeQL y el escaneo de secretos en GitHub Actions. |
+| Evidencia PostgreSQL 18, CodeQL y escaneo de secretos | Verificado en CI remoto | El SHA de código `dd372f77dc3064aea59f24055fe381157bf3ae10`, sobre el HEAD documental `a163c33ffb9ebc6239ad214eee1c962f84abd59b`, pasó 17/17 chequeos: Node 22, migraciones y laboratorios PG17/PG18, economía, Chromium, CodeQL, secretos y contenedor. |
 
 No se modificó `main`, no se fusionó ninguna PR, no se cerraron ramas de
 terceros y no se habilitó ningún proveedor de inferencia.
