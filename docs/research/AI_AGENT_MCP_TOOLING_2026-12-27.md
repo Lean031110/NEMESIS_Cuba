@@ -10,6 +10,8 @@
 | [Rare-Works/game-assets](https://github.com/Rare-Works/game-assets) | Buscar, previsualizar, comprobar licencias y colocar recursos de arte en el repositorio | MCP stdio | **Primario** | Usar primero CC0; registrar licencia y origen por archivo |
 | [LDtk MCP Lite](https://github.com/helloworldiesc/ldtk-mcp-lite) | Leer, renderizar y validar proyectos de mapa LDtk | MCP stdio | **Condicional** | Solo cuando haya un proyecto `.ldtk`; la edición no está incluida en Lite |
 | [Pixelorama-MCP](https://github.com/abidoo22/Pixelorama-MCP) | Dibujar y animar sprites directamente en Pixelorama desde un agente | MCP stdio + bridge local | **Experimental** | Requiere Pixelorama y el bridge en el mismo host; auditoría de seguridad previa |
+| [Tiled MCP](https://github.com/shpaker/tiled-mcp) | Inspeccionar, renderizar y editar mapas abiertos en Tiled | MCP stdio + extensión local | **Condicional** | Solo si el propietario adopta Tiled; `run_script` requiere guardrails |
+| [PixelForge MCP](https://github.com/freema/pixelforge-mcp) | Generar sprites, animaciones y fondos mediante Gemini | MCP stdio | **Condicional** | Requiere `GEMINI_API_KEY`; verificar cuota/coste antes de llamar |
 
 Las herramientas son aplicaciones de desarrollo para agentes. No se cargan en el bundle de Phaser, no se distribuyen con el juego y no se invocan en tiempo de ejecución.
 
