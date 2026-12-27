@@ -55,6 +55,7 @@ function applied(...migrations: readonly MigrationIdentity[]) {
 }
 
 const STATE: PlayerStateView = {
+  zoneId: 'barrio-primer-encuentro',
   worldId: 'test-zone-01',
   playerId: 'player-1',
   x: 2_000,
