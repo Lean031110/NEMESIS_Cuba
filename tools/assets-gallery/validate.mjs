@@ -14,6 +14,13 @@ import { basename, dirname, extname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { validateAssetRegistry, blockingAssetFindings } from '../world-content/src/assets.mjs';
+import {
+  OWNER_APPROVALS_FILE,
+  readOwnerApprovals,
+  resolveOwnerVisualReview,
+  sameReview,
+  validateOwnerApprovalsShape,
+} from './owner-approvals.mjs';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 export const defaultRoot = resolve(scriptDir, '../..');
@@ -834,6 +841,71 @@ export function validateRepository(root = defaultRoot) {
   for (const file of listGeneratedAssetFiles(resolve(root, 'assets/generated'))) {
     if (!referencedFiles.has(file)) {
       errors.push(`Archivo huérfano en assets/generated: ${relative(root, file)}`);
+    }
+  }
+
+  // Aceptación visual del titular: registro canónico separado del estado
+  // legal y técnico. Solo alimenta `ownerVisualReview`; nunca aprueba.
+  const approvals = readOwnerApprovals(root);
+  const manifestAssets = Array.isArray(manifest.assets) ? manifest.assets : [];
+  const registryAssets = Array.isArray(registry.assets) ? registry.assets : [];
+  if (approvals === null) {
+    errors.push(`owner-approvals: falta el registro canónico ${OWNER_APPROVALS_FILE}`);
+    for (const asset of manifestAssets) {
+      if (asset.ownerVisualReview !== undefined && asset.ownerVisualReview !== null) {
+        errors.push(`Aceptación visual sin registro canónico: ${asset.id}`);
+      }
+    }
+  } else {
+    for (const message of validateOwnerApprovalsShape(approvals)) errors.push(message);
+    const approvedIds = new Map();
+    for (const approval of approvals.approvals ?? []) {
+      const id = approval?.assetId;
+      if (typeof id !== 'string') continue;
+      const asset = manifestAssets.find((item) => item.id === id);
+      if (asset === undefined) {
+        errors.push(`Aprobación visual de recurso no autorizado (no está en el manifiesto): ${id}`);
+        continue;
+      }
+      if (
+        String(asset.path ?? '').endsWith('.svg') ||
+        asset.kind === 'code-drawn-placeholder' ||
+        String(asset.format ?? '').toUpperCase() !== 'PNG'
+      ) {
+        errors.push(`Aprobación visual no permitida para SVG histórico o placeholder: ${id}`);
+        continue;
+      }
+      const { review, reason } = resolveOwnerVisualReview(approvals, asset, root);
+      if (reason !== null) errors.push(`Aceptación visual invalidada: ${reason}`);
+      if (review === null) continue;
+      approvedIds.set(id, review);
+      if (!sameReview(asset.ownerVisualReview, review)) {
+        errors.push(`ownerVisualReview no sincronizado en el manifiesto: ${id}`);
+      }
+      const entry = registryAssets.find((item) => item.assetId === id);
+      if (entry === undefined) {
+        errors.push(`Aprobación visual sin ficha en el registro canónico: ${id}`);
+      } else if (!sameReview(entry.ownerVisualReview, review)) {
+        errors.push(`ownerVisualReview no sincronizado en el registro canónico: ${id}`);
+      }
+    }
+    for (const asset of manifestAssets) {
+      if (
+        asset.ownerVisualReview !== undefined &&
+        asset.ownerVisualReview !== null &&
+        !approvedIds.has(asset.id)
+      ) {
+        errors.push(`Recurso con ownerVisualReview sin aprobación válida: ${asset.id}`);
+      }
+    }
+    for (const entry of registryAssets) {
+      if (
+        entry.ownerVisualReview !== undefined &&
+        entry.ownerVisualReview !== null &&
+        !approvedIds.has(entry.assetId)
+      ) {
+        errors.push(`Registro con ownerVisualReview sin aprobación válida: ${entry.assetId}`);
+      }
     }
   }
 
