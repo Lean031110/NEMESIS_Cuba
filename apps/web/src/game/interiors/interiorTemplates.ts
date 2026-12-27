@@ -422,6 +422,29 @@ export function isWalkableSegment(
 }
 
 /**
+ * Segmento recto transitable que no cruza el disparador de salida si el origen
+ * todavía está dentro. Una ruta hacia el interior nunca pisa el vano por un
+ * waypoint intermedio.
+ */
+function isSafeInteriorSegment(
+  layout: InteriorLayout,
+  from: InteriorPoint,
+  to: InteriorPoint,
+): boolean {
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  const samples = Math.max(1, Math.ceil(distance / 2));
+  const startedTriggered = exitTriggered(layout, from.x, from.y);
+  for (let index = 0; index <= samples; index += 1) {
+    const t = index / samples;
+    const x = from.x + (to.x - from.x) * t;
+    const y = from.y + (to.y - from.y) * t;
+    if (!isWalkable(layout, x, y)) return false;
+    if (!startedTriggered && exitTriggered(layout, x, y)) return false;
+  }
+  return true;
+}
+
+/**
  * Ruta local por BFS sobre una rejilla de 8 px.
  *
  * La celda que corresponde a una posición caminable puede estar ocupada (por
@@ -465,7 +488,7 @@ export function findInteriorPath(
           }
           const candidate = center(column, row);
           if (!isWalkable(layout, candidate.x, candidate.y)) continue;
-          if (!isWalkableSegment(layout, point, candidate)) continue;
+          if (!isSafeInteriorSegment(layout, point, candidate)) continue;
           const distance = Math.hypot(candidate.x - point.x, candidate.y - point.y);
           if (
             best === null ||
@@ -509,7 +532,7 @@ export function findInteriorPath(
       if (previous.has(id)) continue;
       const point = center(column, row);
       if (!isWalkable(layout, point.x, point.y)) continue;
-      if (!isWalkableSegment(layout, currentPoint, point)) continue;
+      if (!isSafeInteriorSegment(layout, currentPoint, point)) continue;
       previous.set(id, key(current.column, current.row));
       queue.push({ column, row });
     }
@@ -535,8 +558,15 @@ export function findInteriorPath(
   }
   const last = path.at(-1) ?? start.point;
   if (Math.hypot(target.x - last.x, target.y - last.y) > 0.001) {
-    if (!isWalkableSegment(layout, last, target)) return null;
+    if (!isSafeInteriorSegment(layout, last, target)) return null;
     path.push({ x: target.x, y: target.y });
+  }
+  // Comprobación final de toda la polilínea desde la posición real: cada
+  // segmento debe ser transitable y no cruzar el disparador de salida.
+  let priorPoint = from;
+  for (const point of path) {
+    if (!isSafeInteriorSegment(layout, priorPoint, point)) return null;
+    priorPoint = point;
   }
   return path;
 }

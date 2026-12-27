@@ -78,28 +78,31 @@ describe('sesión de interior sobre el barrio', () => {
     expect(calls).toEqual([`pause:${NEIGHBORHOOD_SCENE_KEY}`, `resume:${NEIGHBORHOOD_SCENE_KEY}`]);
   });
 
-  it('abre el interior sin cancelar cuando no hay ruta exterior activa', async () => {
+  it('sin ruta activa también ejecuta y espera la barrera antes de abrir', async () => {
     const order: string[] = [];
-    const opened = await openInteriorAfterRouteCancel({
-      hasActiveRoute: () => false,
-      cancelRoute: async () => {
-        order.push('cancel');
-        return true;
+    let settle: ((value: boolean) => void) | null = null;
+    const pending = openInteriorAfterRouteCancel({
+      cancelRoute: () => {
+        order.push('barrier:start');
+        return new Promise<boolean>((resolve) => {
+          settle = resolve;
+        });
       },
       open: () => {
         order.push('open');
         return true;
       },
     });
-    expect(opened).toBe(true);
-    expect(order).toEqual(['open']);
+    expect(order).toEqual(['barrier:start']);
+    settle!(true);
+    await expect(pending).resolves.toBe(true);
+    expect(order).toEqual(['barrier:start', 'open']);
   });
 
   it('con una ruta exterior activa cancela en el servidor y espera la confirmación antes de abrir', async () => {
     const order: string[] = [];
     let confirm: ((value: boolean) => void) | null = null;
     const pending = openInteriorAfterRouteCancel({
-      hasActiveRoute: () => true,
       cancelRoute: () => {
         order.push('cancel:start');
         return new Promise<boolean>((resolve) => {
@@ -117,10 +120,9 @@ describe('sesión de interior sobre el barrio', () => {
     expect(order).toEqual(['cancel:start', 'open']);
   });
 
-  it('si la cancelación no se confirma no abre el interior', async () => {
+  it('si la barrera no confirma que no hay ruta activa no abre el interior', async () => {
     const order: string[] = [];
     const opened = await openInteriorAfterRouteCancel({
-      hasActiveRoute: () => true,
       cancelRoute: async () => {
         order.push('cancel:failed');
         return false;

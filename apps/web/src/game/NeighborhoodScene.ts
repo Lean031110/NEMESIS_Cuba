@@ -200,6 +200,10 @@ export class NeighborhoodScene extends Phaser.Scene {
   #interactKey?: Phaser.Input.Keyboard.Key;
   #interacting = false;
   #phoneOpen = false;
+  /** Entrada a interior en curso: no se aceptan destinos ni pasos nuevos. */
+  #interiorEntryPending = false;
+  /** Cola serial de cancelaciones de ruta pedidas antes de entrar. */
+  #cancelChain: Promise<boolean> = Promise.resolve(true);
   #ambient: AmbientEffectPlan = {
     leaf: false,
     ripple: false,
@@ -243,6 +247,9 @@ export class NeighborhoodScene extends Phaser.Scene {
   /** `true` mientras el jugador está usando una puerta u objeto. */
   setInteracting(interacting: boolean): void {
     this.#interacting = interacting;
+    // La entrada terminó (abierta o fallida) o el interior se cerró: el
+    // exterior vuelve a aceptar destinos y pasos.
+    if (!interacting) this.#interiorEntryPending = false;
   }
 
   /** El teléfono está abierto: estado visual real del actor. */
@@ -569,7 +576,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   }
 
   #enterDoor(): void {
-    if (this.#nearDoor === null || this.resting) return;
+    if (this.#nearDoor === null || this.resting || this.#interiorEntryPending) return;
     this.setInteracting(true);
     this.#onEnterDoor(this.#nearDoor);
   }
@@ -766,7 +773,7 @@ export class NeighborhoodScene extends Phaser.Scene {
    * cualquier recorrido automático antes de enviar la intención.
    */
   manualStep(direction: MovementDirection): void {
-    if (this.resting) return;
+    if (this.resting || this.#interiorEntryPending) return;
     const command = this.#client.intend(direction);
     if (this.#destination !== null) this.#awaitCancellation(command);
   }
@@ -796,6 +803,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   resting = false;
 
   setDestination(point: PlayerPosition | null): void {
+    if (this.#interiorEntryPending) return;
     if (this.resting && point) return;
     if (point === null) {
       if (this.#destination === null || this.#pendingCancel !== null) return;
@@ -839,34 +847,41 @@ export class NeighborhoodScene extends Phaser.Scene {
   }
 
   /**
-   * `true` si hay una ruta exterior activa (propia, pendiente de cancelar o
-   * confirmada por el servidor). Un interior no se abre con una ruta activa:
-   * el servidor la seguiría avanzando con tiempo real.
+   * `true` si hay una ruta exterior activa o trabajo exterior pendiente
+   * (propio, pendiente de cancelar, confirmado por el servidor o aún en la
+   * cadena del cliente). Un interior no se abre con ruta activa: el servidor
+   * la seguiría avanzando con tiempo real.
    */
   get hasActiveRoute(): boolean {
     return (
       this.#destination !== null ||
       this.#pendingCancel !== null ||
-      this.#client.state?.route?.status === 'active'
+      this.#client.state?.route?.status === 'active' ||
+      this.#client.hasPendingWork
     );
   }
 
   /**
-   * Cancela la ruta exterior en el servidor y espera la confirmación.
-   * Devuelve `true` solo si el servidor ya no tiene una ruta activa. La
-   * posición confirmada se conserva; el cliente no calcula ninguna posición.
+   * Barrera serializada de entrada: espera pasos cardinales en vuelo, destinos
+   * y cancelaciones previas, descarta trabajo exterior aún no enviado y
+   * confirma con el servidor que no queda una ruta activa. Devuelve `true`
+   * solo entonces. Las llamadas concurrentes se encadenan en orden.
    */
-  async cancelActiveRoute(): Promise<boolean> {
-    const hasRoute =
-      this.#client.state?.route?.status === 'active' ||
-      this.#destination !== null ||
-      this.#pendingCancel !== null;
-    if (hasRoute) {
-      this.#pendingCancel = null;
-      await this.#client.cancelTravel();
-    }
+  cancelActiveRoute(): Promise<boolean> {
+    this.#interiorEntryPending = true;
+    const run = this.#cancelChain.then(() => this.#settleRouteForInterior());
+    this.#cancelChain = run.then(
+      () => true,
+      () => true,
+    );
+    return run;
+  }
+
+  async #settleRouteForInterior(): Promise<boolean> {
+    const settled = await this.#client.settleForInteriorEntry();
     const route = this.#client.state?.route;
     if (route?.status === 'active') return false;
+    if (!settled) return false;
     if (this.#destination !== null || this.#pendingCancel !== null) {
       this.#pendingCancel = null;
       this.#clearDestination(
@@ -1217,10 +1232,11 @@ export class NeighborhoodScene extends Phaser.Scene {
       if (time - this.#lastIntent < INTENT_INTERVAL_MS) {
         return;
       }
-      // Un paso por confirmación: si la intención anterior sigue en vuelo no
-      // se encola otra. Mantener la tecla con red lenta llenaba la cola del
-      // cliente (queue_full) y dejaba de enviar pasos nuevos.
-      if ((this.#client.pending ?? 0) > 0) {
+      // Un paso por confirmación: si la intención anterior se está procesando
+      // (en cola o con petición en vuelo) no se encola otra. Mantener la tecla
+      // con red lenta llenaba la cola del cliente (queue_full). Un comando
+      // retenido tras fallo de transporte no bloquea: la tecla lo reanuda.
+      if (this.#client.processing) {
         return;
       }
       this.#lastIntent = time;

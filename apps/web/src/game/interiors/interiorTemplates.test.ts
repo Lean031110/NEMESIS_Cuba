@@ -334,6 +334,34 @@ describe('plantillas de interior reutilizables', () => {
     expect(findInteriorPath(layout, fromBelowCounter, { x: -5, y: 200 })).toBeNull();
     expect(findInteriorPath(layout, { x: 10, y: 10 }, fromBelowCounter)).toBeNull();
 
+    // Regresión: origen caminable junto al umbral de salida (a 0,5 px). La
+    // ruta hacia el interior no puede pisar el disparador de salida.
+    for (const id of INTERIOR_TEMPLATE_IDS) {
+      const room = buildInteriorLayout(id);
+      const exit = room.exitRect;
+      const fromNearExit = { x: exit.x + exit.width / 2, y: exit.y - 2.5 };
+      expect(isWalkable(room, fromNearExit.x, fromNearExit.y), `origen ${id}`).toBe(true);
+      expect(exitTriggered(room, fromNearExit.x, fromNearExit.y), `origen ${id}`).toBe(false);
+      const target = room.template.entry;
+      const safePath = findInteriorPath(room, fromNearExit, target);
+      expect(safePath, `sin ruta interior desde el umbral en ${id}`).not.toBeNull();
+      let previous = fromNearExit;
+      for (const point of safePath!) {
+        expect(isWalkableSegment(room, previous, point), `segmento ${id}`).toBe(true);
+        const distance = Math.hypot(point.x - previous.x, point.y - previous.y);
+        const samples = Math.max(1, Math.ceil(distance / 0.5));
+        for (let sample = 0; sample <= samples; sample += 1) {
+          const t = sample / samples;
+          const x = previous.x + (point.x - previous.x) * t;
+          const y = previous.y + (point.y - previous.y) * t;
+          expect(exitTriggered(room, x, y), `ruta ${id} cruza la salida en (${x}, ${y})`).toBe(
+            false,
+          );
+        }
+        previous = point;
+      }
+    }
+
     // Destino inalcanzable: un muro local separa por completo dos zonas.
     const divided = {
       ...layout,

@@ -13,6 +13,7 @@ import { GAME_ASSETS, metadataKey } from '../assets';
 import {
   INTERIOR_TEMPLATES,
   INTERIOR_TEMPLATE_IDS,
+  buildInteriorLayout,
   type InteriorAction,
   type InteriorTemplateId,
 } from './interiorTemplates';
@@ -453,6 +454,37 @@ describe('InteriorScene: movimiento y salidas', () => {
     expect(position.x).toBeLessThan(320);
     expect(position.y).toBeLessThan(406);
     expect(Number.isFinite(position.x) && Number.isFinite(position.y)).toBe(true);
+  });
+
+  it('un toque hacia el interior junto al umbral de salida no saca al personaje', () => {
+    const harness = createHarness();
+    harness.enter('bodega');
+    const start = harness.position();
+    const threshold = buildInteriorLayout('bodega').exitRect.y - 2;
+    const stepPx = (135 * 10) / 1000;
+    // Baja con pasos de 10 ms (1,35 px) hasta quedar a menos de un paso del
+    // umbral de salida, sin cruzarlo.
+    harness.setKey(phaserState.codes.DOWN, true);
+    for (let guard = 0; guard < 20; guard += 1) {
+      if (harness.position().y + stepPx >= threshold) break;
+      harness.step(1, 10);
+    }
+    harness.setKey(phaserState.codes.DOWN, false);
+    const nearExit = harness.position();
+    expect(nearExit.y).toBeGreaterThan(start.y);
+    expect(nearExit.y).toBeLessThan(threshold);
+    expect(harness.callbacks.onExit).not.toHaveBeenCalled();
+
+    // Toque hacia dentro: la ruta reconstruida no puede usar la celda del vano
+    // (y = 416) como primer waypoint ni cruzar el disparador.
+    harness.tap(320, 250);
+    harness.step(1);
+    expect(harness.callbacks.onExit).not.toHaveBeenCalled();
+    expect(harness.position().y).toBeLessThan(nearExit.y);
+    harness.step(12);
+    expect(harness.callbacks.onExit).not.toHaveBeenCalled();
+    expect(harness.position().y).toBeLessThan(nearExit.y);
+    harness.shutdown();
   });
 
   it('sale con Escape, con el botón y cruzando el vano de salida', () => {

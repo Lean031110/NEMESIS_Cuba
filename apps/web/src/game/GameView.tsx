@@ -229,7 +229,6 @@ export function GameView({
       if (enteringInteriorRef.current) return;
       enteringInteriorRef.current = true;
       void openInteriorAfterRouteCancel({
-        hasActiveRoute: () => scene.hasActiveRoute,
         cancelRoute: () => scene.cancelActiveRoute(),
         open: () => {
           const gameInstance = gameRef.current;

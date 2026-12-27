@@ -67,6 +67,41 @@ it('un toque fuera del barrio no detiene el seguimiento de la ruta aceptada', ()
   expect(client.refresh).toHaveBeenCalledOnce();
 });
 
+it('serializa la entrada, sella destinos y pasos durante la barrera y la libera al terminar', async () => {
+  let finish!: (settled: boolean) => void;
+  const barrier = new Promise<boolean>((resolve) => {
+    finish = resolve;
+  });
+  const client = {
+    state: { x: 2000, y: 2000, route: null },
+    hasPendingWork: true,
+    intend: vi.fn(),
+    travelTo: vi.fn(),
+    settleForInteriorEntry: vi.fn(() => barrier),
+  };
+  const scene = new NeighborhoodScene(client as unknown as AuthoritativeMovementClient);
+  const first = scene.cancelActiveRoute();
+  const second = scene.cancelActiveRoute();
+  await Promise.resolve();
+  // Las dos entradas concurrentes comparten la misma cadena serializada.
+  expect(client.settleForInteriorEntry).toHaveBeenCalledTimes(1);
+  expect(scene.hasActiveRoute).toBe(true);
+  // Mientras la entrada está pendiente no se aceptan destinos ni pasos.
+  scene.setDestination({ x: 3000, y: 2000 });
+  scene.manualStep('east');
+  expect(client.travelTo).not.toHaveBeenCalled();
+  expect(client.intend).not.toHaveBeenCalled();
+  finish(true);
+  await expect(first).resolves.toBe(true);
+  await expect(second).resolves.toBe(true);
+  expect(client.settleForInteriorEntry).toHaveBeenCalledTimes(2);
+  // Si la entrada falla o el interior se cierra, el exterior vuelve a aceptar pasos.
+  scene.setInteracting(true);
+  scene.setInteracting(false);
+  scene.manualStep('east');
+  expect(client.intend).toHaveBeenCalledExactlyOnceWith('east');
+});
+
 it('durante el descanso no envía pasos ni destinos y al despertar admite otra orden', () => {
   const client = {
     state: { x: 2000, y: 2000 },

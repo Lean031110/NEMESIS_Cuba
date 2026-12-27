@@ -92,6 +92,25 @@ export interface MovementApi {
   }): Promise<MoveApiResult>;
 }
 
+/**
+ * Estado real del trabajo exterior pendiente. Lo usan la escena y la barrera
+ * de entrada a interiores para no abrir un interior con mutaciones en vuelo.
+ */
+export interface PendingMovementWork {
+  /** Intenciones en cola más el comando cardinal en curso o retenido. */
+  readonly manual: number;
+  /** Hay una petición cardinal en vuelo (incluye la espera de reintento). */
+  readonly commandInFlight: boolean;
+  /** El comando cardinal quedó retenido tras agotar reintentos de transporte. */
+  readonly commandRetained: boolean;
+  /** Hay un destino pendiente o en vuelo. */
+  readonly destination: boolean;
+  /** Una mutación de la cadena serial está ejecutándose. */
+  readonly mutating: boolean;
+  /** Hay una lectura de avance en curso. */
+  readonly refreshing: boolean;
+}
+
 /** Intención pendiente: dirección y clave estable; sin secuencia todavía. */
 export interface PendingIntent {
   readonly direction: MovementDirection;
@@ -251,12 +270,145 @@ export class AuthoritativeMovementClient {
     return this.#queue.length + (this.#command === null ? 0 : 1);
   }
 
+  /**
+   * `true` si hay un paso manual procesándose ahora mismo (cola con trabajo o
+   * petición cardinal en vuelo). Un comando retenido tras un fallo de
+   * transporte no cuenta: no está procesándose y una tecla puede reanudarlo.
+   */
+  get processing(): boolean {
+    return this.#queue.length > 0 || (this.#command !== null && this.#running !== null);
+  }
+
+  /** Estado real de las operaciones exteriores pendientes. */
+  get pendingWork(): PendingMovementWork {
+    return {
+      manual: this.pending,
+      commandInFlight: this.#command !== null && this.#running !== null,
+      commandRetained: this.#command !== null && this.#running === null,
+      destination: this.#destinationRequest !== null || this.#destinationRunning !== null,
+      mutating: this.#mutating > 0,
+      refreshing: this.#refreshPromise !== null,
+    };
+  }
+
+  /** `true` si queda cualquier mutación o lectura exterior por resolver. */
+  get hasPendingWork(): boolean {
+    return (
+      this.pending > 0 ||
+      this.#destinationRequest !== null ||
+      this.#destinationRunning !== null ||
+      this.#mutating > 0 ||
+      this.#refreshPromise !== null
+    );
+  }
+
   /** Descarga el estado confirmado (aparición o recuperación tras reconectar). */
   async sync(): Promise<AuthoritativeState | null> {
     if (this.#disposed) {
       return null;
     }
     return this.#syncQuiet();
+  }
+
+  /**
+   * Reanuda un comando cardinal retenido tras un fallo de transporte. Usa la
+   * misma intención, clave y secuencia: no encola pasos nuevos ni duplica el
+   * movimiento si el servidor ya lo había aplicado. Sin comando retenido no
+   * hace nada.
+   */
+  resume(): Promise<void> {
+    if (this.#disposed) return Promise.resolve();
+    if (this.#command === null || this.#running !== null) return Promise.resolve();
+    if (this.#command.manualEpoch !== this.#manualEpoch) {
+      this.#command = null;
+      return Promise.resolve();
+    }
+    return this.#serialize(() => this.#pump());
+  }
+
+  /**
+   * Barrera serializada de entrada a un interior. Espera al paso cardinal en
+   * vuelo, a los destinos y cancelaciones anteriores y a la lectura en curso;
+   * descarta las intenciones y destinos que aún no se enviaron; confirma con
+   * el servidor que no queda una ruta activa y solo entonces devuelve `true`.
+   * Ninguna ruta puede activarse después de entrar por trabajo anterior.
+   */
+  settleForInteriorEntry(): Promise<boolean> {
+    if (this.#disposed || this.#state === null) return Promise.resolve(false);
+    this.#queue = [];
+    this.#destinationRequest = null;
+    this.#destinationCounter += 1;
+    this.#manualEpoch += 1;
+    const keyForRetry = (): string => {
+      this.#ordinal += 1;
+      return this.#keyFactory(this.#ordinal);
+    };
+    const run = async (): Promise<boolean> => {
+      for (let round = 0; round < 4 && !this.#disposed; round += 1) {
+        // Lo que haya llegado mientras se esperaba también se descarta: la
+        // entrada ya está en curso y ninguna ruta debe activarse después.
+        this.#queue = [];
+        if (this.#destinationRequest !== null) {
+          this.#destinationRequest = null;
+          this.#destinationCounter += 1;
+          this.#manualEpoch += 1;
+        }
+        // Al ejecutarse esta tarea ya no hay petición cardinal en vuelo; un
+        // comando retenido quedaría para después de entrar.
+        this.#command = null;
+        const state = this.#state;
+        if (state === null) return false;
+        if (state.route?.status === 'active') {
+          let cancelled = false;
+          for (let attempt = 0; attempt < 4 && !cancelled && !this.#disposed; attempt += 1) {
+            const current = this.#state;
+            if (current === null) break;
+            if (current.route?.status !== 'active') {
+              cancelled = true;
+              break;
+            }
+            const result = await this.#callDestination(() =>
+              this.#api.cancelDestination
+                ? this.#api.cancelDestination({
+                    sequence: current.sequence + 1,
+                    expectedVersion: current.version,
+                    idempotencyKey: keyForRetry(),
+                    signal: new AbortController().signal,
+                  })
+                : Promise.resolve({ kind: 'invalid' as const, reason: 'unavailable' }),
+            );
+            if (result.kind === 'ok') {
+              this.#accept(result.state);
+              cancelled = true;
+            } else if (result.kind === 'conflict') {
+              this.#accept(result.state);
+              await this.#syncQuiet();
+            } else if (result.kind === 'transport') {
+              this.#onTransportError?.(result.message);
+              await this.#syncQuiet();
+            } else {
+              this.#onRejected?.(result.kind === 'invalid' ? result.reason : result.kind);
+              return false;
+            }
+          }
+          if (!cancelled) return false;
+        }
+        // Confirmación independiente del servidor: no basta el estado local.
+        const confirmed = await this.#syncQuiet();
+        if (confirmed === null) return false;
+        if (confirmed.route?.status === 'active') continue;
+        if (
+          this.#queue.length === 0 &&
+          this.#command === null &&
+          this.#destinationRequest === null &&
+          this.#destinationRunning === null
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+    return this.#serialize(run);
   }
 
   /**
@@ -413,9 +565,23 @@ export class AuthoritativeMovementClient {
     if (this.#mutating > 0 || this.#destinationRequest !== null) {
       return Promise.resolve(this.#state);
     }
-    const run = this.#syncQuiet().finally(() => {
-      if (this.#refreshPromise === run) this.#refreshPromise = null;
-    });
+    const run = this.#syncQuiet()
+      .then(async (synced) => {
+        // Tras recuperar conectividad, un comando retenido debe poder seguir.
+        // Se libera la lectura antes de reanudar: `resume()` encola en la
+        // cadena serial, que espera a la lectura en curso y se bloquearía a sí
+        // misma si la promesa de `refresh` siguiera siendo esta.
+        if (synced !== null) {
+          if (this.#refreshPromise === run) this.#refreshPromise = null;
+          await this.resume();
+          // El comando reanudado pudo confirmar una versión más nueva.
+          return this.#state ?? synced;
+        }
+        return synced;
+      })
+      .finally(() => {
+        if (this.#refreshPromise === run) this.#refreshPromise = null;
+      });
     this.#refreshPromise = run;
     return run;
   }
@@ -441,74 +607,76 @@ export class AuthoritativeMovementClient {
   #pumpDestination(): Promise<void> {
     if (this.#destinationRunning !== null) return this.#destinationRunning;
     const run = async (): Promise<void> => {
-      try {
-        while (!this.#disposed && this.#destinationRequest !== null) {
-          const request = this.#destinationRequest;
-          if (this.#api.setDestination === undefined) {
-            this.#destinationRequest = null;
-            this.#onRejected?.('unavailable');
+      while (!this.#disposed && this.#destinationRequest !== null) {
+        const request = this.#destinationRequest;
+        if (this.#api.setDestination === undefined) {
+          this.#destinationRequest = null;
+          this.#onRejected?.('unavailable');
+          break;
+        }
+        const state = this.#state;
+        if (state === null) {
+          this.#destinationRequest = null;
+          this.#onRejected?.('not_synchronized');
+          break;
+        }
+        let retries = 0;
+        let done = false;
+        while (!done && !this.#disposed && retries <= 3) {
+          if (this.#destinationRequest === null || this.#destinationRequest.key !== request.key) {
+            // Un toque más reciente sustituye a este: no se envía el antiguo.
+            done = true;
             break;
           }
-          const state = this.#state;
-          if (state === null) {
-            this.#destinationRequest = null;
-            this.#onRejected?.('not_synchronized');
+          const current = this.#state;
+          if (current === null) {
+            done = true;
             break;
           }
-          let retries = 0;
-          let done = false;
-          while (!done && !this.#disposed && retries <= 3) {
-            if (this.#destinationRequest === null || this.#destinationRequest.key !== request.key) {
-              // Un toque más reciente sustituye a este: no se envía el antiguo.
-              done = true;
-              break;
-            }
-            const current = this.#state;
-            if (current === null) {
-              done = true;
-              break;
-            }
-            const result = await this.#callDestination(() =>
-              this.#api.setDestination!({
-                destination: { x: request.x, y: request.y },
-                sequence: current.sequence + 1,
-                expectedVersion: current.version,
-                idempotencyKey: request.key,
-                signal: new AbortController().signal,
-              }),
-            );
-            if (this.#disposed) return;
-            if (result.kind === 'ok') {
-              this.#accept(result.state);
-              done = true;
-            } else if (result.kind === 'conflict') {
-              this.#accept(result.state);
-              retries += 1;
-              await this.#syncQuiet();
-            } else if (result.kind === 'transport') {
-              this.#onTransportError?.(result.message);
-              retries += 1;
-              await delay(this.#retryDelayMs);
-              await this.#syncQuiet();
-            } else if (result.kind === 'invalid') {
-              this.#onRejected?.(result.reason);
-              done = true;
-            } else {
-              this.#onRejected?.(result.kind);
-              done = true;
-            }
-          }
-          if (this.#destinationRequest?.key === request.key) {
-            if (!done && !this.#disposed) this.#onRejected?.('not_synchronized');
-            this.#destinationRequest = null;
+          const result = await this.#callDestination(() =>
+            this.#api.setDestination!({
+              destination: { x: request.x, y: request.y },
+              sequence: current.sequence + 1,
+              expectedVersion: current.version,
+              idempotencyKey: request.key,
+              signal: new AbortController().signal,
+            }),
+          );
+          if (this.#disposed) return;
+          if (result.kind === 'ok') {
+            this.#accept(result.state);
+            done = true;
+          } else if (result.kind === 'conflict') {
+            this.#accept(result.state);
+            retries += 1;
+            await this.#syncQuiet();
+          } else if (result.kind === 'transport') {
+            this.#onTransportError?.(result.message);
+            retries += 1;
+            await delay(this.#retryDelayMs);
+            await this.#syncQuiet();
+          } else if (result.kind === 'invalid') {
+            this.#onRejected?.(result.reason);
+            done = true;
+          } else {
+            this.#onRejected?.(result.kind);
+            done = true;
           }
         }
-      } finally {
-        this.#destinationRunning = null;
+        if (this.#destinationRequest?.key === request.key) {
+          if (!done && !this.#disposed) this.#onRejected?.('not_synchronized');
+          this.#destinationRequest = null;
+        }
       }
     };
-    this.#destinationRunning = run();
-    return this.#destinationRunning;
+    // Igual que en `#pump`: la limpieza va en un `.finally` de la promesa ya
+    // asignada para que una ejecución síncrona no deje una promesa resuelta
+    // como "en vuelo".
+    const tracked = run().finally(() => {
+      if (this.#destinationRunning === tracked) this.#destinationRunning = null;
+    });
+    this.#destinationRunning = tracked;
+    return tracked;
   }
 
   #pump(): Promise<void> {
@@ -544,6 +712,12 @@ export class AuthoritativeMovementClient {
           };
         }
         const command = this.#command;
+        if (command.manualEpoch !== this.#manualEpoch) {
+          // La orden fue sustituida por un destino o una cancelación durante un
+          // reintento de transporte o una espera: no se envía.
+          this.#command = null;
+          continue;
+        }
         const controller = new AbortController();
         this.#controller = controller;
         let result: MoveApiResult;
