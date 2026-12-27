@@ -155,7 +155,7 @@ export const MARTA_BODEGA: DialoguePack = {
     n('marta-stock', 'economy.stock', 'economia', [
       v(
         'marta-stock-incoming',
-        'Hoy entró mercancía y todavía estoy organizando las cajas. Pregunta por lo que necesites, que te digo lo que hay de verdad.',
+        'Hoy se movió la mercancía y todavía estoy organizando las cajas. Pregunta por lo que necesites, que te digo lo que hay de verdad.',
         {
           when: [recentDelivery(), stock('available', 'abundant')],
           priority: 60,

@@ -27,6 +27,7 @@ import {
   type StockSignal,
 } from '@nemesis/dialogue';
 import { localMinuteOfWeek, resolveRoutineSlot, type NpcRoutine } from '@nemesis/npc';
+import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 import { weatherFor } from '@nemesis/environment';
 import type { NpcDialogueFacts, SaveDialogueTurnInput } from '@nemesis/game-store';
 
@@ -129,8 +130,8 @@ function activityFor(
 }
 
 function stockSignal(facts: NpcDialogueFacts): StockSignal {
-  if (facts.provisions.length === 0) return 'unknown';
-  const units = facts.provisions.reduce((sum, item) => sum + item.units, 0);
+  if (facts.products.length === 0) return 'unknown';
+  const units = facts.products.reduce((sum, item) => sum + item.stockUnits, 0);
   if (units <= 0) return 'empty';
   if (units < 10) return 'scarce';
   if (units < 50) return 'available';
@@ -193,9 +194,10 @@ export function buildDialogueContext(input: {
     .filter((product) => product.stockUnits <= 0)
     .map((product) => product.displayName)
     .slice(0, 8);
-  const recentDelivery = input.facts.provisions.some(
-    (provision) => input.nowMs - provision.updatedAtMs <= 6 * 3_600_000,
+  const recentDelivery = input.facts.products.some(
+    (product) => input.nowMs - product.updatedAtMs <= 6 * 3_600_000,
   );
+  const place = FIRST_NEIGHBORHOOD.places.find((item) => item.id === input.facts.placeId);
   return {
     worldId: input.worldId,
     conversationId: `${input.worldId}:${input.playerId}:${input.facts.npcId}`,
@@ -224,9 +226,9 @@ export function buildDialogueContext(input: {
     },
     place: {
       placeId: input.facts.placeId,
-      name: humanizePlace(input.facts.placeId),
-      kind: 'barrio',
-      services: [],
+      name: place?.name ?? humanizePlace(input.facts.placeId),
+      kind: place?.kind ?? 'barrio',
+      services: place === undefined ? [] : [place.actionLabel],
     },
     economy: {
       stock,
@@ -239,7 +241,7 @@ export function buildDialogueContext(input: {
       shortages,
     },
     events: eventsFor(input.facts, input.nowMs),
-    work: null,
+    work: input.facts.work ?? null,
     weather: (() => {
       const weather = weatherFor({ worldId: input.worldId, nowMs: input.nowMs });
       return {

@@ -178,6 +178,66 @@ describe('API de diálogo NPC', () => {
     expect(response.json()).toEqual({ error: 'not_nearby' });
   });
 
+  it('usa existencias del mercado, no la despensa personal del NPC', () => {
+    const context = buildDialogueContext({
+      worldId: WORLD,
+      playerId: PLAYER,
+      facts: facts({
+        provisions: [{ productId: 'arroz', units: 40, updatedAtMs: NOW - 30 * 60_000 }],
+        products: [
+          {
+            productId: 'arroz',
+            displayName: 'Arroz',
+            priceMinor: 2_500,
+            stockUnits: 0,
+            updatedAtMs: NOW - 7 * HOUR,
+          },
+        ],
+      }),
+      memory: emptyMemory(NOW),
+      nowMs: NOW,
+    });
+    expect(context.economy.stock).toBe('empty');
+    expect(context.economy.recentDelivery).toBe(false);
+  });
+
+  it('marca entrega reciente cuando el catálogo se movió hace menos de seis horas', () => {
+    const context = buildDialogueContext({
+      worldId: WORLD,
+      playerId: PLAYER,
+      facts: facts({
+        products: [
+          {
+            productId: 'arroz',
+            displayName: 'Arroz',
+            priceMinor: 2500,
+            stockUnits: 12,
+            updatedAtMs: NOW - HOUR,
+          },
+        ],
+      }),
+      memory: emptyMemory(NOW),
+      nowMs: NOW,
+    });
+    expect(context.economy.recentDelivery).toBe(true);
+  });
+
+  it('expone vacantes y servicios reales del lugar', () => {
+    const context = buildDialogueContext({
+      worldId: WORLD,
+      playerId: PLAYER,
+      facts: facts({
+        work: { vacancies: 2, professions: ['dependienta'], wageMinor: 1_500 },
+      }),
+      memory: emptyMemory(NOW),
+      nowMs: NOW,
+    });
+    expect(context.work?.vacancies).toBe(2);
+    expect(context.place?.name).toBe('Bodega La Esquina');
+    expect(context.place?.kind).toBe('bodega');
+    expect(context.place?.services.length).toBeGreaterThan(0);
+  });
+
   it('compone el clima determinista del mundo en el contexto', () => {
     const context = buildDialogueContext({
       worldId: WORLD,

@@ -15,6 +15,7 @@ import {
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
 import { NpcDialogueStore, DialogueConflictError } from '../../packages/game-store/dist/index.js';
+import { DialoguePresenceStore } from '../../services/api/dist/dialoguePresence.js';
 import { emptyMemory } from '../../packages/dialogue/dist/index.js';
 
 const WORLD = 'dialogue-lab';
@@ -56,6 +57,24 @@ try {
       [WORLD],
     );
     await client.query(
+      `INSERT INTO economy_company
+         (world_id, company_id, display_name, ownership, status, sector)
+       VALUES ($1, 'bodega_company', 'Bodega La Esquina', 'state', 'active', 'comercio')`,
+      [WORLD],
+    );
+    await client.query(
+      `INSERT INTO economy_job
+         (world_id, job_id, company_id, profession, positions, filled, wage_minor)
+       VALUES ($1, 'job-dialogue-dependienta', 'bodega_company', 'dependienta', 2, 0, 1500)`,
+      [WORLD],
+    );
+    await client.query(
+      `INSERT INTO economy_job
+         (world_id, job_id, company_id, profession, positions, filled, wage_minor, status)
+       VALUES ($1, 'job-dialogue-lleno', 'bodega_company', 'almacenero', 1, 1, 1800, 'filled')`,
+      [WORLD],
+    );
+    await client.query(
       `INSERT INTO account (account_id, username, username_normalized, email,
                             email_normalized, password_hash)
        VALUES (gen_random_uuid(), 'dialogue_player', 'dialogue_player',
@@ -72,6 +91,34 @@ try {
        VALUES ($1, $2, $3, 'friend')`,
       [WORLD, PLAYER, NPC],
     );
+    await client.query(
+      `INSERT INTO world_player_state
+         (world_id, player_id, x_milli, y_milli, facing, last_move_at_ms)
+       VALUES ($1, $2, 5500, 5700, 'south', $3)`,
+      [WORLD, PLAYER, NOW],
+    );
+    await client.query(
+      `INSERT INTO player_presence (presence_id, character_id, expires_at)
+       VALUES (gen_random_uuid(), $1::uuid, now() + interval '5 minutes')`,
+      [PLAYER],
+    );
+
+    const presence = new DialoguePresenceStore({ pool });
+    assert.equal(
+      await presence.isPlayerAtPlace(WORLD, PLAYER, 'bodega-la-esquina'),
+      true,
+      'la presencia autoritativa acepta al jugador dentro del radio',
+    );
+    assert.equal(
+      await presence.isPlayerAtPlace(WORLD, PLAYER, 'mercado-agro'),
+      false,
+      'la presencia no acepta un lugar lejano',
+    );
+    assert.equal(
+      await presence.isPlayerAtPlace(WORLD, PLAYER, 'lugar-inexistente'),
+      false,
+      'un lugar desconocido no habilita diálogo',
+    );
 
     const store = new NpcDialogueStore(pool);
     assert.equal(await store.load(WORLD, PLAYER, NPC, NOW), null);
@@ -85,6 +132,8 @@ try {
     assert.equal(facts.relationshipKind, 'friend');
     assert.equal(facts.provisions.length, 2);
     assert.equal(facts.products[0]?.priceMinor, 2500);
+    assert.equal(facts.work?.vacancies, 2, 'las vacantes salen del catálogo laboral real');
+    assert.deepEqual(facts.work?.professions, ['dependienta']);
 
     const memory = {
       ...emptyMemory(NOW),

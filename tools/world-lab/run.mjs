@@ -115,6 +115,34 @@ try {
       assert.ok(report.claimed >= 6, 'se procesan todos los NPC del barrio');
     }
 
+    const employmentBefore = (await npcEconomy.listEmployment(WORLD)).length;
+    await client.query(
+      `DELETE FROM economy_employment
+        WHERE world_id = $1 AND worker_kind = 'npc' AND worker_id = 'npc-marta-bodega'`,
+      [WORLD],
+    );
+    const concurrentEmployment = await Promise.all([
+      npcEconomy.ensureEmployment(WORLD),
+      npcEconomy.ensureEmployment(WORLD),
+    ]);
+    assert.equal(
+      concurrentEmployment.reduce((sum, value) => sum + value, 0),
+      1,
+      'dos worker concurrentes cubren una sola plaza vacante',
+    );
+    assert.equal(
+      (await npcEconomy.listEmployment(WORLD)).length,
+      employmentBefore,
+      'la plantilla no crece al repetir ensureEmployment',
+    );
+    const martaJobs = await client.query(
+      `SELECT count(*)::int AS total FROM economy_employment
+        WHERE world_id = $1 AND worker_kind = 'npc' AND worker_id = 'npc-marta-bodega'
+          AND status = 'active'`,
+      [WORLD],
+    );
+    assert.equal(martaJobs.rows[0].total, 1, 'Marta conserva un solo empleo activo');
+
     const payroll = await economyWorld.runPayrollCycle(WORLD, '2026-12-25');
     assert.ok(payroll.companies >= 1, 'la empresa de servicios ejecuta nómina');
     const payrollLines = await client.query(
@@ -201,6 +229,28 @@ try {
       [WORLD, 'npc-marta-bodega'],
     );
     assert.ok(stocked.rows[0].units >= 1, 'la provisión comprada queda en inventario');
+
+    // Idempotencia concurrente de compra: dos compradores del mismo ciclo no
+    // pueden duplicar provisión ni asiento.
+    await client.query(`UPDATE npc_provision SET units = 0 WHERE world_id = $1 AND npc_id = $2`, [
+      WORLD,
+      'npc-marta-bodega',
+    ]);
+    const concurrentBuy = await Promise.all([
+      npcEconomy.buyProvisions(WORLD, 'npc-marta-bodega', 'arroz', 'concurrent-buy'),
+      npcEconomy.buyProvisions(WORLD, 'npc-marta-bodega', 'arroz', 'concurrent-buy'),
+    ]);
+    assert.equal(
+      concurrentBuy.filter((item) => item !== null).length,
+      1,
+      'solo una compra concurrente del mismo ciclo se confirma',
+    );
+    const concurrentPurchaseRows = await client.query(
+      `SELECT count(*)::int AS total FROM npc_purchase
+        WHERE world_id = $1 AND idempotency_key = $2`,
+      [WORLD, `npc:buy:${WORLD}:npc-marta-bodega:concurrent-buy`],
+    );
+    assert.equal(concurrentPurchaseRows.rows[0].total, 1, 'la clave de compra es única');
 
     const overview = await autonomy.worldOverview(WORLD);
     assert.equal(overview.employed, 4);
@@ -426,11 +476,24 @@ try {
 
     // Estado virtual: cartera determinista, cola reglada y legitimidad medida.
     const stateStore = new StateIntelligenceStore({ pool });
+    const ledgerBeforePolicy = await client.query(
+      `SELECT count(*)::int AS total FROM economy_posting WHERE world_id = $1`,
+      [WORLD],
+    );
     const policy = await stateStore.runPolicyCycle(WORLD, 'state:test:1', fakeNow);
     assert.ok(policy.plan.budgetMinor > 0, 'la Tesorería financia una cartera');
     assert.ok(policy.plan.funded.length >= 1, 'la cartera financia al menos una política');
     const samePolicy = await stateStore.runPolicyCycle(WORLD, 'state:test:1', fakeNow + 1);
     assert.deepEqual(samePolicy.plan, policy.plan, 'repetir la ventana no cambia la cartera');
+    const ledgerAfterPolicy = await client.query(
+      `SELECT count(*)::int AS total FROM economy_posting WHERE world_id = $1`,
+      [WORLD],
+    );
+    assert.equal(
+      ledgerAfterPolicy.rows[0].total,
+      ledgerBeforePolicy.rows[0].total,
+      'planificar políticas no debita el ledger',
+    );
 
     const submitted = await stateStore.submitRequest(
       {

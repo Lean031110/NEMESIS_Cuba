@@ -65,6 +65,12 @@ export interface NpcDialogueFacts {
   }[];
   readonly playerDisplayName: string | null;
   readonly relationshipKind: 'friend' | 'neighbor' | 'blocked' | null;
+  /** Vacantes reales del mundo; null si el catálogo laboral no está disponible. */
+  readonly work?: {
+    readonly vacancies: number;
+    readonly professions: readonly string[];
+    readonly wageMinor: number | null;
+  } | null;
 }
 
 interface SessionRow {
@@ -238,7 +244,7 @@ export class NpcDialogueStore {
     const npc = npcResult.rows[0];
     if (npc === undefined) return null;
 
-    const [provisions, products, player, relationship] = await Promise.all([
+    const [provisions, products, player, relationship, work] = await Promise.all([
       this.#pool.query<ProvisionRow>(
         `SELECT product_id, units, updated_at FROM npc_provision
           WHERE world_id = $1 AND npc_id = $2 ORDER BY product_id`,
@@ -265,6 +271,18 @@ export class NpcDialogueStore {
           LIMIT 1`,
         [worldId, playerId, npcId],
       ),
+      this.#pool.query<{
+        vacancies: string | number;
+        professions: string[] | null;
+        wage_minor: string | number | null;
+      }>(
+        `SELECT COALESCE(SUM(GREATEST(positions - filled, 0)), 0)::int AS vacancies,
+                array_agg(DISTINCT profession ORDER BY profession) AS professions,
+                MIN(wage_minor)::text AS wage_minor
+           FROM economy_job
+          WHERE world_id = $1 AND status <> 'closed' AND positions > filled`,
+        [worldId],
+      ),
     ]);
 
     return {
@@ -288,6 +306,17 @@ export class NpcDialogueStore {
       })),
       playerDisplayName: player.rows[0]?.name ?? null,
       relationshipKind: relationship.rows[0]?.kind ?? null,
+      work: (() => {
+        const row = work.rows[0];
+        if (row === undefined) return null;
+        const vacancies = asInt(row.vacancies, 'work.vacancies');
+        if (vacancies === 0) return null;
+        return {
+          vacancies,
+          professions: row.professions ?? [],
+          wageMinor: row.wage_minor === null ? null : asInt(row.wage_minor, 'work.wage_minor'),
+        };
+      })(),
     };
   }
 }

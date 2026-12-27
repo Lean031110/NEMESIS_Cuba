@@ -152,6 +152,38 @@ export class NpcEconomyStore {
     return this.#withTransaction(async (client) => {
       let created = 0;
       for (const [npcId, jobId] of Object.entries(NPC_JOB_ASSIGNMENTS)) {
+        // El bloqueo del puesto serializa dos workers que intentan ocupar la
+        // última plaza. Sin él ambos podrían leer el mismo `filled` y superar
+        // `positions` con dos inserciones distintas.
+        const job = await client.query<{ positions: string | number }>(
+          `SELECT positions
+             FROM economy_job
+            WHERE world_id = $1 AND job_id = $2 AND status <> 'closed'
+            FOR UPDATE`,
+          [worldId, jobId],
+        );
+        const jobRow = job.rows[0];
+        if (jobRow === undefined) continue;
+        const used = await client.query<{ used: string | number }>(
+          `SELECT COALESCE(SUM(positions), 0) AS used
+             FROM economy_employment
+            WHERE world_id = $1 AND job_id = $2 AND status = 'active'`,
+          [worldId, jobId],
+        );
+        if (
+          asInt(used.rows[0]?.used ?? 0, 'employment.used') >=
+          asInt(jobRow.positions, 'job.positions')
+        ) {
+          await client.query(
+            `UPDATE economy_job
+                SET filled = $3::int,
+                    status = CASE WHEN $3::int >= positions THEN 'filled' ELSE 'open' END,
+                    updated_at = now()
+              WHERE world_id = $1 AND job_id = $2 AND status <> 'closed'`,
+            [worldId, jobId, asInt(jobRow.positions, 'job.positions')],
+          );
+          continue;
+        }
         const inserted = await client.query(
           `INSERT INTO economy_employment
              (world_id, employment_id, job_id, worker_kind, worker_id, positions,
@@ -421,19 +453,14 @@ export class NpcEconomyStore {
       },
       [wallet, market],
     );
-    await client.query(
-      `INSERT INTO npc_provision (world_id, npc_id, product_id, units, unit_price_minor)
-       VALUES ($1, $2, $3, 1, $4)
-       ON CONFLICT (world_id, npc_id, product_id) DO UPDATE
-         SET units = npc_provision.units + 1, updated_at = now()`,
-      [worldId, npcId, productId, price],
-    );
     const purchaseId = randomUUID();
-    await client.query(
+    const purchase = await client.query<{ purchase_id: string }>(
       `INSERT INTO npc_purchase
          (world_id, purchase_id, npc_id, product_id, units, unit_price_minor,
           total_minor, idempotency_key, journal_id)
-       VALUES ($1, $2, $3, $4, 1, $5, $5, $6, $7)`,
+       VALUES ($1, $2, $3, $4, 1, $5, $5, $6, $7)
+       ON CONFLICT (world_id, idempotency_key) DO NOTHING
+       RETURNING purchase_id`,
       [
         worldId,
         purchaseId,
@@ -443,6 +470,14 @@ export class NpcEconomyStore {
         `npc:buy:${worldId}:${npcId}:${cycleKey}`,
         journalId,
       ],
+    );
+    if (purchase.rows[0] === undefined) return null;
+    await client.query(
+      `INSERT INTO npc_provision (world_id, npc_id, product_id, units, unit_price_minor)
+       VALUES ($1, $2, $3, 1, $4)
+       ON CONFLICT (world_id, npc_id, product_id) DO UPDATE
+         SET units = npc_provision.units + 1, updated_at = now()`,
+      [worldId, npcId, productId, price],
     );
     const refreshed = await this.#npcWallet(client, worldId, npcId);
     return {
@@ -548,8 +583,8 @@ export class NpcEconomyStore {
   ): Promise<string> {
     const existing = await client.query<{ id: string }>(
       `SELECT id FROM economy_journal
-        WHERE world_id = $1 AND idempotency_key = $2`,
-      [worldId, draft.idempotencyKey],
+        WHERE world_id = $1 AND actor_id = $2 AND idempotency_key = $3`,
+      [worldId, draft.actorId, draft.idempotencyKey],
     );
     if (existing.rows[0] !== undefined) return existing.rows[0].id;
 
@@ -558,10 +593,12 @@ export class NpcEconomyStore {
     );
     const validated = validateJournal(draft, map);
     const journalId = randomUUID();
-    await client.query(
+    const inserted = await client.query<{ id: string }>(
       `INSERT INTO economy_journal
          (world_id, id, idempotency_key, operation, rule_set, actor_id, memo)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (world_id, actor_id, idempotency_key) DO NOTHING
+       RETURNING id`,
       [
         worldId,
         journalId,
@@ -572,6 +609,17 @@ export class NpcEconomyStore {
         draft.memo ?? '',
       ],
     );
+    const insertedId = inserted.rows[0]?.id;
+    if (insertedId === undefined) {
+      const raced = await client.query<{ id: string }>(
+        `SELECT id FROM economy_journal
+          WHERE world_id = $1 AND actor_id = $2 AND idempotency_key = $3`,
+        [worldId, draft.actorId, draft.idempotencyKey],
+      );
+      const racedId = raced.rows[0]?.id;
+      if (racedId === undefined) throw new Error('journal_idempotency_race');
+      return racedId;
+    }
     for (const line of validated.lines) {
       await client.query(
         `INSERT INTO economy_posting
@@ -606,7 +654,7 @@ export class NpcEconomyStore {
         throw new EconomyError('insufficient_funds', `cuenta ${accountId} sin fondos`);
       }
     }
-    return journalId;
+    return insertedId;
   }
 
   async #bootstrapped(client: PoolClient, worldId: string): Promise<boolean> {
