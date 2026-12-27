@@ -4,6 +4,7 @@ import {
   INTERIOR_BODEGA_CAMAGUEY,
   INTERIOR_CONSULTORIO_CAMAGUEY,
   NUEVITAS_NEIGHBORHOOD,
+  CESPEDES_NEIGHBORHOOD,
   AUTHORITATIVE_NEIGHBORHOODS,
   isAuthoritativeSceneId,
   authoritativeNeighborhoodById,
@@ -53,7 +54,7 @@ describe('barrio Camagüey (geometría autoritativa sintética)', () => {
     }
   });
 
-  it('registra el piloto, Camagüey, sus interiores B3 y Nuevitas como zonas autoritativas', () => {
+  it('registra el piloto, Camagüey, B3, Nuevitas y Céspedes como zonas autoritativas', () => {
     expect(AUTHORITATIVE_NEIGHBORHOODS.map((zone) => zone.id).sort()).toEqual(
       [
         FIRST_NEIGHBORHOOD.id,
@@ -61,6 +62,7 @@ describe('barrio Camagüey (geometría autoritativa sintética)', () => {
         INTERIOR_BODEGA_CAMAGUEY.id,
         INTERIOR_CONSULTORIO_CAMAGUEY.id,
         NUEVITAS_NEIGHBORHOOD.id,
+        CESPEDES_NEIGHBORHOOD.id,
       ].sort(),
     );
     expect(isAuthoritativeSceneId('barrio-camaguey-sintetico')).toBe(true);
@@ -68,9 +70,11 @@ describe('barrio Camagüey (geometría autoritativa sintética)', () => {
     expect(isAuthoritativeSceneId('interior-bodega-camaguey')).toBe(true);
     expect(isAuthoritativeSceneId('interior-consultorio-camaguey')).toBe(true);
     expect(isAuthoritativeSceneId('barrio-nuevitas-sintetico')).toBe(true);
+    expect(isAuthoritativeSceneId(CESPEDES_NEIGHBORHOOD.id)).toBe(true);
     expect(isAuthoritativeSceneId('zona-comercial-sintetica')).toBe(false);
     expect(authoritativeNeighborhoodById('barrio-camaguey-sintetico')).toBe(CAMAGUEY_NEIGHBORHOOD);
     expect(authoritativeNeighborhoodById('barrio-nuevitas-sintetico')).toBe(NUEVITAS_NEIGHBORHOOD);
+    expect(authoritativeNeighborhoodById(CESPEDES_NEIGHBORHOOD.id)).toBe(CESPEDES_NEIGHBORHOOD);
     expect(authoritativeNeighborhoodById('interior-bodega-camaguey')).toBe(
       INTERIOR_BODEGA_CAMAGUEY,
     );
@@ -111,6 +115,29 @@ describe('barrio Camagüey (geometría autoritativa sintética)', () => {
   it('rechaza destinos dentro de un edificio', () => {
     const zone = CAMAGUEY_NEIGHBORHOOD;
     expect(findPath(zone, zone.spawn, { x: 100, y: 80 })).toBeNull();
+  });
+
+  it('Céspedes tiene spawn libre y es transitable hasta cada lugar', () => {
+    const zone = CESPEDES_NEIGHBORHOOD;
+    expect(zone.id).toBe('barrio-cespedes-sintetico');
+    expect(zone.municipality).toBe('Carlos Manuel de Céspedes');
+    expect(zone.testOnly).toBe(true);
+    expect(zone.obstacles).toHaveLength(6);
+    expect(zone.places).toHaveLength(7);
+    for (const obstacle of zone.obstacles) {
+      const inside =
+        zone.spawn.x >= obstacle.x &&
+        zone.spawn.x < obstacle.x + obstacle.width &&
+        zone.spawn.y >= obstacle.y &&
+        zone.spawn.y < obstacle.y + obstacle.height;
+      expect(inside).toBe(false);
+    }
+    for (const place of zone.places) {
+      const path = findPath(zone, zone.spawn, { x: place.x, y: place.y });
+      expect(path, `ruta a ${place.id}`).not.toBeNull();
+      expect(path![0]).toEqual({ x: zone.spawn.x, y: zone.spawn.y });
+      expect(path![path!.length - 1]).toEqual({ x: place.x, y: place.y });
+    }
   });
 
   it('Nuevitas es transitable desde su spawn hasta cada lugar', () => {

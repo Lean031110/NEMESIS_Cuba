@@ -1289,6 +1289,230 @@
           "app": "profile"
         }
       ]
+    },
+    {
+      "sceneId": "barrio-cespedes-sintetico",
+      "templateId": "urban-base",
+      "environmentProfile": "INLAND",
+      "territoryId": "cu-camaguey-carlos-m-de-cespedes",
+      "synthetic": true,
+      "status": "draft",
+      "size": {
+        "width": 480,
+        "height": 360
+      },
+      "pixelsPerUnit": 1,
+      "ground": {
+        "kind": "urban-earth",
+        "dirtEdge": true
+      },
+      "roads": [
+        {
+          "id": "camino-principal-cespedes",
+          "orientation": "horizontal",
+          "at": 165,
+          "width": 32,
+          "sidewalk": 6
+        },
+        {
+          "id": "calle-plaza-cespedes",
+          "orientation": "vertical",
+          "at": 290,
+          "width": 32,
+          "sidewalk": 6
+        }
+      ],
+      "parks": [
+        {
+          "id": "plaza-cespedes-parque",
+          "x": 250,
+          "y": 135
+        }
+      ],
+      "buildings": [
+        {
+          "id": "edificio-bodega-cespedes",
+          "archetype": "bodega",
+          "x": 48,
+          "y": 55,
+          "width": 85,
+          "height": 55
+        },
+        {
+          "id": "edificio-consultorio-cespedes",
+          "archetype": "consultorio",
+          "x": 165,
+          "y": 55,
+          "width": 80,
+          "height": 55
+        },
+        {
+          "id": "edificio-escuela-cespedes",
+          "archetype": "escuela",
+          "x": 345,
+          "y": 55,
+          "width": 90,
+          "height": 60
+        },
+        {
+          "id": "edificio-mercado-cespedes",
+          "archetype": "mercado",
+          "x": 50,
+          "y": 215,
+          "width": 95,
+          "height": 55
+        },
+        {
+          "id": "edificio-casa-cespedes",
+          "archetype": "casa",
+          "x": 165,
+          "y": 220,
+          "width": 72,
+          "height": 50
+        },
+        {
+          "id": "edificio-delegacion-cespedes",
+          "archetype": "delegacion",
+          "x": 345,
+          "y": 215,
+          "width": 90,
+          "height": 58
+        }
+      ],
+      "decorations": [
+        {
+          "kind": "tree",
+          "x": 28,
+          "y": 325,
+          "variant": 1
+        },
+        {
+          "kind": "tree",
+          "x": 445,
+          "y": 325,
+          "variant": 2
+        },
+        {
+          "kind": "tree",
+          "x": 30,
+          "y": 125,
+          "variant": 3
+        },
+        {
+          "kind": "tree",
+          "x": 445,
+          "y": 135,
+          "variant": 4
+        },
+        {
+          "kind": "palm",
+          "x": 265,
+          "y": 58,
+          "variant": 5
+        },
+        {
+          "kind": "lamp",
+          "x": 150,
+          "y": 180
+        },
+        {
+          "kind": "lamp",
+          "x": 330,
+          "y": 180
+        },
+        {
+          "kind": "car",
+          "x": 225,
+          "y": 185,
+          "color": 4169100
+        },
+        {
+          "kind": "clothesline",
+          "x": 205,
+          "y": 315
+        },
+        {
+          "kind": "crates",
+          "x": 42,
+          "y": 295
+        },
+        {
+          "kind": "cart",
+          "x": 270,
+          "y": 305
+        },
+        {
+          "kind": "domino",
+          "x": 250,
+          "y": 135
+        }
+      ],
+      "coastal": [],
+      "interactionPoints": [
+        {
+          "id": "bodega-cespedes",
+          "locationId": "bodega-cespedes",
+          "x": 90,
+          "y": 120,
+          "radius": 28,
+          "label": "Bodega del Poblado",
+          "app": "economy"
+        },
+        {
+          "id": "consultorio-cespedes",
+          "locationId": "consultorio-cespedes",
+          "x": 205,
+          "y": 120,
+          "radius": 28,
+          "label": "Consultorio del Poblado",
+          "app": "profile"
+        },
+        {
+          "id": "escuela-cespedes",
+          "locationId": "escuela-cespedes",
+          "x": 390,
+          "y": 125,
+          "radius": 28,
+          "label": "Escuela del Poblado",
+          "app": "missions"
+        },
+        {
+          "id": "plaza-cespedes",
+          "locationId": "plaza-cespedes",
+          "x": 250,
+          "y": 135,
+          "radius": 34,
+          "label": "Plaza del Poblado",
+          "app": "social"
+        },
+        {
+          "id": "mercado-cespedes",
+          "locationId": "mercado-cespedes",
+          "x": 98,
+          "y": 288,
+          "radius": 30,
+          "label": "Mercado Agropecuario",
+          "app": "economy"
+        },
+        {
+          "id": "casa-cespedes",
+          "locationId": "casa-cespedes",
+          "x": 205,
+          "y": 288,
+          "radius": 28,
+          "label": "Casa del Poblado",
+          "app": "chat"
+        },
+        {
+          "id": "delegacion-cespedes",
+          "locationId": "delegacion-cespedes",
+          "x": 390,
+          "y": 290,
+          "radius": 30,
+          "label": "Delegación Municipal",
+          "app": "profile"
+        }
+      ]
     }
   ]
 }

@@ -102,3 +102,28 @@ expansión municipal (3001–3013).
 - No declara ninguna escena como cartografía real de Camagüey.
 - Los assets C1 están en `draft`: no son arte aprobado hasta revisión del
   propietario (el test del registro lo exige).
+
+## 7. EXP-2 — Carlos Manuel de Céspedes (3001): evidencia y límites
+
+La nomenclatura del municipio y su código se toman del cuadro de la ONEI citado
+en §1 (DPA), y el identificador canónico es
+`cu-camaguey-carlos-m-de-cespedes`. El perfil de diseño rural/agrícola es una
+clasificación de juego, no una afirmación de uso de suelo oficial.
+
+Como referencia temática secundaria, la página de EcuRed sobre la localidad
+cabecera «Céspedes»
+(https://www.ecured.cu/C%C3%A9spedes_(Carlos_Manuel_de_C%C3%A9spedes), consulta
+2026-12-23) describe agricultura, ganadería y actividad cañera. También relata
+la llegada del ferrocarril Ciego de Ávila–Camagüey en 1901–1902 y un acuerdo de
+urbanización en 1913 con ocho calles, doce manzanas y una plaza. Estos pasajes
+no son una fuente cartográfica ni una verificación independiente: orientan
+únicamente una identidad rural/agrícola genérica. No se trasladan su trazado,
+estación, central azucarero, coordenadas ni distancias a la escena.
+
+La consulta a https://onei.gob.cu/30-camaguey no produjo contenido extraíble en
+esta revisión; no se atribuye a esa página ningún dato adicional. La escena
+`barrio-cespedes-sintetico` es íntegramente sintética, interior (`INLAND`) y de
+escala jugable común (480 × 360); el camino, la plaza, las viviendas, los
+servicios y los objetos de ambientación son una composición procedural
+inventada, no una reconstrucción del poblado ni del municipio. Usa arquetipos
+compartidos y no consume generaciones PixelLab.

@@ -30,6 +30,17 @@ export const TERRITORY_SCENE_LINKS: readonly TerritorySceneLink[] = Object.freez
     note: 'Escena sintetica del piloto de Camaguey (municipio 3008) con geometria autoritativa en el dominio y paridad comprobada; no representa cartografia real. Es navegable en cliente y servidor desde D/E2.',
   }),
   Object.freeze({
+    territoryId: 'cu-camaguey-carlos-m-de-cespedes',
+    sceneId: 'barrio-cespedes-sintetico',
+    label: 'Poblado Céspedes (escena sintética en desarrollo)',
+    environmentProfile: 'INLAND',
+    synthetic: true,
+    inDevelopment: true,
+    published: false,
+    verified: false,
+    note: 'Zona rural/agrícola sintética del municipio Carlos Manuel de Céspedes (3001), con geometría autoritativa y paridad comprobada; no reproduce cartografía, trazado, límites ni ubicaciones reales.',
+  }),
+  Object.freeze({
     territoryId: 'cu-camaguey-nuevitas',
     sceneId: 'barrio-nuevitas-sintetico',
     label: 'Barrio Nuevitas (escena costera sintetica en desarrollo)',

@@ -12,8 +12,8 @@ import type { TerritorySceneLink } from './types';
  * - El perfil ambiental se declara por escena (VIS-001), no por provincia.
  * - Una escena sintética solo se enlaza a un territorio real si tiene
  *   geometría autoritativa en `@nemesis/domain` con paridad comprobada por
- *   el exportador (hoy: el piloto de La Habana, `barrio-camaguey-sintetico`,
- *   sus interiores B3 y `barrio-nuevitas-sintetico`).
+ *   el exportador (hoy: el piloto de La Habana, sus interiores B3 y las zonas
+ *   municipales de Camagüey 3008, Nuevitas 3005 y Céspedes 3001).
  *   El enlace lo exige la paridad territorial: su `territoryId` debe ser el
  *   mismo que el `territoryId` canónico de la escena.
  *
@@ -44,6 +44,17 @@ export const TERRITORY_SCENE_LINKS: readonly TerritorySceneLink[] = Object.freez
     published: false,
     verified: false,
     note: 'Escena sintetica del piloto de Camaguey (municipio 3008) con geometria autoritativa en el dominio y paridad comprobada; no representa cartografia real. Es navegable en cliente y servidor desde D/E2.',
+  }),
+  Object.freeze({
+    territoryId: 'cu-camaguey-carlos-m-de-cespedes',
+    sceneId: 'barrio-cespedes-sintetico',
+    label: 'Poblado Céspedes (escena sintética en desarrollo)',
+    environmentProfile: 'INLAND',
+    synthetic: true,
+    inDevelopment: true,
+    published: false,
+    verified: false,
+    note: 'Zona rural/agrícola sintética del municipio Carlos Manuel de Céspedes (3001), con geometría autoritativa y paridad comprobada; no reproduce cartografía, trazado, límites ni ubicaciones reales.',
   }),
   Object.freeze({
     territoryId: 'cu-camaguey-nuevitas',

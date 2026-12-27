@@ -22,6 +22,7 @@ import {
   INTERIOR_BODEGA_CAMAGUEY,
   INTERIOR_CONSULTORIO_CAMAGUEY,
   NUEVITAS_NEIGHBORHOOD,
+  CESPEDES_NEIGHBORHOOD,
   findPath,
 } from '../../../packages/domain/dist/index.js';
 
@@ -377,4 +378,46 @@ test('EXP-1: Nuevitas es alcanzable por cambio de zona y el malecón por ruta', 
   assert.equal(arrived.zoneId, NUEVITAS_NEIGHBORHOOD.id);
   assert.equal(arrived.route.status, 'arrived');
   assert.deepEqual({ x: arrived.x, y: arrived.y }, { x: malecon.x, y: malecon.y });
+});
+
+test('EXP-2: Céspedes se abre como zona y permite llegar al mercado agropecuario', async () => {
+  const { pool } = createFakePool();
+  const store = new PlayerStateStore({ pool });
+  await store.getState(WORLD, PLAYER, 1_000);
+
+  const zone = await store.changeZone({
+    worldId: WORLD,
+    principal: PRINCIPAL,
+    zoneId: CESPEDES_NEIGHBORHOOD.id,
+    sequence: 1,
+    expectedVersion: 1,
+    idempotencyKey: 'zona-cespedes-0001',
+    nowMs: 2_000,
+  });
+  assert.equal(zone.kind, 'ok');
+  assert.equal(zone.state.zoneId, CESPEDES_NEIGHBORHOOD.id);
+  assert.deepEqual({ x: zone.state.x, y: zone.state.y }, CESPEDES_NEIGHBORHOOD.spawn);
+
+  const market = CESPEDES_NEIGHBORHOOD.places.find((place) => place.id === 'mercado-cespedes');
+  assert.ok(market, 'falta el mercado agropecuario');
+  const path = findPath(CESPEDES_NEIGHBORHOOD, CESPEDES_NEIGHBORHOOD.spawn, {
+    x: market.x,
+    y: market.y,
+  });
+  assert.ok(path !== null);
+  const trip = await store.setDestination({
+    worldId: WORLD,
+    principal: PRINCIPAL,
+    destination: { x: market.x, y: market.y },
+    sequence: 2,
+    expectedVersion: 2,
+    idempotencyKey: 'destino-mercado-cespedes',
+    nowMs: 3_000,
+  });
+  assert.equal(trip.kind, 'ok');
+  assert.deepEqual(trip.state.route.path, path);
+  const arrived = await store.getState(WORLD, PLAYER, 63_000);
+  assert.equal(arrived.zoneId, CESPEDES_NEIGHBORHOOD.id);
+  assert.equal(arrived.route.status, 'arrived');
+  assert.deepEqual({ x: arrived.x, y: arrived.y }, { x: market.x, y: market.y });
 });

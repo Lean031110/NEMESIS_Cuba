@@ -1,6 +1,6 @@
 # MANIFIESTO VIVO — Generación progresiva del mundo de NÉMESIS CUBA
 
-> Estado vivo del trabajo. Se actualiza en cada chequeo programado (cada 12 h)
+> Estado vivo del trabajo. Se actualiza en cada chequeo programado (cada 2 h)
 > y en cada avance real. La instrucción permanente está en
 > [`PROMPT-MAESTRO-MUNDO.md`](./PROMPT-MAESTRO-MUNDO.md). Rama de trabajo:
 > `feat/world-camaguey-pilot`. Nunca se commitea directamente en `main`.
@@ -41,8 +41,8 @@ Repo: `Lean031110/NEMESIS_Cuba` (base `main` @ `a5062de`). Monorepo npm
 |---|---|---|
 | Catálogo administrativo de Cuba (184 registros: 15 provincias, 167 municipios + 1 especial, todos `draft`, sin geometría) | `apps/web/src/territory/data/cuba-territories.json`, generado por `tools/world-content/src/territory-export.mjs` desde `tools/world-content/reference/cuba-administrative/` | ✅ Fuente de verdad territorial |
 | Registro de contenido del mundo (catálogo versionado, validador, grafo de rutas, portales, escenas, assets con estado de revisión) | `tools/world-content/` (`src/`, `schemas/world-catalog.schema.json`, `fixtures/`, `tests/`) | ✅ Pipeline completo y con pruebas |
-| Escenas jugables exportadas al cliente | `apps/web/src/game/territory/data/playable-scenes.json` (formato `nemesis.playable-scenes/1`), generadas por `tools/world-content/src/scene-export.mjs` (`npm run scenes:export`) | ✅ 4 escenas sintéticas |
-| Geometría autoritativa del piloto (servidor valida colisiones) | `packages/domain/src/neighborhood.ts` (`FIRST_NEIGHBORHOOD`, barrio ficticio de La Habana, `testOnly`) | ✅ Contrato servidor |
+| Escenas jugables exportadas al cliente | `apps/web/src/game/territory/data/playable-scenes.json` (formato `nemesis.playable-scenes/1`), generadas por `tools/world-content/src/scene-export.mjs` (`npm run scenes:export`) | ✅ 9 escenas totales; 4 sintéticas enlazadas a territorios en desarrollo |
+| Geometría autoritativa del piloto y zonas municipales | `packages/domain/src/neighborhood.ts` y `packages/domain/src/camaguey-neighborhood.ts` | ✅ El servidor valida colisiones para zonas registradas, aún `testOnly` |
 | Renderizador y paridad dominio↔contenido por id estable | `apps/web/src/game/territory/` (`pilotScene.ts`, `playableScenes.ts`, `drawTerritoryScene.ts`, `prefabs.ts`, `sceneModel.ts` → reexporta `@nemesis/domain`) | ✅ Si contenido y dominio difieren, la construcción falla |
 | Movimiento por destino, cámara con zoom, reloj continuo | `apps/web/src/game/` (`NeighborhoodScene.ts`, `movementClient.ts`, `routePlan.ts`), migración `0032_continuous_world_clock.sql` | ✅ (PR #110, #114) |
 | Demo previo de Camagüey (sintético, catálogo `camaguey-demo`) | `tools/world-content/data/camaguey-demo/` (world, catalog, scenes, locations, routes, assets) | ⚠️ Válido (0 errores) pero **no conectado al juego** y con 7 pendientes: 6 assets en revisión + 1 ruta planificada no transitable |
@@ -72,8 +72,9 @@ Repo: `Lean031110/NEMESIS_Cuba` (base `main` @ `a5062de`). Monorepo npm
   Sierra de Cubitas (3003), Minas (3004), Nuevitas (3005), Guaímaro (3006),
   Sibanicú (3007), **Camagüey (3008)**, Florida (3009), Vertientes (3010),
   Jimaguayú (3011), Najasa (3012), Santa Cruz del Sur (3013).
-- Escenas jugables actuales: ninguna asignada a Camagüey. El piloto jugable
-  vigente es `barrio-primer-encuentro` (La Habana, sintético, `review`).
+- Escenas municipales en desarrollo: Camagüey (3008), Nuevitas (3005) y
+  Carlos Manuel de Céspedes (3001), todas sintéticas, `draft`, no publicadas
+  ni verificadas. El piloto histórico de La Habana sigue en `review`.
 
 ## 3. Estrategia de assets con PixelLab (MCP)
 
@@ -229,7 +230,26 @@ Decisiones de uso:
    `validateSceneConfig` con 0 bloqueantes en la escena de Nuevitas, paridad
    territorial OK (184 ids), typecheck web OK y `validate` del catálogo demo
    con 0 errores bloqueantes. Sin gasto PixelLab.
-9. **Expansión** ← siguiente unidad: resto de municipios de Camagüey (3001–3013, sin contar 3005 y 3008 ya hechos) y después las
+9. **EXP-2 — Carlos Manuel de Céspedes (municipio 3001, rural/agrícola)** ✅
+   (2026-12-23): zona autoritativa `CESPEDES_NEIGHBORHOOD` con id
+   `barrio-cespedes-sintetico`, `testOnly`, perfil `INLAND`, 480×360, seis
+   edificios por arquetipos compartidos y siete puntos de interacción. La
+   escena sintética `draft` declara el municipio canónico
+   `cu-camaguey-carlos-m-de-cespedes`; calles, plaza, edificios y objetos son
+   una composición procedural, no cartografía ni ubicaciones reales. Identidad
+   agrícola inspirada con cautela por EcuRed (fuente secundaria); nomenclatura
+   y código corroborados con la DPA de ONEI citada en
+   `CAMAGUEY-DISENO-PROVINCIAL.md`. Sin gasto PixelLab. Enlace `synthetic: true`,
+   `inDevelopment: true`, `published/verified: false` en ambas copias de
+   `sceneLinks.ts`. Pruebas: dominio Node 8/8 (spawn libre y rutas a los siete
+   lugares), navegación API 6/6 (cambio de zona y llegada al mercado
+   agropecuario), pipeline 193/193, `scenes:export` + `scenes:check` al día
+   (9 escenas; SHA-256
+   `f322aa7354e0374369fbf62f31f6db4e2adeb0f2072c8ad768dfa29feb7eacbb`),
+   paridad territorial OK (184 IDs), typecheck web OK, `validate --strict` con
+   0 errores bloqueantes (7 pendientes históricos). Vitest no se ejecutó en
+   este sandbox por el bloqueo de dependencias opcionales descrito en §8.
+10. **Expansión** ← siguiente unidad: resto de municipios de Camagüey (3002–3013, sin contar 3005, 3008 y 3001 ya hechos) y después las
    demás provincias en el orden del catálogo, una zona validada a la vez.
 
 ## 6. Registro de assets generados
@@ -259,6 +279,8 @@ Decisiones de uso:
 | 2026-12-23 15:33 | $0.00 | 27 / 40 (trial) | 4 | Unidad C3 completada: palmera + arbol de sombra Pro Flash (5+5 generaciones), PNG verificados e integrados en registro/dominio/render/escena; quedan 27, sobre el margen de ~25 del manifiesto; ver §5.6 y §6 |
 | 2026-12-23 17:30 | $0.00 | 27 / 40 (trial) | 4 | Disparo programado 2h: saldo sin cambios (27 restantes, 0 jobs); unidad B3 (interiores por portales) completada sin gasto PixelLab; ver §5.7 |
 | 2026-12-23 19:31 | $0.00 | 27 / 40 (trial) | 4 | Disparo programado 2h: saldo sin cambios (27 restantes, 0 jobs activos); unidad EXP-1 (Nuevitas costera) completada sin gasto PixelLab; ver §5.8 |
+| 2026-12-23 21:30 | $0.00 | 27 / 40 (trial) | 4 | Saldo confirmado con `get_balance` (0 jobs); unidad EXP-2 Céspedes completada proceduralmente, sin gasto PixelLab; ver §5.9 |
+| 2026-12-27 17:34 | $0.00 | 27 / 40 (trial) | 20 (bonus diario disponible) | Reanudación manual: saldo reconfirmado con `get_balance` (0 jobs activos); se cierra y publica EXP-2 sin gasto PixelLab porque la escena ya quedó resuelta proceduralmente |
 
 ## 8. Decisiones y limitaciones conocidas
 

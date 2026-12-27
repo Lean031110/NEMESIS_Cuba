@@ -141,6 +141,19 @@ describe('catálogo territorial del cliente', () => {
     expect(fichaMunicipio?.scenes[0]?.published).toBe(false);
     expect(fichaMunicipio?.scenes[0]?.verified).toBe(false);
 
+    // EXP-2: Carlos Manuel de Céspedes (3001) tiene una zona rural sintética
+    // en desarrollo; no se presenta como cartografía verificada.
+    const cespedes = availabilityOf(requireTerritory('cu-camaguey-carlos-m-de-cespedes'));
+    expect(cespedes.contentInDevelopment).toBe(true);
+    expect(cespedes.publishedContent).toBe(false);
+    expect(cespedes.verifiedPlayableScene).toBe(false);
+    const fichaCespedes = fichaOf('cu-camaguey-carlos-m-de-cespedes');
+    expect(fichaCespedes?.scenes).toHaveLength(1);
+    expect(fichaCespedes?.scenes[0]?.sceneId).toBe('barrio-cespedes-sintetico');
+    expect(fichaCespedes?.scenes[0]?.synthetic).toBe(true);
+    expect(fichaCespedes?.scenes[0]?.published).toBe(false);
+    expect(fichaCespedes?.scenes[0]?.verified).toBe(false);
+
     const municipality = availabilityOf(listMunicipalities('cu-camaguey')[0]!);
     expect(municipality.selectableAsOrigin).toBe(false);
 

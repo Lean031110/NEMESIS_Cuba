@@ -81,7 +81,7 @@ test('exporta un paquete válido y determinista', async () => {
   const second = await bundle();
   assert.equal(first.format, CLIENT_SCENE_FORMAT);
   assert.equal(first.contentHash, second.contentHash, 'el hash no cambia sin cambios reales');
-  assert.equal(first.scenes.length, 8);
+  assert.equal(first.scenes.length, 9);
   assert.deepEqual(first.templateIds, ['coastal-base', 'interior-base', 'urban-base']);
 });
 
@@ -89,10 +89,10 @@ test('los portales B3 apuntan a escenas presentes y tienen vuelta', async () => 
   const { source } = await loadInputs();
   const byId = new Map(source.scenes.map((scene) => [scene.sceneId, scene]));
   const camaguey = byId.get('barrio-camaguey-sintetico');
-  assert.deepEqual(
-    (camaguey.portals ?? []).map((portal) => portal.targetSceneId).sort(),
-    ['interior-bodega-camaguey', 'interior-consultorio-camaguey'],
-  );
+  assert.deepEqual((camaguey.portals ?? []).map((portal) => portal.targetSceneId).sort(), [
+    'interior-bodega-camaguey',
+    'interior-consultorio-camaguey',
+  ]);
   for (const scene of source.scenes) {
     for (const portal of scene.portals ?? []) {
       const target = byId.get(portal.targetSceneId);
@@ -144,6 +144,22 @@ test('la escena de Nuevitas es costera, sintetica, draft y enlazada a su municip
   assert.ok(scene.coastal, 'Nuevitas declara rasgos costeros');
   assert.ok(scene.buildings.length >= 6);
   assert.ok(scene.interactionPoints.length >= 7);
+  const parsed = parseSceneConfig(scene);
+  assert.equal(parsed.ok, true);
+  assert.equal(blockingFindings(validateSceneConfig(parsed.config)).length, 0);
+});
+
+test('EXP-2 Céspedes es una escena rural sintética, inland y enlazada al municipio 3001', async () => {
+  const { source } = await loadInputs();
+  const scene = source.scenes.find((entry) => entry.sceneId === 'barrio-cespedes-sintetico');
+  assert.ok(scene, 'falta la escena barrio-cespedes-sintetico');
+  assert.equal(scene.synthetic, true);
+  assert.equal(scene.status, 'draft');
+  assert.equal(scene.templateId, 'urban-base');
+  assert.equal(scene.environmentProfile, 'INLAND');
+  assert.equal(scene.territoryId, 'cu-camaguey-carlos-m-de-cespedes');
+  assert.equal(scene.buildings.length, 6);
+  assert.equal(scene.interactionPoints.length, 7);
   const parsed = parseSceneConfig(scene);
   assert.equal(parsed.ok, true);
   assert.equal(blockingFindings(validateSceneConfig(parsed.config)).length, 0);
@@ -262,11 +278,11 @@ test('la cobertura deriva estados del contenido real', async () => {
   const coverage = buildCoverage(territoryCatalog, await bundle(), { updatedAt: '2026-01-02' });
   assert.equal(coverage.counts.registered, 184);
   assert.equal(coverage.counts.selectableAsOrigin, 16);
-  // Tres zonas sintéticas con geometría autoritativa: el piloto de La Habana
-  // (review), Camagüey (draft, D/E1) y Nuevitas (draft, EXP-1).
+  // Cuatro escenas sintéticas en desarrollo con geometría autoritativa:
+  // piloto de La Habana, Camagüey 3008, Nuevitas 3005 y Céspedes 3001.
   // Ninguna publicada ni verificada.
-  assert.equal(coverage.counts.inDevelopment, 3);
-  assert.equal(coverage.counts.synthetic, 3);
+  assert.equal(coverage.counts.inDevelopment, 4);
+  assert.equal(coverage.counts.synthetic, 4);
   assert.equal(coverage.counts.inReview, 1);
   assert.equal(coverage.counts.published, 0);
   assert.equal(coverage.counts.verified, 0);

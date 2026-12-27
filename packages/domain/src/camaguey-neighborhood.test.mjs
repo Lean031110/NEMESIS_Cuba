@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   CAMAGUEY_NEIGHBORHOOD,
+  CESPEDES_NEIGHBORHOOD,
   FIRST_NEIGHBORHOOD,
   AUTHORITATIVE_NEIGHBORHOODS,
   isAuthoritativeSceneId,
@@ -51,7 +52,7 @@ test('cada lugar está dentro de la zona y fuera de los edificios', () => {
   }
 });
 
-test('el registro de zonas autoritativas contiene el piloto, Camagüey, sus interiores B3 y Nuevitas', () => {
+test('el registro autoritativo contiene el piloto, Camagüey, B3, Nuevitas y Céspedes', () => {
   assert.deepEqual(
     AUTHORITATIVE_NEIGHBORHOODS.map((zone) => zone.id).sort(),
     [
@@ -60,6 +61,7 @@ test('el registro de zonas autoritativas contiene el piloto, Camagüey, sus inte
       'interior-bodega-camaguey',
       'interior-consultorio-camaguey',
       'barrio-nuevitas-sintetico',
+      CESPEDES_NEIGHBORHOOD.id,
     ].sort(),
   );
   assert.equal(isAuthoritativeSceneId('barrio-camaguey-sintetico'), true);
@@ -67,8 +69,10 @@ test('el registro de zonas autoritativas contiene el piloto, Camagüey, sus inte
   assert.equal(isAuthoritativeSceneId('interior-bodega-camaguey'), true);
   assert.equal(isAuthoritativeSceneId('interior-consultorio-camaguey'), true);
   assert.equal(isAuthoritativeSceneId('barrio-nuevitas-sintetico'), true);
+  assert.equal(isAuthoritativeSceneId(CESPEDES_NEIGHBORHOOD.id), true);
   assert.equal(isAuthoritativeSceneId('zona-comercial-sintetica'), false);
   assert.equal(authoritativeNeighborhoodById('barrio-camaguey-sintetico'), CAMAGUEY_NEIGHBORHOOD);
+  assert.equal(authoritativeNeighborhoodById(CESPEDES_NEIGHBORHOOD.id), CESPEDES_NEIGHBORHOOD);
   assert.equal(authoritativeNeighborhoodById('no-existe'), undefined);
 });
 
@@ -109,6 +113,29 @@ test('un destino dentro de un edificio no tiene ruta', () => {
   const zone = CAMAGUEY_NEIGHBORHOOD;
   const insideBuilding = { x: 100, y: 80 }; // dentro de edificio-bodega-camaguey
   assert.equal(findPath(zone, zone.spawn, insideBuilding), null);
+});
+
+test('Céspedes: spawn libre y ruta del poblado a cada lugar', () => {
+  const zone = CESPEDES_NEIGHBORHOOD;
+  assert.equal(zone.id, 'barrio-cespedes-sintetico');
+  assert.equal(zone.municipality, 'Carlos Manuel de Céspedes');
+  assert.equal(zone.testOnly, true);
+  assert.equal(zone.places.length, 7);
+  assert.equal(zone.obstacles.length, 6);
+  for (const obstacle of zone.obstacles) {
+    assert.equal(insideRect(zone.spawn, obstacle), false, obstacle.visualId);
+  }
+  for (const place of zone.places) {
+    assert.ok(place.x >= 0 && place.x < zone.width, place.id);
+    assert.ok(place.y >= 0 && place.y < zone.height, place.id);
+    for (const obstacle of zone.obstacles) {
+      assert.equal(insideRect(place, obstacle), false, `${place.id} en ${obstacle.visualId}`);
+    }
+    const path = findPath(zone, zone.spawn, { x: place.x, y: place.y });
+    assert.ok(path !== null, `sin ruta a ${place.id}`);
+    assert.deepEqual(path[0], { x: zone.spawn.x, y: zone.spawn.y });
+    assert.deepEqual(path[path.length - 1], { x: place.x, y: place.y });
+  }
 });
 
 test('Nuevitas: spawn libre, lugares fuera de edificios y ruta a cada lugar', () => {
