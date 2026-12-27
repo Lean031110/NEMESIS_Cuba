@@ -807,3 +807,19 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   las capturas y trazas del E2E nuevo (`interior-bodega.png`,
   `interior-bodega-trace.json`) se publican como artefacto de CI y no se
   mezclan con la evidencia local.
+
+## Aceptación visual del titular para V0.1 (2026-12-27)
+
+- El titular `Lean031110` registró en el comentario
+  [#8097483198](https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198)
+  la aceptación visual provisional de los ocho atlas PNG para la primera versión
+  jugable. El registro canónico es `tools/assets-gallery/owner-approvals.json`
+  (asset, archivo, `sha256`, proveedor, procedencia, titular, fecha, alcance y
+  referencia al comentario) y se sincroniza como `ownerVisualReview` en
+  manifiesto y registro.
+- La aceptación es independiente del estado legal y técnico: no cambia
+  `status`, `licenseStatus`, `integrationStatus` ni `distributionReady`. Los 12
+  recursos siguen en `draft`, `owner-review-required` y `distributionReady=false`;
+  el gate de distribución sigue bloqueado. SVG históricos y placeholders quedan
+  excluidos. El validador invalida la aceptación si cambia el hash, falta el
+  archivo o cambia la procedencia.

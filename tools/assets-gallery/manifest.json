@@ -20,7 +20,12 @@
       "description": "64 celdas de 16x16: cesped, tierra, arena, piedra, pavimento, mosaico y agua. No es autotile validado.",
       "width": 128,
       "height": 128,
-      "grid": { "columns": 8, "rows": 8, "cellWidth": 16, "cellHeight": 16 },
+      "grid": {
+        "columns": 8,
+        "rows": 8,
+        "cellWidth": 16,
+        "cellHeight": 16
+      },
       "frames": 64,
       "path": "assets/generated/tilesets/caribbean-ground-v001.svg",
       "format": "SVG",
@@ -46,7 +51,12 @@
       "description": "Palmera, farola, banco, papelera, parada, arbusto, senal y jardinera.",
       "width": 256,
       "height": 96,
-      "grid": { "columns": 4, "rows": 2, "cellWidth": 64, "cellHeight": 48 },
+      "grid": {
+        "columns": 4,
+        "rows": 2,
+        "cellWidth": 64,
+        "cellHeight": 48
+      },
       "frames": 8,
       "path": "assets/generated/props/urban-props-v001.svg",
       "format": "SVG",
@@ -72,7 +82,12 @@
       "description": "Seis fachadas conceptuales de 64x64; no son prefabs homologados.",
       "width": 192,
       "height": 128,
-      "grid": { "columns": 3, "rows": 2, "cellWidth": 64, "cellHeight": 64 },
+      "grid": {
+        "columns": 3,
+        "rows": 2,
+        "cellWidth": 64,
+        "cellHeight": 64
+      },
       "frames": 6,
       "path": "assets/generated/buildings/community-buildings-v001.svg",
       "format": "SVG",
@@ -98,7 +113,12 @@
       "description": "Ocho poses idle frontales de 16x32; no son ciclos de movimiento.",
       "width": 64,
       "height": 64,
-      "grid": { "columns": 4, "rows": 2, "cellWidth": 16, "cellHeight": 32 },
+      "grid": {
+        "columns": 4,
+        "rows": 2,
+        "cellWidth": 16,
+        "cellHeight": 32
+      },
       "frames": 8,
       "path": "assets/generated/characters/citizens-front-v001.svg",
       "format": "SVG",
@@ -155,7 +175,19 @@
       ],
       "prompt": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL.",
       "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1",
-      "bytes": 91452
+      "bytes": 91452,
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "terrain-caribbean-v002",
+        "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "id": "props-urban-v002",
@@ -194,7 +226,19 @@
       ],
       "prompt": "32 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente).",
       "sha256": "1e210921d39dcbc2697c7bdf919ccb1bf63f52edf2c3d7497e0c22f7df7f7b03",
-      "bytes": 7172
+      "bytes": 7172,
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "props-urban-v002",
+        "sha256": "1e210921d39dcbc2697c7bdf919ccb1bf63f52edf2c3d7497e0c22f7df7f7b03",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "id": "buildings-community-v002",
@@ -233,7 +277,19 @@
       ],
       "prompt": "23 prefabs originales de 64x64: 15 arquetipos compartidos y 8 diseños de vivienda (cinco categorías VIS-001 ECONOMY, STANDARD, FAMILY, UPPER, LUXURY y tres tipologías adicionales: repartida, portal y escalonada).",
       "sha256": "a48418379519526cbaad6faf5e608708092745607482ea698236c136d380efc6",
-      "bytes": 16529
+      "bytes": 16529,
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "buildings-community-v002",
+        "sha256": "a48418379519526cbaad6faf5e608708092745607482ea698236c136d380efc6",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "id": "characters-citizens-v002",
@@ -274,7 +330,19 @@
       ],
       "prompt": "8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono.",
       "sha256": "d50a5fb13c1512f3404c0a688665ddcbe74622f4712dbcd6fcab5c38fe62aa39",
-      "bytes": 42316
+      "bytes": 42316,
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "characters-citizens-v002",
+        "sha256": "d50a5fb13c1512f3404c0a688665ddcbe74622f4712dbcd6fcab5c38fe62aa39",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "id": "vehicles-cuban-v001",
@@ -313,7 +381,19 @@
       ],
       "prompt": "8 vehículos (almendrón, auto moderno, moto, bicicleta, triciclo, guagua, furgoneta, servicio) en 4 orientaciones, 32x32 por celda.",
       "sha256": "aa756a09d2dc17c05458b9e405c1f80b3b9f4a3092abb111640d1b5658423d95",
-      "bytes": 9122
+      "bytes": 9122,
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "vehicles-cuban-v001",
+        "sha256": "aa756a09d2dc17c05458b9e405c1f80b3b9f4a3092abb111640d1b5658423d95",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "id": "interiors-furniture-v001",
@@ -353,7 +433,19 @@
       ],
       "prompt": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución).",
       "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
-      "bytes": 2484
+      "bytes": 2484,
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "interiors-furniture-v001",
+        "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "id": "effects-ambient-v001",
@@ -393,7 +485,19 @@
       ],
       "prompt": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave.",
       "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
-      "bytes": 1563
+      "bytes": 1563,
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "effects-ambient-v001",
+        "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "id": "ui-icons-v001",
@@ -426,7 +530,19 @@
       "sceneUsage": ["apps/web/src/game/NeighborhoodScene.ts", "apps/web/src/game/assets.ts"],
       "prompt": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos.",
       "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
-      "bytes": 3129
+      "bytes": 3129,
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "ui-icons-v001",
+        "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     }
   ],
   "updatedAt": "2026-12-25"

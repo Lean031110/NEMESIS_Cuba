@@ -28,6 +28,7 @@ import {
   saveJson,
   toroidalNoise,
 } from './lib/pixel.mjs';
+import { syncOwnerVisualReview } from '../assets-gallery/owner-approvals.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -2537,6 +2538,11 @@ async function mergeCatalog() {
     licenseEvidence: null,
   }));
   manifest.assets = [...legacyWithLicense, ...generated];
+  // La aceptación visual del titular vive en owner-approvals.json y se
+  // reaplica por hash y procedencia: sobrevive a una regeneración idéntica y
+  // se invalida si cambia el archivo o su procedencia. No aprueba derechos ni
+  // cambia estados legales o de integración.
+  syncOwnerVisualReview({ manifest, registry: { assets: [] }, root });
   await saveJson(manifestPath, manifest);
 
   const registryPath = out('tools/world-content/content/assets/registry.json');
@@ -2577,6 +2583,7 @@ async function mergeCatalog() {
     };
   });
   registry.assets = [...preservedWithLicense, ...newRecords];
+  syncOwnerVisualReview({ manifest, registry, root });
   registry.notice =
     'Los assets originales del proyecto se rigen por ' +
     LICENSE.id +

@@ -705,7 +705,19 @@
       "reviewedAt": null,
       "licenseEvidence": null,
       "integrationStatus": "integrated",
-      "note": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+      "note": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.",
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "terrain-caribbean-v002",
+        "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "assetId": "props-urban-v002",
@@ -734,7 +746,19 @@
       "reviewedAt": null,
       "licenseEvidence": null,
       "integrationStatus": "integrated",
-      "note": "32 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+      "note": "32 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.",
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "props-urban-v002",
+        "sha256": "1e210921d39dcbc2697c7bdf919ccb1bf63f52edf2c3d7497e0c22f7df7f7b03",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "assetId": "buildings-community-v002",
@@ -763,7 +787,19 @@
       "reviewedAt": null,
       "licenseEvidence": null,
       "integrationStatus": "partially-integrated",
-      "note": "23 prefabs originales de 64x64: 15 arquetipos compartidos y 8 diseños de vivienda (cinco categorías VIS-001 ECONOMY, STANDARD, FAMILY, UPPER, LUXURY y tres tipologías adicionales: repartida, portal y escalonada). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+      "note": "23 prefabs originales de 64x64: 15 arquetipos compartidos y 8 diseños de vivienda (cinco categorías VIS-001 ECONOMY, STANDARD, FAMILY, UPPER, LUXURY y tres tipologías adicionales: repartida, portal y escalonada). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.",
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "buildings-community-v002",
+        "sha256": "a48418379519526cbaad6faf5e608708092745607482ea698236c136d380efc6",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "assetId": "characters-citizens-v002",
@@ -792,7 +828,19 @@
       "reviewedAt": null,
       "licenseEvidence": null,
       "integrationStatus": "partially-integrated",
-      "note": "8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+      "note": "8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.",
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "characters-citizens-v002",
+        "sha256": "d50a5fb13c1512f3404c0a688665ddcbe74622f4712dbcd6fcab5c38fe62aa39",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "assetId": "vehicles-cuban-v001",
@@ -821,7 +869,19 @@
       "reviewedAt": null,
       "licenseEvidence": null,
       "integrationStatus": "partially-integrated",
-      "note": "8 vehículos (almendrón, auto moderno, moto, bicicleta, triciclo, guagua, furgoneta, servicio) en 4 orientaciones, 32x32 por celda. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+      "note": "8 vehículos (almendrón, auto moderno, moto, bicicleta, triciclo, guagua, furgoneta, servicio) en 4 orientaciones, 32x32 por celda. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.",
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "vehicles-cuban-v001",
+        "sha256": "aa756a09d2dc17c05458b9e405c1f80b3b9f4a3092abb111640d1b5658423d95",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "assetId": "interiors-furniture-v001",
@@ -850,7 +910,19 @@
       "reviewedAt": null,
       "licenseEvidence": null,
       "integrationStatus": "integrated",
-      "note": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+      "note": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.",
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "interiors-furniture-v001",
+        "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "assetId": "effects-ambient-v001",
@@ -879,7 +951,19 @@
       "reviewedAt": null,
       "licenseEvidence": null,
       "integrationStatus": "partially-integrated",
-      "note": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+      "note": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.",
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "effects-ambient-v001",
+        "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     },
     {
       "assetId": "ui-icons-v001",
@@ -908,7 +992,19 @@
       "reviewedAt": null,
       "licenseEvidence": null,
       "integrationStatus": "partially-integrated",
-      "note": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+      "note": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.",
+      "ownerVisualReview": {
+        "status": "accepted-for-mvp",
+        "reviewedBy": "Lean031110",
+        "reviewedAt": "2026-12-26",
+        "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+        "commentUrl": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198",
+        "commentId": 8097483198,
+        "assetId": "ui-icons-v001",
+        "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
+        "provider": "procedural-png",
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      }
     }
   ],
   "notice": "Los assets originales del proyecto se rigen por LicenseRef-Nemesis-Cuba-Assets-1.0. La licencia autoriza la distribución integrada exclusivamente dentro del videojuego oficial (embeddedDistribution=true) y prohíbe la redistribución independiente de los archivos (standaloneRedistribution=false). Los assets de terceros conservan sus licencias originales.",

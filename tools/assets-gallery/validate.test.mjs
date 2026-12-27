@@ -25,6 +25,7 @@ import {
   validateRepository,
   defaultRoot,
 } from './validate.mjs';
+import { readOwnerApprovals, syncOwnerVisualReview } from './owner-approvals.mjs';
 
 function solidPng(width, height, color, alpha = 255) {
   const png = new PNG({ width, height });
@@ -388,11 +389,32 @@ function makeFixture(options = {}) {
   mkdirSync(join(root, 'tools/assets-gallery'), { recursive: true });
   mkdirSync(join(root, 'tools/world-content/content/assets'), { recursive: true });
   if (options.omitPng !== true) writeFileSync(join(root, asset.path), pngBytes);
-  writeFileSync(join(root, asset.metadataPath), JSON.stringify(metadata));
+  if (asset.metadataPath) {
+    writeFileSync(join(root, asset.metadataPath), JSON.stringify(metadata));
+  }
   writeFileSync(join(root, 'tools/assets-gallery/manifest.json'), JSON.stringify(manifest));
   writeFileSync(
     join(root, 'tools/world-content/content/assets/registry.json'),
     JSON.stringify(registry),
+  );
+  const ownerApprovals = options.ownerApprovals ?? {
+    schema: 'nemesis.owner-visual-approvals/1',
+    holder: 'Lean031110',
+    reviewedAt: '2026-12-26',
+    status: 'accepted-for-mvp',
+    licenseId: LICENSE.id,
+    scope: 'Aceptación visual provisional de prueba para V0.1; no aprueba derechos.',
+    source: {
+      kind: 'github-pull-request-comment',
+      pullRequest: 122,
+      commentId: 8097483198,
+      url: 'https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198',
+    },
+    approvals: [],
+  };
+  writeFileSync(
+    join(root, 'tools/assets-gallery/owner-approvals.json'),
+    JSON.stringify(ownerApprovals),
   );
   for (const [relativePath, content] of Object.entries(options.files ?? {})) {
     mkdirSync(dirname(join(root, relativePath)), { recursive: true });
@@ -823,6 +845,239 @@ describe('validador de assets — casos negativos', () => {
         result.errors.some((error) => error.includes('Estado de integración del registro')),
       ).toBe(true);
     });
+  });
+});
+
+describe('validador de assets — aceptación visual del titular', () => {
+  const approvedAsset = {
+    assetId: 'sample-asset',
+    file: 'assets/generated/props/sample.png',
+    sha256: undefined,
+    provider: 'procedural-png',
+    provenance: 'Arte original de prueba sin terceros.',
+    reviewedBy: 'Lean031110',
+    reviewedAt: '2026-12-26',
+    status: 'accepted-for-mvp',
+    scope: 'Aceptación visual provisional V0.1; no aprueba derechos ni distribución.',
+    source: {
+      kind: 'github-pull-request-comment',
+      pullRequest: 122,
+      commentId: 8097483198,
+      url: 'https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198',
+    },
+  };
+  function approvedFixture(overrides = {}) {
+    const root = makeFixture({});
+    const manifestPath = join(root, 'tools/assets-gallery/manifest.json');
+    const registryPath = join(root, 'tools/world-content/content/assets/registry.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
+    const approval = {
+      ...approvedAsset,
+      sha256: manifest.assets[0].sha256,
+      ...(overrides.approval ?? {}),
+    };
+    const record = {
+      ...readOwnerApprovals(root),
+      approvals: overrides.approvals ?? [approval],
+      ...(overrides.record ?? {}),
+    };
+    writeFileSync(join(root, 'tools/assets-gallery/owner-approvals.json'), JSON.stringify(record));
+    if (overrides.manifestAsset) Object.assign(manifest.assets[0], overrides.manifestAsset);
+    if (overrides.recordEntry) Object.assign(registry.assets[0], overrides.recordEntry);
+    const warnings = syncOwnerVisualReview({ manifest, registry, root, record });
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+    writeFileSync(registryPath, JSON.stringify(registry));
+    return { root, manifest, registry, record, warnings };
+  }
+
+  it('el repositorio real conserva los 8 atlas aceptados y excluye SVG y placeholders', () => {
+    const manifest = JSON.parse(
+      readFileSync(join(defaultRoot, 'tools/assets-gallery/manifest.json'), 'utf8'),
+    );
+    const registry = JSON.parse(
+      readFileSync(join(defaultRoot, 'tools/world-content/content/assets/registry.json'), 'utf8'),
+    );
+    const approved = manifest.assets.filter((asset) => asset.ownerVisualReview);
+    expect(approved.map((asset) => asset.id).sort()).toEqual(
+      [
+        'buildings-community-v002',
+        'characters-citizens-v002',
+        'effects-ambient-v001',
+        'interiors-furniture-v001',
+        'props-urban-v002',
+        'terrain-caribbean-v002',
+        'ui-icons-v001',
+        'vehicles-cuban-v001',
+      ].sort(),
+    );
+    for (const asset of approved) {
+      expect(asset.ownerVisualReview.status).toBe('accepted-for-mvp');
+      expect(asset.ownerVisualReview.reviewedBy).toBe('Lean031110');
+      expect(asset.ownerVisualReview.reviewedAt).toBe('2026-12-26');
+      expect(asset.ownerVisualReview.commentUrl).toBe(
+        'https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198',
+      );
+      expect(asset.ownerVisualReview.sha256).toBe(asset.sha256);
+      // La aceptación visual no aprueba ni abre el gate de distribución.
+      expect(asset.status).toBe('draft');
+      expect(asset.licenseStatus).toBe('owner-review-required');
+      expect(asset.distributionReady).toBe(false);
+    }
+    for (const asset of manifest.assets.filter((item) => item.path.endsWith('.svg'))) {
+      expect(asset.ownerVisualReview ?? null).toBe(null);
+    }
+    const placeholders = registry.assets.filter((entry) => entry.kind === 'code-drawn-placeholder');
+    expect(placeholders.length).toBe(20);
+    for (const entry of placeholders) expect(entry.ownerVisualReview ?? null).toBe(null);
+    expect(validateRepository(defaultRoot).errors).toEqual([]);
+  });
+
+  it('acepta una aprobación válida y la conserva al regenerar si el hash no cambia', () => {
+    const { root, manifest, registry, record } = approvedFixture();
+    try {
+      expect(manifest.assets[0].ownerVisualReview.status).toBe('accepted-for-mvp');
+      expect(registry.assets[0].ownerVisualReview.status).toBe('accepted-for-mvp');
+      expect(validateRepository(root).errors).toEqual([]);
+      // Regeneración del productor: se reconstruyen las fichas sin el metadato
+      // y se vuelve a sincronizar contra el mismo hash y procedencia.
+      for (const asset of manifest.assets) delete asset.ownerVisualReview;
+      for (const entry of registry.assets) delete entry.ownerVisualReview;
+      const warnings = syncOwnerVisualReview({ manifest, registry, root, record });
+      expect(warnings).toEqual([]);
+      expect(manifest.assets[0].ownerVisualReview.status).toBe('accepted-for-mvp');
+      expect(registry.assets[0].ownerVisualReview.status).toBe('accepted-for-mvp');
+      writeFileSync(join(root, 'tools/assets-gallery/manifest.json'), JSON.stringify(manifest));
+      writeFileSync(
+        join(root, 'tools/world-content/content/assets/registry.json'),
+        JSON.stringify(registry),
+      );
+      expect(validateRepository(root).errors).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('invalida la aceptación si cambia el hash o falta el archivo', () => {
+    const changed = approvedFixture({ approval: { sha256: 'b'.repeat(64) } });
+    try {
+      expect(changed.manifest.assets[0].ownerVisualReview).toBe(undefined);
+      const errors = validateRepository(changed.root).errors;
+      expect(errors.some((error) => error.includes('SHA-256 cambió'))).toBe(true);
+      expect(errors.some((error) => error.includes('Aceptación visual invalidada'))).toBe(true);
+    } finally {
+      rmSync(changed.root, { recursive: true, force: true });
+    }
+    const changedContent = approvedFixture();
+    try {
+      writeFileSync(
+        join(changedContent.root, changedContent.manifest.assets[0].path),
+        fixturePng() + 'x',
+      );
+      const errors = validateRepository(changedContent.root).errors;
+      expect(errors.some((error) => error.includes('SHA-256 cambió'))).toBe(true);
+    } finally {
+      rmSync(changedContent.root, { recursive: true, force: true });
+    }
+    const missing = approvedFixture();
+    try {
+      rmSync(join(missing.root, missing.manifest.assets[0].path));
+      const errors = validateRepository(missing.root).errors;
+      expect(errors.some((error) => error.includes('no existe'))).toBe(true);
+      expect(errors.some((error) => error.includes('Aceptación visual invalidada'))).toBe(true);
+    } finally {
+      rmSync(missing.root, { recursive: true, force: true });
+    }
+  });
+
+  it('invalida la aceptación si cambia la procedencia y no la aplica al manifiesto', () => {
+    const { root, manifest, registry } = approvedFixture();
+    try {
+      manifest.assets[0].provenance = 'Procedencia distinta.';
+      registry.assets[0].ownerVisualReview = manifest.assets[0].ownerVisualReview;
+      writeFileSync(join(root, 'tools/assets-gallery/manifest.json'), JSON.stringify(manifest));
+      writeFileSync(
+        join(root, 'tools/world-content/content/assets/registry.json'),
+        JSON.stringify(registry),
+      );
+      const errors = validateRepository(root).errors;
+      expect(errors.some((error) => error.includes('procedencia cambió'))).toBe(true);
+      expect(errors.some((error) => error.includes('Aceptación visual invalidada'))).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('rechaza aprobaciones de recursos no autorizados y metadatos sin aprobación', () => {
+    const unknown = approvedFixture({
+      approvals: [
+        {
+          ...approvedAsset,
+          sha256: 'a'.repeat(64),
+          assetId: 'prefab-vivienda-economy',
+          file: 'assets/generated/prefabs/prefab.png',
+        },
+      ],
+    });
+    try {
+      const errors = validateRepository(unknown.root).errors;
+      expect(errors.some((error) => error.includes('recurso no autorizado'))).toBe(true);
+    } finally {
+      rmSync(unknown.root, { recursive: true, force: true });
+    }
+    const svg = approvedFixture();
+    try {
+      // SVG histórico: el archivo cambia a SVG y tampoco puede recibir aceptación.
+      const svgText = '<svg viewBox="0 0 16 16"></svg>';
+      const svgPath = 'assets/generated/props/sample.svg';
+      const svgSha = createHash('sha256').update(svgText).digest('hex');
+      rmSync(join(svg.root, 'assets/generated/props/sample.png'));
+      writeFileSync(join(svg.root, svgPath), svgText);
+      Object.assign(svg.manifest.assets[0], {
+        path: svgPath,
+        metadataPath: null,
+        format: 'SVG',
+        sha256: svgSha,
+        ownerVisualReview: { status: 'accepted-for-mvp' },
+      });
+      Object.assign(svg.registry.assets[0], {
+        file: svgPath,
+        sha256: svgSha,
+        ownerVisualReview: { status: 'accepted-for-mvp' },
+      });
+      const approvalRecord = {
+        ...svg.record,
+        approvals: [{ ...svg.record.approvals[0], file: svgPath, sha256: svgSha }],
+      };
+      writeFileSync(
+        join(svg.root, 'tools/assets-gallery/manifest.json'),
+        JSON.stringify(svg.manifest),
+      );
+      writeFileSync(
+        join(svg.root, 'tools/world-content/content/assets/registry.json'),
+        JSON.stringify(svg.registry),
+      );
+      writeFileSync(
+        join(svg.root, 'tools/assets-gallery/owner-approvals.json'),
+        JSON.stringify(approvalRecord),
+      );
+      const errors = validateRepository(svg.root).errors;
+      expect(errors.some((error) => error.includes('SVG histórico o placeholder'))).toBe(true);
+    } finally {
+      rmSync(svg.root, { recursive: true, force: true });
+    }
+    const stale = approvedFixture();
+    try {
+      stale.manifest.assets[0].ownerVisualReview = { status: 'accepted-for-mvp' };
+      writeFileSync(
+        join(stale.root, 'tools/assets-gallery/manifest.json'),
+        JSON.stringify(stale.manifest),
+      );
+      const errors = validateRepository(stale.root).errors;
+      expect(errors.some((error) => error.includes('no sincronizado en el manifiesto'))).toBe(true);
+    } finally {
+      rmSync(stale.root, { recursive: true, force: true });
+    }
   });
 });
 
