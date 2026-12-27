@@ -97,17 +97,17 @@ export interface PendingIntent {
   readonly direction: MovementDirection;
   readonly idempotencyKey: string;
   readonly conflictRetries: number;
+  /**
+   * Época manual vigente cuando se encoló la intención. Si cambia, el jugador
+   * eligió un destino o una cancelación después: esta orden es anterior y no
+   * debe enviarse ni quedarse colgada en la cola.
+   */
+  readonly manualEpoch: number;
 }
 
 interface Command extends PendingIntent {
   readonly sequence: number;
   readonly expectedVersion: number;
-  /**
-   * Época manual vigente cuando se envió el comando. Si cambia, el jugador
-   * eligió un destino o una cancelación después: esta orden es anterior y no
-   * debe reencolarse ni imponerse sobre la intención más reciente.
-   */
-  readonly manualEpoch: number;
   attempt: number;
 }
 
@@ -281,6 +281,7 @@ export class AuthoritativeMovementClient {
       direction,
       idempotencyKey: this.#keyFactory(this.#ordinal),
       conflictRetries: 0,
+      manualEpoch: this.#manualEpoch,
     });
     // El control manual descarta una intención de destino pendiente; la
     // cadena espera a la petición en curso, así que tampoco compite con ella
@@ -325,6 +326,8 @@ export class AuthoritativeMovementClient {
     if (this.#state === null) return Promise.resolve();
     this.#destinationRequest = null;
     this.#destinationCounter += 1;
+    // La cancelación sustituye cualquier intención cardinal pendiente.
+    this.#queue = [];
     const ordinal = this.#destinationCounter;
     this.#manualEpoch += 1;
     const epoch = this.#manualEpoch;
@@ -512,66 +515,69 @@ export class AuthoritativeMovementClient {
     if (this.#running !== null) {
       return this.#running;
     }
-    const epoch = this.#manualEpoch;
     const run = async (): Promise<void> => {
-      try {
-        while (!this.#disposed) {
+      while (!this.#disposed) {
+        if (this.#command === null) {
           // Un destino o una cancelación más recientes sustituyen a la cola
-          // cardinal: este bombeo no debe imponer una orden anterior.
-          if (this.#manualEpoch !== epoch) {
+          // cardinal: las intenciones de una época anterior se descartan y
+          // la cola no queda con elementos que nadie vaya a procesar.
+          let next = this.#queue.shift();
+          while (next !== undefined && next.manualEpoch !== this.#manualEpoch) {
+            next = this.#queue.shift();
+          }
+          if (next === undefined) {
             break;
           }
-          if (this.#command === null) {
-            const next = this.#queue.shift();
-            if (next === undefined) {
-              break;
-            }
-            if (this.#state === null) {
-              this.#onRejected?.('not_synchronized');
-              continue;
-            }
-            this.#command = {
-              direction: next.direction,
-              idempotencyKey: next.idempotencyKey,
-              conflictRetries: next.conflictRetries,
-              // Secuencia y versión se determinan al procesar, no al encolar.
-              sequence: this.#state.sequence + 1,
-              expectedVersion: this.#state.version,
-              manualEpoch: this.#manualEpoch,
-              attempt: 0,
-            };
+          if (this.#state === null) {
+            this.#onRejected?.('not_synchronized');
+            continue;
           }
-          const command = this.#command;
-          const controller = new AbortController();
-          this.#controller = controller;
-          let result: MoveApiResult;
-          try {
-            result = await this.#api.move({
-              direction: command.direction,
-              sequence: command.sequence,
-              expectedVersion: command.expectedVersion,
-              idempotencyKey: command.idempotencyKey,
-              signal: controller.signal,
-            });
-          } catch (error) {
-            result = { kind: 'transport', message: String(error) };
-          } finally {
-            this.#controller = null;
-          }
-          if (this.#disposed) {
-            return;
-          }
-          const stop = await this.#apply(result, command);
-          if (stop) {
-            break;
-          }
+          this.#command = {
+            direction: next.direction,
+            idempotencyKey: next.idempotencyKey,
+            conflictRetries: next.conflictRetries,
+            manualEpoch: next.manualEpoch,
+            // Secuencia y versión se determinan al procesar, no al encolar.
+            sequence: this.#state.sequence + 1,
+            expectedVersion: this.#state.version,
+            attempt: 0,
+          };
         }
-      } finally {
-        this.#running = null;
+        const command = this.#command;
+        const controller = new AbortController();
+        this.#controller = controller;
+        let result: MoveApiResult;
+        try {
+          result = await this.#api.move({
+            direction: command.direction,
+            sequence: command.sequence,
+            expectedVersion: command.expectedVersion,
+            idempotencyKey: command.idempotencyKey,
+            signal: controller.signal,
+          });
+        } catch (error) {
+          result = { kind: 'transport', message: String(error) };
+        } finally {
+          this.#controller = null;
+        }
+        if (this.#disposed) {
+          return;
+        }
+        const stop = await this.#apply(result, command);
+        if (stop) {
+          break;
+        }
       }
     };
-    this.#running = run();
-    return this.#running;
+    // La limpieza va en un `.finally` de la promesa ya asignada: si el bucle
+    // termina de forma síncrona (cola vacía), un `finally` interno dejaría
+    // `#running = null` antes de la asignación y esta quedaría con una promesa
+    // resuelta que bloquearía para siempre el bombeo siguiente.
+    const tracked = run().finally(() => {
+      if (this.#running === tracked) this.#running = null;
+    });
+    this.#running = tracked;
+    return tracked;
   }
 
   /** Devuelve `true` si hay que detener la cola conservando el comando. */
@@ -663,6 +669,7 @@ export class AuthoritativeMovementClient {
       direction: command.direction,
       idempotencyKey: command.idempotencyKey,
       conflictRetries: command.conflictRetries,
+      manualEpoch: command.manualEpoch,
     };
   }
 

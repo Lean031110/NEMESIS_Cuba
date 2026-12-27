@@ -834,6 +834,56 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(api.state.route?.destination).toEqual({ x: 4_000, y: 2_000 });
   });
 
+  it('descarta intenciones de una época anterior y no deja la cola colgada', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    let release!: () => void;
+    api.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const first = subject.intend('east');
+    while (api.calls.length === 0) await Promise.resolve();
+    // Intenciones encoladas mientras el primer paso sigue en vuelo.
+    const staleOne = subject.intend('north');
+    const staleTwo = subject.intend('north');
+    // La cancelación abre una época nueva; luego llega una intención nueva.
+    const cancel = subject.cancelTravel();
+    const fresh = subject.intend('south');
+    // Queda el comando en vuelo y la única intención nueva.
+    expect(subject.pending).toBe(2);
+    api.gate = null;
+    release();
+    await Promise.all([first, staleOne, staleTwo, cancel, fresh]);
+    // Las dos órdenes norte de la época anterior no deben enviarse; la sur sí.
+    expect(api.calls.map((call) => call.direction)).toEqual(['east', 'south']);
+    expect(subject.pending).toBe(0);
+    expect(api.state.x).toBe(2_200);
+  });
+
+  it('un bombeo con la cola vacía no bloquea las intenciones siguientes', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    let release!: () => void;
+    api.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const first = subject.intend('east');
+    while (api.calls.length === 0) await Promise.resolve();
+    // El segundo intent encola mientras el primero está en vuelo: su tarea de
+    // serialización llama a #pump con la cola ya vacía.
+    const second = subject.intend('south');
+    api.gate = null;
+    release();
+    await Promise.all([first, second]);
+    expect(subject.pending).toBe(0);
+    // Una intención posterior debe seguir enviándose y no quedarse colgada.
+    await subject.intend('west');
+    expect(api.calls.map((call) => call.direction)).toEqual(['east', 'south', 'west']);
+    expect(subject.pending).toBe(0);
+  });
+
   it('una respuesta de destino fuera de orden no reabre ni retrocede la ruta', async () => {
     const api = new SimServer();
     const subject = client(api);

@@ -1102,6 +1102,13 @@ export class NeighborhoodScene extends Phaser.Scene {
       this.#windowStart = time;
     }
     this.#frames++;
+    // Estado de la cola de movimiento para que el arnés E2E espere a que no
+    // quede ninguna intención en vuelo entre pasos.
+    const canvasData = this.game?.canvas?.dataset;
+    if (canvasData !== undefined) {
+      const pending = String(this.#client.pending ?? 0);
+      if (canvasData['movementPending'] !== pending) canvasData['movementPending'] = pending;
+    }
     const camera = this.cameras.main;
     const zoomDelta = this.#zoomTarget - camera.zoom;
     if (Math.abs(zoomDelta) > 0.001) {
@@ -1208,6 +1215,12 @@ export class NeighborhoodScene extends Phaser.Scene {
     const pressed = this.#pressedDirection();
     if (pressed !== null) {
       if (time - this.#lastIntent < INTENT_INTERVAL_MS) {
+        return;
+      }
+      // Un paso por confirmación: si la intención anterior sigue en vuelo no
+      // se encola otra. Mantener la tecla con red lenta llenaba la cola del
+      // cliente (queue_full) y dejaba de enviar pasos nuevos.
+      if ((this.#client.pending ?? 0) > 0) {
         return;
       }
       this.#lastIntent = time;
