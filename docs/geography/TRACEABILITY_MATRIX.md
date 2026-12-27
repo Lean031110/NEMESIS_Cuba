@@ -22,7 +22,7 @@ pendiente otra; **PENDING** no ejecutado; **BLOCKED** impedimento externo.
 | 15 | Paquetes regenerables y versionados | PACKAGES_VERSIONING | `tools/geography/generate.mjs`, `coverage.ts` | `--write`/`--check` | `npm run test:geography` | 16 + 1 + 1 artefactos | DONE |
 | 16 | Procedencia y clasificación correctas | PROVENANCE_LICENSES | `types.ts`, `coverage.ts` | `GAME_GENERATED`, `ADMINISTRATIVE_REFERENCE` | `canonical.test.ts`, `coverage.test.ts` | Aviso en UI | DONE |
 | 17 | Pruebas unitarias, integración y E2E completas | TESTING | `tests/`, web, API, E2E | 101 pruebas nuevas + E2E | Suites locales y CI | CI Chromium verde en PR #143 | DONE |
-| 18 | Workflows verdes sobre el SHA final | TESTING | `.github/workflows/ci.yml`, `e2e-browser.yml` | `test:geography`, migraciones, P2 y E2E | CI del PR #143 | Configurado; pendiente ejecutar sobre el SHA final | PENDING |
+| 18 | Workflows verdes sobre el SHA final | TESTING | `.github/workflows/ci.yml`, `e2e-browser.yml` | `test:geography`, migraciones, P2 y E2E | CI del PR #143 | 7/7 workflows y 18/18 checks verdes (CI, E2E, P1, P2, runtime, economía, PR #143) | DONE |
 | 19 | Documentación coincide con el código | Todos los documentos | — | Revisión de esta entrega | Revisión manual | Sin afirmaciones de certificación | DONE |
 | 20 | Sin bloqueadores críticos ocultos | AUDIT, SERVER_PHASER | — | Limitaciones declaradas | — | 2 pendientes explícitos | DONE |
 
@@ -34,9 +34,8 @@ pendiente otra; **PENDING** no ejecutado; **BLOCKED** impedimento externo.
    lugares interactivos.
 2. **Certificación física de rendimiento.** Solo hay mediciones en Node y
    Chromium headless; no se afirma rendimiento en móviles reales.
-3. **CI del SHA final.** Los checks están configurados, pero la evidencia verde
-   debe consultarse en la PR #143 después del último push; no se copian estados
-   antiguos.
+3. **Certificación física de rendimiento.** Solo hay mediciones en Node y
+   Chromium headless; no se afirma rendimiento en móviles reales.
 
 ## Conclusión
 
