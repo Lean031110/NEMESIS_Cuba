@@ -210,6 +210,25 @@ jobs:
           fi
           echo "SMOKE OK — $base" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Verificar que el Worker publicó el bundle compilado
+        env:
+          EDGE_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          base="${EDGE_URL%/}"
+          built_asset=$(grep -oE 'src="/assets/[^"]+"' apps/web/dist/index.html | head -1 | sed -E 's/^src="//; s/"$//')
+          if [ -z "$built_asset" ]; then
+            echo "::error::apps/web/dist/index.html no referencia ningún bundle compilado."
+            exit 1
+          fi
+          served_html=$(curl -fsS "$base/")
+          served_asset=$(printf '%s' "$served_html" | grep -oE 'src="/assets/[^"]+"' | head -1 | sed -E 's/^src="//; s/"$//')
+          if [ "$served_asset" != "$built_asset" ]; then
+            echo "::error::El Worker sirve '${served_asset:-ningún bundle}' pero el build es '$built_asset': el despliegue no publicó el artefacto compilado."
+            exit 1
+          fi
+          echo "Bundle publicado verificado: $built_asset" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Instalar Chromium para el smoke de navegador
         run: npx playwright install --with-deps chromium
 
