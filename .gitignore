@@ -18,6 +18,8 @@ tools/runtime-hardening-pg17/evidence-*.json
 
 # Evidencia de las pruebas de navegador (se sube como artefacto de CI)
 artifacts/
+# Informes de ingestión (capturas, hojas de contacto): se regeneran con `npm run assets:ingest`
+assets/reports/
 
 # Configuración local de Cloudflare (no versionar credenciales/estado)
 infrastructure/cloudflare/wrangler.toml

@@ -381,6 +381,177 @@
       "sha256": null,
       "status": "draft",
       "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "actor-pilot-atlas",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Atlas de personaje piloto (3 frames × 4 direcciones). Dibujo de canvas en apps/web/src/game/actor.ts. Placeholder TEST_ONLY."
+    },
+    {
+      "assetId": "street-prop-procedural",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Mobiliario de calle procedural. Palmeras, farolas, autos, tendederas, cajas, carretilla y dominó dibujados por código en drawTerritoryScene.ts."
+    },
+    {
+      "assetId": "coastal-procedural",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Conjunto costero procedural. Mar, playa y muelle dibujados por código; solo válidos en perfil COASTAL."
+    },
+    {
+      "assetId": "terrain-procedural-set",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Conjunto de terreno procedural. Generador determinista tools/assets/src/terrain.mjs. 8 materiales con variantes y transiciones."
+    },
+    {
+      "assetId": "vegetation-procedural-set",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Conjunto de vegetación procedural. Generador determinista tools/assets/src/vegetation.mjs. 7 tipos con variantes."
+    },
+    {
+      "assetId": "building-modules-procedural",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Constructor modular de edificios. Composición de módulos de fachada tools/assets/src/building.mjs con reglas de compatibilidad."
+    },
+    {
+      "assetId": "road-autotile-procedural",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Autotiles de calle y carretera. Piezas por máscara de vecinos y planificador de ciudad tools/assets/src/city.mjs."
+    },
+    {
+      "assetId": "lighting-overlay-procedural",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Capa de iluminación día/noche. Tinte ambiental y luces por capas; no genera versiones nocturnas de cada asset."
+    },
+    {
+      "assetId": "weather-overlay-procedural",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Capa de clima y estaciones. Lluvia, niebla, viento y polvo por capas; perfiles climáticos ilustrativos."
     }
   ],
   "notice": "Los valores de licencia describen el permiso interno del titular sobre su propio material; no conceden derechos a terceros. La licencia de distribución sigue pendiente (LICENSE, NOTICE.md)."

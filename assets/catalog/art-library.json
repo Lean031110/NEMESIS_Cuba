@@ -1,0 +1,529 @@
+{
+  "format": "nemesis.art-library/1",
+  "version": "1.0.0",
+  "note": "Manifiesto de la biblioteca de arte. Cada assetId extiende el registro canónico de licencias de tools/world-content/content/assets/registry.json; este archivo no duplica licencias.",
+  "entries": [
+    {
+      "assetId": "prefab-vivienda-economy",
+      "name": "Vivienda ECONOMY (placeholder)",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-vivienda-standard",
+      "name": "Vivienda STANDARD (placeholder)",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-vivienda-family",
+      "name": "Vivienda FAMILY (placeholder)",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-vivienda-upper",
+      "name": "Vivienda UPPER (placeholder)",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-vivienda-luxury",
+      "name": "Vivienda LUXURY (placeholder)",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-bodega",
+      "name": "Bodega",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-cadeca",
+      "name": "CADECA",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-mercado",
+      "name": "Mercado agropecuario",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-escuela",
+      "name": "Escuela",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-consultorio",
+      "name": "Consultorio médico",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-hospital",
+      "name": "Hospital",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-farmacia",
+      "name": "Farmacia",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-postal",
+      "name": "Oficina postal",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-delegacion",
+      "name": "Delegación municipal",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-banco",
+      "name": "Banco",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-restaurante",
+      "name": "Restaurante",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-cafeteria",
+      "name": "Cafetería",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-casa",
+      "name": "Casa",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-parque",
+      "name": "Parque",
+      "category": "prop",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-transporte",
+      "name": "Terminal de transporte",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "actor-pilot-atlas",
+      "name": "Actor pilot atlas",
+      "category": "character",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "bottom-center",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "street-prop-procedural",
+      "name": "Street prop procedural",
+      "category": "prop",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "coastal-procedural",
+      "name": "Coastal procedural",
+      "category": "terrain",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "terrain-procedural-set",
+      "name": "Terrain procedural set",
+      "category": "terrain",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "vegetation-procedural-set",
+      "name": "Vegetation procedural set",
+      "category": "vegetation",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "bottom-center",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "building-modules-procedural",
+      "name": "Building modules procedural",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "bottom-center",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "road-autotile-procedural",
+      "name": "Road autotile procedural",
+      "category": "terrain",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "lighting-overlay-procedural",
+      "name": "Lighting overlay procedural",
+      "category": "fx",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "weather-overlay-procedural",
+      "name": "Weather overlay procedural",
+      "category": "fx",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    }
+  ]
+}

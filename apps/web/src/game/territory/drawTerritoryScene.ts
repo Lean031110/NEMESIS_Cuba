@@ -6,6 +6,7 @@
  * arquetipo (VIS-001) y las capas siguen la plantilla.
  */
 import { footDepth } from '../presentation';
+import { regionKeyFor } from '../assets/regionVisibility';
 import type Phaser from 'phaser';
 import {
   BUILDING_VISUAL_PAD_PX,
@@ -74,6 +75,8 @@ export function drawTerritoryScene(scene: Phaser.Scene, input: unknown) {
   const height = px(config.size.height);
 
   const labels: Phaser.GameObjects.Text[] = [];
+  const lamps: { x: number; y: number }[] = [];
+  const statics: { key: string; object: Phaser.GameObjects.Graphics }[] = [];
   for (const layer of template.layers) {
     switch (layer) {
       case 'ground':
@@ -89,17 +92,17 @@ export function drawTerritoryScene(scene: Phaser.Scene, input: unknown) {
         drawCoastal(scene, config);
         break;
       case 'buildings':
-        drawBuildings(scene, config);
+        drawBuildings(scene, config, statics);
         break;
       case 'street-furniture':
-        drawDecorations(scene, config);
+        drawDecorations(scene, config, lamps, statics);
         break;
       case 'interaction-points':
         drawInteractionPoints(scene, config, labels);
         break;
     }
   }
-  return labels;
+  return { labels, lamps, statics };
 }
 
 function drawGround(
@@ -229,7 +232,11 @@ function drawCoastalFeature(
   g.fillStyle(0x8f6b4f, 1).fillRect(x, y + JETTY_HEIGHT_PX - 2, feature.length * pixelsPerUnit, 2);
 }
 
-function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+function drawBuildings(
+  scene: Phaser.Scene,
+  config: TerritorySceneConfig,
+  statics: { key: string; object: Phaser.GameObjects.Graphics }[],
+): void {
   config.buildings.forEach((building: BuildingSpec) => {
     const rect = {
       x: building.x * config.pixelsPerUnit,
@@ -239,16 +246,25 @@ function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void 
     };
     const g = scene.add.graphics().setDepth(footDepth(rect.y + rect.height));
     drawPrefab(g, building.archetype, rect);
+    statics.push({ key: regionKeyFor(rect.x, rect.y + rect.height), object: g });
   });
 }
 
-function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+function drawDecorations(
+  scene: Phaser.Scene,
+  config: TerritorySceneConfig,
+  lamps: { x: number; y: number }[],
+  statics: { key: string; object: Phaser.GameObjects.Graphics }[],
+): void {
   for (const decoration of config.decorations) {
     const x = decoration.x * config.pixelsPerUnit;
     const y = decoration.y * config.pixelsPerUnit;
     const footprint = DECORATION_FOOTPRINTS_PX[decoration.kind];
     const g = scene.add.graphics().setDepth(footDepth(y + footprint.offsetY + footprint.height));
     drawDecoration(g, decoration, x, y);
+    statics.push({ key: regionKeyFor(x, y), object: g });
+    // Posición de la bombilla, no del poste: la capa nocturna enciende aquí.
+    if (decoration.kind === 'lamp') lamps.push({ x: x + 1, y });
   }
 }
 
@@ -362,7 +378,7 @@ function drawInteractionPoints(
           backgroundColor: '#1b1209cc',
           padding: { x: 3, y: 1 },
         })
-        .setDepth(DEPTH['interaction-points'] + 1),
+        .setDepth((DEPTH['interaction-points'] ?? 0) + 1),
     );
   }
 }

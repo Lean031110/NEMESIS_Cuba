@@ -30,6 +30,10 @@ const SKIP = [
   /package-lock\.json$/,
   /\.md$/,
   /^tools\/runtime-hardening-pg17\/evidence-.*\.json$/,
+  // Datos de arte generados: el formato lo fija el generador canónico.
+  /^apps\/web\/src\/game\/assets\/data\//,
+  /^assets\/library\//,
+  /^assets\/reports\//,
 ];
 
 function git(args) {

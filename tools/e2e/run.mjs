@@ -1010,6 +1010,21 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     hasTouch: viewport.width < 768,
   });
   const page = await context.newPage();
+  // La iluminación depende del reloj real. Para que las capturas sean
+  // deterministas se fija el reloj confirmado al mediodía de La Habana; el
+  // servidor sigue siendo la autoridad y solo se ajusta la vista del test.
+  const FIXED_WORLD_TIME_MS = Date.UTC(2026, 5, 15, 16, 30);
+  await page.route(/\/world-clock(\?|$)/, (route) =>
+    route.fulfill({
+      json: {
+        worldId: 'nemesis-cuba',
+        worldTimeMs: FIXED_WORLD_TIME_MS,
+        tick: Math.floor(FIXED_WORLD_TIME_MS / 60_000),
+        tickMs: 60_000,
+        version: 1,
+      },
+    }),
+  );
   page.on('response', (response) => {
     const url = response.url();
     if (url.includes('/auth/') || url.includes('/worlds/') || url.includes('/public/')) {

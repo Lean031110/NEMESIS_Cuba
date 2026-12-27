@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nemesis-cuba.local/schemas/animation-set.schema.json",
+  "title": "NÉMESIS CUBA — Conjunto de animaciones",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "animations"],
+  "properties": {
+    "format": { "const": "nemesis.animation-set/1" },
+    "animations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "state", "fps", "loop", "anchor", "frames"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$" },
+          "state": {
+            "enum": [
+              "idle",
+              "walk",
+              "run",
+              "interact",
+              "sit",
+              "carry",
+              "phone",
+              "work",
+              "sleep",
+              "damage",
+              "emote"
+            ]
+          },
+          "direction": { "enum": ["north", "south", "east", "west", "none"] },
+          "fps": { "type": "number", "minimum": 0.1, "maximum": 60 },
+          "loop": { "type": "boolean" },
+          "anchor": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "integer", "minimum": 0 }
+          },
+          "frames": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "file": { "type": "string", "minLength": 1 },
+                "atlas": { "type": "string", "minLength": 1 },
+                "frame": { "type": "string", "minLength": 1 },
+                "durationMs": { "type": "number", "minimum": 1 },
+                "size": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "type": "integer", "minimum": 1 }
+                },
+                "anchor": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "type": "integer", "minimum": 0 }
+                },
+                "transparent": { "type": "boolean" }
+              },
+              "anyOf": [{ "required": ["file"] }, { "required": ["atlas", "frame"] }]
+            }
+          }
+        }
+      }
+    }
+  }
+}

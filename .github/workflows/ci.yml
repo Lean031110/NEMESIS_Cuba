@@ -60,6 +60,11 @@ jobs:
           npm run territory:parity
           npm run test:territory-parity
 
+      - name: Recursos gráficos sin deriva
+        run: |
+          npm run assets:check
+          npm run test:assets
+
       - name: Pruebas del contenido jugable
         run: npm run test:territory-content
 

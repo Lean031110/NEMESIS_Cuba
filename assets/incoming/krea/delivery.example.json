@@ -1,0 +1,25 @@
+{
+  "format": "nemesis.krea-delivery/1",
+  "id": "nem.building.residential.medium.house_001",
+  "name": "Casa cubana de clase media",
+  "category": "building",
+  "source": "krea",
+  "status": "pending_review",
+  "image": "house_001.png",
+  "license": "pending_verification",
+  "provenance": {
+    "author": "Krea Agent",
+    "originUrl": "https://example.invalid/krea/house_001",
+    "licenseId": "LicenseRef-Pending",
+    "licenseFile": "LICENSE.txt"
+  },
+  "styleReference": "docs/art/ART_DIRECTION_BIBLE.md#arquitectura-colonial",
+  "dimensions": [128, 160],
+  "render": {
+    "projection": "top_down_oblique_3_4",
+    "anchor": [64, 120],
+    "footprint": [2, 2]
+  },
+  "variants": [],
+  "animations": []
+}

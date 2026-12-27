@@ -26,6 +26,12 @@ import type { AuthoritativeMovementClient, MovementDirection } from './movementC
 import { drawTerritoryScene } from './territory/drawTerritoryScene';
 import { PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './territory/pilotScene';
 import { findPlaceAtPoint, touchRadiusInWorld } from './placeInteraction';
+import { ambientColorNumber, lightingAt, type LightingSample } from './assets/environment';
+import {
+  applyRegionVisibility,
+  visibleRegionKeys,
+  type RegionObject,
+} from './assets/regionVisibility';
 import { planRoute } from './routePlan';
 import {
   DRAG_THRESHOLD_CSS_PX,
@@ -154,6 +160,12 @@ export class NeighborhoodScene extends Phaser.Scene {
   #pinchActive = false;
   #lastRefresh = 0;
   #refreshing = false;
+  #worldTimeMs: number | null = null;
+  #lighting: LightingSample | null = null;
+  #ambientOverlay?: Phaser.GameObjects.Rectangle;
+  #lampGlows: Phaser.GameObjects.Arc[] = [];
+  #regionObjects = new Map<string, RegionObject[]>();
+  #regionSignature = '';
 
   constructor(
     client: AuthoritativeMovementClient,
@@ -187,15 +199,37 @@ export class NeighborhoodScene extends Phaser.Scene {
     camera.setZoom(this.#zoomTarget);
 
     // Capas y elementos vienen del config de la escena, no de este archivo.
-    this.#placeLabels = drawTerritoryScene(this, pilotNeighborhoodScene()).map((text) => ({
+    const territory = drawTerritoryScene(this, pilotNeighborhoodScene());
+    this.#placeLabels = territory.labels.map((text) => ({
       text,
       bounds: text.getBounds(),
     }));
+
+    // Iluminación por capas (doc 24 §11): un solo rectángulo de tinte sobre el
+    // mundo y un resplandor por farola. No se cargan texturas nocturnas.
+    this.#ambientOverlay = this.add
+      .rectangle(0, 0, width, height, 0x141d33, 0)
+      .setOrigin(0, 0)
+      .setDepth(90);
+    for (const entry of territory.statics) {
+      const objects = this.#regionObjects.get(entry.key) ?? [];
+      objects.push(entry.object);
+      this.#regionObjects.set(entry.key, objects);
+    }
+    this.#lampGlows = territory.lamps.map((lamp) =>
+      this.add.circle(lamp.x, lamp.y, 13, 0xf2c14e, 1).setAlpha(0).setDepth(91),
+    );
+    this.#applyLighting();
 
     this.events.once('shutdown', () => {
       this.#pointers.clear();
       this.#npcSprites.clear();
       this.#placeMarkers.clear();
+      this.#lampGlows = [];
+      this.#ambientOverlay = undefined;
+      this.#lighting = null;
+      this.#regionObjects.clear();
+      this.#regionSignature = '';
       this.#placeLabels = [];
       this.#pendingCancel = null;
     });
@@ -782,6 +816,58 @@ export class NeighborhoodScene extends Phaser.Scene {
     return null;
   }
 
+  /**
+   * Reloj del mundo confirmado por el servidor.
+   *
+   * Solo presentación: no avanza ni pausa la simulación. Con `null` la capa se
+   * apaga en lugar de inventar una hora local.
+   */
+  setWorldTimeMs(worldTimeMs: number | null): void {
+    if (this.#worldTimeMs === worldTimeMs) return;
+    this.#worldTimeMs = worldTimeMs;
+    this.#applyLighting();
+  }
+
+  /** Fase vigente; expuesta para HUD y pruebas, no para lógica de juego. */
+  get lighting(): LightingSample | null {
+    return this.#lighting;
+  }
+
+  #applyLighting(): void {
+    const next = lightingAt(this.#worldTimeMs);
+    this.#lighting = next;
+    if (!this.#ambientOverlay) return;
+    if (next === null) {
+      this.#ambientOverlay.setFillStyle(0x141d33, 0);
+      for (const glow of this.#lampGlows) glow.setAlpha(0);
+      return;
+    }
+    this.#ambientOverlay.setFillStyle(ambientColorNumber(next), next.ambient.alpha);
+    const glow = next.lampLight * 0.22;
+    for (const lamp of this.#lampGlows) lamp.setAlpha(glow);
+  }
+
+  /**
+   * Oculta edificios y decoración fuera de las celdas visibles. Es solo
+   * presentación: no toca entidades, colisiones ni el estado del servidor.
+   */
+  #refreshRegions(): void {
+    if (this.#regionObjects.size === 0) return;
+    const view = this.cameras.main.worldView;
+    // `worldView` aún no está calculado en el primer `update`.
+    if (!view || view.width <= 0 || view.height <= 0) return;
+    const keep = visibleRegionKeys({
+      x: view.x,
+      y: view.y,
+      width: view.width,
+      height: view.height,
+    });
+    const signature = [...keep].sort().join('|');
+    if (signature === this.#regionSignature) return;
+    this.#regionSignature = signature;
+    applyRegionVisibility(this.#regionObjects, keep);
+  }
+
   override update(time: number, delta = 1000 / 60): void {
     if (!this.#isActive()) {
       this.#windowStart = 0;
@@ -807,6 +893,7 @@ export class NeighborhoodScene extends Phaser.Scene {
       camera.setZoom(this.#zoomTarget);
     }
     this.#clampFreeCamera();
+    this.#refreshRegions();
 
     const state = this.#client.state;
     if (state !== null && this.#player !== undefined) {

@@ -16,3 +16,8 @@ tools/runtime-hardening-pg17/evidence-*.json
 tools/world-content/**/*.json
 
 apps/web/src/game/territory/data/playable-scenes.json
+
+# Datos de arte generados por tools/assets (JSON canónico del generador)
+apps/web/src/game/assets/data/
+assets/library/
+assets/reports/

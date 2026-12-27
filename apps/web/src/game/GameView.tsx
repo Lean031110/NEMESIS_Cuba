@@ -88,6 +88,7 @@ export function GameView({
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
   const sceneRef = useRef<NeighborhoodScene | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
+  const clockRef = useRef<number | null>(clockMs ?? null);
   const activeRef = useRef(active);
   const selectNpcRef = useRef(onSelectNpc);
   selectNpcRef.current = onSelectNpc;
@@ -95,6 +96,7 @@ export function GameView({
   const confirmedRef = useRef(onConfirmedPosition);
   unauthorizedRef.current = onUnauthorized;
   activeRef.current = active;
+  clockRef.current = clockMs ?? null;
   selectPlaceRef.current = onSelectPlace;
   confirmedRef.current = onConfirmedPosition;
   const acceptedStateRef = useRef<AuthoritativeState | null>(null);
@@ -206,6 +208,7 @@ export function GameView({
       (cameraState) => setCamera(cameraState),
     );
     scene.resting = !!life?.siesta;
+    scene.setWorldTimeMs(clockRef.current);
     sceneRef.current = scene;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
@@ -240,6 +243,11 @@ export function GameView({
     };
     // La escena se monta una vez; los NPC llegan por `setNpcs`.
   }, [api]);
+
+  // Reloj confirmado por el servidor: solo cambia el tinte ambiental.
+  useEffect(() => {
+    sceneRef.current?.setWorldTimeMs(clockMs ?? null);
+  }, [clockMs]);
 
   useEffect(() => {
     if (!active) return;
