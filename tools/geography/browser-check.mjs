@@ -63,7 +63,11 @@ function serve() {
 await mkdir(OUT, { recursive: true });
 const server = await serve();
 const origin = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ headless: true });
+const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
+const browser = await chromium.launch({
+  headless: true,
+  ...(executablePath === undefined || executablePath === '' ? {} : { executablePath }),
+});
 const report = { generatedAt: new Date().toISOString(), origin, viewports: [] };
 
 for (const viewport of VIEWPORTS) {
@@ -101,6 +105,55 @@ for (const viewport of VIEWPORTS) {
     throw new Error(`detalle inesperado: ${detail.slice(0, 120)}`);
   }
 
+  const sceneMap = page.getByTestId('atlas-scene');
+  await sceneMap.scrollIntoViewIfNeeded();
+  const building = sceneMap.getByTestId(/^atlas-building-/).first();
+  const beforeZoom = await building.boundingBox();
+  if (beforeZoom === null) throw new Error('el edificio municipal no tiene caja de pantalla');
+  await atlas.getByRole('button', { name: 'Acercar' }).click();
+  const afterZoom = await building.boundingBox();
+  if (afterZoom === null || afterZoom.width < beforeZoom.width * 1.3) {
+    throw new Error(
+      `el zoom municipal no cambió la geometría: ${beforeZoom.width} → ${afterZoom?.width ?? 0}`,
+    );
+  }
+  await sceneMap.scrollIntoViewIfNeeded();
+  const mapBox = await sceneMap.boundingBox();
+  if (mapBox === null) throw new Error('la escena municipal no tiene caja de pantalla');
+  const viewportSize = page.viewportSize() ?? { width: 0, height: 0 };
+  const left = Math.max(mapBox.x, 0);
+  const right = Math.min(mapBox.x + mapBox.width, viewportSize.width);
+  const top = Math.max(mapBox.y, 0);
+  const bottom = Math.min(mapBox.y + mapBox.height, viewportSize.height);
+  if (right - left < 100 || bottom - top < 100) {
+    throw new Error('la escena municipal visible es demasiado pequeña para arrastrar');
+  }
+  const startX = (left + right) / 2;
+  const startY = (top + bottom) / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX - 48, startY - 24, { steps: 6 });
+  await page.mouse.up();
+  const afterDrag = await building.boundingBox();
+  if (afterDrag === null || Math.abs(afterDrag.x - afterZoom.x) < 10) {
+    throw new Error(
+      `el arrastre municipal no movió la geometría: ${afterZoom.x} → ${afterDrag?.x ?? 0}`,
+    );
+  }
+  await sceneMap.focus();
+  await sceneMap.press('Home');
+  const statusBeforeKeys = (await page.getByTestId('atlas-viewport-status').textContent()) ?? '';
+  await sceneMap.press('+');
+  await sceneMap.press('ArrowRight');
+  const statusAfterKeys = (await page.getByTestId('atlas-viewport-status').textContent()) ?? '';
+  if (!/Zoom 1×; desplazamiento 0, 0/.test(statusBeforeKeys)) {
+    throw new Error(`el centrado por teclado no se aplicó: ${statusBeforeKeys}`);
+  }
+  if (!/Zoom 1.5×; desplazamiento -\d+/.test(statusAfterKeys)) {
+    throw new Error(`las teclas no desplazaron ni ampliaron: ${statusAfterKeys}`);
+  }
+  await atlas.getByRole('button', { name: 'Centrar' }).click();
+
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
@@ -129,6 +182,9 @@ for (const viewport of VIEWPORTS) {
     name: viewport.name,
     notice: notice?.trim(),
     detail: detail.replace(/\s+/g, ' ').trim().slice(0, 240),
+    zoomScreenDelta: Number((afterZoom.width - beforeZoom.width).toFixed(2)),
+    dragScreenDelta: Number((afterDrag.x - afterZoom.x).toFixed(2)),
+    viewportKeys: statusAfterKeys,
     overflowPx: overflow,
     axeViolations: blocking.map((violation) => violation.id),
     pageErrors: errors,

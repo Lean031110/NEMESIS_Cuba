@@ -2,11 +2,22 @@
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { GeographyAtlas } from './GeographyAtlas';
+import { GeographyAtlas, clampMapPan } from './GeographyAtlas';
 
 afterEach(() => {
   cleanup();
 });
+
+async function openScene(): Promise<HTMLElement> {
+  render(<GeographyAtlas />);
+  fireEvent.click(screen.getByTestId('atlas-province-30'));
+  fireEvent.click(screen.getByTestId('atlas-municipality-3008'));
+  return screen.findByTestId('atlas-scene');
+}
+
+function sceneTransform(scene: HTMLElement): string | null {
+  return scene.querySelector('g')?.getAttribute('transform') ?? null;
+}
 
 describe('GeographyAtlas', () => {
   it('muestra los 16 territorios de primer nivel del mundo generado', () => {
@@ -49,6 +60,46 @@ describe('GeographyAtlas', () => {
     await screen.findByTestId('atlas-scene', undefined, { timeout: 5000 });
     expect(screen.getByTestId('atlas-detail').textContent).toContain('Baracoa');
     expect(screen.getByTestId('atlas-detail').textContent).toContain('Guantánamo');
+  });
+
+  it('limita el desplazamiento a los bordes y lo anula en zoom 1', () => {
+    const bounds = { x: 0, y: 0, width: 1_000, height: 500 };
+    expect(clampMapPan({ x: 500, y: 200 }, bounds, 1)).toEqual({ x: 0, y: 0 });
+    expect(clampMapPan({ x: -5_000, y: -5_000 }, bounds, 2)).toEqual({ x: -1_000, y: -500 });
+    expect(clampMapPan({ x: 300, y: 100 }, bounds, 2)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('aplica el zoom a la geometría municipal, no solo al texto', async () => {
+    const scene = await openScene();
+    await screen.findByText(/unidades · zoom 1×/);
+    expect(sceneTransform(scene)).toBe('translate(0 0) scale(1)');
+    fireEvent.click(screen.getByRole('button', { name: 'Acercar' }));
+    expect(sceneTransform(scene)).toBe('translate(0 0) scale(1.5)');
+    expect(screen.getByTestId('atlas-viewport-status').textContent).toContain('Zoom 1.5×');
+  });
+
+  it('desplaza la trama municipal con puntero y teclado dentro de los límites', async () => {
+    const scene = await openScene();
+    await screen.findByText(/unidades · zoom 1×/);
+    Object.defineProperty(scene, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({ width: 100, height: 100, top: 0, left: 0, right: 100, bottom: 100 }),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Acercar' }));
+    fireEvent.pointerDown(scene, { clientX: 50, clientY: 50, pointerId: 1 });
+    fireEvent.pointerMove(scene, { clientX: 25, clientY: 50, pointerId: 1 });
+    fireEvent.pointerUp(scene, { clientX: 25, clientY: 50, pointerId: 1 });
+    expect(sceneTransform(scene)).toBe('translate(-475 0) scale(1.5)');
+    fireEvent.keyDown(scene, { key: 'ArrowDown' });
+    expect(screen.getByTestId('atlas-viewport-status').textContent).toContain(
+      'desplazamiento -475, -152',
+    );
+    fireEvent.keyDown(scene, { key: '+' });
+    expect(screen.getByTestId('atlas-viewport-status').textContent).toContain('Zoom 2×');
+    fireEvent.keyDown(scene, { key: 'Home' });
+    expect(screen.getByTestId('atlas-viewport-status').textContent).toContain(
+      'Zoom 1×; desplazamiento 0, 0',
+    );
   });
 
   it('permite acercar, alejar y centrar el mapa', () => {

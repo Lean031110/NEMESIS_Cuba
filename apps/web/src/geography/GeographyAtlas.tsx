@@ -5,7 +5,16 @@
  * del mismo catálogo y de los mismos paquetes que usa el juego; el atlas no
  * inventa territorios ni presenta la silueta como cartografía oficial.
  */
-import { useEffect, useMemo, useRef, useState, type JSX, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent,
+  type RefObject,
+} from 'react';
 import atlasData from '@nemesis/geography/data/atlas.json';
 import type {
   ExportedScene,
@@ -76,12 +85,43 @@ function boundsOfPoints(points: readonly { readonly x: number; readonly y: numbe
   };
 }
 
-function paddedViewBox(
-  box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
-  ratio: number,
-): string {
+interface MapBounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+interface MapPan {
+  readonly x: number;
+  readonly y: number;
+}
+
+function paddedBounds(box: MapBounds, ratio: number): MapBounds {
   const padding = Math.max(box.width, box.height) * ratio;
-  return `${box.x - padding} ${box.y - padding} ${box.width + padding * 2} ${box.height + padding * 2}`;
+  return {
+    x: box.x - padding,
+    y: box.y - padding,
+    width: box.width + padding * 2,
+    height: box.height + padding * 2,
+  };
+}
+
+function boundsToViewBox(box: MapBounds): string {
+  return `${box.x} ${box.y} ${box.width} ${box.height}`;
+}
+
+/**
+ * El contenido solo puede desplazarse hasta que su borde alcanza el borde del
+ * viewport. En zoom 1 no hay desplazamiento posible.
+ */
+export function clampMapPan(pan: MapPan, bounds: MapBounds, zoom: number): MapPan {
+  const maxX = Math.max(0, bounds.width * (zoom - 1));
+  const maxY = Math.max(0, bounds.height * (zoom - 1));
+  return {
+    x: Math.min(0, Math.max(-maxX, pan.x)),
+    y: Math.min(0, Math.max(-maxY, pan.y)),
+  };
 }
 
 function municipalityOfProvince(code: string): readonly NationalMunicipalitySummary[] {
@@ -99,9 +139,21 @@ function summaryOf(code: string): NationalMunicipalitySummary | null {
 function SceneMap({
   scene,
   zoom,
+  pan,
+  svgRef,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onKeyDown,
 }: {
   readonly scene: ExportedScene;
   readonly zoom: number;
+  readonly pan: MapPan;
+  readonly svgRef: RefObject<SVGSVGElement | null>;
+  readonly onPointerDown: (event: PointerEvent<SVGSVGElement>) => void;
+  readonly onPointerMove: (event: PointerEvent<SVGSVGElement>) => void;
+  readonly onPointerUp: (event: PointerEvent<SVGSVGElement>) => void;
+  readonly onKeyDown: (event: ReactKeyboardEvent<SVGSVGElement>) => void;
 }): JSX.Element {
   const interactive = useMemo(
     () => new Set(scene.interactionPoints.map((point) => point.locationId)),
@@ -109,88 +161,99 @@ function SceneMap({
   );
   return (
     <svg
-      className="atlas-map"
+      ref={svgRef}
+      className="atlas-map atlas-map--interactive"
       viewBox={`0 0 ${scene.size.width} ${scene.size.height}`}
-      role="img"
-      aria-label={`Trama urbana de ${scene.sceneId}`}
+      role="application"
+      tabIndex={0}
+      aria-label={`Trama urbana de ${scene.sceneId}. Usa las flechas para desplazar y más o menos para acercar y alejar.`}
+      aria-describedby="atlas-map-help"
       data-testid="atlas-scene"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerLeave={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onKeyDown={onKeyDown}
     >
-      <rect
-        className="atlas-scene-ground"
-        x={0}
-        y={0}
-        width={scene.size.width}
-        height={scene.size.height}
-      />
-      {scene.coastal.map((feature, index) =>
-        feature.kind === 'sea' ? (
-          <rect
-            key={`sea-${index}`}
-            className="atlas-sea"
-            x={feature.x}
-            y={feature.y}
-            width={feature.width}
-            height={feature.height}
-          />
-        ) : (
-          <rect
-            key={`beach-${index}`}
-            className="atlas-beach"
-            x={feature.x}
-            y={feature.y}
-            width={feature.width}
-            height={feature.height}
-          />
-        ),
-      )}
-      {scene.roads.map((road) => (
+      <g transform={`translate(${pan.x} ${pan.y}) scale(${zoom})`}>
         <rect
-          key={road.id}
-          className={`atlas-road atlas-road--${road.orientation}`}
-          x={road.orientation === 'vertical' ? road.at : 0}
-          y={road.orientation === 'horizontal' ? road.at : 0}
-          width={road.orientation === 'vertical' ? road.width : scene.size.width}
-          height={road.orientation === 'horizontal' ? road.width : scene.size.height}
-        >
-          <title>{road.id}</title>
-        </rect>
-      ))}
-      {scene.parks.map((park) => (
-        <circle key={park.id} className="atlas-park" cx={park.x} cy={park.y} r={9}>
-          <title>{park.id}</title>
-        </circle>
-      ))}
-      {scene.buildings.map((building) => (
-        <g key={building.id}>
+          className="atlas-scene-ground"
+          x={0}
+          y={0}
+          width={scene.size.width}
+          height={scene.size.height}
+        />
+        {scene.coastal.map((feature, index) =>
+          feature.kind === 'sea' ? (
+            <rect
+              key={`sea-${index}`}
+              className="atlas-sea"
+              x={feature.x}
+              y={feature.y}
+              width={feature.width}
+              height={feature.height}
+            />
+          ) : (
+            <rect
+              key={`beach-${index}`}
+              className="atlas-beach"
+              x={feature.x}
+              y={feature.y}
+              width={feature.width}
+              height={feature.height}
+            />
+          ),
+        )}
+        {scene.roads.map((road) => (
           <rect
-            className={
-              interactive.has(building.id)
-                ? 'atlas-building atlas-building--interactive'
-                : 'atlas-building'
-            }
-            x={building.x}
-            y={building.y}
-            width={building.width}
-            height={building.height}
-            data-testid={`atlas-building-${building.id}`}
+            key={road.id}
+            className={`atlas-road atlas-road--${road.orientation}`}
+            x={road.orientation === 'vertical' ? road.at : 0}
+            y={road.orientation === 'horizontal' ? road.at : 0}
+            width={road.orientation === 'vertical' ? road.width : scene.size.width}
+            height={road.orientation === 'horizontal' ? road.width : scene.size.height}
           >
-            <title>{`${building.archetype} · ${building.id}`}</title>
+            <title>{road.id}</title>
           </rect>
-        </g>
-      ))}
-      {scene.interactionPoints.map((point) => (
-        <g key={point.id}>
-          <circle className="atlas-interaction" cx={point.x} cy={point.y} r={12}>
-            <title>{point.label}</title>
+        ))}
+        {scene.parks.map((park) => (
+          <circle key={park.id} className="atlas-park" cx={park.x} cy={park.y} r={9}>
+            <title>{park.id}</title>
           </circle>
-          <text className="atlas-scene-label" x={point.x} y={point.y - 16}>
-            {point.label}
-          </text>
-        </g>
-      ))}
-      <text className="atlas-scale-label" x={12} y={scene.size.height - 12}>
-        {`${scene.size.width} × ${scene.size.height} unidades · zoom ${zoom}×`}
-      </text>
+        ))}
+        {scene.buildings.map((building) => (
+          <g key={building.id}>
+            <rect
+              className={
+                interactive.has(building.id)
+                  ? 'atlas-building atlas-building--interactive'
+                  : 'atlas-building'
+              }
+              x={building.x}
+              y={building.y}
+              width={building.width}
+              height={building.height}
+              data-testid={`atlas-building-${building.id}`}
+            >
+              <title>{`${building.archetype} · ${building.id}`}</title>
+            </rect>
+          </g>
+        ))}
+        {scene.interactionPoints.map((point) => (
+          <g key={point.id}>
+            <circle className="atlas-interaction" cx={point.x} cy={point.y} r={12}>
+              <title>{point.label}</title>
+            </circle>
+            <text className="atlas-scene-label" x={point.x} y={point.y - 16}>
+              {point.label}
+            </text>
+          </g>
+        ))}
+        <text className="atlas-scale-label" x={12} y={scene.size.height - 12}>
+          {`${scene.size.width} × ${scene.size.height} unidades · zoom ${zoom}×`}
+        </text>
+      </g>
     </svg>
   );
 }
@@ -253,19 +316,24 @@ export function GeographyAtlas(): JSX.Element {
     };
   }, [level]);
 
-  const viewBox = useMemo(() => {
+  const baseBounds = useMemo<MapBounds>(() => {
     if (level.kind === 'municipality' && scene !== null) {
-      return `0 0 ${scene.size.width} ${scene.size.height}`;
+      return { x: 0, y: 0, width: scene.size.width, height: scene.size.height };
     }
     if (level.kind !== 'national' && selectedProvince !== null) {
-      return paddedViewBox(boundsOfPoints(selectedProvince.polygon.points), 0.06);
+      return paddedBounds(boundsOfPoints(selectedProvince.polygon.points), 0.06);
     }
     const all = [
       ...ATLAS.country.points,
       ...ATLAS.provinces.flatMap((province) => province.polygon.points),
     ];
-    return paddedViewBox(boundsOfPoints(all), 0.04);
+    return paddedBounds(boundsOfPoints(all), 0.04);
   }, [level, scene, selectedProvince]);
+  const viewBox = boundsToViewBox(baseBounds);
+
+  useEffect(() => {
+    setPan((current) => clampMapPan(current, baseBounds, zoom));
+  }, [baseBounds, zoom]);
 
   const searchResults = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -309,11 +377,34 @@ export function GeographyAtlas(): JSX.Element {
     const start = drag.current;
     if (start === null || svgRef.current === null) return;
     const rect = svgRef.current.getBoundingClientRect();
-    const [, , viewWidth, viewHeight] = viewBox.split(' ').map(Number);
-    const dx = ((event.clientX - start.x) / Math.max(1, rect.width)) * (viewWidth ?? 1);
-    const dy = ((event.clientY - start.y) / Math.max(1, rect.height)) * (viewHeight ?? 1);
+    const dx = ((event.clientX - start.x) / Math.max(1, rect.width)) * baseBounds.width;
+    const dy = ((event.clientY - start.y) / Math.max(1, rect.height)) * baseBounds.height;
     drag.current = { x: event.clientX, y: event.clientY };
-    setPan((current) => ({ x: current.x + dx, y: current.y + dy }));
+    setPan((current) => clampMapPan({ x: current.x + dx, y: current.y + dy }, baseBounds, zoom));
+  };
+  const onKeyDown = (event: ReactKeyboardEvent<SVGSVGElement>): void => {
+    const step = Math.max(baseBounds.width, baseBounds.height) * 0.08;
+    const key = event.key;
+    if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown') {
+      event.preventDefault();
+      setPan((current) => {
+        const next = {
+          x: current.x + (key === 'ArrowLeft' ? step : key === 'ArrowRight' ? -step : 0),
+          y: current.y + (key === 'ArrowUp' ? step : key === 'ArrowDown' ? -step : 0),
+        };
+        return clampMapPan(next, baseBounds, zoom);
+      });
+    } else if (key === '+' || key === '=') {
+      event.preventDefault();
+      setZoom((current) => Math.min(6, Number((current + 0.5).toFixed(1))));
+    } else if (key === '-' || key === '_') {
+      event.preventDefault();
+      setZoom((current) => Math.max(1, Number((current - 0.5).toFixed(1))));
+    } else if (key === '0' || key === 'Home') {
+      event.preventDefault();
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+    }
   };
 
   const openProvince = (code: string): void => {
@@ -418,25 +509,46 @@ export function GeographyAtlas(): JSX.Element {
         )}
       </div>
 
+      <p className="muted small" id="atlas-map-help">
+        Arrastra con el puntero o usa las flechas. Las teclas más, menos y cero también controlan el
+        zoom y el centrado. El desplazamiento se limita a los bordes del territorio.
+      </p>
+      <output className="nc-sr-only" aria-live="polite" data-testid="atlas-viewport-status">
+        {`Zoom ${zoom}×; desplazamiento ${Math.round(pan.x)}, ${Math.round(pan.y)}`}
+      </output>
+
       <div className="atlas-canvas">
         {level.kind === 'municipality' && scene !== null ? (
-          <SceneMap scene={scene} zoom={zoom} />
+          <SceneMap
+            scene={scene}
+            zoom={zoom}
+            pan={pan}
+            svgRef={svgRef}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onKeyDown={onKeyDown}
+          />
         ) : (
           <svg
             ref={svgRef}
             className="atlas-map"
             viewBox={viewBox}
-            role="group"
+            role="application"
+            tabIndex={0}
             aria-label={
               level.kind === 'national'
-                ? 'Mapa nacional del mundo de NÉMESIS CUBA'
-                : `Provincia de ${selectedProvince?.name ?? ''}`
+                ? 'Mapa nacional del mundo de NÉMESIS CUBA. Usa las flechas para desplazar y más o menos para acercar y alejar.'
+                : `Provincia de ${selectedProvince?.name ?? ''}. Usa las flechas para desplazar y más o menos para acercar y alejar.`
             }
+            aria-describedby="atlas-map-help"
             data-testid="atlas-map"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerLeave={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onKeyDown={onKeyDown}
           >
             <g transform={`translate(${pan.x} ${pan.y}) scale(${zoom})`}>
               {level.kind === 'national' ? (
