@@ -1,3 +1,4 @@
+import { VENUES } from '@nemesis/domain';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Badge, Button, Card, ErrorBoundary } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
@@ -215,7 +216,8 @@ export function WorldApp({
     setConfirmedPosition((current) => acceptConfirmedPosition(current, state));
   }, []);
 
-  const places = neighborhood?.places ?? [];
+  const indoor = VENUES.some((v) => v.room.id === confirmedPosition?.zoneId);
+  const places = indoor ? [] : (neighborhood?.places ?? []);
   const currentPlace = findPlaceAtPosition(places, confirmedPosition)?.place ?? null;
   const selectedPlace = resolveSelectedPlace(places, placeSelection);
   const selectedProximity =
@@ -319,7 +321,7 @@ export function WorldApp({
         </button>
       </section>
 
-      {neighborhood !== null && (
+      {!indoor && neighborhood !== null && (
         <section className="panel neighborhood-places" data-testid="neighborhood-places">
           <div className="panel-heading">
             <h3>{neighborhood.name}</h3>

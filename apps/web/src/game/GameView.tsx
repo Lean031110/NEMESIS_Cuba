@@ -1,3 +1,4 @@
+import { FIRST_NEIGHBORHOOD, VENUES, DOORS, inDoorRange } from '@nemesis/domain';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { useConnectivity } from '../connectivity';
@@ -99,6 +100,13 @@ export function GameView({
   confirmedRef.current = onConfirmedPosition;
   const acceptedStateRef = useRef<AuthoritativeState | null>(null);
   const [state, setState] = useState<AuthoritativeState | null>(null);
+  const venue = VENUES.find((v) => v.room.id === state?.zoneId);
+  const indoor = !!venue;
+  const zone = venue?.room ?? FIRST_NEIGHBORHOOD;
+  const door = DOORS.find(
+    (d) => d.from === zone.id && (indoor || (state && inDoorRange(d, state))),
+  );
+  const nearDoor = door && state && inDoorRange(door, state);
   const [destination, setDestination] = useState<{
     status: DestinationStatus;
     point: { x: number; y: number } | null;
@@ -176,6 +184,16 @@ export function GameView({
       }
     });
 
+    return () => {
+      client.dispose();
+      clientRef.current = null;
+    };
+  }, [api]);
+
+  useEffect(() => {
+    const client = clientRef.current;
+    if (!client) return;
+    setDestination({ status: 'none', point: null });
     const host = hostRef.current;
     if (host === null) {
       return () => {
@@ -200,10 +218,11 @@ export function GameView({
       client,
       () => activeRef.current,
       (npc) => selectNpcRef.current(npc),
-      npcs,
+      indoor ? [] : npcs,
       (placeId) => selectPlaceRef.current(placeId),
       (nextStatus, point) => setDestination({ status: nextStatus, point }),
       (cameraState) => setCamera(cameraState),
+      zone,
     );
     scene.resting = !!life?.siesta;
     sceneRef.current = scene;
@@ -235,11 +254,8 @@ export function GameView({
       }
       while (host.firstChild) host.removeChild(host.firstChild);
       sceneRef.current = null;
-      client.dispose();
-      clientRef.current = null;
     };
-    // La escena se monta una vez; los NPC llegan por `setNpcs`.
-  }, [api]);
+  }, [api, zone]);
 
   useEffect(() => {
     if (!active) return;
@@ -264,8 +280,8 @@ export function GameView({
   }, [life]);
 
   useEffect(() => {
-    sceneRef.current?.setNpcs(npcs);
-  }, [npcs]);
+    sceneRef.current?.setNpcs(indoor ? [] : npcs);
+  }, [npcs, indoor]);
 
   useEffect(() => {
     sceneRef.current?.setPlaceSelection(selectedPlaceId, placeAvailable);
@@ -296,7 +312,17 @@ export function GameView({
         <div className="hud-chips">
           <span data-testid="hud-havana">🇨🇺 {havana}</span>
           <span data-testid="hud-world-clock">{worldClockLabel(clockMs)}</span>
-          <span data-testid="hud-location">{locationName}</span>
+          <span data-testid="hud-location">{indoor ? zone.name : locationName}</span>
+          {door && (
+            <Button
+              type="button"
+              data-testid="zone-door"
+              disabled={!nearDoor || walking || !!life?.siesta || !active}
+              onClick={() => void clientRef.current?.changeZone(door.to)}
+            >
+              {nearDoor ? door.label : 'Acércate a la salida'}
+            </Button>
+          )}
           <span data-testid="hud-life">
             ⚡ {energy === null ? '—' : Math.round(energy)} · 🍽{' '}
             {hunger === null ? '—' : Math.round(hunger)}
@@ -317,7 +343,11 @@ export function GameView({
           ref={hostRef}
           className="game-canvas"
           role="img"
-          aria-label="Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado."
+          aria-label={
+            indoor
+              ? `Interior: ${zone.name}. Salida al sur. Usa WASD, flechas o toca el piso.`
+              : 'Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado.'
+          }
         />
         {life?.siesta && restSeconds !== null && (
           <div className="scene-rest" data-testid="scene-rest">

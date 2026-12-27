@@ -1,0 +1,94 @@
+{
+  "source": "https://download.geonames.org/export/dump/CU.zip",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "author": "GeoNames",
+  "date": "2026-12-23",
+  "sha256": "a76a1240ba6259f54e0fd2e2e52119a40da4a3c8104d6e466726f7d569d00bfc",
+  "parts": {
+    "21": {
+      "count": 1295,
+      "bytes": 144518,
+      "sha256": "be7b93f4715fd7f05fbaf64b90d16f57f5d5beb49aeb9fc812d4d24b12595ec2"
+    },
+    "22": {
+      "count": 1149,
+      "bytes": 127840,
+      "sha256": "f1a13f861514328f0eeae6b73e8998c5025a7c1559bcae473a6a99f547d55f9d"
+    },
+    "23": {
+      "count": 459,
+      "bytes": 51492,
+      "sha256": "11481afba6be4510ab6c0e5ab76da1e95a264c0092848b8019bde7ae2bab2dfe"
+    },
+    "24": {
+      "count": 746,
+      "bytes": 82516,
+      "sha256": "a793d9000180babcc487011bca4a1084241f64a9e84d0ca5c8ca364b125f0cba"
+    },
+    "25": {
+      "count": 1334,
+      "bytes": 148005,
+      "sha256": "1aced781a85614c47494cac5142c70a8f81108ad54f20fa7f86b7eb97ea5a0ff"
+    },
+    "26": {
+      "count": 1439,
+      "bytes": 159660,
+      "sha256": "a01348264ab568b12308f4ee1cbc67d1d24417a7135c70880d143f9c82e2717a"
+    },
+    "27": {
+      "count": 749,
+      "bytes": 82966,
+      "sha256": "dfcfe553dfaeb65d29560dca8a83bfc51987e3bcf032e32e20f4b4e56c6128cc"
+    },
+    "28": {
+      "count": 850,
+      "bytes": 95381,
+      "sha256": "44d94081943bb2d3ef3442fde07b73f7f9cc8dd0a14cf12197f7fa751bdcbf6c"
+    },
+    "29": {
+      "count": 885,
+      "bytes": 98660,
+      "sha256": "3b0277c3f9d2c0a6f6a09bd70aa926e87db0489e129c9c44a7a43b0901d73abb"
+    },
+    "30": {
+      "count": 1343,
+      "bytes": 150106,
+      "sha256": "f244220510d3dbf81bc0c26a18dc7fcfc4b95de6e9766fff85275eda804163bc"
+    },
+    "31": {
+      "count": 931,
+      "bytes": 104037,
+      "sha256": "eddf16e6595f301d9e705c3c7c0a9a9b2025ea7251ca285f9d8b63bf9263ecd5"
+    },
+    "32": {
+      "count": 1429,
+      "bytes": 159948,
+      "sha256": "2b08a004fcf5199e1817e6ca0a3ae44480f8d70af5808882501156333d7f8f42"
+    },
+    "33": {
+      "count": 1294,
+      "bytes": 144871,
+      "sha256": "24c6a97fa629da53a548654d075244b65dd112fc9a766cecdbbb3918ab4c31d6"
+    },
+    "34": {
+      "count": 1094,
+      "bytes": 122303,
+      "sha256": "0d603c9719f543ecc0873b322622b7f8a31c7c13ae3b3eb158421d2d4268338c"
+    },
+    "35": {
+      "count": 832,
+      "bytes": 93010,
+      "sha256": "df378054a18285b3f77e53bd5e19fcfa9d242536a3c4a76e46b0586d0fead7e5"
+    },
+    "4001": {
+      "count": 173,
+      "bytes": 19799,
+      "sha256": "edc97f0ad6775c7ac884682ecd68dda34b1567928499f80316d6c17513fc83f1"
+    },
+    "capitals": {
+      "count": 16,
+      "bytes": 1812,
+      "sha256": "d8fab511205b86146616d26851b55f0862f45b8ee53535bb1799fc6023c80528"
+    }
+  }
+}
