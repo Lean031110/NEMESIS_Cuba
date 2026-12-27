@@ -423,17 +423,19 @@ export function isWalkableSegment(
 
 /**
  * Segmento recto transitable que no cruza el disparador de salida si el origen
- * todavía está dentro. Una ruta hacia el interior nunca pisa el vano por un
- * waypoint intermedio.
+ * todavía está dentro, salvo que la ruta apunte explícitamente a la salida
+ * (`allowExit`). Una ruta hacia el interior nunca pisa el vano por un waypoint
+ * intermedio.
  */
 function isSafeInteriorSegment(
   layout: InteriorLayout,
   from: InteriorPoint,
   to: InteriorPoint,
+  allowExit = false,
 ): boolean {
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
   const samples = Math.max(1, Math.ceil(distance / 2));
-  const startedTriggered = exitTriggered(layout, from.x, from.y);
+  const startedTriggered = allowExit || exitTriggered(layout, from.x, from.y);
   for (let index = 0; index <= samples; index += 1) {
     const t = index / samples;
     const x = from.x + (to.x - from.x) * t;
@@ -468,8 +470,10 @@ export function findInteriorPath(
     x: column * step,
     y: row * step,
   });
+  const targetInExit = exitTriggered(layout, target.x, target.y);
   const nearest = (
     point: InteriorPoint,
+    allowExit: boolean,
   ): { column: number; row: number; point: InteriorPoint } | null => {
     const baseColumn = Math.min(columns - 1, Math.max(0, Math.round(point.x / step)));
     const baseRow = Math.min(rows - 1, Math.max(0, Math.round(point.y / step)));
@@ -488,7 +492,7 @@ export function findInteriorPath(
           }
           const candidate = center(column, row);
           if (!isWalkable(layout, candidate.x, candidate.y)) continue;
-          if (!isSafeInteriorSegment(layout, point, candidate)) continue;
+          if (!isSafeInteriorSegment(layout, point, candidate, allowExit)) continue;
           const distance = Math.hypot(candidate.x - point.x, candidate.y - point.y);
           if (
             best === null ||
@@ -503,8 +507,8 @@ export function findInteriorPath(
     }
     return best;
   };
-  const start = nearest(from);
-  const goal = nearest(target);
+  const start = nearest(from, false);
+  const goal = nearest(target, targetInExit);
   if (start === null || goal === null) return null;
   const previous = new Map<number, number>();
   const queue: { column: number; row: number }[] = [start];
@@ -532,7 +536,7 @@ export function findInteriorPath(
       if (previous.has(id)) continue;
       const point = center(column, row);
       if (!isWalkable(layout, point.x, point.y)) continue;
-      if (!isSafeInteriorSegment(layout, currentPoint, point)) continue;
+      if (!isSafeInteriorSegment(layout, currentPoint, point, targetInExit)) continue;
       previous.set(id, key(current.column, current.row));
       queue.push({ column, row });
     }
@@ -558,14 +562,15 @@ export function findInteriorPath(
   }
   const last = path.at(-1) ?? start.point;
   if (Math.hypot(target.x - last.x, target.y - last.y) > 0.001) {
-    if (!isSafeInteriorSegment(layout, last, target)) return null;
+    if (!isSafeInteriorSegment(layout, last, target, targetInExit)) return null;
     path.push({ x: target.x, y: target.y });
   }
   // Comprobación final de toda la polilínea desde la posición real: cada
-  // segmento debe ser transitable y no cruzar el disparador de salida.
+  // segmento debe ser transitable y no cruzar el disparador de salida salvo
+  // que el destino pedido esté dentro de la salida.
   let priorPoint = from;
   for (const point of path) {
-    if (!isSafeInteriorSegment(layout, priorPoint, point)) return null;
+    if (!isSafeInteriorSegment(layout, priorPoint, point, targetInExit)) return null;
     priorPoint = point;
   }
   return path;

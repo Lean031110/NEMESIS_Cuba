@@ -565,24 +565,18 @@ export class AuthoritativeMovementClient {
     if (this.#mutating > 0 || this.#destinationRequest !== null) {
       return Promise.resolve(this.#state);
     }
-    const run = this.#syncQuiet()
-      .then(async (synced) => {
-        // Tras recuperar conectividad, un comando retenido debe poder seguir.
-        // Se libera la lectura antes de reanudar: `resume()` encola en la
-        // cadena serial, que espera a la lectura en curso y se bloquearía a sí
-        // misma si la promesa de `refresh` siguiera siendo esta.
-        if (synced !== null) {
-          if (this.#refreshPromise === run) this.#refreshPromise = null;
-          await this.resume();
-          // El comando reanudado pudo confirmar una versión más nueva.
-          return this.#state ?? synced;
-        }
-        return synced;
-      })
-      .finally(() => {
-        if (this.#refreshPromise === run) this.#refreshPromise = null;
-      });
+    const run = this.#syncQuiet().finally(() => {
+      if (this.#refreshPromise === run) this.#refreshPromise = null;
+    });
     this.#refreshPromise = run;
+    // Tras recuperar conectividad, un comando retenido debe poder seguir. La
+    // reanudación se lanza fuera de la promesa de lectura: si `refresh`
+    // esperara a `resume()`, una tarea de la cadena serial que ya hubiera
+    // capturado `#refreshPromise` quedaría esperando a esta lectura y esta a
+    // esa tarea (bloqueo mutuo).
+    void run.then((synced) => {
+      if (synced !== null) void this.resume();
+    });
     return run;
   }
 

@@ -1030,10 +1030,14 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(subject.hasPendingWork).toBe(true);
 
     // Vuelve la conectividad: la lectura de avance (reconexión) reanuda el
-    // comando retenido.
+    // comando retenido sin que el llamador tenga que pedirlo.
     api.failures = 0;
     const recovered = await subject.refresh();
-    expect(recovered?.version).toBe(2);
+    expect(recovered).not.toBeNull();
+    for (let guard = 0; guard < 50 && subject.pending > 0; guard += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(subject.pending).toBe(0);
     expect(api.calls).toHaveLength(attempts + 1);
     expect(api.calls.at(-1)?.key).toBe(api.calls[0]?.key);
     expect(api.calls.at(-1)).toMatchObject({ direction: 'east', sequence: 1, expectedVersion: 1 });
@@ -1046,6 +1050,44 @@ describe('web — cliente de movimiento autoritativo', () => {
     await subject.intend('east');
     expect(api.calls).toHaveLength(attempts + 2);
     expect(subject.state).toMatchObject({ x: 2_200, version: 3, sequence: 2 });
+  });
+
+  it('una lectura de reconexión pendiente no bloquea una reanudación pedida por tecla', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    api.failures = 100;
+    await subject.intend('east');
+    const attempts = api.calls.length;
+    expect(subject.pendingWork.commandRetained).toBe(true);
+
+    // La lectura de reconexión queda retenida en getState.
+    let releaseState!: () => void;
+    const stateGate = new Promise<void>((resolve) => {
+      releaseState = resolve;
+    });
+    const originalGetState = api.getState.bind(api);
+    api.getState = async () => {
+      await stateGate;
+      return originalGetState();
+    };
+    api.failures = 0;
+    const refreshing = subject.refresh();
+    await settle();
+    // Mientras la lectura sigue pendiente, la tecla pide reanudar el comando.
+    const keyResume = subject.resume();
+    await settle();
+    releaseState();
+    await expect(Promise.all([refreshing, keyResume])).resolves.toBeDefined();
+    for (let guard = 0; guard < 50 && subject.pending > 0; guard += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    // El comando se envía una sola vez y sin pasos duplicados.
+    expect(subject.pending).toBe(0);
+    expect(api.calls).toHaveLength(attempts + 1);
+    expect(api.calls.at(-1)?.key).toBe(api.calls[0]?.key);
+    expect(subject.state).toMatchObject({ x: 2_100, version: 2, sequence: 1 });
+    expect(api.state.x).toBe(2_100);
   });
 
   it('una respuesta de destino fuera de orden no reabre ni retrocede la ruta', async () => {

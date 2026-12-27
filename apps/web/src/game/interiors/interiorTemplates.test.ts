@@ -360,6 +360,14 @@ describe('plantillas de interior reutilizables', () => {
         }
         previous = point;
       }
+      // Un destino explícito dentro del disparador de salida sí tiene ruta.
+      const exitTarget = { x: exit.x + exit.width / 2, y: exit.y + 4 };
+      expect(isWalkable(room, exitTarget.x, exitTarget.y), `salida ${id}`).toBe(true);
+      expect(exitTriggered(room, exitTarget.x, exitTarget.y), `salida ${id}`).toBe(true);
+      const exitPath = findInteriorPath(room, room.template.entry, exitTarget);
+      expect(exitPath, `sin ruta a la salida en ${id}`).not.toBeNull();
+      const exitEnd = exitPath!.at(-1)!;
+      expect(exitEnd).toEqual(exitTarget);
     }
 
     // Destino inalcanzable: un muro local separa por completo dos zonas.

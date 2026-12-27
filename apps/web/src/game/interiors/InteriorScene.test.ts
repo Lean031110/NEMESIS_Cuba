@@ -487,6 +487,16 @@ describe('InteriorScene: movimiento y salidas', () => {
     harness.shutdown();
   });
 
+  it('un toque explícito dentro del disparador de salida recorre la ruta y sale', () => {
+    const harness = createHarness();
+    harness.enter('bodega');
+    const exit = buildInteriorLayout('bodega').exitRect;
+    harness.tap(exit.x + exit.width / 2, exit.y + 4);
+    harness.step(40);
+    expect(harness.callbacks.onExit).toHaveBeenCalledTimes(1);
+    harness.shutdown();
+  });
+
   it('sale con Escape, con el botón y cruzando el vano de salida', () => {
     const escape = createHarness();
     escape.enter('bodega');

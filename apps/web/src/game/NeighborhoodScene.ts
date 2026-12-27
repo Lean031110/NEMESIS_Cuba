@@ -1169,7 +1169,9 @@ export class NeighborhoodScene extends Phaser.Scene {
         time,
         !this.#reduced,
       );
-      this.#updateDoor(x, y);
+      // La cercanía a la puerta usa la posición confirmada, no la
+      // interpolación del render (contrato de FIRST_NEIGHBORHOOD.md).
+      this.#updateDoor(state.x * SCALE, state.y * SCALE);
       if (
         this.#ambient.dust &&
         pose.walking &&
