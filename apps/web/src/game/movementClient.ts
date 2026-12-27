@@ -43,6 +43,19 @@ export interface DestinationRoute {
   readonly arrivedAtMs: number | null;
 }
 
+export interface GeographyZone {
+  readonly municipalityCode: string;
+  readonly municipalityName: string;
+  readonly sceneId: string;
+  readonly contentHash: string | null;
+  readonly sceneVersion: string;
+  readonly width: number;
+  readonly height: number;
+  readonly spawn: { readonly x: number; readonly y: number };
+  readonly pixelsPerMilliunit: number;
+  readonly synthetic: boolean;
+}
+
 export interface AuthoritativeState {
   readonly worldId: string;
   readonly playerId: string;
@@ -53,6 +66,7 @@ export interface AuthoritativeState {
   readonly sequence: number;
   readonly updatedAtMs: number;
   readonly route?: DestinationRoute | null;
+  readonly zone?: GeographyZone;
 }
 
 export type MoveApiResult =
@@ -85,6 +99,14 @@ export interface MovementApi {
     readonly signal: AbortSignal;
   }): Promise<MoveApiResult>;
   cancelDestination?(input: {
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult>;
+  travel?(input: {
+    readonly destination: string;
+    readonly mode: string;
     readonly sequence: number;
     readonly expectedVersion: number;
     readonly idempotencyKey: string;
@@ -145,7 +167,7 @@ export interface MovementClientOptions {
  */
 export type ConfirmedPosition = Pick<
   AuthoritativeState,
-  'x' | 'y' | 'version' | 'sequence' | 'updatedAtMs'
+  'x' | 'y' | 'version' | 'sequence' | 'updatedAtMs' | 'zone'
 > & {
   readonly route?: Pick<DestinationRoute, 'status' | 'travelled'> | null;
 };
@@ -370,6 +392,65 @@ export class AuthoritativeMovementClient {
       }
     };
     return this.#serialize(run);
+  }
+
+  /**
+   * Viaje autoritativo a otro municipio. Solo envía código y modo; el servidor
+   * calcula la ruta nacional y devuelve la zona nueva con su versión.
+   */
+  travelToMunicipality(destination: string, mode: string): Promise<boolean> {
+    if (this.#disposed || this.#state === null) {
+      this.#onRejected?.('not_synchronized');
+      return Promise.resolve(false);
+    }
+    this.#destinationRequest = null;
+    this.#destinationCounter += 1;
+    this.#manualEpoch += 1;
+    const epoch = this.#manualEpoch;
+    this.#queue = [];
+    return this.#serialize(async () => {
+      let retries = 0;
+      while (!this.#disposed && retries <= this.#maxConflictRetries) {
+        if (this.#manualEpoch !== epoch) return false;
+        const state = this.#state;
+        if (state === null) return false;
+        if (this.#api.travel === undefined) {
+          this.#onRejected?.('unavailable');
+          return false;
+        }
+        this.#ordinal += 1;
+        const result = await this.#callDestination(() =>
+          this.#api.travel!({
+            destination,
+            mode,
+            sequence: state.sequence + 1,
+            expectedVersion: state.version,
+            idempotencyKey: this.#keyFactory(this.#ordinal),
+            signal: new AbortController().signal,
+          }),
+        );
+        if (result.kind === 'ok') {
+          this.#accept(result.state);
+          return true;
+        }
+        if (result.kind === 'conflict') {
+          this.#accept(result.state);
+          retries += 1;
+          await this.#syncQuiet();
+          continue;
+        }
+        if (result.kind === 'transport') {
+          this.#onTransportError?.(result.message);
+          retries += 1;
+          await delay(this.#retryDelayMs);
+          await this.#syncQuiet();
+          continue;
+        }
+        this.#onRejected?.(result.kind === 'invalid' ? result.reason : result.kind);
+        return false;
+      }
+      return false;
+    });
   }
 
   /** `true` si ninguna intención manual posterior sustituyó a esta. */

@@ -2562,6 +2562,56 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       outageConsoleWindow = false;
     });
 
+    await step('viaje-municipal', async () => {
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 10_000 });
+      await page.locator('.game-canvas canvas').waitFor({ state: 'visible', timeout: 10_000 });
+      await page.locator('#travel-destination').fill('Camagüey');
+      await page.locator('select[name="mode"]').selectOption('car');
+      const sectorLoaded = page.waitForResponse(
+        (response) =>
+          /\/public\/geography\/municipalities\/3008\/sectors\/\d+\/\d+/.test(response.url()) &&
+          response.status() === 200,
+        { timeout: 30_000 },
+      );
+      await page.getByTestId('travel-form').getByRole('button', { name: 'Viajar' }).click();
+      await sectorLoaded;
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="hud-location"]')
+            ?.textContent?.includes('Camagüey') ?? false,
+        undefined,
+        { timeout: 30_000 },
+      );
+      await page.getByTestId('geography-error').waitFor({ state: 'detached', timeout: 20_000 });
+      await page.locator('.game-canvas canvas').waitFor({ state: 'visible', timeout: 20_000 });
+      assert.equal(
+        await page.getByTestId('hud-location').textContent(),
+        'Camagüey',
+        'el HUD debe mostrar el municipio confirmado por el servidor',
+      );
+      await page.waitForTimeout(800);
+      await page.screenshot({
+        path: path.join(ARTIFACTS, `viaje-municipal-${viewport.name}.png`),
+        fullPage: false,
+      });
+
+      // La zona municipal persiste en el servidor: recargar no vuelve al barrio
+      // piloto ni reinicia la posición autorizada.
+      await page.reload();
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 15_000 });
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="hud-location"]')
+            ?.textContent?.includes('Camagüey') ?? false,
+        undefined,
+        { timeout: 30_000 },
+      );
+    });
+
     await step('logout', async () => {
       await page.getByTestId('logout-button').click();
       await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
@@ -2721,8 +2771,13 @@ async function launchBrowser() {
     '--enable-unsafe-swiftshader',
     '--disable-dev-shm-usage',
   ];
+  const executablePath =
+    process.env['E2E_CHROMIUM_PATH'] ??
+    (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
   try {
-    return await chromium.launch({ args });
+    return await chromium.launch(
+      executablePath === undefined ? { args } : { args, executablePath },
+    );
   } catch {
     console.log('Chromium no disponible; instalando navegador de Playwright…');
     const install = spawnSync('npx', ['playwright', 'install', '--with-deps', 'chromium'], {

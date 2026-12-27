@@ -16,29 +16,34 @@ pendiente otra; **PENDING** no ejecutado; **BLOCKED** impedimento externo.
 | 9 | Rutas verificables entre territorios | STREETS_NAVIGATION_TRANSPORT | `navigation/graph.ts`, `nationalValidation.ts` | A*, Dijkstra, auditoría | `navigation.test.ts`, `coverage.test.ts` | Rutas de referencia | DONE |
 | 10 | Accesos válidos en edificios interactivos | BUILDINGS_INTERIORS | `settlement/access.ts` | Validación tipada | `interiors.test.ts` | 3 451 interiores | DONE |
 | 11 | Interiores que se abren y cierran | BUILDINGS_INTERIORS | `settlement/access.ts`, `streaming/sceneExport` | Puertas + salida | `interiors.test.ts` | API y módulo | PARTIAL: falta montaje en `GameView` |
-| 12 | Navegación integrada con el servidor | SERVER_PHASER | `services/api/src/geography.ts` | API de solo lectura | `services/api/src/geography.test.ts` | 9 pruebas | PARTIAL: no mueve personajes |
-| 13 | Phaser carga y descarga escenas | SCENE_PARTITION_STREAMING, SERVER_PHASER | `apps/web/src/game/geography/*` | Cargador + puente | `phaserGeography.test.ts`, `httpSectorLoader.test.ts` | 8 pruebas | PARTIAL: no montado en la escena jugable |
-| 14 | Cámara y movimiento existentes intactos | SERVER_PHASER | — | Sin cambios en `GameView`/movimiento | Suites existentes | `main` intacto | DONE |
+| 12 | Navegación integrada con el servidor | SERVER_PHASER | `services/api/src/geography-zone.ts`, `player-store.ts` | Zona autoritativa + viaje nacional + directorio de 168 municipios | `geography.test.ts`, `app.test.ts`, P2 PostgreSQL | 41 pruebas P2 | DONE |
+| 13 | Phaser carga y descarga escenas | SCENE_PARTITION_STREAMING, SERVER_PHASER | `zoneClient.ts`, `municipalityDirectory.ts`, `NeighborhoodScene.ts`, `phaserGeography.ts` | Sectores montados en la escena municipal | `zoneClient.test.ts`, `phaserGeography.test.ts`, E2E `viaje-municipal` | 13 pruebas + sector 200 en navegador | DONE |
+| 14 | Cámara y movimiento existentes intactos | SERVER_PHASER | — | Escena piloto conservada | Suites existentes | 460 pruebas web | DONE |
 | 15 | Paquetes regenerables y versionados | PACKAGES_VERSIONING | `tools/geography/generate.mjs`, `coverage.ts` | `--write`/`--check` | `npm run test:geography` | 16 + 1 + 1 artefactos | DONE |
 | 16 | Procedencia y clasificación correctas | PROVENANCE_LICENSES | `types.ts`, `coverage.ts` | `GAME_GENERATED`, `ADMINISTRATIVE_REFERENCE` | `canonical.test.ts`, `coverage.test.ts` | Aviso en UI | DONE |
 | 17 | Pruebas unitarias, integración y E2E completas | TESTING | `tests/`, web, API, E2E | 101 pruebas nuevas + E2E | Suites locales y CI | CI Chromium verde en PR #143 | DONE |
-| 18 | Workflows verdes sobre el SHA final | TESTING | `.github/workflows/ci.yml` | Paso `test:geography` | CI del PR #143 | Todos los checks verdes en la PR #143 | DONE |
+| 18 | Workflows verdes sobre el SHA final | TESTING | `.github/workflows/ci.yml`, `e2e-browser.yml` | `test:geography`, migraciones, P2 y E2E | CI del PR #143 | Configurado; pendiente ejecutar sobre el SHA final | PENDING |
 | 19 | Documentación coincide con el código | Todos los documentos | — | Revisión de esta entrega | Revisión manual | Sin afirmaciones de certificación | DONE |
 | 20 | Sin bloqueadores críticos ocultos | AUDIT, SERVER_PHASER | — | Limitaciones declaradas | — | 2 pendientes explícitos | DONE |
 
 ## Pendientes explícitos
 
-1. **Montaje del paquete geográfico en la escena Phaser jugable** (#11 y #13).
-   Requiere una tarea de integración con cámara, portal y persistencia; no se
-   declara hecha.
-2. **Movimiento autoritativo entre municipios** (#12). Requiere almacén de zona
-   municipal, migración y pruebas concurrentes; no se declara hecho.
-3. **Certificación física de rendimiento.** Solo hay mediciones en Node y
+1. **Interiores navegables en el canvas** (#11). El paquete, las puertas y la
+   validación de acceso/salida existen; falta montar un plano interior en
+   `GameView` y su transición autoritativa. El barrio piloto conserva sus
+   lugares interactivos.
+2. **Certificación física de rendimiento.** Solo hay mediciones en Node y
    Chromium headless; no se afirma rendimiento en móviles reales.
+3. **CI del SHA final.** Los checks están configurados, pero la evidencia verde
+   debe consultarse en la PR #143 después del último push; no se copian estados
+   antiguos.
 
 ## Conclusión
 
 La geografía nacional, la cobertura de los 168 municipios, la generación, las
-rutas, los accesos, el atlas, la API y el streaming existen y están probados, con
-CI verde. La integración jugable completa sigue abierta; por eso el veredicto
-global es **IN_PROGRESS**, no `COMPLETE`.
+rutas, el atlas y el streaming existen y están probados. El servidor mantiene la
+zona municipal, valida el viaje y sirve la escena que Phaser monta; el E2E
+`viaje-municipal` recorre `2301 → 3008`, carga sectores y verifica la
+persistencia tras recargar. Queda abierto el plano interior navegable y la
+certificación física de rendimiento; el veredicto global es
+**COMPLETE_WITH_LIMITATIONS**.

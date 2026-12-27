@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Nacional | unidad de juego ≈ km estilizado | esquina noroeste de Cuba | Silueta, provincias, anclas, rutas. |
 | Asentamiento | unidad de mundo | esquina superior izquierda del paquete | Calles, edificios, parques, interiores. |
-| Escena | unidades × 4 px | escena Phaser | Proyección visual. |
+| Escena | unidades × 2 px en la zona jugable (× 4 al exportar) | escena Phaser | Proyección visual. |
 | Sector | unidades | rejilla del paquete | Streaming y caché. |
 
 No se mezclan: una coordenada nacional nunca se usa como coordenada de escena.
@@ -50,9 +50,13 @@ el borde, cajas disjuntas y envolventes convexas.
 ## Proyección a Phaser
 
 `exportSettlementScene(pkg)` multiplica por `SCENE_PIXELS_PER_UNIT = 4` solo al
-dibujar la escena. La cámara y el zoom existentes siguen funcionando porque la
-escena conserva el contrato `TerritorySceneConfig`: tamaño, plantilla, suelo,
-calles, parques, edificios, decoraciones, costa y puntos interactivos.
+dibujar la escena exportada. La zona jugable usa `MUNICIPAL_PIXELS_PER_UNIT = 2`
+(2 px por unidad, 0,002 px por miliunidad) para que el encuadre inicial de la
+cámara incluya manzana, avenidas y servicios sin alejar el zoom del jugador. Es
+una escala de presentación: las colisiones y la geometría del paquete no cambian.
+La cámara y el zoom existentes siguen funcionando porque la escena conserva el
+contrato `TerritorySceneConfig`: tamaño, plantilla, suelo, calles, parques,
+edificios, decoraciones, costa y puntos interactivos.
 
 ## Costa
 

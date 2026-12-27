@@ -21,6 +21,7 @@ import {
   sectorPayload,
   type AccessMode,
 } from '@nemesis/geography';
+import { MUNICIPAL_PIXELS_PER_UNIT, zoneViewFor } from './geography-zone.js';
 
 const NOTICE =
   'Geografía del mundo de NÉMESIS CUBA. La silueta, las calles y los edificios son ' +
@@ -68,6 +69,26 @@ export function registerGeographyRoutes(app: FastifyInstance): void {
     });
   });
 
+  app.get('/public/geography/municipalities', async (_request, reply) => {
+    const atlas = buildAtlas();
+    return reply.header('cache-control', 'public, max-age=3600').send({
+      contentVersion: atlas.contentVersion,
+      notice: NOTICE,
+      municipalities: atlas.provinces.flatMap((province) =>
+        province.municipalities.map((municipality) => ({
+          code: municipality.municipalityCode,
+          name: municipality.municipalityName,
+          locality: municipality.localityName,
+          settlementType: municipality.settlementType,
+          environmentTags: municipality.environmentTags,
+          provinceCode: municipality.provinceCode,
+          provinceName: municipality.provinceName,
+          sceneId: municipality.sceneId,
+        })),
+      ),
+    });
+  });
+
   app.get('/public/geography/provinces', async (_request, reply) => {
     const atlas = buildAtlas();
     return reply.header('cache-control', 'public, max-age=3600').send({
@@ -109,10 +130,54 @@ export function registerGeographyRoutes(app: FastifyInstance): void {
         .header('etag', `"${pkg.hash}"`)
         .send({
           contentVersion: pkg.manifest.contentVersion,
+          contentHash: pkg.hash,
+          sceneId: pkg.manifest.sceneId,
           notice: NOTICE,
           manifest: pkg.manifest,
           portals: pkg.portals,
           services: pkg.services,
+        });
+    },
+  );
+
+  app.get<{ Params: { code: string } }>(
+    '/public/geography/municipalities/:code/zone',
+    async (request, reply) => {
+      const pkg = municipalityByCode(request.params.code);
+      if (pkg === null) return reply.code(404).send({ error: 'municipality_not_found' });
+      const zone = zoneViewFor(request.params.code, pkg.manifest.sceneId);
+      if (zone === null) return reply.code(404).send({ error: 'zone_not_found' });
+      const partition = partitionSettlement(pkg);
+      const etag = `"${pkg.hash}"`;
+      if (request.headers['if-none-match'] === etag) {
+        return reply.code(304).header('etag', etag).send();
+      }
+      return reply
+        .header('cache-control', 'public, max-age=31536000, immutable')
+        .header('etag', etag)
+        .send({
+          notice: NOTICE,
+          zone,
+          scene: {
+            sceneId: pkg.manifest.sceneId,
+            contentHash: pkg.hash,
+            contentVersion: pkg.manifest.contentVersion,
+            size: pkg.bounds,
+            pixelsPerUnit: MUNICIPAL_PIXELS_PER_UNIT,
+          },
+          obstacles: pkg.buildings.map((building) => ({
+            x: building.x * 1_000,
+            y: building.y * 1_000,
+            width: building.width * 1_000,
+            height: building.height * 1_000,
+          })),
+          partition: {
+            sceneId: partition.sceneId,
+            sectorSize: partition.sectorSize,
+            columns: partition.columns,
+            rows: partition.rows,
+            sectors: partition.sectors,
+          },
         });
     },
   );

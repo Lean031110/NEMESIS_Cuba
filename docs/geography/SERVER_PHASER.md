@@ -23,13 +23,18 @@ inexistentes.
 | GET | `/public/geography/summary` | Versiones, hashes y totales. |
 | GET | `/public/geography/provinces` | 16 provincias con polígono y ancla. |
 | GET | `/public/geography/provinces/:code` | Provincia y sus municipios. |
+| GET | `/public/geography/municipalities` | Directorio de los 168 municipios para el buscador de viaje. |
 | GET | `/public/geography/municipalities/:code` | Manifiesto, portales y servicios. |
 | GET | `/public/geography/municipalities/:code/scene` | Escena + interiores. |
+| GET | `/public/geography/municipalities/:code/zone` | Zona jugable, obstáculos, escena y partición. |
 | GET | `/public/geography/municipalities/:code/sectors/:column/:row` | Sector. |
 | POST | `/public/geography/route` | Plan de ruta. |
+| POST | `/worlds/:worldId/players/me/travel` | Viaje autoritativo entre municipios. |
 
-Todos son de solo lectura. Ninguno mueve al personaje ni escribe en la base de
-datos. No hay migración nueva.
+Los endpoints públicos son de solo lectura. El viaje exige sesión de jugador,
+`If-Match`, `Idempotency-Key` y cuerpo estricto `{destination, mode, sequence}`.
+La migración `0033_player_geography_zone.sql` añade `municipality_code` y
+`scene_id` a `world_player_state` y la tabla `player_geography_travel`.
 
 ## Integración con Phaser
 
@@ -48,17 +53,29 @@ Pruebas con renderer falso demuestran:
 
 ## Estado de integración
 
-La escena jugable actual (`GameView` + `NeighborhoodScene`) sigue montando el
-barrio piloto `TEST_ONLY`. El puente geográfico **no está montado todavía** en
-ese canvas. Por tanto:
+`GameView` monta `NeighborhoodScene` en dos modos:
 
-- la carga y descarga de sectores está implementada y probada como módulo;
-- la cámara, el reloj mundial y el movimiento existentes no se han tocado;
-- sustituir el barrio piloto por una escena municipal requiere una tarea de
-  integración separada, con pruebas de dos jugadores y persistencia por zona.
+1. **Barrio piloto:** cuando la zona confirmada es
+   `barrio-primer-encuentro`, conserva la geometría y los lugares `TEST_ONLY`.
+2. **Municipio generado:** cuando `state.zone.sceneId` es `geo-<código>`, carga
+   `/zone`, construye la partición y usa `PhaserGeographyStream` para añadir y
+   retirar sectores sobre el mismo canvas. `zoneClient.ts` traduce la respuesta
+   a un `Neighborhood` de colisión y al cargador HTTP de sectores.
 
-No se declara terminada la integración jugable completa. Se declara terminada
-la superficie servidor–paquete–adaptador.
+El formulario de viaje acepta código o nombre de municipio y se alimenta de
+`municipalityDirectory.ts` (`GET /public/geography/municipalities`). La zona se
+puede reintentar sin recargar la página; el servidor sigue siendo la autoridad
+del destino y de la ruta.
+
+La cámara, el reloj mundial y el movimiento se conservan. Al cambiar de zona se
+reconstruye la escena Phaser porque cambian límites y escala; el cliente de
+movimiento y la posición autorizada no se recrean. La posición del jugador se
+toma siempre de `state.x/state.y` confirmados por el servidor.
+
+Límites conocidos: no hay interiores navegables en el canvas municipal; el
+paquete y sus validadores de acceso/salida existen, pero la transición a un
+plano interior es una tarea posterior. El barrio piloto sí conserva sus lugares
+interactivos.
 
 ## Movimiento autoritativo
 
@@ -70,14 +87,18 @@ geografía aporta:
 - los puntos de aparición y salida;
 - los sectores.
 
-Para mover un personaje entre municipios faltan:
+El viaje entre municipios ya está implementado:
 
-1. asociar la zona/municipio al personaje en el almacén autoritativo;
-2. validar el cruce de portal en el servidor;
-3. persistir la transición y la posición;
-4. prueba concurrente de dos jugadores.
+1. `world_player_state` guarda `municipality_code` y `scene_id`.
+2. `POST /travel` valida municipio y modo con `planNationalRoute`, cierra la ruta
+   local activa y mueve al punto de aparición del paquete de destino.
+3. La transición y el incremento de versión ocurren en una transacción; el
+   evento y `player_geography_travel` se registran en la misma operación.
+4. El viaje es idempotente por clave y rechaza municipio propio, destino
+   inexistente, modo no permitido, versión obsoleta y secuencia desordenada.
 
-Eso no se ha simulado ni se ha ocultado con mocks.
+Pruebas PostgreSQL reales en `tools/p2-movement/run.mjs` cubren transición,
+persistencia, idempotencia, rechazo y movimiento cardinal posterior.
 
 ## Reloj mundial
 

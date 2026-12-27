@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 import { Badge, Button, Card, ErrorBoundary } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
 import { errorLabel } from '../api/client';
@@ -215,8 +216,15 @@ export function WorldApp({
     setConfirmedPosition((current) => acceptConfirmedPosition(current, state));
   }, []);
 
-  const places = neighborhood?.places ?? [];
-  const currentPlace = findPlaceAtPosition(places, confirmedPosition)?.place ?? null;
+  // Los lugares del barrio piloto solo existen en su escena. En un municipio
+  // generado el servidor sirve la geometría por sectores y no hay tabla local.
+  const inPilotZone =
+    confirmedPosition?.zone === undefined ||
+    confirmedPosition.zone.sceneId === FIRST_NEIGHBORHOOD.id;
+  const places = inPilotZone ? (neighborhood?.places ?? []) : [];
+  const currentPlace = inPilotZone
+    ? (findPlaceAtPosition(places, confirmedPosition)?.place ?? null)
+    : null;
   const selectedPlace = resolveSelectedPlace(places, placeSelection);
   const selectedProximity =
     selectedPlace === null ? null : describePlaceProximity(selectedPlace, confirmedPosition);
@@ -239,7 +247,12 @@ export function WorldApp({
               npcs={npcs}
               playerName={session.character.name}
               clockMs={clockMs}
-              locationName={currentPlace?.name ?? neighborhood?.name ?? 'Barrio Primer Encuentro'}
+              locationName={
+                currentPlace?.name ??
+                confirmedPosition?.zone?.municipalityName ??
+                neighborhood?.name ??
+                'Barrio Primer Encuentro'
+              }
               life={life}
               restSeconds={siestaSeconds}
               selectedNpc={selectedNpc}
@@ -319,7 +332,7 @@ export function WorldApp({
         </button>
       </section>
 
-      {neighborhood !== null && (
+      {neighborhood !== null && inPilotZone && (
         <section className="panel neighborhood-places" data-testid="neighborhood-places">
           <div className="panel-heading">
             <h3>{neighborhood.name}</h3>

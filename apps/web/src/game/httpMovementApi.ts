@@ -178,6 +178,22 @@ export class HttpMovementApi implements MovementApi {
     });
   }
 
+  async travel(input: {
+    readonly destination: string;
+    readonly mode: string;
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult> {
+    return this.#post('/players/me/travel', {
+      body: { destination: input.destination, mode: input.mode, sequence: input.sequence },
+      sequence: input.sequence,
+      expectedVersion: input.expectedVersion,
+      idempotencyKey: input.idempotencyKey,
+      signal: input.signal,
+    });
+  }
   async cancelDestination(input: {
     readonly sequence: number;
     readonly expectedVersion: number;

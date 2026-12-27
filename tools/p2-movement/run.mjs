@@ -152,6 +152,28 @@ function cancelRequest(options = {}) {
   };
 }
 
+function travelRequest(options = {}) {
+  const {
+    token = 'p2-token',
+    world = WORLD,
+    version = 1,
+    sequence = 1,
+    key = idempotencyKey('travel'),
+    destination = '3008',
+    mode = 'car',
+  } = options;
+  return {
+    method: 'POST',
+    url: `/worlds/${world}/players/me/travel`,
+    headers: {
+      authorization: `Bearer ${token}`,
+      'if-match': `"${version}"`,
+      'idempotency-key': key,
+    },
+    payload: { destination, mode, sequence },
+  };
+}
+
 async function main() {
   assert.ok(
     readdirSync(MIGRATIONS_DIR).some((name) => name.endsWith('_player_state.sql')),
@@ -1324,6 +1346,126 @@ async function main() {
           assert.equal(injected.statusCode, 400);
         });
       });
+    });
+
+    await group('viaje entre municipios', async (suite) => {
+      await suite.test('cambia de zona, registra el viaje y conserva la versión', async () => {
+        await withApp(async ({ app, pool }) => {
+          const spawn = await app.inject({
+            method: 'GET',
+            url: `/worlds/${WORLD}/players/me/position`,
+            headers: { authorization: 'Bearer p2-token' },
+          });
+          assert.equal(spawn.statusCode, 200);
+          assert.equal(spawn.json().zone.municipalityCode, '2301');
+
+          const response = await app.inject(travelRequest());
+          assert.equal(response.statusCode, 200);
+          const body = response.json();
+          assert.equal(body.zone.municipalityCode, '3008');
+          assert.equal(body.zone.sceneId, 'geo-3008');
+          assert.equal(body.version, 2);
+          assert.equal(body.sequence, 1);
+          assert.ok(body.x >= 0 && body.x <= body.zone.width);
+          assert.ok(body.y >= 0 && body.y <= body.zone.height);
+
+          const travel = await pool.query(
+            `SELECT from_municipality_code, to_municipality_code, mode, duration_minutes
+               FROM player_geography_travel WHERE player_id = 'player-a'`,
+          );
+          assert.equal(travel.rowCount, 1);
+          assert.equal(travel.rows[0].from_municipality_code, '2301');
+          assert.equal(travel.rows[0].to_municipality_code, '3008');
+          assert.equal(travel.rows[0].mode, 'car');
+          assert.ok(travel.rows[0].duration_minutes >= 0);
+
+          const persisted = await pool.query(
+            `SELECT municipality_code, scene_id FROM world_player_state WHERE player_id = 'player-a'`,
+          );
+          assert.equal(persisted.rows[0].municipality_code, '3008');
+          assert.equal(persisted.rows[0].scene_id, 'geo-3008');
+        });
+      });
+
+      await suite.test('el viaje es idempotente y no duplica el registro', async () => {
+        await withApp(async ({ app, pool }) => {
+          const key = idempotencyKey('travel-idem');
+          const first = await app.inject(travelRequest({ key }));
+          assert.equal(first.statusCode, 200);
+          const replay = await app.inject(travelRequest({ key }));
+          assert.equal(replay.statusCode, 200);
+          assert.equal(replay.headers['idempotency-replayed'], 'true');
+          assert.equal(replay.json().version, first.json().version);
+          const count = await pool.query(
+            `SELECT count(*)::int AS n FROM player_geography_travel WHERE player_id = 'player-a'`,
+          );
+          assert.equal(count.rows[0].n, 1);
+        });
+      });
+
+      await suite.test(
+        'rechaza mismo municipio, destino inexistente y secuencia/versión',
+        async () => {
+          await withApp(async ({ app }) => {
+            const same = await app.inject(travelRequest({ destination: '2301' }));
+            assert.equal(same.statusCode, 422);
+            assert.equal(same.json().reason, 'same_zone');
+
+            const unknown = await app.inject(travelRequest({ destination: '9999' }));
+            assert.equal(unknown.statusCode, 422);
+            assert.equal(unknown.json().reason, 'unknown_municipality');
+
+            const stale = await app.inject(travelRequest({ version: 9 }));
+            assert.equal(stale.statusCode, 412);
+
+            const first = await app.inject(travelRequest());
+            assert.equal(first.statusCode, 200);
+            const desync = await app.inject(
+              travelRequest({ version: 2, sequence: 1, destination: '2301' }),
+            );
+            assert.equal(desync.statusCode, 409);
+          });
+        },
+      );
+
+      await suite.test('permite volver a La Habana tras un viaje', async () => {
+        await withApp(async ({ app, pool }) => {
+          const outbound = await app.inject(travelRequest());
+          assert.equal(outbound.statusCode, 200);
+          const inbound = await app.inject(
+            travelRequest({ version: 2, sequence: 2, destination: '2301' }),
+          );
+          assert.equal(inbound.statusCode, 200);
+          assert.equal(inbound.json().zone.sceneId, 'geo-2301');
+          assert.equal(inbound.json().zone.municipalityCode, '2301');
+          const persisted = await pool.query(
+            `SELECT municipality_code, scene_id FROM world_player_state WHERE player_id = 'player-a'`,
+          );
+          assert.equal(persisted.rows[0].scene_id, 'geo-2301');
+          const count = await pool.query(
+            `SELECT count(*)::int AS n FROM player_geography_travel WHERE player_id = 'player-a'`,
+          );
+          assert.equal(count.rows[0].n, 2);
+        });
+      });
+
+      await suite.test(
+        'tras viajar, el movimiento cardinal usa la geometría municipal',
+        async () => {
+          await withApp(async ({ app }) => {
+            const travel = await app.inject(travelRequest());
+            assert.equal(travel.statusCode, 200);
+            const moved = await app.inject(
+              moveRequest({ version: 2, sequence: 2, direction: 'east' }),
+            );
+            assert.equal(moved.statusCode, 200);
+            assert.equal(moved.json().zone.municipalityCode, '3008');
+            assert.ok(moved.json().x > 0);
+            assert.ok(moved.json().x <= moved.json().zone.width);
+            assert.ok(moved.json().y <= moved.json().zone.height);
+          });
+        },
+      );
     });
 
     await group('persistencia y migraciones', async (suite) => {

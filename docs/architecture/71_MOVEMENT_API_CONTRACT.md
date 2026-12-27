@@ -193,3 +193,27 @@ El movimiento principal usa un contrato aditivo, con migración
 5. `moveWithinZone` calcula el desplazamiento con el tiempo del servidor.
 6. Actualiza estado, inserta el evento versionado e inserta la respuesta idempotente.
 7. Confirma y responde con `ETag`.
+
+## 7. Viaje entre municipios (geografía nacional)
+
+`POST /worlds/:worldId/players/me/travel` es una mutación autoritativa distinta
+del movimiento local. Cuerpo estricto:
+
+```json
+{ "destination": "3008", "mode": "car", "sequence": 5 }
+```
+
+Cabeceras obligatorias: `Authorization`, `If-Match: "<versión>"` e
+`Idempotency-Key`. Respuestas:
+
+- `200` con el estado nuevo (`x`, `y`, `version`, `sequence` y `zone`) y `ETag`;
+- `412` versión obsoleta; `409` secuencia desordenada; `428` falta `If-Match`;
+- `422` con `same_zone`, `unknown_municipality`, `unreachable`, `invalid_mode` o
+  `resting`.
+
+El servidor resuelve el municipio y el modo contra `planNationalRoute`, cierra
+la ruta local activa, mueve al `spawn` del paquete y persiste
+`municipality_code`/`scene_id` en la misma transacción que la versión. La
+auditoría queda en `player_geography_travel`. La clave de idempotencia cubre
+destino, modo, secuencia y versión esperada, nunca el municipio de origen, para
+que un reintento tras la transición siga devolviendo el mismo resultado.

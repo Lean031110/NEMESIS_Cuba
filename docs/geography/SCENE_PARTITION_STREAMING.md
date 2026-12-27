@@ -50,6 +50,7 @@ caché.
 ## Endpoints
 
 - `GET /public/geography/municipalities/:code/scene` — escena completa + interiores.
+- `GET /public/geography/municipalities/:code/zone` — zona, obstáculos, escena y partición.
 - `GET /public/geography/municipalities/:code/sectors/:column/:row` — un sector.
 - Ambos devuelven `ETag` y `Cache-Control: public, max-age=31536000, immutable`.
 - `If-None-Match` devuelve `304`.
@@ -62,6 +63,20 @@ caché.
 - pasa la señal de cancelación a `fetch`;
 - rechaza respuestas con hash incorrecto o error HTTP;
 - comprueba que el hash coincide con el esperado para la escena.
+
+## Carga en el juego
+
+`apps/web/src/game/geography/zoneClient.ts`:
+
+- pide `/zone` cuando cambia `state.zone.sceneId`;
+- convierte la partición plana en `byId`;
+- construye un `Neighborhood` con obstáculos, spawn y velocidad de juego;
+- crea el cargador de sectores con el hash de escena confirmado.
+
+`GameView` reconstruye `NeighborhoodScene` solo al cambiar de zona. Dentro de
+una zona, `NeighborhoodScene` crea `PhaserGeographyStream` y refresca el foco
+con la posición autorizada cada ~450 ms; el canvas no se destruye entre
+sectores. `PhaserSectorRenderer` dibuja calzadas, parques, edificios y portales.
 
 ## Puente Phaser
 

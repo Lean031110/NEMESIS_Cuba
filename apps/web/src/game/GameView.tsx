@@ -12,6 +12,13 @@ import {
 } from './movementClient';
 import { NeighborhoodScene, type CameraUiState, type DestinationStatus } from './NeighborhoodScene';
 import { recalledZoomIndex, zoomLabel } from './cameraView';
+import { loadGeographyZone, type LoadedGeographyZone } from './geography/zoneClient';
+import {
+  loadMunicipalityDirectory,
+  resolveMunicipalityCode,
+  type MunicipalityDirectoryEntry,
+} from './geography/municipalityDirectory';
+import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 
 export interface GameViewProps {
   readonly api: MovementApi;
@@ -99,6 +106,12 @@ export function GameView({
   confirmedRef.current = onConfirmedPosition;
   const acceptedStateRef = useRef<AuthoritativeState | null>(null);
   const [state, setState] = useState<AuthoritativeState | null>(null);
+  const [geography, setGeography] = useState<LoadedGeographyZone | null>(null);
+  const [geographyError, setGeographyError] = useState<string | null>(null);
+  const [geographyAttempt, setGeographyAttempt] = useState(0);
+  const [traveling, setTraveling] = useState(false);
+  const [travelError, setTravelError] = useState<string | null>(null);
+  const [directory, setDirectory] = useState<readonly MunicipalityDirectoryEntry[]>([]);
   const [destination, setDestination] = useState<{
     status: DestinationStatus;
     point: { x: number; y: number } | null;
@@ -176,16 +189,62 @@ export function GameView({
       }
     });
 
-    const host = hostRef.current;
-    if (host === null) {
-      return () => {
-        client.dispose();
-        clientRef.current = null;
-      };
-    }
+    return () => {
+      client.dispose();
+      clientRef.current = null;
+    };
+  }, [api]);
 
-    // Garantiza una única instancia: si ya existía un juego (StrictMode o
-    // re-montaje), se destruye antes de crear el nuevo.
+  const zone = state?.zone ?? null;
+  const zoneKey = zone?.sceneId ?? 'pilot';
+  const needsGeography = zone !== null && zone.sceneId !== FIRST_NEIGHBORHOOD.id;
+
+  useEffect(() => {
+    if (!needsGeography || zone === null) {
+      setGeography(null);
+      setGeographyError(null);
+      return;
+    }
+    let cancelled = false;
+    setGeographyError(null);
+    void loadGeographyZone(zone)
+      .then((loaded) => {
+        if (!cancelled) setGeography(loaded);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setGeography(null);
+          setGeographyError(error instanceof Error ? error.message : 'zona no disponible');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsGeography, zone?.sceneId, zone?.municipalityCode, zone?.contentHash, geographyAttempt]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadMunicipalityDirectory()
+      .then((entries) => {
+        if (!cancelled) setDirectory(entries);
+      })
+      .catch(() => {
+        // El viaje sigue aceptando códigos aunque el buscador no cargue.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const geographyReady =
+    !needsGeography || (geography !== null && geography.zone.id === zone?.sceneId);
+
+  useEffect(() => {
+    if (!geographyReady) return;
+    const client = clientRef.current;
+    const host = hostRef.current;
+    if (client === null || host === null) return;
+
     if (gameRef.current !== null) {
       try {
         gameRef.current.destroy(true);
@@ -204,6 +263,13 @@ export function GameView({
       (placeId) => selectPlaceRef.current(placeId),
       (nextStatus, point) => setDestination({ status: nextStatus, point }),
       (cameraState) => setCamera(cameraState),
+      geographyReady && geography !== null && zone !== null
+        ? {
+            zone: geography.zone,
+            pixelsPerMilliunit: zone.pixelsPerMilliunit,
+            geography: geography.visual,
+          }
+        : {},
     );
     scene.resting = !!life?.siesta;
     sceneRef.current = scene;
@@ -225,9 +291,6 @@ export function GameView({
 
     return () => {
       gameRef.current = null;
-      // `destroy(true)` es asíncrono: solo marca `pendingDestroy` y el canvas
-      // se elimina después en `runDestroy`, que puede no ejecutarse si el bucle
-      // ya se detuvo. Por eso se elimina el canvas de forma síncrona aquí.
       try {
         game.destroy(true);
       } catch {
@@ -235,11 +298,10 @@ export function GameView({
       }
       while (host.firstChild) host.removeChild(host.firstChild);
       sceneRef.current = null;
-      client.dispose();
-      clientRef.current = null;
     };
-    // La escena se monta una vez; los NPC llegan por `setNpcs`.
-  }, [api]);
+    // La escena se reconstruye solo al cambiar de zona; los NPC y lugares se
+    // actualizan con sus propios efectos.
+  }, [api, zoneKey, geographyReady]);
 
   useEffect(() => {
     if (!active) return;
@@ -296,7 +358,11 @@ export function GameView({
         <div className="hud-chips">
           <span data-testid="hud-havana">🇨🇺 {havana}</span>
           <span data-testid="hud-world-clock">{worldClockLabel(clockMs)}</span>
-          <span data-testid="hud-location">{locationName}</span>
+          <span data-testid="hud-location">
+            {state?.zone !== undefined && state.zone.sceneId !== FIRST_NEIGHBORHOOD.id
+              ? state.zone.municipalityName
+              : locationName}
+          </span>
           <span data-testid="hud-life">
             ⚡ {energy === null ? '—' : Math.round(energy)} · 🍽{' '}
             {hunger === null ? '—' : Math.round(hunger)}
@@ -317,7 +383,7 @@ export function GameView({
           ref={hostRef}
           className="game-canvas"
           role="img"
-          aria-label="Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado."
+          aria-label="Mundo jugable: toca o haz clic en la calle para caminar a un destino. WASD y flechas son alternativa de teclado."
         />
         {life?.siesta && restSeconds !== null && (
           <div className="scene-rest" data-testid="scene-rest">
@@ -334,6 +400,25 @@ export function GameView({
                   life.siesta.endsAtMs - life.siesta.startedAtMs - restSeconds * 1000,
                 )}
               />
+            </div>
+          </div>
+        )}
+        {geographyError !== null && (
+          <div className="scene-rest" role="alert" data-testid="geography-error">
+            <div>
+              <strong>No se pudo cargar la zona</strong>
+              <span>{geographyError}</span>
+              <Button
+                type="button"
+                variant="quiet"
+                className="small"
+                onClick={() => {
+                  setGeographyError(null);
+                  setGeographyAttempt((attempt) => attempt + 1);
+                }}
+              >
+                Reintentar
+              </Button>
             </div>
           </div>
         )}
@@ -417,6 +502,80 @@ export function GameView({
             </Button>
           </span>
         </span>
+      </div>
+
+      <div className="destination-bar travel-bar">
+        <form
+          className="travel-form"
+          data-testid="travel-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            const mode = String(data.get('mode') ?? 'car');
+            const destinationCode = resolveMunicipalityCode(
+              String(data.get('destination') ?? ''),
+              directory,
+            );
+            if (destinationCode === null) {
+              setTravelError('Elige un municipio del directorio');
+              return;
+            }
+            if (traveling) return;
+            setTravelError(null);
+            setTraveling(true);
+            void clientRef.current
+              ?.travelToMunicipality(destinationCode, mode)
+              .then((ok) => {
+                setTraveling(false);
+                if (!ok) setTravelError('El servidor no pudo completar el viaje');
+              })
+              .catch(() => {
+                setTraveling(false);
+                setTravelError('Sin conexión con el servidor');
+              });
+          }}
+        >
+          <label htmlFor="travel-destination">Viajar a municipio</label>
+          <input
+            id="travel-destination"
+            name="destination"
+            list="travel-municipalities"
+            autoComplete="off"
+            maxLength={64}
+            placeholder="Camagüey o 3008"
+            aria-describedby="travel-hint"
+            required
+          />
+          <datalist id="travel-municipalities">
+            {directory.map((municipality) => (
+              <option key={municipality.code} value={municipality.name}>
+                {municipality.code} · {municipality.provinceName}
+              </option>
+            ))}
+          </datalist>
+          <select name="mode" defaultValue="car" aria-label="Medio de transporte">
+            <option value="walk">Caminando</option>
+            <option value="bike">Bicicleta</option>
+            <option value="motorcycle">Motocicleta</option>
+            <option value="car">Automóvil</option>
+            <option value="bus">Autobús</option>
+            <option value="train">Tren</option>
+            <option value="ferry">Ferri</option>
+            <option value="boat">Embarcación</option>
+            <option value="air">Avión</option>
+          </select>
+          <Button type="submit" variant="quiet" className="small" disabled={traveling}>
+            {traveling ? 'Viajando…' : 'Viajar'}
+          </Button>
+          <span id="travel-hint" className="travel-hint">
+            Nombre o código de los 168 municipios
+          </span>
+          {travelError !== null && (
+            <span role="alert" className="travel-error">
+              {travelError}
+            </span>
+          )}
+        </form>
       </div>
       {selectedNpc !== null && (
         <div className="npc-selection" data-testid="npc-selection">

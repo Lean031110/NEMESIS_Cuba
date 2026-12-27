@@ -49,6 +49,28 @@ describe('geografía pública', () => {
     expect(camaguey.polygon.points.length).toBeGreaterThan(2);
   });
 
+  it('lista los 168 municipios para el buscador de viaje', async () => {
+    const server = app();
+    const response = await server.inject({
+      method: 'GET',
+      url: '/public/geography/municipalities',
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.municipalities).toHaveLength(168);
+    const codes = new Set(
+      body.municipalities.map((municipality: { code: string }) => municipality.code),
+    );
+    expect(codes.size).toBe(168);
+    const camaguey = body.municipalities.find(
+      (municipality: { code: string }) => municipality.code === '3008',
+    );
+    expect(camaguey.name).toBe('Camagüey');
+    expect(camaguey.provinceCode).toBe('30');
+    expect(camaguey.sceneId).toBe('geo-3008');
+    expect(body.notice).toContain('GAME_GENERATED');
+  });
+
   it('sirve una provincia y rechaza códigos inexistentes', async () => {
     const server = app();
     const ok = await server.inject({ method: 'GET', url: '/public/geography/provinces/35' });
@@ -68,6 +90,8 @@ describe('geografía pública', () => {
     const body = manifest.json();
     expect(body.manifest.municipalityCode).toBe('3008');
     expect(body.manifest.counts.buildings).toBeGreaterThan(0);
+    expect(body.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(body.sceneId).toBe('geo-3008');
     expect(body.services.length).toBeGreaterThan(0);
     expect(body.portals).toHaveLength(4);
 
@@ -93,6 +117,45 @@ describe('geografía pública', () => {
     const missing = await server.inject({
       method: 'GET',
       url: '/public/geography/municipalities/9999/scene',
+    });
+    expect(missing.statusCode).toBe(404);
+  });
+
+  it('sirve la zona jugable y su partición sin cargar la escena completa', async () => {
+    const server = app();
+    const response = await server.inject({
+      method: 'GET',
+      url: '/public/geography/municipalities/3008/zone',
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.zone.municipalityCode).toBe('3008');
+    expect(body.zone.sceneId).toBe('geo-3008');
+    expect(body.zone.contentHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(body.zone.width).toBeGreaterThan(1_000_000);
+    expect(body.zone.pixelsPerMilliunit).toBe(0.002);
+    expect(body.partition.sceneId).toBe('geo-3008');
+    expect(body.partition.sectors.length).toBeGreaterThan(0);
+    expect(body.partition.columns * body.partition.rows).toBe(body.partition.sectors.length);
+    expect(body.obstacles.length).toBeGreaterThan(0);
+    expect(body.obstacles[0]).toEqual(
+      expect.objectContaining({
+        x: expect.any(Number),
+        y: expect.any(Number),
+        width: expect.any(Number),
+        height: expect.any(Number),
+      }),
+    );
+    const etag = response.headers['etag'];
+    const cached = await server.inject({
+      method: 'GET',
+      url: '/public/geography/municipalities/3008/zone',
+      headers: { 'if-none-match': etag as string },
+    });
+    expect(cached.statusCode).toBe(304);
+    const missing = await server.inject({
+      method: 'GET',
+      url: '/public/geography/municipalities/9999/zone',
     });
     expect(missing.statusCode).toBe(404);
   });

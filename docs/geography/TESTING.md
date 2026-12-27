@@ -111,7 +111,7 @@ el SHA final de la PR #143:
 
 - workflow `Chromium headless · 5 viewports`: **pass**, incluido el paso
   `atlas-geografia` y axe en `/mundo` nacional y urbano;
-- workflow `Node 22 — formato, diseño, lint, tipos, pruebas y build`: **pass**, con 451 pruebas web, 72 de geografía, 9 de API y el resto de workspaces;
+- workflow `Node 22 — formato, diseño, lint, tipos, pruebas y build`: **pass**; en la rama de viaje municipal: 460 pruebas web, 72 de geografía, 164 de API y 41 de P2 PostgreSQL;
 - migraciones PostgreSQL 17 y 18, laboratorios P1/P2, economía, secretos,
   contenedor y CodeQL: **pass**.
 
@@ -135,15 +135,39 @@ git). Medición local del entorno:
 No es una certificación en hardware físico. Falta medir FPS, memoria de GPU y
 latencia de red en un móvil modesto.
 
+## Viaje municipal y zona autoritativa
+
+La entrega de integración añade:
+
+- migración `0033_player_geography_zone.sql` (zona persistida y auditoría de viajes);
+- `POST /worlds/:worldId/players/me/travel`, con `If-Match`, idempotencia y
+  cuerpo estricto;
+- `GET /public/geography/municipalities/:code/zone`, que sirve zona, obstáculos,
+  escena y partición;
+- `zoneClient.ts` y el montaje de sectores en `NeighborhoodScene`.
+
+Pruebas ejecutadas localmente:
+
+| Suite | Resultado |
+| --- | --- |
+| `npm test -w @nemesis/web` | 460/460 |
+| `npm test -w @nemesis/api` | 164/164 |
+| `npm run test:geography` | 72/72 |
+| `npm run test:pg-p2` (PostgreSQL 17) | 41/41 |
+| `npm run test:geography:browser` | atlas nacional y urbano, 0 violaciones axe |
+| `E2E_VIEWPORTS=1366x768 node tools/e2e/run.mjs` | E2E OK; incluye `viaje-municipal` y recarga persistente |
+
+El paso `viaje-municipal` escribe `Camagüey` en el buscador (no un código),
+espera el HUD confirmado y una respuesta 200 de `/sectors/:column/:row`,
+comprueba `/zone` y recarga la página para verificar que el municipio sigue
+siendo Camagüey.
+
 ## Pruebas de regresión
 
-Los cambios de geografía no tocan:
+Los cambios de geografía no tocan el reloj mundial, la cámara ni la economía.
+El movimiento cardinal y por destino se conserva; P2 y E2E cubren ambos. La
+zona piloto mantiene sus siete lugares y el HUD usa el nombre del lugar dentro
+del barrio piloto, no el nombre del municipio de referencia.
 
-- el reloj mundial;
-- la cámara;
-- el movimiento existente;
-- la economía, NPC, misiones, teléfono o autenticación.
-
-El paquete es de solo lectura y no añade migraciones. Las suites generales del
-repositorio siguen siendo la referencia para regresión; deben ejecutarse en CI
-sobre el HEAD del PR.
+Las suites generales del repositorio siguen siendo la referencia para regresión;
+deben ejecutarse en CI sobre el HEAD del PR.
