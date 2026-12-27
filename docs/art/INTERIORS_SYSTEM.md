@@ -177,7 +177,12 @@ superior.
   `success` en los cinco viewports y añade el paso `app-oculta`: con Chat
   abierto y el interior detrás, E, WASD y un clic no ejecutan acción ni mueven
   al jugador; al volver a Mundo siguen la misma posición, la escena y la
-  acción del mostrador.
+  acción del mostrador. El run `52132050599` (HEAD `ea6f3a99`), con la
+  corrección del bombeo de movimiento (`a66cd6cf`) y pasos E2E confirmados
+  (`ea6f3a99`), termina igualmente en `success` en los cinco viewports y su
+  artefacto confirma `app-oculta` con `before = after`, posición exterior
+  conservada y acción del lugar activa tras salir; CI, PostgreSQL 17/18, P1,
+  P2 y Economía quedaron en `success` en ese mismo HEAD.
 
 ## Relación con UX-001 (#138)
 

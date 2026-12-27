@@ -756,6 +756,32 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   contenido/territorio y auditoría de dependencias en `success`; los
   laboratorios PostgreSQL se ejecutaron en CI (PG17/18). El commit final de
   esta documentación no cambia código.
+- Corrección real de teclado y cola de movimiento (HEAD `ea6f3a99`, commits
+  `a66cd6cf` y `ea6f3a99`): los runs intermedios `51982682710` (1280×720,
+  `destino-cancelado`) y `51986387888` (768×1024, `lugar-caminata`) fallaron
+  porque `#pump()` de `AuthoritativeMovementClient` ejecutaba el bucle de forma
+  síncrona con la cola vacía; su `finally` limpiaba `#running` antes de la
+  asignación, dejando una promesa resuelta que bloqueaba para siempre los
+  pasos siguientes (sin POST y con `movementPending` clavado). La limpieza
+  pasa a la promesa ya asignada; además cada intención recuerda su época,
+  `cancelTravel` vacía la cola y `NeighborhoodScene` limita a un paso en
+  vuelo y publica `movementPending`. Regresiones nuevas en
+  `movementClient.test.ts` (30 pruebas): bombeo con cola vacía seguido de una
+  intención nueva y descarte de intenciones de una época anterior tras
+  cancelar. El arnés E2E espera la cola vacía, empareja una tecla perpendicular
+  segura con la preferida cuando el paso máximo cruzaría un edificio y valida
+  cada petición real (200 o 422 documentado); no se aumentaron timeouts ni se
+  quitaron aserciones.
+- E2E real, run `52132050599` (HEAD `ea6f3a99`): **success en los cinco
+  viewports**. Artefacto `e2e-browser-52132050599` inspeccionado: 60 archivos
+  por viewport, 0 `failure.json`; en los cinco `interior-bodega-trace.json`
+  muestra `app-oculta` con `before = after`, posición exterior idéntica antes
+  de entrar, al salir, tras Economía y al volver al barrio, `interior=bodega`
+  con atlas cargado al volver y acción del lugar activa al salir. En el mismo
+  HEAD quedaron en `success`: CI `52132050499`, PostgreSQL 17/18
+  `52132050521`, P1 `52132050510`, P2 `52132050522`, Economía `52132050487` y
+  E2E `52132050599`. La siguiente fase (Android físico, backlog de assets,
+  interiores modulares y UX-001 #138) está en `docs/art/NEXT_PHASE_PLAN.md`.
 - Evidencia E2E de CI: artefacto `e2e-browser-51956244301` (5 viewports) con
   `interior-bodega.png`, `interior-bodega-trace.json` y el resto de capturas y
   trazas; no se copian a `docs/art/evidence/` las capturas locales.

@@ -165,7 +165,13 @@ escena no se rompe.
   El run `51956244301` (HEAD `c619dfd5`) y el run `51980536472` (HEAD
   `386609fb`) terminaron en `success` en los cinco viewports con esos archivos
   y sin fallos; CI, PostgreSQL 17/18, P1, P2 y Economía también quedaron en
-  `success`. Las capturas `game-*.png` de
+  `success`. El run `52132050599` (HEAD `ea6f3a99`) repite el `success` en los
+  cinco viewports con 60 archivos por viewport y 0 `failure.json`, y en ese
+  mismo HEAD CI `52132050499`, PostgreSQL 17/18 `52132050521`, P1
+  `52132050510`, P2 `52132050522` y Economía `52132050487` quedan en
+  `success`. Los estados del manifiesto no cambian (`draft`,
+  `owner-review-required`, `distributionReady=false`). Las capturas
+  `game-*.png` de
   `docs/art/evidence/` siguen siendo del último E2E local con backend; no se
   mezclan con las de CI.
 

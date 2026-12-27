@@ -292,4 +292,6 @@ El paso `interior-bodega` de `tools/e2e/run.mjs` recorre ese flujo completo en
 los cinco viewports y guarda `interior-bodega.png` e
 `interior-bodega-trace.json`. En CI (run `51956244301`, HEAD `c619dfd5`) el
 recorrido real terminó en `success` en 360×640, 390×844, 768×1024, 1280×720 y
-1366×768. Detalle técnico en `docs/art/INTERIORS_SYSTEM.md`.
+1366×768. El run `52132050599` (HEAD `ea6f3a99`) repite el `success` en los
+cinco viewports, con `app-oculta` sin movimiento ni acción y la posición
+exterior conservada; detalle técnico en `docs/art/INTERIORS_SYSTEM.md`.
