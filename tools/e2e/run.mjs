@@ -1435,6 +1435,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const stats = pixels(shot);
       assert.ok(stats.colors > 5, `el canvas debe tener una escena real (${stats.colors} colores)`);
       assert.ok(stats.orange > 20, 'debe verse el personaje naranja de la escena');
+      const assets = await canvas.evaluate((element) => ({
+        loaded: Number(element.dataset.assetsLoaded ?? 0),
+        failed: element.dataset.assetsFailed ?? '',
+      }));
+      assert.equal(
+        assets.loaded,
+        5,
+        `deben cargar los 5 recursos Phaser; cargaron ${assets.loaded}`,
+      );
+      assert.equal(assets.failed, 'none', `no debe fallar ningún recurso: ${assets.failed}`);
     });
 
     const neighborhood = await page.evaluate(async () => {

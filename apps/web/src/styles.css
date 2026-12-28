@@ -1538,6 +1538,8 @@ button.link {
   font-family: var(--nc-font-family-mono);
   font-size: var(--nc-font-size-2xs);
   color: var(--nc-color-text-muted);
+  /* Medidor informativo (aria-hidden): nunca debe interceptar toques de los controles. */
+  pointer-events: none;
 }
 .hud-vitals div {
   display: grid;

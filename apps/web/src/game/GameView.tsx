@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
+import type { CharacterAppearance } from '@nemesis/domain';
 import { useConnectivity } from '../connectivity';
 import { Badge, Button, Section } from '../../../../packages/design-system';
 import type { LifeSnapshot, NpcView } from '../api/types';
@@ -41,6 +42,8 @@ export interface GameViewProps {
    */
   readonly onConfirmedPosition?: (state: AuthoritativeState | null) => void;
   readonly onOpenPhone?: () => void;
+  /** Apariencia confirmada por el servidor para el sprite del jugador. */
+  readonly appearance?: CharacterAppearance;
 }
 
 const DESTINATION_LABELS: Readonly<Record<DestinationStatus, string>> = {
@@ -81,6 +84,7 @@ export function GameView({
   walkRequest = null,
   onConfirmedPosition = () => undefined,
   onOpenPhone = () => undefined,
+  appearance,
 }: GameViewProps): JSX.Element {
   const { isOnline } = useConnectivity();
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -262,6 +266,10 @@ export function GameView({
   useEffect(() => {
     if (sceneRef.current) sceneRef.current.resting = !!life?.siesta;
   }, [life]);
+
+  useEffect(() => {
+    if (appearance !== undefined) sceneRef.current?.setPlayerAppearance(appearance);
+  }, [appearance]);
 
   useEffect(() => {
     sceneRef.current?.setNpcs(npcs);

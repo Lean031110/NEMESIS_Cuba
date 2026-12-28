@@ -1,0 +1,114 @@
+{
+  "note": "Medición local en Chromium de escritorio/VM; no sustituye teléfono Android real.",
+  "runtimeAssets": [
+    {
+      "id": "buildings-community-v002",
+      "path": "assets/generated/buildings/community-prefabs-v002.png",
+      "metadataPath": "assets/generated/buildings/community-prefabs-v002.json",
+      "pngBytes": 16529,
+      "pngGzipBytes": 13174,
+      "jsonBytes": 7218,
+      "jsonGzipBytes": 1006
+    },
+    {
+      "id": "characters-citizens-v002",
+      "path": "assets/generated/characters/citizens-atlas-v002.png",
+      "metadataPath": "assets/generated/characters/citizens-atlas-v002.json",
+      "pngBytes": 42316,
+      "pngGzipBytes": 17587,
+      "jsonBytes": 4665,
+      "jsonGzipBytes": 1182
+    },
+    {
+      "id": "props-urban-v002",
+      "path": "assets/generated/props/urban-props-v002.png",
+      "metadataPath": "assets/generated/props/urban-props-v002.json",
+      "pngBytes": 7172,
+      "pngGzipBytes": 6410,
+      "jsonBytes": 8377,
+      "jsonGzipBytes": 1339
+    },
+    {
+      "id": "terrain-caribbean-v002",
+      "path": "assets/generated/tilesets/caribbean-terrain-v002.png",
+      "metadataPath": "assets/generated/tilesets/caribbean-terrain-v002.json",
+      "pngBytes": 91452,
+      "pngGzipBytes": 56014,
+      "jsonBytes": 9399,
+      "jsonGzipBytes": 1185
+    },
+    {
+      "id": "vehicles-cuban-v001",
+      "path": "assets/generated/vehicles/vehicles-v001.png",
+      "metadataPath": "assets/generated/vehicles/vehicles-v001.json",
+      "pngBytes": 9122,
+      "pngGzipBytes": 7320,
+      "jsonBytes": 5399,
+      "jsonGzipBytes": 854
+    }
+  ],
+  "runtimeTotals": {
+    "pngBytes": 166591,
+    "pngGzipBytes": 100505,
+    "jsonBytes": 35058,
+    "jsonGzipBytes": 5566
+  },
+  "dist": {
+    "total": {
+      "files": 46,
+      "bytes": 2736853,
+      "gzipBytes": 790613
+    },
+    "js": {
+      "files": 28,
+      "bytes": 2404075,
+      "gzipBytes": 662135
+    },
+    "css": {
+      "files": 5,
+      "bytes": 128615,
+      "gzipBytes": 21121
+    },
+    "png": {
+      "files": 5,
+      "bytes": 166591,
+      "gzipBytes": 100505
+    },
+    "json": {
+      "files": 5,
+      "bytes": 35058,
+      "gzipBytes": 5566
+    }
+  },
+  "browser": {
+    "normal": {
+      "loaded": 5,
+      "failed": [],
+      "loadMs": 63.4,
+      "decodeMs": 0,
+      "cellsMs": 8.2,
+      "memoryBytes": 10000000,
+      "totalBytes": 201649
+    },
+    "slow3g": {
+      "loaded": 5,
+      "failed": [],
+      "loadMs": 6197.5,
+      "decodeMs": 0,
+      "cellsMs": 7.8,
+      "memoryBytes": 10000000,
+      "totalBytes": 201649
+    },
+    "missingPropsPng": {
+      "loaded": 4,
+      "failed": [
+        "assets/generated/props/urban-props-v002.png -> TypeError: Failed to fetch"
+      ],
+      "loadMs": 84.1,
+      "decodeMs": 0,
+      "cellsMs": 7.4,
+      "memoryBytes": 10000000,
+      "totalBytes": 201649
+    }
+  }
+}
