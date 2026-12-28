@@ -138,7 +138,7 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 | Estado de rama y SHA base | `git rev-parse HEAD` | `5231271` antes de crear la rama |
 | Alcance del diff | `git diff --stat 5231271...HEAD` + revisión de 50 rutas | Markdown + `package.json`, `.github/workflows/ci.yml` y `tools/ci/check-docs-links.*` para validar documentación; sin código de producto ni migraciones funcionales |
 | Enlaces relativos | `npm run docs:check` | PASS en CI: 174 enlaces relativos correctos en 250 archivos Markdown |
-| Pruebas unitarias del verificador | `npm run test:docs` | Se añadió como paso de CI; resultado pendiente de la ejecución que contiene este cambio de workflow |
+| Pruebas unitarias del verificador | `npm run test:docs` | PASS en CI, 4/4 casos: enlaces válidos/directorios, exclusión de externos/anclas/rutas de app, detección de enlace roto y exclusión de `docs/archive/` |
 | Formato | `npm run format:check` | PASS en el job Node 22 de PR #156 |
 | Diseño y verificación visual | `npm run design:check` y `npm run test:design-system` | PASS en el job Node 22 de PR #156 |
 | Lint y tipos | `npm run lint`, `npm run typecheck` | PASS en el job Node 22 de PR #156 |
