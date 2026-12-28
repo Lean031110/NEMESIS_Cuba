@@ -38,7 +38,7 @@ No vuelvas a preguntar al propietario decisiones ya cerradas. No inventes decisi
 ### 3. Decisiones técnicas obligatorias
 
 - Cliente web: React + TypeScript + Vite para portal, teléfono, HUD DOM, formularios y paneles.
-- Mundo 2D: Phaser 4 + TypeScript. Pixel art sencillo, top-down oblicuo 3/4, Costumbrismo Pixel Caribeño. Nada de 3D ni efectos gráficos pesados.
+- Mundo 2D: Phaser 4 + TypeScript. Pixel art ligero Costumbrismo Pixel Caribeño con proyección isométrica 2.5D, rombo 2:1 y tile de referencia 32×16, según `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002). Nada de 3D ni efectos gráficos pesados. Las coordenadas lógicas X/Y, pathfinding, colisiones, proximidad y movimiento siguen ortogonales y autoritativos en el servidor; la proyección pertenece solo al renderer. La escena no se considera migrada por cambiar el prompt.
 - Backend: Node.js LTS + TypeScript + Fastify como monolito modular.
 - Persistencia: PostgreSQL; migraciones versionadas SQL; transacciones ACID para operaciones críticas.
 - Tiempo real: HTTP para comandos/consultas y WebSocket autenticado para eventos, presencia y snapshots; fallback HTTP en modo degradado.
@@ -50,6 +50,8 @@ No vuelvas a preguntar al propietario decisiones ya cerradas. No inventes decisi
 - El servidor hace la simulación autoritativa. El cliente no calcula el país, no decide dinero y no confirma operaciones.
 
 No cambies estas elecciones por preferencias de librería. Propón alternativas solo si hay prueba reproducible de que la elección falla un criterio obligatorio.
+
+Para producir arte del mundo, VIS-002 es la única guía vigente de proyección. Los valores y ejemplos top-down 3/4 de documentos o informes antiguos son históricos y no deben copiarse a nuevos assets. Los assets deben superar los gates de procedencia/licencia definidos en AGENTS.md y el registro canónico.
 
 ### 4. Trata el prototipo anterior con criterio
 
