@@ -15,17 +15,18 @@ El emblema es una pieza de identidad de marca, no un prefab ni una textura de ga
 
 La marca debe comunicar vida cotidiana cubana, continuidad del mundo y comunidad, con una estética pixel art ligera y una identidad propia. El concepto puede combinar palma, luz solar y referencias caribeñas sin copiar recursos identificables de otros juegos o ciudades.
 
-| Color de marca | Hex | Uso |
+| Token de marca | Hex | Uso |
 |---|---|---|
-| Caribe profundo | `#0D2F38` | Fondo y contraste |
-| Azul petróleo | `#103C43` | Profundidad |
-| Turquesa | `#0E7E9A` | Agua y acentos |
-| Oro solar | `#F2A31A` | Luz |
-| Crema | `#F2E9D6` | Arquitectura y contraste |
-| Verde palma | `#63A405` | Follaje |
-| Coral | `#D66E52` | Acentos cálidos |
+| `deep` | `#0d2f38` | Fondo principal y contorno |
+| `teal` | `#12606b` | Profundidad y paneles |
+| `sea` | `#1f7f8a` | Agua y acentos informativos |
+| `gold` | `#e3b04b` | Luz, aro y separadores |
+| `sun` | `#f2c14e` | Sol y cifras destacadas |
+| `cream` | `#f6ead2` | Texto y arquitectura |
+| `coral` | `#d1603f` | Acentos cálidos y llamadas a la acción |
+| `ink` | `#08181d` | Sombras y texto sobre claro |
 
-La paleta de marca no sustituye `packages/design-system/tokens.css`. Los controles React, el HUD DOM y las aplicaciones usan el sistema de diseño compartido; el renderer y los assets tienen contratos de color propios.
+Estos valores reproducen la paleta canónica de [`brand/BRAND.md`](../../brand/BRAND.md); este documento no introduce un segundo sistema de color. La paleta de marca no sustituye `packages/design-system/tokens.css`. Los controles React, el HUD DOM y las aplicaciones usan el sistema de diseño compartido; el renderer y los assets tienen contratos de color propios.
 
 ## 3. Reglas de uso
 
