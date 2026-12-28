@@ -21,7 +21,7 @@ El índice `docs/README.md` es la puerta de entrada y localizador; no duplica to
 | Proyección y dirección de pixel art del mundo | `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002) | Sustituye la cámara top-down 3/4 de NC-028; la transformación se limita al renderer y no modifica coordenadas o contratos lógicos. |
 | HUD, fullscreen y centro de aplicaciones | `docs/ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md` | Especificación aprobada del resultado objetivo; no certifica implementación. |
 | Inteligencias propias sin LLM | `docs/architecture/AI_ARCHITECTURE.md` (AI-001) | Runtime del juego sin LLM; desarrollo con agentes externos no implica inferencia LLM en producción. |
-| Marca e identidad | `docs/design/BRAND_IDENTITY_GUIDELINES.md` y `brand/BRAND.md` | Emblema oficial: palma centrada con sol detrás, sin letras ni monograma NC. El PNG de `main` es histórico; la sustitución está pendiente en #144. |
+| Marca e identidad | `brand/BRAND.md` (fuente normativa); `docs/design/BRAND_IDENTITY_GUIDELINES.md` (checklist de producción digital) | Emblema oficial: palma centrada con sol detrás, sin letras ni monograma NC. El PNG de `main` es histórico; la sustitución está pendiente en #144. La guía complementaria no duplica paleta ni decisiones. |
 | Herramientas MCP para OpenHands y assets | `docs/research/AI_AGENT_MCP_TOOLING_2026-12-27.md` | Herramientas de desarrollo opcionales, no dependencias del runtime; respetar licencia, coste, sandbox y autorización. |
 | Reglas de tiempo y scheduler | `docs/07_REAL_TIME_AND_SCHEDULING.md` | La especificación espacial/temporal detalla las decisiones NC-101/102. |
 | Vida, vivienda y familia | `docs/14_CHARACTER_LIFE_HOME_FAMILY.md` | Valores numéricos sujetos al registro 44. |
