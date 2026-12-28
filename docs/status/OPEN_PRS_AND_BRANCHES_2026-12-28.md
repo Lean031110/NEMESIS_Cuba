@@ -2,14 +2,14 @@
 
 **Base:** `main@5231271225940fcfb7a8d44c6303805a67d84cde`.
 **Consulta:** GitHub API `GET /repos/Lean031110/NEMESIS_Cuba/pulls?state=open`, 2026-12-28 (America/Havana).
-**Resultado:** **73 PR abiertas**. `mergeable_state` es el valor devuelto por GitHub en esa consulta; `None` significa que GitHub aún no lo calculó, no que la PR sea fusionable.
+**Resultado de la consulta de inventario:** **73 PR abiertas** antes de crear esta reconciliación. Después se abrió la PR #156 (`docs/reconciliation-2026-12-28`), por lo que la consulta posterior devolvió **74 PR abiertas**, contando esta PR documental. `mergeable_state` es el valor devuelto por GitHub en cada consulta; `None` significa que GitHub aún no lo calculó, no que la PR sea fusionable.
 **Regla:** este inventario no autoriza a integrar, cerrar, rebasar, renombrar ni borrar ninguna PR o rama. Solo documenta su estado.
 
 ## 1. PR que gobiernan el estado del producto
 
 | PR | Rama | HEAD | Base | Estado | Qué es | Decisión de esta auditoría |
 |---|---|---|---|---|---|---|
-| [#155](https://github.com/Lean031110/NEMESIS_Cuba/pull/155) | `feat/neighborhood-interiors-phase2-main` | `278900f88fe330ced855242621c42aba02114534` | `main` | Abierta · `blocked` | Fase 2 rebasada sobre `main` + corrección de la carrera de destino | **No integrar.** Candidata funcional pendiente. Última consulta: 14 checks `success`, 3 `in_progress`, 1 `skipped`; sigue `blocked`. El fallo PG18 por registry Docker pertenece al HEAD anterior `e9b29856`, no a este. |
+| [#155](https://github.com/Lean031110/NEMESIS_Cuba/pull/155) | `feat/neighborhood-interiors-phase2-main` | `278900f88fe330ced855242621c42aba02114534` | `main` | Abierta · `blocked` | Fase 2 rebasada sobre `main` + corrección de la carrera de destino | **No integrar.** Candidata funcional pendiente. Última consulta para HEAD `278900f8`: 16 checks `success`, 1 `failure` (`Chromium headless · 5 viewports`) y 1 `skipped`; GitHub sigue `blocked`. El fallo PG18 por registry Docker pertenece al HEAD anterior `e9b29856`, no a este. |
 | [#141](https://github.com/Lean031110/NEMESIS_Cuba/pull/141) | `feat/neighborhood-interiors-phase2` | `bd9ecad96b38497304e96ffe86ea59d25d814768` | `feat/assets-gallery-generated-foundation` | Abierta · `clean` | Fase 2 apilada sobre la rama de #122 | **No integrar.** Queda como pila histórica; #155 es la candidata restack. |
 | [#122](https://github.com/Lean031110/NEMESIS_Cuba/pull/122) | `feat/assets-gallery-generated-foundation` | `e1087d66d3c536d04ac6de059da3ec74b73ba0b5` | `main` | **Cerrada y fusionada** | Base de assets 2D V0.1 | Integrada como squash `52312712`. No está abierta. |
 | [#143](https://github.com/Lean031110/NEMESIS_Cuba/pull/143) | `feat/national-geography-complete` | `92bd794a633629c302afde05f84b0d76a13b02e3` | `main` | Abierta · `dirty` | Geografía nacional jugable de 168 municipios | **No integrar.** Conflictos; fuera de `main`. |
@@ -27,7 +27,10 @@
 | [#148](https://github.com/Lean031110/NEMESIS_Cuba/pull/148) | `docs/ai-agent-mcp-asset-tools-2026-12-27` | `39c02786` | Abierta · `behind` | Herramientas MCP de desarrollo | Se integra el documento MCP adaptado. La PR sigue abierta. |
 | [#140](https://github.com/Lean031110/NEMESIS_Cuba/pull/140) | `docs/ai-native-intelligence-no-llm-2026-12-25` | `cab56a03` | Draft · `behind` | AI-001 y conversación NPC | Se integra la arquitectura AI-001 y la conversación NPC; la implementación sigue fuera de `main` (#142). La PR #140 sigue abierta. |
 | [#154](https://github.com/Lean031110/NEMESIS_Cuba/pull/154) | `automation/guardian/main/g-docs-web-build-prerequisite` | `e317831a` | Draft · `behind` | Aclaración del build web | Se refleja la dependencia de build en AGENTS/README; la PR sigue abierta. |
+| [#156](https://github.com/Lean031110/NEMESIS_Cuba/pull/156) | `docs/reconciliation-2026-12-28` | `c013d94f` | Draft · `blocked` mientras corre CI | Reconciliación documental + verificador de enlaces | Esta es la PR de la auditoría; no modifica código de producto ni PR funcionales. |
 | [#111](https://github.com/Lean031110/NEMESIS_Cuba/pull/111) | `docs/reconcile-main-head-2026-12-18` | `d0d27d16` | Draft | Reconciliación de HEAD anterior | Superada por esta auditoría; no se integra. |
+
+| [#156](https://github.com/Lean031110/NEMESIS_Cuba/pull/156) | `docs/reconciliation-2026-12-28` | `c013d94f` | `main` | Draft · `blocked` mientras completa checks | Reconciliación documental de este informe | Alcance documental + verificador automatizado; no contiene código de producto. |
 
 ## 3. PR de geografía e interiores (todas fuera de `main`)
 
