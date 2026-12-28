@@ -1837,11 +1837,6 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           const pilot = scenes.find((entry) => entry.sceneId === 'barrio-primer-encuentro');
           const building = pilot?.buildings.find((entry) => entry.archetype === 'bodega');
           assert.ok(building !== undefined, 'la escena del piloto debe incluir la bodega');
-          // El vano está en el borde sur del edificio; la puerta se ofrece a
-          // 30 px (750 unidades). Se alinea la horizontal manteniendo la tecla
-          // y se suelta en cuanto el aviso aparece: pasos discretos grandes
-          // oscilaban alrededor del vano sin entrar en el radio.
-          const door = { x: building.x + building.width / 2, y: building.y + building.height };
           // El centro del lugar está dentro del radio de la puerta. Si el
           // paseo por teclado terminó en el borde del radio del lugar, se sale
           // un paso y se usa "Caminar hasta aquí": el servidor lleva al centro
