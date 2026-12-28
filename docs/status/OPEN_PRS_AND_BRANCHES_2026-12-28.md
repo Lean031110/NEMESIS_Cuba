@@ -55,7 +55,7 @@
 - **Dependencias:** #81, #84–#91, #136. No forman parte de esta entrega documental.
 - **Otras:** #14, #26, #37, #41, #55, #80. Sin integración en este corte.
 
-## 5. Inventario completo (73 PR)
+## 5. Inventario consultado (74 PR abiertas, incluida #156)
 
 | PR | Título | HEAD | Base | Estado | Mergeable | Grupo | Actualizada |
 |---|---|---|---|---|---|---|---|
@@ -131,11 +131,11 @@
 | [#149](https://github.com/Lean031110/NEMESIS_Cuba/pull/149) | feat(assets): motor de recursos procedurales, registro y validación | `feat/procedural-asset-engine@1061998e` | `main` | Draft | `None` | Assets | 2026-12-28 |
 | [#151](https://github.com/Lean031110/NEMESIS_Cuba/pull/151) | fix(notifications): saneado de texto sin etiquetas reconstruidas ni R… | `automation/guardian/main/g-notifications-sanitizer-nested@9ebcea82` | `main` | Draft | `None` | Otros | 2026-12-28 |
 | [#154](https://github.com/Lean031110/NEMESIS_Cuba/pull/154) | docs(build): documentar que el build web necesita las dependencias in… | `automation/guardian/main/g-docs-web-build-prerequisite@e317831a` | `main` | Draft | `None` | Docs | 2026-12-28 |
-| [#155](https://github.com/Lean031110/NEMESIS_Cuba/pull/155) | Fase 2 rebasada sobre main + corrección de la carrera de destino en l… | `feat/neighborhood-interiors-phase2-main@87c8b908` | `main` | Abierta | `None` | Fase 2/interiores | 2026-12-28 |
+| [#155](https://github.com/Lean031110/NEMESIS_Cuba/pull/155) | Fase 2 rebasada sobre main + corrección de carrera de destino | `feat/neighborhood-interiors-phase2-main@278900f8` (HEAD verificado) | `main` | Abierta · `blocked` | `blocked` | Fase 2/interiores | 2026-12-28 |
 
 ## 6. Reglas de lectura
 
-1. `mergeable_state=blocked` en #155 es consecuencia de checks no superados. En el HEAD `278900f8`, el fallo actual es el E2E Chromium del escenario `lugar-caminata (d)`; el log muestra movimientos previos aceptados por el servidor y una aserción final sin nueva petición observada. La causa raíz queda sin diagnosticar. El error de Docker registry afectó a un HEAD anterior `e9b29856` y no explica el fallo actual.
+1. `mergeable_state=blocked` en #155 es consecuencia de checks no superados. En el HEAD `278900f8`, el E2E Chromium falla en la aserción final de `lugar-caminata (d)`. El log registra cinco peticiones previas de movimiento aceptadas por el servidor (HTTP 200, secuencias 1–6) y el HUD final muestra `(3935, 5582)`, `east`, secuencia 7; el último keypress `d` no produjo una petición nueva observable. [Log del job E2E](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/52394533149/job/162067426822). La causa raíz queda sin diagnosticar. El error del registry Docker afectó un HEAD anterior `e9b29856` y no explica este fallo.
 2. Una PR `Draft` no es una decisión aprobada ni código integrado.
 3. Una PR con `mergeable_state=dirty` tiene conflictos con su base; no se rebasa en esta misión.
 4. `main` no contiene ninguna de estas ramas salvo el squash de #122 (`52312712`).
