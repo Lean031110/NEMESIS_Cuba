@@ -1,48 +1,59 @@
-# Guía de identidad de marca — NÉMESIS CUBA
+# Producción de activos digitales de marca — NÉMESIS CUBA
 
-**Estado:** criterio de marca aprobado; especificación documental.  
+**Tipo:** guía técnica complementaria; no es una segunda definición de identidad.  
+**Fuente normativa de marca:** [`brand/BRAND.md`](../../brand/BRAND.md).  
 **Corte:** 2026-12-28.  
-**Alcance:** emblema, color de marca, usos digitales y límites de consistencia.  
-**Relación:** complementa VIS-001 (prefabs y activos del mundo) y VIS-002 (proyección pixel art). No sustituye los tokens de UI de `packages/design-system/`.
+**Alcance:** preparar, exportar, integrar y validar los usos digitales del emblema aprobado.
 
-## 1. Emblema
+## 1. Objetivo y precedencia
 
-El concepto oficial elegido es una **palma cubana centrada con el sol detrás**. Debe funcionar como símbolo simple y reconocible a tamaños pequeños. No añadir letras, monograma «NC», corona, escudo, mascotas, texto dentro del símbolo ni marcas secundarias.
+Esta guía convierte la identidad ya aprobada en criterios de entrega para favicon, icono de aplicación, README, pantalla de carga y piezas digitales. No redefine el nombre, lema, colores, tipografía, proporciones ni el concepto del símbolo. Para cualquiera de esos valores prevalece `brand/BRAND.md`; este documento solo añade controles de integración y aceptación.
 
-El emblema es una pieza de identidad de marca, no un prefab ni una textura de gameplay. No repetirlo como decoración urbana ni convertirlo en un logo por provincia, municipio, módulo, evento o agente. Cualquier reinterpretación geométrica, redibujo o variante requiere una nueva decisión expresa del propietario.
+El emblema elegido es una palma centrada con el sol detrás, sin letras ni monograma NC. Las variantes históricas, incluido el PNG antiguo que permanece en `main`, no deben reutilizarse como emblema vigente.
 
-## 2. Lenguaje visual y paleta
+## 2. Cadena de producción
 
-La marca debe comunicar vida cotidiana cubana, continuidad del mundo y comunidad, con una estética pixel art ligera y una identidad propia. El concepto puede combinar palma, luz solar y referencias caribeñas sin copiar recursos identificables de otros juegos o ciudades.
+1. Partir de un único original maestro aprobado por el propietario. Las exportaciones deben derivarse de ese origen, no redibujarse de manera independiente para cada superficie.
+2. Mantener transparencia donde el soporte lo requiera y un contorno legible sobre los fondos aprobados en `brand/BRAND.md`.
+3. Evitar artefactos de reescalado: pixel art con nearest-neighbor y escalado entero cuando corresponda. No aplicar rotación, deformación, sombras ni efectos que la guía de marca no autorice.
+4. Exportar únicamente variantes que tengan un destino definido y una prueba de uso: favicon, icono de aplicación, README, vista de compartir o pantalla de carga. No inventar un segundo emblema monocromo/de temporada sin aprobación.
+5. Conservar el original y las exportaciones con nombres/rutas estables y documentar su origen, formato, dimensiones, transparencia, hash y destino.
 
-| Token de marca | Hex | Uso |
+## 3. Integración por superficie
+
+| Superficie | Requisito de integración | Validación |
 |---|---|---|
-| `deep` | `#0d2f38` | Fondo principal y contorno |
-| `teal` | `#12606b` | Profundidad y paneles |
-| `sea` | `#1f7f8a` | Agua y acentos informativos |
-| `gold` | `#e3b04b` | Luz, aro y separadores |
-| `sun` | `#f2c14e` | Sol y cifras destacadas |
-| `cream` | `#f6ead2` | Texto y arquitectura |
-| `coral` | `#d1603f` | Acentos cálidos y llamadas a la acción |
-| `ink` | `#08181d` | Sombras y texto sobre claro |
+| README y documentación | Usar el emblema oficial; texto alternativo identifica el símbolo, no el PNG histórico | Enlaces y render Markdown |
+| Favicon | Derivar del mismo original; legible a tamaño pequeño | Inspección en pestaña/navegador |
+| Icono de aplicación | Reutilizar el emblema sin añadir letras ajenas | Vista previa y contraste |
+| Imagen Open Graph | Mantener jerarquía de marca y metadatos legibles | Vista previa al compartir |
+| Pantalla de carga | No retrasar el arranque; respetar el tiempo de carga y accesibilidad | Prueba visual y de carga |
+| UI/HUD | No incrustar el logo en botones o etiquetas como decoración repetitiva | Revisión de consistencia |
 
-Estos valores reproducen la paleta canónica de [`brand/BRAND.md`](../../brand/BRAND.md); este documento no introduce un segundo sistema de color. La paleta de marca no sustituye `packages/design-system/tokens.css`. Los controles React, el HUD DOM y las aplicaciones usan el sistema de diseño compartido; el renderer y los assets tienen contratos de color propios.
+Los nombres y rutas existentes de `apps/web/public/icon.svg` y `apps/web/public/og-image.svg` son envoltorios de presentación, no autorizan a tratarlos como emblemas alternativos.
 
-## 3. Reglas de uso
+## 4. Derechos y distribución
 
-1. Mantener el emblema legible, proporcionado y nítido; usar nearest-neighbor al escalar pixel art.
-2. No introducir tipografía, iniciales ni leyendas dentro del símbolo.
-3. No copiar logos, sprites, mapas, iconos o UI de TheoTown, Stardew Valley, Sunflower Land u otras obras.
-4. No presentar propuestas generadas, mockups o assets de ramas abiertas como archivos oficiales integrados.
-5. Las versiones para favicon, app icon, redes sociales y README deben reutilizar el mismo emblema aprobado; no crear símbolos incompatibles.
-6. Los assets visuales distribuidos deben tener procedencia, licencia, titular y estado de aprobación registrados. La generación técnica o la disponibilidad gratuita no equivalen a permiso de redistribución.
+La existencia de un archivo, su generación automática o que sea gratuito no prueban autorización de redistribución. Cada activo que vaya a publicarse debe registrar titular/procedencia, licencia, uso permitido, atribución si procede y aprobación de distribución. Los gates `owner-review-required` y `distributionReady=false` no se pueden saltar mediante renombrado, exportación o empaquetado.
 
-## 4. Estado de los archivos gráficos
+No se copia material gráfico de TheoTown, Stardew Valley, Sunflower Land ni de otras obras. Los nombres de esos productos, cuando aparezcan en documentos de arte, son referencias comparativas, no autorización para extraer recursos.
 
-Esta reconciliación documental no incorpora los PNG/SVG ni modifica los recursos de producción de PR #144. La especificación de archivos y el paquete gráfico de esa PR permanecen en su rama de origen hasta una revisión separada de sus cambios no documentales, procedencia, tamaños, transparencia y gates de distribución. Por tanto, este documento fija el criterio de marca, pero **no afirma que los binarios de marca de esa PR estén integrados en main**.
+## 5. Estado de archivos y trabajo pendiente
 
-## 5. Fuentes
+Al corte 2026-12-28, `brand/BRAND.md` registra el PNG histórico actualmente disponible en `main` y señala que el archivo definitivo de la palma con sol está pendiente en la PR #144. Esta reconciliación incorpora criterios documentales solamente; no integra binarios ni cambia las ramas fuente. No declarar el nuevo emblema desplegado hasta que el archivo aprobado se fusione, se actualicen todas las superficies y se supere la validación de contraste/tamaño.
 
-- [VIS-001 — Activos del mundo y reglas visuales de viviendas](../architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
-- [VIS-002 — Dirección de arte isométrica pixel art](ISOMETRIC_PIXEL_ART_DIRECTION.md).
-- [CURRENT_STATUS](../status/CURRENT_STATUS.md) para el estado de integración y publicación.
+## 6. Criterios de aceptación
+
+- Un único original maestro aprobado y exportaciones rastreables.
+- El emblema conserva palma centrada con sol detrás, sin letras ni monograma.
+- Las variantes mantienen transparencia, proporciones, nitidez y contraste de acuerdo con `brand/BRAND.md`.
+- No hay rutas rotas ni referencias activas al PNG histórico como marca oficial.
+- Todos los destinos digitales definidos se prueban visualmente y se documentan.
+- Los derechos y el estado de distribución están registrados y aprobados antes de publicar.
+
+## 7. Fuentes relacionadas
+
+- [Identidad visual — BRand](../../brand/BRAND.md): fuente única para emblema, paleta, tipografía, significado y reglas de uso.
+- [VIS-001](../architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md): prefabs y activos compartidos del mundo.
+- [VIS-002](ISOMETRIC_PIXEL_ART_DIRECTION.md): proyección de pixel art del mundo, independiente de la marca.
+- [CURRENT_STATUS](../status/CURRENT_STATUS.md): estado real de integración y distribución.
