@@ -36,6 +36,10 @@ const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const ARTIFACTS = path.join(REPO_ROOT, 'artifacts', 'e2e', RUN_ID);
+// La escena descarta intenciones dentro de 180 ms de la anterior. El arnés
+// espera ese intervalo antes de pulsar para que una confirmación rezagada del
+// paso previo no haga que la pulsación nueva se pierda.
+const INTENT_INTERVAL_MS = 200;
 // Puertos libres por ejecución: nunca se reutiliza una API de una corrida
 // anterior que pudiera seguir escuchando con otra base de datos.
 let WEB_PORT = 0;
@@ -452,6 +456,7 @@ function validateMovements(moves, label, { allowWall = false, expectedWalls = nu
 async function probeKey(page, key, network, expectedWalls) {
   const before = await settleMovement(page);
   assert.ok(before !== null, `sin posición confirmada antes de la tecla ${key}`);
+  await sleep(INTENT_INTERVAL_MS);
   await page.evaluate(() => {
     globalThis.__probeKeys = [];
     globalThis.__probeKeysHandler = (event) => {
@@ -591,6 +596,7 @@ async function ensureMovementKeysReleased(page, releasedKey) {
 async function pressConfirmedStep(page, key, network, trace, context, expectedWalls) {
   const before = await settleMovement(page);
   assert.ok(before !== null, `${context.label}: sin posición confirmada antes del paso`);
+  await sleep(INTENT_INTERVAL_MS);
   const from = network.length;
   await page.keyboard.down(key);
   try {
@@ -758,10 +764,9 @@ async function walkToPlace(page, place, network, tracePath, expectedWalls) {
         key = position.y < target.y ? 's' : 'w';
       }
       // Tras una pausa, el servidor concede hasta `maxStepMs` en un solo paso.
-      // Si la tecla preferida cruzaría un edificio con ese paso máximo, se
-      // envía primero una tecla perpendicular segura y, sin esperar, la
-      // preferida: el segundo paso queda pequeño y acerca al lugar. Ambas
-      // peticiones son reales y se validan.
+      // Si la tecla preferida cruzaría un edificio con ese paso máximo, se da
+      // un único paso perpendicular seguro y confirmado; la vuelta siguiente
+      // recalcula la dirección con la posición nueva.
       const directionByKey = { w: 'north', s: 'south', a: 'west', d: 'east' };
       const safeEndpoint = (candidate) => {
         const result = moveWithinZone(
@@ -783,36 +788,43 @@ async function walkToPlace(page, place, network, tracePath, expectedWalls) {
           );
         const prime = candidates[0];
         assert.ok(prime !== undefined, `sin tecla segura desde (${position.x}, ${position.y})`);
-        const before = await settleMovement(page);
-        assert.ok(before !== null, 'sin posición confirmada antes del par de pasos');
-        const netFrom = network.length;
-        await page.keyboard.press(prime.candidate, { delay: 30 });
-        await page.keyboard.press(key, { delay: 60 });
-        const after = await settleMovement(page);
-        assert.ok(after !== null, 'sin posición confirmada tras el par de pasos');
-        const moves = await inspectMovements(network, netFrom);
-        validateMovements(moves, `lugar-caminata (${prime.candidate}+${key})`, { expectedWalls });
-        assert.ok(
-          moves.some((move) => move.status === 200),
-          `lugar-caminata (${prime.candidate}+${key}) debe avanzar con confirmación 200`,
+        // El paso preferido cruzaría el edificio con el paso máximo tras una
+        // pausa. Se da primero un paso perpendicular seguro y confirmado; el
+        // paso preferido llega después del intervalo de intención, así que el
+        // servidor lo aplica pequeño y también se valida.
+        await pressConfirmedStep(
+          page,
+          prime.candidate,
+          network,
+          trace,
+          {
+            label: `lugar-caminata (${prime.candidate})`,
+            target,
+            radius: place.radius,
+            actionTestId: 'place-action',
+          },
+          expectedWalls,
         );
-        assert.ok(
-          after.x !== before.x || after.y !== before.y,
-          `lugar-caminata (${prime.candidate}+${key}) debe desplazar al personaje`,
+        const step = await pressConfirmedStep(
+          page,
+          key,
+          network,
+          trace,
+          {
+            label: `lugar-caminata (${prime.candidate}+${key})`,
+            target,
+            radius: place.radius,
+            actionTestId: 'place-action',
+          },
+          expectedWalls,
         );
-        const record = {
-          key: `${prime.candidate}+${key}`,
-          from: before,
-          to: after,
-          distanceToTarget: Math.round(Math.hypot(after.x - target.x, after.y - target.y)),
-          interactionRadius: place.radius,
-          actionEnabled: await page.getByTestId('place-action').isEnabled(),
-          http: moves.map((move) => ({ status: move.status, body: move.body ?? null })),
-          confirmationsAfterRelease: 0,
-        };
-        trace.push(record);
-        process.stdout.write(`    paso lugar-caminata: ${JSON.stringify(record)}\n`);
-        previous = after;
+        if (step.after.x === previous.x && step.after.y === previous.y) unchanged += 1;
+        else unchanged = 0;
+        previous = step.after;
+        assert.ok(
+          unchanged < 4,
+          `el personaje no avanza hacia el lugar: (${previous.x}, ${previous.y}) → (${target.x}, ${target.y})`,
+        );
         continue;
       }
       const step = await pressConfirmedStep(
@@ -1826,87 +1838,23 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           const building = pilot?.buildings.find((entry) => entry.archetype === 'bodega');
           assert.ok(building !== undefined, 'la escena del piloto debe incluir la bodega');
           // El vano está en el borde sur del edificio; la puerta se ofrece a
-          // 30 px (750 unidades). Se apunta a 300 unidades al sur y se corrige
-          // con pasos confirmados. El margen muerto (250) absorbe pasos de unos
-          // cientos de unidades sin oscilar; esperar la visibilidad antes de
-          // cada paso hacía crecer el siguiente salto hasta ~2 000 unidades.
+          // 30 px (750 unidades). Se alinea la horizontal manteniendo la tecla
+          // y se suelta en cuanto el aviso aparece: pasos discretos grandes
+          // oscilaban alrededor del vano sin entrar en el radio.
           const door = { x: building.x + building.width / 2, y: building.y + building.height };
-          const doorTarget = { x: door.x, y: door.y + 300 };
-          for (let attempt = 0; attempt < 40 && !(await doorVisible()); attempt += 1) {
-            const position = await readConfirmedPosition(page);
-            assert.ok(position !== null, 'sin posición confirmada para acercarse a la puerta');
-            const dx = doorTarget.x - position.x;
-            const dy = doorTarget.y - position.y;
-            const key =
-              Math.abs(dx) > 250 || Math.abs(dy) > 250
-                ? Math.abs(dx) >= Math.abs(dy)
-                  ? dx > 0
-                    ? 'd'
-                    : 'a'
-                  : dy > 0
-                    ? 's'
-                    : 'w'
-                : null;
-            if (key === null) {
-              await page
-                .getByTestId('door-prompt')
-                .waitFor({ state: 'visible', timeout: 800 })
-                .catch(() => undefined);
-              continue;
-            }
-            // El servidor avanza según el tiempo real transcurrido (hasta
-            // maxStepMs). Tras una pausa, un paso hacia el edificio puede saltar
-            // al interior y rechazarse como pared. Si el paso máximo de la tecla
-            // preferida cruzaría el edificio, se envía primero un paso
-            // perpendicular seguro y, sin esperar, la tecla preferida: su paso
-            // queda pequeño y avanza hacia la puerta. Cada petición se valida.
-            const directionByKey = { w: 'north', s: 'south', a: 'west', d: 'east' };
-            const safeEndpoint = (candidate) => {
-              const result = moveWithinZone(
-                FIRST_NEIGHBORHOOD,
-                position,
-                directionByKey[candidate],
-                FIRST_NEIGHBORHOOD.maxStepMs,
-              );
-              return result.ok ? result.position : null;
-            };
-            if (safeEndpoint(key) === null) {
-              const candidates =
-                key === 'w' || key === 's'
-                  ? position.x < door.x
-                    ? ['d', 'a']
-                    : ['a', 'd']
-                  : ['s', 'w'];
-              const prime = candidates.find((candidate) => safeEndpoint(candidate) !== null);
-              assert.ok(prime !== undefined, `sin tecla segura para acercarse a la puerta`);
-              const netFrom = network.length;
-              await page.keyboard.press(prime, { delay: 30 });
-              await page.keyboard.press(key, { delay: 60 });
-              const moved = await settleMovement(page);
-              assert.ok(moved !== null, 'sin posición confirmada tras el par de pasos');
-              const moves = await inspectMovements(network, netFrom);
-              validateMovements(moves, `acercarse-a-puerta (${prime}+${key})`, { expectedWalls });
-              assert.ok(
-                moves.some((move) => move.status === 200),
-                `acercarse-a-puerta (${prime}+${key}) debe avanzar con confirmación 200`,
-              );
-              assert.ok(
-                moved.x !== position.x || moved.y !== position.y,
-                `acercarse-a-puerta (${prime}+${key}) debe desplazar al personaje`,
-              );
-            } else {
-              // Pulsaciones breves con respuesta confirmada: una tecla mantenida
-              // hasta la respuesta puede dar un paso grande y saltar contra la
-              // pared del edificio cuando la CI va lenta. Cada toque exige una
-              // petición real y un 200 que desplace al personaje.
-              const probe = await probeKey(page, key, network, expectedWalls);
-              assert.equal(
-                probe.status,
-                200,
-                `acercarse-a-puerta (${key}) debe avanzar con confirmación 200`,
-              );
-            }
+          // El centro del lugar está dentro del radio de la puerta. Si el
+          // paseo por teclado terminó en el borde del radio del lugar, se sale
+          // un paso y se usa "Caminar hasta aquí": el servidor lleva al centro
+          // exacto sin depender del tamaño de paso del teclado.
+          const walk = page.getByTestId('place-walk');
+          if (!(await walk.isVisible())) {
+            await holdKeyUntil('s', () => walk.isVisible(), 8_000);
           }
+          assert.ok(await walk.isVisible(), 'el botón Caminar hasta aquí debe estar disponible');
+          await walk.click();
+          const outcome = await waitForDestinationOutcome(page, 20_000);
+          assert.equal(outcome.outcome, 'arrived', `caminar al lugar no llegó: ${outcome.text}`);
+          assert.ok(await doorVisible(), 'la puerta debe ofrecerse tras caminar al lugar');
         }
         // El jugador sigue dentro del radio de la bodega: la puerta se ofrece.
         await page.getByTestId('door-prompt').waitFor({ state: 'visible', timeout: 10_000 });
