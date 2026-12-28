@@ -542,6 +542,67 @@ async function probeKey(page, key, network, expectedWalls) {
  * suelta y espera a que la cola se vacíe. Cada llamada produce un paso basado
  * en la posición confirmada, nunca en una coordenada escrita por el arnés.
  */
+/**
+ * Comprueba que Phaser ya no considera pulsada ninguna dirección después de
+ * soltar una tecla. Si sigue ocupada, repite el keyup de todas las direcciones
+ * y espera al vaciado; si no se libera, falla con diagnóstico en vez de dejar
+ * que la siguiente tecla herede un movimiento antiguo.
+ */
+async function ensureMovementKeysReleased(page, releasedKey) {
+  const readPressed = () =>
+    page.evaluate(() => document.querySelector('canvas')?.dataset['movementPressed'] ?? '');
+  if ((await readPressed()) === '') return;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await page.evaluate(() => {
+      const keys = {
+        KeyW: 'w',
+        KeyA: 'a',
+        KeyS: 's',
+        KeyD: 'd',
+        ArrowUp: 'ArrowUp',
+        ArrowDown: 'ArrowDown',
+        ArrowLeft: 'ArrowLeft',
+        ArrowRight: 'ArrowRight',
+      };
+      for (const [code, key] of Object.entries(keys)) {
+        const keyCode =
+          key === 'ArrowUp'
+            ? 38
+            : key === 'ArrowDown'
+              ? 40
+              : key === 'ArrowLeft'
+                ? 37
+                : key === 'ArrowRight'
+                  ? 39
+                  : key.toUpperCase().charCodeAt(0);
+        window.dispatchEvent(
+          new KeyboardEvent('keyup', {
+            code,
+            key,
+            keyCode,
+            which: keyCode,
+            bubbles: true,
+          }),
+        );
+      }
+    });
+    try {
+      await page.waitForFunction(
+        () => (document.querySelector('canvas')?.dataset['movementPressed'] ?? '') === '',
+        undefined,
+        { timeout: 1_000, polling: 10 },
+      );
+      return;
+    } catch {
+      // Reintenta la liberación; al agotar los intentos se informa del estado.
+    }
+  }
+  const pressed = await readPressed();
+  throw new Error(
+    `la tecla de movimiento "${releasedKey}" no se liberó; dirección pulsada: ${JSON.stringify(pressed)}`,
+  );
+}
+
 async function pressConfirmedStep(page, key, network, trace, context, expectedWalls) {
   const before = await settleMovement(page);
   assert.ok(before !== null, `${context.label}: sin posición confirmada antes del paso`);
@@ -573,6 +634,7 @@ async function pressConfirmedStep(page, key, network, trace, context, expectedWa
   } finally {
     await page.keyboard.up(key);
   }
+  await ensureMovementKeysReleased(page, key);
   const releasedAt = Date.now();
   const after = await settleMovement(page);
   const moves = await inspectMovements(network, from);
@@ -1756,6 +1818,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           } finally {
             await page.keyboard.up(key);
           }
+          await ensureMovementKeysReleased(page, key);
           return done;
         };
 

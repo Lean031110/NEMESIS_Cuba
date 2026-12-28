@@ -894,3 +894,7 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   (`vite.config.ts`), no por este cambio; el typecheck oficial es el de CI. La
   verificación completa (CI, PostgreSQL, P1/P2, Economía, E2E y artefacto) se
   registra sobre el HEAD nuevo de la PR #141.
+
+### E2E de `4671ef51`: liberación de teclas en el arnés
+
+La E2E de `4671ef51` falló solo en `1366x768` en `ruta-obstaculo-preparacion (d)`: al soltar `s` y pulsar `d`, Phaser seguía considerando `s` pulsada y el personaje continuó hacia el sur hasta chocar (422). El resto de checks quedó en `success` y los otros cuatro viewports pasaron. `NeighborhoodScene` publica ahora `movementPressed` en el dataset del lienzo y el arnés espera a que quede vacío tras cada `keyup` antes de pulsar otra tecla (con reintento de `keyup` y fallo explícito si no se libera). No se relajó ninguna aserción ni se añadieron timeouts nuevos.

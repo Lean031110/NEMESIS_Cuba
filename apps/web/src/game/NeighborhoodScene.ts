@@ -1141,6 +1141,10 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (!this.#isActive()) {
       this.#windowStart = 0;
       this.#frames = 0;
+      const inactiveData = this.game?.canvas?.dataset;
+      if (inactiveData !== undefined && inactiveData['movementPressed'] !== '') {
+        inactiveData['movementPressed'] = '';
+      }
       return;
     }
     if (!this.#windowStart) this.#windowStart = time;
@@ -1158,6 +1162,10 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (canvasData !== undefined) {
       const pending = String(this.#client.pending ?? 0);
       if (canvasData['movementPending'] !== pending) canvasData['movementPending'] = pending;
+      // Dirección manual que el juego considera pulsada: el arnés E2E espera a
+      // que quede vacía tras soltar una tecla antes de pulsar la siguiente.
+      const held = this.#pressedDirection() ?? '';
+      if (canvasData['movementPressed'] !== held) canvasData['movementPressed'] = held;
     }
     const camera = this.cameras.main;
     const zoomDelta = this.#zoomTarget - camera.zoom;
