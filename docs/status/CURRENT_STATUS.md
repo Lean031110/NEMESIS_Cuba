@@ -38,7 +38,7 @@ El único fallo corresponde al workflow de staging, job [Gate de derechos de ass
 
 ### PR y ramas que permanecen fuera de main
 
-En la consulta del 2026-12-28 había 73 PR abiertas. Entre las que deben seguir separadas están: #155/#141 (fase 2 de interiores), #143 (geografía nacional), #144 (dirección de arte/identidad), #148 (herramientas MCP), #138 (UX fullscreen), #140 (documentación AI-001), #142 (implementación IA nativa), #118 (Android/APK), #149 (assets procedurales), #131 (scheduler), #132 (cola de movimiento), #154 (build/dependencias) y las demás PR de geografía (#117, #124–#130, #134 y relacionadas). Verifica siempre el inventario, HEAD y checks en GitHub antes de citar un estado posterior; esta lista no sustituye la consulta en vivo.
+La consulta inicial del 2026-12-28 devolvió 73 PR abiertas; tras abrir esta reconciliación como PR #156, la consulta posterior devolvió 74, incluida esta PR documental. Entre las que deben seguir separadas están: #155/#141 (fase 2 de interiores), #143 (geografía nacional), #144 (dirección de arte/identidad), #148 (herramientas MCP), #138 (UX fullscreen), #140 (documentación AI-001), #142 (implementación IA nativa), #118 (Android/APK), #149 (assets procedurales), #131 (scheduler), #132 (cola de movimiento), #154 (build/dependencias) y las demás PR de geografía (#117, #124–#130, #134 y relacionadas). Verifica siempre el inventario, HEAD y checks en GitHub antes de citar un estado posterior; esta lista no sustituye la consulta en vivo.
 
 ### Invariantes vigentes
 
