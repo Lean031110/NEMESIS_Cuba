@@ -70,10 +70,11 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | — | Prompt operativo de movimiento, cámara y reloj continuo | Instrucciones de implementación y aceptación NC-101–NC-105 | CANÓNICO (implementation/) |
 | 69 | P1.1: atomicidad, reloj y readiness | Evidencia PG17/18 de la entrega original | HISTORICAL_SNAPSHOT (status/) |
 | 70 | P2: movimiento autoritativo | Evidencia de movimiento cardinal P2 en zona TEST_ONLY | HISTORICAL_SNAPSHOT (status/) |
-| 71 | Contrato de API de movimiento | Rutas, cabeceras y flujo P2 cardinal heredado en zona TEST_ONLY; NC-103 destino pendiente | LEGACY_CONTRACT (architecture/) |
+| 71 | Contrato de API de movimiento | Rutas/cabeceras P2 cardinal conservadas como legado TEST_ONLY; NC-103 destino integrada en main mediante #110/0031 | LEGACY_CONTRACT (architecture/) |
 | — | Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara | Decisiones NC-101–NC-105; reloj, input, rutas, interacciones, cámara y zoom | CANÓNICO; decisiones e implementación deben contrastarse con CURRENT_STATUS y pruebas de main (architecture/) |
 | 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados de su corte | HISTORICAL_SNAPSHOT (status/) |
 | — | VIS-002 — Dirección de arte isométrica pixel art | Proyección 2.5D, tile 2:1 y separación renderizador/lógica | CANÓNICO (design/) |
+| — | Identidad visual de marca | Emblema, paleta y reglas de uso; los binarios de PR #144 no se integran aquí | CANÓNICO · CRITERIOS (design/) |
 | — | UX-001 — Mundo fullscreen, HUD y teléfono | Resultado de producto aprobado; estado SPECIFIED/pendiente de implementación | CANÓNICO (ux/) |
 | — | AI-001 — Arquitectura de inteligencias sin LLM | Reglas, determinismo, autoridad y estado de subsistemas | CANÓNICO (architecture/) |
 | — | Herramientas MCP para agentes | Investigación, seguridad, licencias y gates de herramientas de desarrollo | INVESTIGACIÓN (research/) |
