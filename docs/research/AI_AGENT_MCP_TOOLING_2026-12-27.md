@@ -138,7 +138,7 @@ OpenHands STDIO (solo tras aprobación y key en el entorno seguro):
 Cuando una tarea necesite sprites, tiles, personajes, edificios, vegetación, vehículos, objetos, iconos, sonidos o fondos:
 
 1. Comprobar si `game-assets` está disponible en los servidores MCP de la conversación.
-2. Consultar el brief visual de NÉMESIS: Costumbrismo Pixel Caribeño; top-down oblicuo 3/4; tiles de fuente 16×16; personajes orientativos 16×32; paleta colonial-caribeña; sencillez visual; nada de copiar IP de Stardew Valley o Sunflower Land.
+2. Consultar el brief visual vigente de NÉMESIS: Costumbrismo Pixel Caribeño y proyección isométrica 2.5D 2:1, tile de referencia 32×16, según VIS-002 (`docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`). La cuadrícula lógica X/Y sigue ortogonal y la proyección solo pertenece al renderer. Las referencias antiguas a top-down 3/4, tiles 16×16 y sprites 16×32 son históricas; no usarlas para generar assets nuevos. No copiar IP de Stardew Valley, Sunflower Land ni TheoTown.
 3. Buscar primero contenido CC0. CC-BY solo si la atribución puede incorporarse y mantenerse correctamente.
 4. Excluir contenido marcado como generado por IA salvo autorización expresa del propietario para esa tarea.
 5. Previsualizar antes de descargar. No importar un pack completo por comodidad.
