@@ -1,5 +1,7 @@
 # Instrucciones obligatorias para agentes — NÉMESIS CUBA
 
+Antes de modificar la experiencia de `/juego`, el HUD, el shell del mundo o las aplicaciones del jugador, lee `docs/ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md`, `docs/ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md` y `docs/18_PHONE_PWA_NOTIFICATIONS_ANNOUNCEMENTS.md`. UX-001 rige la jerarquía mundo/HUD/centro de aplicaciones, pantalla completa, orientación y composición del teléfono; los otros documentos mantienen autoridad sobre el sistema de diseño, los componentes, el catálogo de apps, accesibilidad y notificaciones. No marques SPECIFIED como implementado sin pruebas del SHA exacto.
+
 `AGENTS.md` es la puerta de entrada y la autoridad canónica de instrucciones del repositorio. Lee después `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`, `docs/status/CURRENT_STATUS.md` y `docs/README.md`; `AGENT_GUIDE.md` desarrolla el método de ingeniería y no puede contradecir este archivo ni las decisiones vigentes. `CLAUDE.md` es solo un redirect a este documento, no una fuente duplicada. Si encuentras conflicto, prevalecen la decisión más reciente del propietario registrada en `docs/DECISION_LOG.md`, la fuente canónica del dominio y el estado demostrado por código/pruebas de `main`.
 
 ## Sistema de diseño: autoridad única
