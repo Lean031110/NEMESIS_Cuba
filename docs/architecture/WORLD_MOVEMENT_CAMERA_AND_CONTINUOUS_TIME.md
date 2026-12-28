@@ -1,5 +1,7 @@
 # Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara
 
+> **Estado de implementación al 2026-12-28:** NC-101/NC-102 están integradas en `main` mediante `0032_continuous_world_clock.sql`; NC-103/NC-105 están integradas mediante `0031_player_destination_route.sql` y la entrega #110. Estos contratos ya no deben etiquetarse como pendientes de implementación en `main`. NC-104 conserva su propio estado de implementación/validación en [CURRENT_STATUS](../status/CURRENT_STATUS.md). La proyección isométrica 2.5D se define en VIS-002 y es exclusivamente de renderizado: no cambia las coordenadas lógicas ortogonales ni los contratos de este documento.
+
 **Estado:** CANÓNICO · DECISIONES APROBADAS · IMPLEMENTACIÓN PENDIENTE  
 **Aprobación:** propietario, 2026-12-12  
 **Ámbito:** reloj mundial, vida/siesta, movimiento del jugador, interacción espacial y cámara Phaser 4.
