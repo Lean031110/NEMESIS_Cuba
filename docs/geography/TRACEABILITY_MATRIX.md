@@ -22,7 +22,7 @@ pendiente otra; **PENDING** no ejecutado; **BLOCKED** impedimento externo.
 | 15 | Paquetes regenerables y versionados | PACKAGES_VERSIONING | `tools/geography/generate.mjs`, `coverage.ts` | `--write`/`--check` | `npm run test:geography` | 16 + 1 + 1 artefactos | DONE |
 | 16 | Procedencia y clasificación correctas | PROVENANCE_LICENSES | `types.ts`, `coverage.ts` | `GAME_GENERATED`, `ADMINISTRATIVE_REFERENCE` | `canonical.test.ts`, `coverage.test.ts` | Aviso en UI | DONE |
 | 17 | Pruebas unitarias, integración y E2E completas | TESTING | `tests/`, web, API, P2, E2E | 73 geografía, 462 web, 168 API, 44 P2 y E2E de 5 tamaños | Suites locales y CI | E2E OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768 | DONE |
-| 18 | Workflows verdes sobre el SHA final | TESTING | `.github/workflows/ci.yml`, `e2e-browser.yml` | `test:geography`, migraciones, P2 y E2E | CI del PR #143 | Se verifica en el SHA final tras el push; no se reutilizan checks de un SHA anterior | PENDING |
+| 18 | Workflows verdes sobre el SHA final | TESTING | `.github/workflows/ci.yml`, `e2e-browser.yml` | `test:geography`, migraciones, P2 y E2E | CI del PR #143 | 18/18 checks verdes sobre `ae1783a`: Node 22, Chromium 5 tamaños, P1/P2, economía, migraciones, CodeQL, secretos y contenedor | DONE |
 | 19 | Documentación coincide con el código | Todos los documentos | — | Revisión de esta entrega | Revisión manual | Sin afirmaciones de certificación | DONE |
 | 20 | Sin bloqueadores críticos ocultos | AUDIT, SERVER_PHASER | — | Limitaciones declaradas | — | 2 pendientes explícitos | DONE |
 
