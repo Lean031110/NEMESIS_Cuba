@@ -1,8 +1,10 @@
 # Arquitectura de inteligencias propias de NÉMESIS CUBA — AI-001
 
 **Estado:** CANÓNICO · SPECIFIED · decisión aprobada por el propietario el 2026-12-25.  
-**Base de auditoría:** main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5.  
+**Auditoría inicial:** main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5 (2026-12-25; snapshot histórico).  
 **Implementación:** parcial; consultar la matriz siguiente y CURRENT_STATUS. Este documento no convierte requisitos en código terminado.
+
+**Reconciliación — 2026-12-28:** el HEAD actual de `main` es `5231271225940fcfb7a8d44c6303805a67d84cde`. La matriz y cualquier referencia a PR deben validarse contra `CURRENT_STATUS` y el código de ese corte; #140 (documentación) y #142 (implementación) siguen abiertas, al igual que #139 (consolidación funcional). Este documento define decisiones y diseño aprobados, no certifica que las inteligencias descritas estén desplegadas.
 
 ## 1. Regla absoluta: cero LLM
 
@@ -34,7 +36,7 @@ Toda inteligencia se implementará con código del proyecto: reglas, máquinas d
 
 ## 3. Matriz de implementación en main
 
-Base revisada: main@387e84a. Una rama o PR abierta no es implementación integrada.
+La auditoría inicial revisó main@387e84a (2026-12-25). Para el estado integrado actual, la base es main@5231271225940fcfb7a8d44c6303805a67d84cde; una rama o PR abierta no es implementación integrada. Revalidar cada fila contra ese SHA y las pruebas asociadas.
 
 | # | Inteligencia | Estado confirmado en main | Qué falta |
 |---|---|---|---|
