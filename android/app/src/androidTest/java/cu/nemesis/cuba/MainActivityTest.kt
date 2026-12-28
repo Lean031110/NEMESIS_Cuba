@@ -1,6 +1,7 @@
 package cu.nemesis.cuba
 
 import android.content.Intent
+import android.util.Log
 import android.webkit.CookieManager
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -38,13 +39,24 @@ class MainActivityTest {
         return ActivityScenario.launch(intent)
     }
 
-    private fun waitFor(timeoutMs: Long = 15_000, condition: () -> Boolean) {
+    private fun waitFor(
+        timeoutMs: Long = 15_000,
+        diagnostics: () -> String = { "" },
+        condition: () -> Boolean,
+    ) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (condition()) return
             Thread.sleep(50)
         }
-        assertTrue("condición no alcanzada en $timeoutMs ms", condition())
+        assertTrue("condición no alcanzada en $timeoutMs ms: ${diagnostics()}", condition())
+    }
+
+    private fun diagnostics(scenario: ActivityScenario<MainActivity>): String {
+        val url = scenarioUrl(scenario)
+        val canGoBack = scenarioCanGoBack(scenario)
+        val showingError = scenarioShowingError(scenario)
+        return "url=$url canGoBack=$canGoBack error=$showingError"
     }
 
     @Test
@@ -118,7 +130,7 @@ class MainActivityTest {
                 }
                 waitFor { scenarioUrl(scenario)?.endsWith("/second") == true }
                 // El historial se confirma al terminar la carga, no al iniciarla.
-                waitFor { scenarioCanGoBack(scenario) }
+                waitFor(diagnostics = { diagnostics(scenario) }) { scenarioCanGoBack(scenario) }
 
                 scenario.onActivity { activity -> activity.onBackPressed() }
                 waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
@@ -208,6 +220,7 @@ class MainActivityTest {
                 if (line.isEmpty()) break
             }
             val path = requestLine.split(' ').getOrNull(1) ?: "/"
+            Log.d("ProbeServer", "GET $path")
             val body = if (path.startsWith("/second")) SECOND_PAGE else FIRST_PAGE
             val bytes = body.toByteArray()
             val headers = buildString {
