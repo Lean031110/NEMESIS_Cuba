@@ -68,7 +68,7 @@ la APK. La compilación release no está firmada con una clave de producción.
   `http://10.0.2.2:4173/` y comprueba que el `WebView` carga y termina con el
   título de NÉMESIS CUBA. Además cubre, con un servidor HTTP local propio:
   - persistencia de la cookie del portal al pausar la actividad;
-  - navegación atrás dentro del portal;
+  - navegación atrás entre documentos cargados por la aplicación;
   - pantalla de error cuando el servidor no responde;
   - restauración de la página al recrear la actividad.
 - El workflow `.github/workflows/android-apk.yml` compila, ejecuta unitarias,
@@ -113,6 +113,13 @@ físico verificado; no se debe afirmar lo contrario.
   `FirebaseMessagingService`, token registrado en el backend y un endpoint de
   envío con las claves del servidor. Nada de eso está en este repositorio y no
   debe configurarse sin decisión del propietario.
+- **Navegación atrás:** el botón atrás vuelve al documento anterior del
+  `WebView` cuando existe y, si no, cierra la actividad. El portal navega con
+  `history.pushState`, y esos cambios de ruta no crean entradas en el historial
+  nativo, así que desde una ruta interna del portal el botón atrás cierra la
+  aplicación en lugar de retroceder en la ruta. Resolverlo exige una decisión de
+  producto (puente JavaScript o heurística con `history.state`), no está
+  implementado y no se debe anunciar como soportado.
 - **Enlaces profundos:** no hay `intent-filter` de `VIEW` ni App Links
   verificados. Solo se admite el extra `serverUrl` (por `adb` o el acceso
   directo). Los enlaces `https://` del portal se abren dentro del `WebView`

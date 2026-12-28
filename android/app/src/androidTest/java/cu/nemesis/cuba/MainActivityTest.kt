@@ -128,9 +128,9 @@ class MainActivityTest {
                 waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
                 assertFalse(scenarioCanGoBack(scenario))
 
-                scenario.onActivity { activity ->
-                    activity.webView.evaluateJavascript("location.href='/second'", null)
-                }
+                // Una navegación lanzada por script se considera redirección de
+                // cliente y reemplaza la entrada; se usa una navegación de la app.
+                scenario.onActivity { activity -> activity.webView.loadUrl(server.baseUrl + "second") }
                 waitFor { scenarioUrl(scenario)?.endsWith("/second") == true }
                 // El historial se confirma al terminar la carga, no al iniciarla.
                 waitFor(diagnostics = { diagnostics(scenario) }) { scenarioCanGoBack(scenario) }
