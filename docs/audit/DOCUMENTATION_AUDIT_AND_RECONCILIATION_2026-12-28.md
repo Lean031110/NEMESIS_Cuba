@@ -3,8 +3,8 @@
 **Estado:** AUDITORÍA EJECUTADA · documento normativo para el corte.
 **Repositorio:** `Lean031110/NEMESIS_Cuba` (público; rama predeterminada `main`).
 **SHA base de `main`:** `5231271225940fcfb7a8d44c6303805a67d84cde` (2026-12-28).
-**Rama de esta entrega:** `docs/audit-reconciliation-2026-12-28`, creada desde el SHA base.
-**Alcance:** exclusivamente documental. No se modificó ninguna PR, rama funcional, migración, workflow ni código de producto.
+**Rama de esta entrega:** `docs/reconciliation-2026-12-28`, creada desde el SHA base; PR [#156](https://github.com/Lean031110/NEMESIS_Cuba/pull/156).
+**Alcance:** documentación y verificación documental. Se modificaron Markdown, `package.json` (scripts de docs), `.github/workflows/ci.yml` (solo para ejecutar el chequeo documental) y `tools/ci/check-docs-links.*`; no se modificaron código de producto, migraciones, contratos ni ramas/PR funcionales.
 
 > Este informe sustituye como referencia de estado a los cortes del 2026-12-18 y del 2026-12-22. Los informes fechados anteriores se conservan como `HISTORICAL_SNAPSHOT` y no se reescriben. El estado operativo vigente se resume en [CURRENT_STATUS](../status/CURRENT_STATUS.md); el mapa por dominio está en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEMENTATION_MAP.md); las PR y ramas pendientes están en [OPEN_PRS_AND_BRANCHES_2026-12-28](../status/OPEN_PRS_AND_BRANCHES_2026-12-28.md).
 
@@ -15,15 +15,15 @@
 3. Búsqueda dirigida en los 196 documentos activos de `docs/` del SHA base para SHAs caducados, recuentos, «pausa», «3/4», migraciones `0031`/`0032`, PR integradas y afirmaciones de despliegue.
 4. Contraste con código, migraciones, pruebas, `package.json`, workflows y GitHub Actions del SHA base.
 5. Consulta de PR abiertas y de sus `check-runs` mediante la API de GitHub.
-6. Ejecución local de los verificadores documentales y de formato disponibles (véase §7).
+6. Ejecución de verificadores en GitHub Actions sobre la rama documental (véase §7); el informe distingue esos resultados de pruebas locales y de los checks de main.
 
-**Cobertura declarada:** se inspeccionaron íntegramente 27 documentos del SHA base y se rastrearon por búsqueda dirigida sus 196 documentos activos. La rama añade 15 Markdown (455 totales, 408 bajo `docs/`, 209 activos, 199 archivados). **No se leyó línea por línea la totalidad de los 196 documentos base ni las 199 copias de `docs/archive/`.** Las zonas no inspeccionadas se enumeran en §9. No se declara cobertura total del corpus.
+**Cobertura declarada:** se inspeccionaron íntegramente 27 documentos del SHA base y se rastrearon por búsqueda dirigida sus 196 documentos activos. La rama añade 9 Markdown: 449 Markdown totales, 404 bajo `docs/`, 205 documentos activos, 199 archivados y 45 Markdown fuera de `docs/`. **No se leyó línea por línea la totalidad de los 196 documentos base ni las 199 copias de `docs/archive/`.** Las zonas no inspeccionadas se enumeran en §9. No se declara cobertura total del corpus.
 
 ### 1.1 Inventario calculado en el SHA base
 
 | Métrica | Valor | Comando |
 |---|---:|---|
-| Entradas versionadas en el árbol | 1 466 | `git ls-tree -r --name-only 5231271 \| wc -l` |
+| Archivos versionados (blobs; sin contar directorios) | 1 466 | `git ls-tree -r --name-only 5231271 \| wc -l` |
 | Archivos Markdown versionados en el SHA base | 440 | `git ls-tree -r --name-only 5231271 \| grep -c '\.md$'` |
 | Markdown bajo `docs/` en el SHA base | 395 | `git ls-tree -r --name-only 5231271 docs \| grep -c '\.md$'` |
 | Documentos activos (`docs/` sin `archive/`) | 196 | ídem, excluyendo `docs/archive/` |
@@ -136,12 +136,12 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 | Comprobación | Comando | Resultado |
 |---|---|---|
 | Estado de rama y SHA base | `git rev-parse HEAD` | `5231271` antes de crear la rama |
-| Diff documental | `git diff --stat 5231271...HEAD` | Solo Markdown y `db/migrations/README.md` |
-| Enlaces relativos | `node tools/ci/check-docs-links.mjs` | PASS (si se ejecuta; véase nota) |
-| Formato | `npm run format:check` | PASS / NOT TESTED según ejecución registrada |
-| Diseño | `npm run design:check` | PASS / NOT TESTED según ejecución registrada |
-| Lint | `npm run lint` | PASS / NOT TESTED según ejecución registrada |
-| Pruebas | `npm test` | PASS / NOT TESTED según ejecución registrada |
+| Alcance del diff | `git diff --stat 5231271...HEAD` + revisión de 50 rutas | Markdown + `package.json`, `.github/workflows/ci.yml` y `tools/ci/check-docs-links.*` para validar documentación; sin código de producto ni migraciones funcionales |
+| Enlaces relativos | `npm run docs:check` | PASS en CI: 174 enlaces relativos correctos en 250 archivos Markdown |
+| Formato | `npm run format:check` | PASS en el job Node 22 de PR #156 |
+| Diseño y verificación visual | `npm run design:check` y `npm run test:design-system` | PASS en el job Node 22 de PR #156 |
+| Lint y tipos | `npm run lint`, `npm run typecheck` | PASS en el job Node 22 de PR #156 |
+| Pruebas | `npm test` | PASS en el job Node 22 de PR #156 (workspace tests y pruebas del repositorio) |
 
 > **Nota de honestidad:** este documento no declara PASS de un comando que no se haya ejecutado en la rama. Los resultados reales de la última ejecución se registran al cerrar la entrega y se repiten en la descripción de la PR. Si un comando no se ejecutó, se declara `NOT TESTED`, no `PASS`.
 
@@ -155,7 +155,7 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 ### 7.2 PR #155 (candidata funcional, no integrada)
 
 - Abierta, base `main`, HEAD actual `278900f88fe330ced855242621c42aba02114534`, `mergeable_state=blocked`.
-- Última consulta (2026-12-28, tras el push del propietario): 18 `check-runs`; 14 `success`, 3 `in_progress`, 1 `skipped`; ninguno en `failure`. La PR sigue `blocked` por checks pendientes o reglas de protección.
+- Última consulta (2026-12-28): 18 `check-runs`; 16 `success`, 1 `failure` (`Chromium headless · 5 viewports`) y 1 `skipped`. La PR sigue `blocked`; no integrar. El fallo de Chromium corresponde al HEAD actual `278900f8` y es distinto del fallo anterior de Docker registry.
 - Snapshot anterior, HEAD `e9b298564f9496ff8c71f135db25bbf999b4d94e`: `P1 · PostgreSQL 18` falló por `Request blocked` del registry de Docker (job `162061852475`), sin ejecutar pruebas. Se conserva como evidencia de un bloqueo de infraestructura/registry externo, no de una regresión de producto.
 - Clasificación vigente: **candidata funcional pendiente, no integrada**. No se modifica, rebasa ni cierra en esta misión.
 
@@ -184,7 +184,7 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 
 La entrega se considera coherente cuando:
 
-- `git diff --stat 5231271...HEAD` solo contiene documentación y el README de migraciones;
+- `git diff --stat 5231271...HEAD` contiene documentación y herramientas/scripts/CI exclusivamente para validar documentación; no contiene cambios de producto ni funcionales;
 - los enlaces relativos nuevos resuelven;
 - no se declara integrada ninguna PR que siga abierta;
 - no se declara implementada ninguna capacidad sin evidencia en `main`;
