@@ -43,14 +43,13 @@ La ubicación o visibilidad real del repositorio se verifica en GitHub; no se de
 
 Antes de cada fase:
 
-1. Lee `AGENTS.md`, que es la puerta canónica y prevalece sobre esta guía.
-2. Lee esta guía como desarrollo de ingeniería subordinado; `MASTER_PROMPT.md` es referencia operativa histórica y no una autoridad paralela.
-3. Lee `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` para aplicar precedencia y fuentes oficiales.
-4. Lee `docs/status/CURRENT_STATUS.md`, `docs/status/DOMAIN_IMPLEMENTATION_MAP.md` y `docs/README.md` para conocer el corte integrado y localizar la fuente canónica del dominio.
-5. Lee los documentos canónicos, el contrato del módulo y los requisitos afectados.
-6. Revisa `docs/DECISION_LOG.md`, el registro de parámetros y gates, la matriz de requisitos y el roadmap de implementación.
-7. Comprueba issues, PRs, ramas, commits, cambios pendientes y workflows pertinentes.
-8. Distingue entre requisitos aprobados, código existente, hipótesis, decisiones pendientes y funcionalidades ya verificadas.
+1. Lee `AGENTS.md` primero; después esta guía y `MASTER_PROMPT.md`.
+2. Lee `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` para aplicar precedencia y fuentes oficiales.
+3. Lee `docs/status/CURRENT_STATUS.md` y `docs/README.md` para conocer el corte integrado y localizar la fuente canónica del dominio.
+4. Lee los documentos canónicos, el contrato del módulo y los requisitos afectados.
+5. Revisa `docs/DECISION_LOG.md`, el registro de parámetros y gates, la matriz de requisitos y el roadmap de implementación.
+6. Comprueba issues, PRs, ramas, commits, cambios pendientes y workflows pertinentes.
+7. Distingue entre requisitos aprobados, código existente, hipótesis, decisiones pendientes y funcionalidades ya verificadas.
 
 Fuentes generales especialmente importantes:
 
@@ -394,3 +393,18 @@ Reglas obligatorias para todos los agentes y colaboradores:
 Los colores del motor Phaser, shaders, datos del mundo y assets no son estilos de interfaz y pueden tener sus propios contratos técnicos. No deben filtrarse a los controles React ni a las hojas de estilo de UI. Las excepciones deben ser explícitas y acotadas.
 
 Cualquier cambio de tokens requiere actualizar esta documentación, revisar todas las aplicaciones consumidoras y aportar evidencia de validación.
+
+## Regla vinculante AI-001 — inteligencias propias sin LLM
+
+Para cualquier trabajo en NPC, conversación, memoria, sociedad, economía, Estado, narrativa, ambiente, seguridad, ayuda u optimización, lee primero:
+
+- `docs/architecture/AI_ARCHITECTURE.md`
+- `docs/architecture/NPC_CONVERSATION_CONTENT_SYSTEM.md`
+- `docs/DECISION_LOG.md` (AI-001)
+
+El runtime de NÉMESIS CUBA no incorpora LLM ni modelos generativos locales/remotos. No añadas SDK, pesos, endpoints, credenciales, variables de entorno, embeddings, RAG ni proveedores opcionales de inferencia como dependencias del juego. Esta regla incluye diálogos, ambientación, misiones, asistencia, moderación y gobierno. No prohíbe usar asistentes externos como herramientas de desarrollo: la restricción es sobre el runtime distribuido.
+
+Las conversaciones NPC se redactan, revisan y versionan como contenido del juego. El motor propio detecta intents mediante patrones/sinónimos, construye contexto autoritativo, filtra y puntúa variantes escritas, mantiene continuidad y usa fallbacks. No genera frases. Igual contexto, versión y semilla deben producir una selección reproducible.
+
+Reutiliza paquetes de dominio existentes y amplíalos de forma incremental. No crees un segundo motor NPC, scheduler, reloj, ledger ni una clase monolítica de IA. Una PR o una rama no integrada no cuenta como implementación. No cambies el estado a IMPLEMENTED/VERIFIED sin integración, pruebas reproducibles y SHA concreto.
+

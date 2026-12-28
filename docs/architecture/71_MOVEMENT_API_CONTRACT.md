@@ -1,8 +1,10 @@
 # 71 — Contrato de API de movimiento autoritativo (P2)
 
-**Estado:** contrato P2 cardinal heredado presente en `main` para la zona `TEST_ONLY`; no es la UX objetivo de producción. **NC-103 (CANÓNICO):** movimiento por destino mediante toque/clic, implementado y auditado en la rama `feat/movement-destination-camera-v2` (PR #110, Draft); no verificado en `main`. La autoridad sigue siendo el servidor: el cliente envía intención, nunca resultado.
+> **Reconciliación 2026-12-28:** PR #110 ya está integrada. Este archivo describe únicamente el contrato heredado de movimiento cardinal en la zona `TEST_ONLY`; no afirma que NC-103 o el movimiento por destino sigan pendientes. No cambies el contrato histórico sin una migración específica y evidencia de consumidores.
 
-Este documento conserva el contrato HTTP cardinal que acepta la implementación actual y es referencia de compatibilidad/migración. No debe usarse como especificación para una nueva interfaz de movimiento. Fuente objetivo: `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`.
+**Estado:** `LEGACY_CONTRACT`: contrato P2 cardinal heredado que permanece en `main` para compatibilidad de la zona `TEST_ONLY`; no es el flujo de movimiento de destino de producción. **NC-103 (CANÓNICO):** movimiento por destino mediante toque/clic integrado en `main` por PR #110 y migración `0031_player_destination_route.sql`, con progreso persistido y servidor autoritativo. La cámara isométrica VIS-002 no altera los contratos ni las coordenadas lógicas.
+
+Este documento conserva el contrato HTTP cardinal de la zona `TEST_ONLY` como referencia de compatibilidad histórica y para clientes/prototipos que aún dependan de él. No debe usarse como especificación de producción ni como justificación para introducir nuevo movimiento cardinal. La ruta por destino integrada se especifica en `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` y su estado se resume en `docs/status/CURRENT_STATUS.md`.
 
 ## 1. Identidad
 

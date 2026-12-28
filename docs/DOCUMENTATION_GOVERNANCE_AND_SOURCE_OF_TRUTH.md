@@ -21,7 +21,7 @@ El índice `docs/README.md` es la puerta de entrada y localizador; no duplica to
 | Proyección y dirección de pixel art del mundo | `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002) | Sustituye la cámara top-down 3/4 de NC-028; la transformación se limita al renderer y no modifica coordenadas o contratos lógicos. |
 | HUD, fullscreen y centro de aplicaciones | `docs/ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md` | Especificación aprobada del resultado objetivo; no certifica implementación. |
 | Inteligencias propias sin LLM | `docs/architecture/AI_ARCHITECTURE.md` (AI-001) | Runtime del juego sin LLM; desarrollo con agentes externos no implica inferencia LLM en producción. |
-| Marca e identidad | `brand/BRAND.md` | Emblema oficial: palma centrada con sol detrás, sin letras ni monograma NC. El PNG de `main` es histórico; la sustitución está pendiente en #144. |
+| Marca e identidad | `docs/design/BRAND_IDENTITY_GUIDELINES.md` y `brand/BRAND.md` | Emblema oficial: palma centrada con sol detrás, sin letras ni monograma NC. El PNG de `main` es histórico; la sustitución está pendiente en #144. |
 | Herramientas MCP para OpenHands y assets | `docs/research/AI_AGENT_MCP_TOOLING_2026-12-27.md` | Herramientas de desarrollo opcionales, no dependencias del runtime; respetar licencia, coste, sandbox y autorización. |
 | Reglas de tiempo y scheduler | `docs/07_REAL_TIME_AND_SCHEDULING.md` | La especificación espacial/temporal detalla las decisiones NC-101/102. |
 | Vida, vivienda y familia | `docs/14_CHARACTER_LIFE_HOME_FAMILY.md` | Valores numéricos sujetos al registro 44. |
@@ -105,7 +105,7 @@ Corte de auditoría: **2026-12-28**.
 - Siguen abiertas, entre otras, las PR funcionales de geografía nacional (#143 y familia), Android/APK (#118), IA nativa (#142), assets procedurales (#149), scheduler/movimiento y varias escenas. PR documentales #138 (UX), #140 (AI-001), #144 (VIS-002/identidad) y #148 (herramientas MCP) son fuentes de documentación; este proceso incorpora solo Markdown seleccionado y deja intactas las PR de origen. El inventario completo y sus estados se registra en el informe de reconciliación.
 - NC-101/NC-102 están implementadas mediante 0032; NC-103/NC-105 están integradas mediante #110/0031. NC-104 requiere evidencia separada de su alcance de proximidad; la fase 2 de interiores sigue en #155/#141. NC-107 aprueba VIS-002 (proyección isométrica 2.5D) solo en renderizado; la migración de escenas no se da por hecha.
 
-El árbol de esta rama contiene 448 archivos Markdown: 403 bajo `docs/`, de los cuales 204 están activos y 199 archivados; 45 quedan fuera de `docs/`. En el SHA base `5231271` eran 440/395/196/199. El conteo es inventario de archivos, no certificación de que cada documento activo haya recibido una edición. La cobertura concreta y las limitaciones constan en el informe final.
+El árbol de esta rama contiene 455 archivos Markdown: 408 bajo `docs/`, de los cuales 209 están activos y 199 archivados; 47 quedan fuera de `docs/`. En el SHA base `5231271` eran 440/395/196/199. El conteo es inventario de archivos, no certificación de que cada documento activo haya recibido una edición. La cobertura concreta y las limitaciones constan en el informe final.
 
 ## 7. Reglas para agentes y colaboradores
 

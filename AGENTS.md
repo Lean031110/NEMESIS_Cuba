@@ -1,5 +1,7 @@
 # Instrucciones obligatorias para agentes — NÉMESIS CUBA
 
+Antes de modificar la experiencia de `/juego`, el HUD, el shell del mundo o las aplicaciones del jugador, lee `docs/ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md`, `docs/ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md` y `docs/18_PHONE_PWA_NOTIFICATIONS_ANNOUNCEMENTS.md`. UX-001 rige la jerarquía mundo/HUD/centro de aplicaciones, pantalla completa, orientación y composición del teléfono; los otros documentos mantienen autoridad sobre el sistema de diseño, los componentes, el catálogo de apps, accesibilidad y notificaciones. No marques SPECIFIED como implementado sin pruebas del SHA exacto.
+
 `AGENTS.md` es la puerta de entrada y la autoridad canónica de instrucciones del repositorio. Lee después `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`, `docs/status/CURRENT_STATUS.md` y `docs/README.md`; `AGENT_GUIDE.md` desarrolla el método de ingeniería y no puede contradecir este archivo ni las decisiones vigentes. `CLAUDE.md` es solo un redirect a este documento, no una fuente duplicada. Si encuentras conflicto, prevalecen la decisión más reciente del propietario registrada en `docs/DECISION_LOG.md`, la fuente canónica del dominio y el estado demostrado por código/pruebas de `main`.
 
 ## Sistema de diseño: autoridad única
@@ -34,7 +36,7 @@ No desarrolles páginas nuevas hasta comprobar que los componentes y patrones co
 
 ## Marca e identidad
 
-- El emblema oficial aprobado es una **palma centrada con el sol detrás, sin letras ni monograma NC**. No lo sustituyas por otro concepto.
+- El emblema oficial aprobado es una **palma centrada con el sol detrás, sin letras ni monograma NC**. No lo sustituyas por otro concepto. Guía: `docs/design/BRAND_IDENTITY_GUIDELINES.md`.
 - El PNG `brand/logos/nemesis-cuba-logo-800.png` de `main` es histórico y no representa la marca aprobada; su sustitución está pendiente en la PR #144. No copies binarios nuevos sin procedencia y licencia.
 - Variantes y propuestas son conceptos, no marca oficial. No crees logotipos por provincia, módulo, evento o agente.
 

@@ -375,9 +375,14 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 |---|---|---|
 | NC-107 | La proyección del mundo pasa a pixel art isométrico 2.5D sobre tiles 2:1; TheoTown es solo benchmark visual. | **Aprobada por el propietario; SPECIFIED.** Sustituye exclusivamente la cámara top-down oblicua 3/4 y la presentación con tiles cuadrados de NC-028. Se conserva la cuadrícula lógica X/Y, la autoridad del servidor y el presupuesto ligero de NC-038. La migración del renderizador queda pendiente y debe verificarse por etapas según `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002). |
 
-## 2026-12-28 — Identidad visual y estado de AI-001
+## 2026-12-28 — Identidad visual
 
 | ID | Decisión | Estado | Regla |
 |---|---|---|---|
 | BRAND-001 | El emblema oficial es una palma centrada con el sol detrás, sin letras ni monograma NC. | **Aprobada por el propietario; archivo pendiente** | El PNG `brand/logos/nemesis-cuba-logo-800.png` de `main` es histórico y no representa la marca aprobada. La sustitución está pendiente en la PR #144. Las variantes anteriores son conceptos, no marca oficial. |
-| AI-001 | Arquitectura de inteligencias propias deterministas, sin LLM ni modelos generativos en el runtime. | **Aprobada como arquitectura; SPECIFIED; implementación parcial** | Fuente: `docs/architecture/AI_ARCHITECTURE.md`. El código está en la PR #142, fuera de `main`. En `main` solo existe la base NPC determinista; no se declara implementado el sistema completo. |
+
+## 2026-12-25 — AI-001: inteligencias propias de NÉMESIS CUBA sin LLM
+
+| ID | Decisión del propietario | Estado | Regla y fuentes |
+|---|---|---|---|
+| AI-001 | Ninguna funcionalidad del runtime de NÉMESIS CUBA utilizará LLM, modelos generativos locales/remotos, embeddings, RAG ni proveedores externos de inferencia. Las inteligencias serán código propio: reglas, máquinas de estado, árboles, planificación, puntuación determinista, simulaciones y contenido versionado. Las conversaciones NPC estarán escritas previamente, con múltiples intents, patrones, variantes, condiciones y transiciones; un selector determinista escogerá la respuesta según contexto, personalidad, relación, memoria y hechos del mundo. | **Aprobada expresamente por el propietario — SPECIFIED; implementación por fases pendiente.** | Fuentes canónicas: `docs/architecture/AI_ARCHITECTURE.md` y `docs/architecture/NPC_CONVERSATION_CONTENT_SYSTEM.md`. El prompt de implementación está en `docs/implementation/AI_NATIVE_SYSTEMS_NO_LLM_IMPLEMENTATION_PROMPT.md`. No integrar proveedores o modelos ni marcar como implementada una capacidad sin código, pruebas y SHA. |
