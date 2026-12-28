@@ -1211,6 +1211,205 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(api.state.x).toBe(2_100);
   });
 
+  it('una orden cardinal en vuelo con la respuesta perdida se resuelve antes de entrar con la misma identidad', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    let release!: () => void;
+    api.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    api.failAfterApply = true;
+    const step = subject.intend('east');
+    while (api.calls.length === 0) await Promise.resolve();
+    // La entrada empieza con la orden cardinal todavía en vuelo y su época
+    // queda invalidada antes de que la respuesta llegue.
+    const barrier = subject.settleForInteriorEntry();
+    release();
+    const [entered] = await Promise.all([barrier, step]);
+
+    expect(entered).toBe(true);
+    const original = api.calls[0]!;
+    expect(api.calls.length).toBeGreaterThanOrEqual(2);
+    expect(api.calls[1]).toMatchObject({
+      direction: original.direction,
+      key: original.key,
+      sequence: original.sequence,
+      expectedVersion: original.expectedVersion,
+    });
+    expect(api.state).toMatchObject({ x: 2_100, version: 2, sequence: 1 });
+    expect(subject.state).toMatchObject({ x: 2_100, version: 2, sequence: 1 });
+    expect(subject.pendingWork).toMatchObject({
+      commandInFlight: false,
+      commandRetained: false,
+      commandUnresolved: false,
+    });
+    expect(subject.hasPendingWork).toBe(false);
+    // Tras entrar no hay ninguna confirmación posterior que mueva la posición.
+    const callsAfterBarrier = api.calls.length;
+    await settle();
+    expect(api.calls).toHaveLength(callsAfterBarrier);
+    expect(subject.state?.x).toBe(2_100);
+    expect(api.state.x).toBe(2_100);
+  });
+
+  it('si la orden cardinal enviada no puede confirmarse, la barrera devuelve false y conserva su identidad', async () => {
+    const api = new SimServer();
+    const subject = new AuthoritativeMovementClient({
+      api,
+      keyFactory: (value) => `card-${value}`,
+      retryDelayMs: 0,
+      retryLimit: 0,
+    });
+    await subject.sync();
+    api.failures = 100;
+    await subject.intend('east');
+    expect(subject.pendingWork.commandRetained).toBe(true);
+    expect(subject.pendingWork.commandUnresolved).toBe(false);
+    const original = api.calls[0]!;
+    expect(original).toMatchObject({ direction: 'east', sequence: 1, expectedVersion: 1 });
+
+    // Sin conectividad el resultado es desconocido: la barrera reenvía la
+    // misma identidad y rechaza la entrada en vez de descartar la orden.
+    const attemptsBeforeBarrier = api.calls.length;
+    await expect(subject.settleForInteriorEntry()).resolves.toBe(false);
+    expect(api.calls.length).toBeGreaterThan(attemptsBeforeBarrier);
+    expect(api.calls.at(-1)).toMatchObject({
+      direction: 'east',
+      key: original.key,
+      sequence: original.sequence,
+      expectedVersion: original.expectedVersion,
+    });
+    expect(subject.pendingWork.commandUnresolved).toBe(true);
+    expect(subject.hasPendingWork).toBe(true);
+    expect(subject.state).toMatchObject({ x: 2_000, version: 1, sequence: 0 });
+
+    // Al reconectar, la barrera resuelve la orden una sola vez con su clave.
+    api.failures = 0;
+    await expect(subject.settleForInteriorEntry()).resolves.toBe(true);
+    expect(api.calls.at(-1)).toMatchObject({
+      direction: 'east',
+      key: original.key,
+      sequence: 1,
+      expectedVersion: 1,
+    });
+    expect(api.state).toMatchObject({ x: 2_100, version: 2, sequence: 1 });
+    expect(subject.state).toMatchObject({ x: 2_100, version: 2, sequence: 1 });
+    expect(subject.pendingWork).toMatchObject({
+      commandUnresolved: false,
+      commandRetained: false,
+      commandInFlight: false,
+    });
+    expect(subject.hasPendingWork).toBe(false);
+  });
+
+  it('una confirmación tardía de la orden cardinal se recupera por clave en la barrera sin mover dos veces', async () => {
+    const api = new SimServer();
+    const subject = new AuthoritativeMovementClient({
+      api,
+      keyFactory: (value) => `late-${value}`,
+      retryDelayMs: 0,
+      retryLimit: 0,
+    });
+    await subject.sync();
+    api.failures = 100;
+    await subject.intend('east');
+    const original = api.calls[0]!;
+    expect(original).toMatchObject({ direction: 'east', sequence: 1, expectedVersion: 1 });
+    expect(subject.state).toMatchObject({ x: 2_000, version: 1, sequence: 0 });
+
+    // La transacción original se confirma tarde en el servidor mientras el
+    // cliente aún muestra la posición anterior.
+    api.failures = 0;
+    const late = await api.move({
+      direction: original.direction,
+      sequence: original.sequence,
+      expectedVersion: original.expectedVersion,
+      idempotencyKey: original.key,
+      signal: new AbortController().signal,
+    });
+    expect(late.kind).toBe('ok');
+    expect(api.state).toMatchObject({ x: 2_100, version: 2, sequence: 1 });
+    expect(subject.state).toMatchObject({ x: 2_000, version: 1, sequence: 0 });
+
+    const callsBeforeBarrier = api.calls.length;
+    await expect(subject.settleForInteriorEntry()).resolves.toBe(true);
+    // El reenvío de la barrera reproduce la respuesta guardada: un solo paso.
+    expect(api.calls).toHaveLength(callsBeforeBarrier + 1);
+    expect(api.calls.at(-1)).toMatchObject({
+      direction: 'east',
+      key: original.key,
+      sequence: original.sequence,
+      expectedVersion: original.expectedVersion,
+    });
+    expect(api.state).toMatchObject({ x: 2_100, version: 2, sequence: 1 });
+    expect(subject.state).toMatchObject({ x: 2_100, version: 2, sequence: 1 });
+    expect(subject.pendingWork).toMatchObject({
+      commandUnresolved: false,
+      commandRetained: false,
+    });
+    expect(subject.hasPendingWork).toBe(false);
+  });
+
+  it('dispose durante el replay de la barrera no actualiza el estado ni notifica a la UI', async () => {
+    const api = new SimServer();
+    const events: string[] = [];
+    const subject = client(api, events);
+    await subject.sync();
+    api.failures = 50;
+    await subject.travelTo({ x: 3_000, y: 2_000 });
+    expect(subject.state?.route ?? null).toBeNull();
+    api.failures = 0;
+
+    let release!: () => void;
+    api.destGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const replayIndex = api.destCalls.length;
+    const barrier = subject.settleForInteriorEntry();
+    for (let guard = 0; guard < 100 && api.destCalls.length <= replayIndex; guard += 1) {
+      await Promise.resolve();
+    }
+    expect(api.destCalls.length).toBeGreaterThan(replayIndex);
+
+    // El cliente se destruye con la respuesta del replay aún bloqueada.
+    subject.dispose();
+    const eventsAfterDispose = events.length;
+    release();
+
+    await expect(barrier).resolves.toBe(false);
+    expect(events).toHaveLength(eventsAfterDispose);
+    // El servidor aplicó el destino, pero el cliente destruido no lo acepta.
+    expect(api.state.route?.status).toBe('active');
+    expect(subject.state).toMatchObject({ x: 2_000, version: 1, sequence: 0 });
+    expect(subject.state?.route ?? null).toBeNull();
+  });
+
+  it('dispose durante una cancelación en vuelo no notifica estado posterior', async () => {
+    const api = new SimServer();
+    const events: string[] = [];
+    const subject = client(api, events);
+    await subject.sync();
+    await subject.travelTo({ x: 3_000, y: 2_000 });
+
+    let release!: () => void;
+    api.cancelGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const cancelled = subject.cancelTravel();
+    await settle();
+    expect(api.cancelCalls).toHaveLength(1);
+
+    subject.dispose();
+    const eventsAfterDispose = events.length;
+    release();
+    await cancelled;
+
+    expect(api.state.route?.status).toBe('cancelled');
+    expect(events).toHaveLength(eventsAfterDispose);
+    expect(subject.state?.route?.status).toBe('active');
+  });
+
   it('una respuesta de destino fuera de orden no reabre ni retrocede la ruta', async () => {
     const api = new SimServer();
     const subject = client(api);

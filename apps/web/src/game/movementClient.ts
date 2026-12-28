@@ -103,6 +103,8 @@ export interface PendingMovementWork {
   readonly commandInFlight: boolean;
   /** El comando cardinal quedó retenido tras agotar reintentos de transporte. */
   readonly commandRetained: boolean;
+  /** Comando cardinal ya enviado cuyo resultado quedó desconocido. */
+  readonly commandUnresolved: boolean;
   /** Hay un destino pendiente o en vuelo. */
   readonly destination: boolean;
   /** Una mutación de la cadena serial está ejecutándose. */
@@ -233,6 +235,19 @@ export class AuthoritativeMovementClient {
     sequence: number;
     expectedVersion: number;
   } | null = null;
+  /**
+   * Orden cardinal ya enviada cuyo resultado quedó desconocido: la petición
+   * pudo confirmarse tarde en el servidor aunque el cliente sufriera timeout o
+   * su época fuera invalidada. Se conserva su identidad (dirección, clave,
+   * secuencia y versión) para resolverla con el servidor antes de entrar en un
+   * interior; nunca se descarta en silencio.
+   */
+  #unresolvedCommand: {
+    direction: MovementDirection;
+    idempotencyKey: string;
+    sequence: number;
+    expectedVersion: number;
+  } | null = null;
   #destinationCounter = 0;
   /** GET de avance en curso; las mutaciones esperan para no chocar con su versión. */
   #refreshPromise: Promise<AuthoritativeState | null> | null = null;
@@ -298,6 +313,7 @@ export class AuthoritativeMovementClient {
       manual: this.pending,
       commandInFlight: this.#command !== null && this.#running !== null,
       commandRetained: this.#command !== null && this.#running === null,
+      commandUnresolved: this.#unresolvedCommand !== null,
       destination:
         this.#destinationRequest !== null ||
         this.#destinationRunning !== null ||
@@ -314,6 +330,7 @@ export class AuthoritativeMovementClient {
       this.#destinationRequest !== null ||
       this.#destinationRunning !== null ||
       this.#unresolvedDestination !== null ||
+      this.#unresolvedCommand !== null ||
       this.#mutating > 0 ||
       this.#refreshPromise !== null
     );
@@ -337,6 +354,9 @@ export class AuthoritativeMovementClient {
     if (this.#disposed) return Promise.resolve();
     if (this.#command === null || this.#running !== null) return Promise.resolve();
     if (this.#command.manualEpoch !== this.#manualEpoch) {
+      // Ya se envió al menos una vez: si su resultado es desconocido no se
+      // descarta sin resolverlo.
+      this.#retainUnresolvedCommand(this.#command);
       this.#command = null;
       return Promise.resolve();
     }
@@ -370,9 +390,47 @@ export class AuthoritativeMovementClient {
           this.#destinationCounter += 1;
           this.#manualEpoch += 1;
         }
-        // Al ejecutarse esta tarea ya no hay petición cardinal en vuelo; un
-        // comando retenido quedaría para después de entrar.
-        this.#command = null;
+        // Al ejecutarse esta tarea ya no hay petición cardinal en vuelo. Un
+        // comando que siga aquí ya se envió: si su resultado es desconocido se
+        // conserva su identidad para resolverlo antes de entrar. Las
+        // intenciones de la cola nunca se enviaron y se descartan.
+        if (this.#command !== null) {
+          this.#retainUnresolvedCommand(this.#command);
+          this.#command = null;
+        }
+        // Una orden cardinal ya enviada cuyo resultado quedó desconocido se
+        // reenvía con la misma dirección, clave, secuencia y versión: el
+        // servidor reproduce la escritura si ya se aplicó, o la aplica una
+        // sola vez. Si el reenvío no confirma el resultado, la entrada se
+        // rechaza para no mover la posición exterior después de entrar.
+        const unresolvedCommand = this.#unresolvedCommand;
+        if (unresolvedCommand !== null) {
+          const resolved = await this.#callDestination(() =>
+            this.#api.move({
+              direction: unresolvedCommand.direction,
+              sequence: unresolvedCommand.sequence,
+              expectedVersion: unresolvedCommand.expectedVersion,
+              idempotencyKey: unresolvedCommand.idempotencyKey,
+              signal: new AbortController().signal,
+            }),
+          );
+          if (this.#disposed) return false;
+          if (resolved.kind === 'ok') {
+            this.#unresolvedCommand = null;
+            this.#accept(resolved.state);
+          } else if (resolved.kind === 'conflict') {
+            // El servidor no aplicó este paso: su estado es el autoritativo.
+            this.#unresolvedCommand = null;
+            this.#accept(resolved.state);
+            await this.#syncQuiet();
+          } else if (resolved.kind === 'transport') {
+            this.#onTransportError?.(resolved.message);
+            return false;
+          } else {
+            this.#onRejected?.(resolved.kind === 'invalid' ? resolved.reason : resolved.kind);
+            return false;
+          }
+        }
         // Un destino cuyo resultado quedó desconocido se reenvía con la misma
         // clave: el servidor devuelve el resultado guardado si la escritura
         // original se confirmó, o la aplica una sola vez. Si el reenvío falla,
@@ -390,6 +448,7 @@ export class AuthoritativeMovementClient {
                 })
               : Promise.resolve({ kind: 'invalid' as const, reason: 'unavailable' }),
           );
+          if (this.#disposed) return false;
           if (resolved.kind === 'ok') {
             this.#unresolvedDestination = null;
             this.#accept(resolved.state);
@@ -426,6 +485,7 @@ export class AuthoritativeMovementClient {
                   })
                 : Promise.resolve({ kind: 'invalid' as const, reason: 'unavailable' }),
             );
+            if (this.#disposed) return false;
             if (result.kind === 'ok') {
               this.#accept(result.state);
               cancelled = true;
@@ -449,6 +509,7 @@ export class AuthoritativeMovementClient {
         if (
           this.#queue.length === 0 &&
           this.#command === null &&
+          this.#unresolvedCommand === null &&
           this.#destinationRequest === null &&
           this.#destinationRunning === null
         ) {
@@ -559,6 +620,7 @@ export class AuthoritativeMovementClient {
               })
             : Promise.resolve({ kind: 'invalid' as const, reason: 'unavailable' }),
         );
+        if (this.#disposed) return;
         if (result.kind === 'ok') {
           this.#accept(result.state);
           return;
@@ -634,6 +696,7 @@ export class AuthoritativeMovementClient {
     this.#disposed = true;
     this.#queue = [];
     this.#command = null;
+    this.#unresolvedCommand = null;
     this.#destinationRequest = null;
     this.#unresolvedDestination = null;
     this.#controller?.abort();
@@ -786,7 +849,9 @@ export class AuthoritativeMovementClient {
         const command = this.#command;
         if (command.manualEpoch !== this.#manualEpoch) {
           // La orden fue sustituida por un destino o una cancelación durante un
-          // reintento de transporte o una espera: no se envía.
+          // reintento de transporte o una espera: no se envía. Si ya había
+          // salido, su resultado pudo quedar desconocido y no se descarta.
+          this.#retainUnresolvedCommand(command);
           this.#command = null;
           continue;
         }
@@ -887,6 +952,9 @@ export class AuthoritativeMovementClient {
         if (command.manualEpoch !== this.#manualEpoch) {
           // Una intención más reciente sustituye a este comando: reintentarlo
           // lo aplicaría después del destino o de la cancelación elegidos.
+          // La petición ya salió y su resultado es desconocido: se conserva
+          // su identidad para resolverla con el servidor, no se descarta.
+          this.#retainUnresolvedCommand(command);
           this.#command = null;
           return false;
         }
@@ -907,6 +975,17 @@ export class AuthoritativeMovementClient {
         // reintentarlo cuando llegue la próxima intención o un `sync`.
         command.attempt = 0;
         return true;
+    }
+  }
+
+  #retainUnresolvedCommand(command: Command): void {
+    if (this.#unresolvedCommand === null) {
+      this.#unresolvedCommand = {
+        direction: command.direction,
+        idempotencyKey: command.idempotencyKey,
+        sequence: command.sequence,
+        expectedVersion: command.expectedVersion,
+      };
     }
   }
 
@@ -942,6 +1021,10 @@ export class AuthoritativeMovementClient {
    */
   #accept(state: AuthoritativeState): AuthoritativeState {
     const current = this.#state;
+    if (this.#disposed) {
+      // Un cliente destruido no actualiza su estado ni notifica a la UI.
+      return current ?? state;
+    }
     if (current !== null && !isNewerState(state, current)) {
       // Respuesta antigua o repetida: no reemplaza una posición confirmada
       // más nueva y no notifica al consumidor otra vez.
