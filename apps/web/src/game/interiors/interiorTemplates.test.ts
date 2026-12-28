@@ -142,6 +142,20 @@ describe('plantillas de interior reutilizables', () => {
     expect(before.y).toBe(204);
   });
 
+  it('un segmento que roza la esquina del mostrador no atraviesa el colisionador ampliado', () => {
+    const layout = buildInteriorLayout('bodega');
+    // Antes pasaba el muestreo cada 2 px y detenía al jugador en la esquina.
+    const from = { x: 448.46, y: 307.8 };
+    const to = { x: 450.03, y: 304.62 };
+    expect(isWalkableSegment(layout, from, to)).toBe(false);
+    const path = findInteriorPath(layout, { x: 440, y: 320 }, { x: 455, y: 300 });
+    if (path !== null) {
+      for (let index = 0; index + 1 < path.length; index += 1) {
+        expect(isWalkableSegment(layout, path[index]!, path[index + 1]!)).toBe(true);
+      }
+    }
+  });
+
   it('las acciones usan solo contratos existentes del juego', () => {
     const apps = new Set(['social', 'chat', 'economy', 'missions', 'profile']);
     for (const id of INTERIOR_TEMPLATE_IDS) {

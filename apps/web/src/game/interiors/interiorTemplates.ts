@@ -404,6 +404,49 @@ export function findInteriorInteractable(
   return best;
 }
 
+/**
+ * Intersección exacta segmento-rectángulo ampliado por el radio del jugador.
+ * Un muestreo cada 2 px puede saltarse la esquina de un mueble; Liang–Barsky
+ * sobre el rectángulo abierto elimina ese falso positivo.
+ */
+function segmentCrossesExpandedCollider(
+  from: InteriorPoint,
+  to: InteriorPoint,
+  collider: InteriorCollider,
+): boolean {
+  const r = INTERIOR_PLAYER_RADIUS;
+  const minX = collider.x - r;
+  const maxX = collider.x + collider.width + r;
+  const minY = collider.y - r;
+  const maxY = collider.y + collider.height + r;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  let t0 = 0;
+  let t1 = 1;
+  const clip = (p: number, q: number): boolean => {
+    if (p === 0) return q >= 0;
+    const t = q / p;
+    if (p < 0) {
+      if (t > t1) return false;
+      if (t > t0) t0 = t;
+    } else {
+      if (t < t0) return false;
+      if (t < t1) t1 = t;
+    }
+    return true;
+  };
+  if (!clip(-dx, from.x - minX)) return false;
+  if (!clip(dx, maxX - from.x)) return false;
+  if (!clip(-dy, from.y - minY)) return false;
+  if (!clip(dy, maxY - from.y)) return false;
+  if (t1 <= t0) return false;
+  // Un tramo sobre el borde del rectángulo es caminable; solo el interior no lo es.
+  const mid = (t0 + t1) / 2;
+  const x = from.x + dx * mid;
+  const y = from.y + dy * mid;
+  return x > minX && x < maxX && y > minY && y < maxY;
+}
+
 /** `true` si todo el segmento recto entre dos puntos caminables es transitable. */
 export function isWalkableSegment(
   layout: InteriorLayout,
@@ -417,6 +460,9 @@ export function isWalkableSegment(
     if (!isWalkable(layout, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)) {
       return false;
     }
+  }
+  for (const collider of layout.colliders) {
+    if (segmentCrossesExpandedCollider(from, to, collider)) return false;
   }
   return true;
 }
@@ -433,15 +479,16 @@ function isSafeInteriorSegment(
   to: InteriorPoint,
   allowExit = false,
 ): boolean {
+  if (!isWalkableSegment(layout, from, to)) return false;
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
   const samples = Math.max(1, Math.ceil(distance / 2));
   const startedTriggered = allowExit || exitTriggered(layout, from.x, from.y);
+  if (startedTriggered) return true;
   for (let index = 0; index <= samples; index += 1) {
     const t = index / samples;
     const x = from.x + (to.x - from.x) * t;
     const y = from.y + (to.y - from.y) * t;
-    if (!isWalkable(layout, x, y)) return false;
-    if (!startedTriggered && exitTriggered(layout, x, y)) return false;
+    if (exitTriggered(layout, x, y)) return false;
   }
   return true;
 }
