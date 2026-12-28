@@ -105,7 +105,7 @@ Corte de auditoría: **2026-12-28**.
 - Siguen abiertas, entre otras, las PR funcionales de geografía nacional (#143 y familia), Android/APK (#118), IA nativa (#142), assets procedurales (#149), scheduler/movimiento y varias escenas. PR documentales #138 (UX), #140 (AI-001), #144 (VIS-002/identidad) y #148 (herramientas MCP) son fuentes de documentación; este proceso incorpora solo Markdown seleccionado y deja intactas las PR de origen. El inventario completo y sus estados se registra en el informe de reconciliación.
 - NC-101/NC-102 están implementadas mediante 0032; NC-103/NC-105 están integradas mediante #110/0031. NC-104 requiere evidencia separada de su alcance de proximidad; la fase 2 de interiores sigue en #155/#141. NC-107 aprueba VIS-002 (proyección isométrica 2.5D) solo en renderizado; la migración de escenas no se da por hecha.
 
-El árbol de esta rama contiene 455 archivos Markdown: 408 bajo `docs/`, de los cuales 209 están activos y 199 archivados; 47 quedan fuera de `docs/`. En el SHA base `5231271` eran 440/395/196/199. El conteo es inventario de archivos, no certificación de que cada documento activo haya recibido una edición. La cobertura concreta y las limitaciones constan en el informe final.
+El árbol de esta rama contiene 449 archivos Markdown: 404 bajo `docs/`, de los cuales 205 están activos y 199 archivados; 45 quedan fuera de `docs/`. En el SHA base `5231271` eran 440/395/196/199. El conteo es inventario de archivos, no certificación de que cada documento activo haya recibido una edición. La cobertura concreta y las limitaciones constan en el informe final.
 
 ## 7. Reglas para agentes y colaboradores
 

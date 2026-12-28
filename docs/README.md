@@ -3,7 +3,7 @@
 **Última revisión documental:** 2026-12-28 (America/Havana).
 **Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `5231271225940fcfb7a8d44c6303805a67d84cde` (2026-12-28). `main` contiene las migraciones SQL `0001`–`0032`. El estado integrado y la evidencia se resumen en [CURRENT_STATUS](status/CURRENT_STATUS.md); el mapa por dominio está en [DOMAIN_IMPLEMENTATION_MAP](status/DOMAIN_IMPLEMENTATION_MAP.md); PR, ramas, CI y despliegues deben verificarse en GitHub para el SHA consultado.
 **Decisiones visuales:** `VIS-001` (prefabs compartidos y viviendas) es canónica y parcial. `VIS-002` (proyección isométrica 2.5D, rombo 2:1, 32×16) está **aprobada como dirección visual y no implementada**; fuente: [Dirección de arte isométrica](design/ISOMETRIC_PIXEL_ART_DIRECTION.md).
-**Recuento real de esta rama:** 455 Markdown versionados; 408 bajo `docs/`; 209 activos; 199 en `docs/archive/`. En el SHA base `5231271` eran 440/395/196/199. No se declara lectura íntegra de los 209.
+**Recuento real de esta rama:** 449 Markdown versionados; 404 bajo `docs/`; 205 activos; 199 en `docs/archive/`. En el SHA base `5231271` eran 440/395/196/199. No se declara lectura íntegra de los 205.
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
 
