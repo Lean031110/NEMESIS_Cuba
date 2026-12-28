@@ -609,12 +609,12 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
 
 ## 10. Fase 2 del barrio: interiores y motor visual (2026-12-25)
 
-- Rama: `feat/neighborhood-interiors-phase2`, creada desde el head de la PR
-  #122 (`feat/assets-gallery-generated-foundation`). La PR #141 está apilada:
-  su base es la rama de #122 y el diff contiene solo los cambios de fase 2 y
-  fase 3; cuando #122 se integre podrá volver a apuntar a `main`. `main` no se
-  modificó; #122 sigue abierta en Draft y sin fusionar. No se aprobó ningún
-  asset, no se abrió el gate y no hubo despliegue.
+- Rama original: `feat/neighborhood-interiors-phase2` (PR #141), apilada sobre
+  la fundación de #122. #122 ya se integró en `main` mediante squash
+  (`52312712`); la fase 2 se reaplicó sobre ese `main` en la rama
+  `feat/neighborhood-interiors-phase2-main` (PR #155), cuyo diff contiene solo
+  los 65 archivos de fase 2. La rama y la PR originales no se modificaron ni se
+  cerraron. No se aprobó ningún asset, no se abrió el gate y no hubo despliegue.
 - Terreno: las 15 familias tienen consumidor real derivado de la geometría
   autoritativa (`integrated`): calles con bordillo (`curb`), zócalos por
   arquetipo (`patio`, `commercial-tile`, `cobblestone`), senderos (`path`),
@@ -887,13 +887,12 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   respuesta perdida, timeout sin conectividad con reintento de la misma clave
   al reconectar, confirmación tardía recuperada una sola vez, `dispose()` con
   el replay bloqueado (sin estado ni eventos) y `dispose()` durante una
-  cancelación en vuelo. Pruebas focalizadas: `movementClient.test.ts` 45/45 y
-  movimiento/interiores/`NeighborhoodScene` 85/85; ESLint, Prettier,
-  `design:check` y build web PASS. El typecheck local de `apps/web` sigue
-  fallando solo por la copia duplicada de `vite` en `node_modules` local
-  (`vite.config.ts`), no por este cambio; el typecheck oficial es el de CI. La
-  verificación completa (CI, PostgreSQL, P1/P2, Economía, E2E y artefacto) se
-  registra sobre el HEAD nuevo de la PR #141.
+  cancelación en vuelo. La barrera conserva la identidad de toda escritura de
+  destino ya enviada (aunque su intención se sustituya o cancele) y la resuelve
+  con la misma clave antes de abrir un interior. Pruebas: `movementClient.test.ts`
+  50/50 y 555/555 en `apps/web`; ESLint, Prettier, `design:check`, typecheck y
+  build web PASS. La verificación completa (CI, PostgreSQL, P1/P2, Economía, E2E
+  y artefacto) se registra sobre el HEAD de la PR #155.
 
 ### E2E de `4671ef51`: liberación de teclas en el arnés
 

@@ -578,13 +578,14 @@ describe('consumidor real: vehículos', () => {
     for (const model of models) {
       for (const column of [0, 1, 2, 3]) {
         const plan = decorationSpritePlan(
-          { kind: 'car', color: 0, variant: models.indexOf(model) },
+          { kind: 'car', color: column < 2 ? 0 : 1, variant: models.indexOf(model) },
           lookup,
           column % 2 === 0 ? 'vertical' : 'horizontal',
         );
         expect(plan.kind).toBe('vehicle');
         if (plan.kind !== 'vehicle') continue;
         expect(plan.model).toBe(model);
+        expect(plan.column).toBe(column);
         expect(frames.has(plan.frame)).toBe(true);
         const row = atlasRowFor(metadata, model)!;
         expect(cellHasOpaquePixels(png, metadata, plan.column, row)).toBe(true);

@@ -226,11 +226,12 @@ export function GameView({
     }
 
     const openInterior = (door: DoorInfo): void => {
-      if (enteringInteriorRef.current) return;
+      if (enteringInteriorRef.current || scene.resting) return;
       enteringInteriorRef.current = true;
       void openInteriorAfterRouteCancel({
         cancelRoute: () => scene.cancelActiveRoute(),
         open: () => {
+          if (scene.resting) return false;
           const gameInstance = gameRef.current;
           if (gameInstance === null || interiorSceneRef.current === null) return false;
           const opened = openInteriorScene(gameInstance.scene, {
@@ -410,7 +411,7 @@ export function GameView({
           role="img"
           aria-label="Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado. Junto a una puerta puedes entrar con E o con el botón de entrada; dentro se camina con WASD, flechas o tocando el suelo."
         />
-        {interior === null && nearDoor !== null && active && (
+        {interior === null && nearDoor !== null && active && !life?.siesta && (
           <div className="scene-door" data-testid="door-prompt">
             <Button
               type="button"
