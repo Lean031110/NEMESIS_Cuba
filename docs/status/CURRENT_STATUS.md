@@ -50,6 +50,10 @@ La consulta inicial del 2026-12-28 devolvió 73 PR abiertas; tras abrir esta rec
 
 > **Historial:** las secciones posteriores que conservan cortes 2026-12-22, 2026-12-18, 2026-12-17 y anteriores son `HISTORICAL_SNAPSHOT`. Sus SHA, estados de PR, números de migraciones y resultados siguen siendo válidos únicamente para las fechas/SHAs que indican. No sustituyen este bloque vigente.
 
+## HISTORICAL_SNAPSHOTS — bloques históricos no normativos
+
+Los cortes, SHAs y conclusiones que siguen se conservan como evidencia de sus fechas originales. No representan el estado actual ni deben guiar cambios nuevos; prevalece el bloque operativo 2026-12-28 de la parte superior.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:250e963cee85825c14190514917489b5eb088d3d9b733e47f3f6e9a42e5efe80 -->
