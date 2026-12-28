@@ -868,3 +868,29 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   escaneo de secretos y E2E con Chromium se ejecutan en la CI del HEAD de la PR
   #141; su resultado se registra en la PR. No se afirma E2E local ni CI verde
   hasta verlo en el run de ese HEAD.
+
+## Correcciones de la revisión sobre `2bf9c371` (28/12)
+
+- **Orden cardinal desconocida en la barrera** (`6bc166d6`): una orden cardinal
+  ya enviada cuyo resultado es desconocido (timeout, transporte fallido o época
+  invalidada por la entrada) conserva dirección, clave, secuencia y versión en
+  `#unresolvedCommand`; `settleForInteriorEntry()` la reenvía con esa misma
+  identidad antes de entrar y devuelve `false` si no puede confirmar el
+  resultado. Las intenciones que nunca se enviaron se siguen descartando.
+  `pendingWork.commandUnresolved` y `hasPendingWork` la incluyen.
+- **Dispose durante replays** (`6bc166d6`): la barrera comprueba `#disposed`
+  inmediatamente después de esperar la respuesta del replay de cardinal, del
+  replay de destino y de la cancelación en vuelo; `cancelTravel()` hace lo mismo
+  tras su petición y `#accept()` no actualiza estado ni notifica si el cliente
+  está destruido.
+- Regresiones nuevas en `movementClient.test.ts`: orden cardinal en vuelo con
+  respuesta perdida, timeout sin conectividad con reintento de la misma clave
+  al reconectar, confirmación tardía recuperada una sola vez, `dispose()` con
+  el replay bloqueado (sin estado ni eventos) y `dispose()` durante una
+  cancelación en vuelo. Pruebas focalizadas: `movementClient.test.ts` 45/45 y
+  movimiento/interiores/`NeighborhoodScene` 85/85; ESLint, Prettier,
+  `design:check` y build web PASS. El typecheck local de `apps/web` sigue
+  fallando solo por la copia duplicada de `vite` en `node_modules` local
+  (`vite.config.ts`), no por este cambio; el typecheck oficial es el de CI. La
+  verificación completa (CI, PostgreSQL, P1/P2, Economía, E2E y artefacto) se
+  registra sobre el HEAD nuevo de la PR #141.
