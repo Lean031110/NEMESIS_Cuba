@@ -212,7 +212,7 @@ agente:
 | Saldo o transferencias compartidas en hogares | Deliberadamente fuera de alcance | El ledger pertenece a cuentas individuales. Un fondo familiar exige una regla económica/legal nueva; no se implementa un ledger doméstico paralelo. |
 | Superficie de ayuda y UI de diálogo en `/juego` | Contrato cerrado; ubicación pendiente | El catálogo/motor y la API existen. `docs/architecture/NPC_DIALOGUE_UI_CONTRACT.md` fija endpoints, estados, errores y accesibilidad; falta coordinar archivos/rutas y prueba E2E antes de anunciarlo. No se tocaron `apps/web/src/game/**` ni Phaser. |
 | Ampliación de empleo a más NPC | Pendiente de contenido | Solo se ocupan cuatro puestos escritos. Crear puestos nuevos sin catálogo aprobado inventaría economía; no se hace. |
-| Evidencia PostgreSQL 18, CodeQL y escaneo de secretos | Pendiente de CI remoto en este SHA | La evidencia 17/17 de `dd372f77dc3064aea59f24055fe381157bf3ae10` no se reutiliza. Esta entrega se validó localmente y queda pendiente de que CI remoto certifique `fec075fefaa89e540b7ccc87ad6c8d734f18c390`. |
+| Evidencia PostgreSQL 18, CodeQL y escaneo de secretos | Verificado en CI remoto | 17/17 sobre `9a05cbaff60a6a766d5fa2edb4b8065519fd5af7`, que contiene el código `fec075fefaa89e540b7ccc87ad6c8d734f18c390` y su documentación. El commit que registra esta fila no cambia código. |
 
 No se modificó `main`, no se fusionó ninguna PR, no se cerraron ramas de
 terceros y no se habilitó ningún proveedor de inferencia.
