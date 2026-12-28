@@ -57,6 +57,9 @@ jobs:
       - name: Enlaces relativos de la documentación
         run: npm run docs:check
 
+      - name: Pruebas unitarias del verificador documental
+        run: npm run test:docs
+
       - name: Formato (archivos cambiados)
         run: npm run format:check
 
