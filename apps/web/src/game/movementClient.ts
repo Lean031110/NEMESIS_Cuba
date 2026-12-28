@@ -223,6 +223,19 @@ export class AuthoritativeMovementClient {
   #destinationRequest: { x: number; y: number; key: string; ordinal: number } | null = null;
   #destinationRunning: Promise<void> | null = null;
   /**
+   * Identidad de la escritura de destino ya enviada cuya respuesta sigue
+   * pendiente (en vuelo). La barrera de entrada la conserva antes de invalidar
+   * la intención: aunque la respuesta se pierda, el servidor pudo aplicar la
+   * transacción y su clave, secuencia y versión deben resolverse antes de entrar.
+   */
+  #destinationInFlight: {
+    x: number;
+    y: number;
+    key: string;
+    sequence: number;
+    expectedVersion: number;
+  } | null = null;
+  /**
    * Destino cuyo resultado quedó desconocido tras agotar reintentos de
    * transporte: la escritura pudo confirmarse tarde en el servidor. La
    * barrera de entrada reenvía la misma clave antes de confirmar que no hay
@@ -373,6 +386,14 @@ export class AuthoritativeMovementClient {
   settleForInteriorEntry(): Promise<boolean> {
     if (this.#disposed || this.#state === null) return Promise.resolve(false);
     this.#queue = [];
+    // Una escritura de destino ya enviada no se descarta al invalidar la
+    // intención: aunque su respuesta se pierda, el servidor pudo confirmarla.
+    // Se conserva su identidad para resolverla con la misma clave, secuencia y
+    // versión antes de aceptar la entrada. Solo las intenciones que todavía no
+    // salieron pueden descartarse.
+    if (this.#destinationInFlight !== null && this.#unresolvedDestination === null) {
+      this.#unresolvedDestination = { ...this.#destinationInFlight };
+    }
     this.#destinationRequest = null;
     this.#destinationCounter += 1;
     this.#manualEpoch += 1;
@@ -698,6 +719,7 @@ export class AuthoritativeMovementClient {
     this.#command = null;
     this.#unresolvedCommand = null;
     this.#destinationRequest = null;
+    this.#destinationInFlight = null;
     this.#unresolvedDestination = null;
     this.#controller?.abort();
     this.#controller = null;
@@ -747,6 +769,13 @@ export class AuthoritativeMovementClient {
             lastAttempt = { sequence: current.sequence + 1, expectedVersion: current.version };
           }
           recomputeAttempt = false;
+          this.#destinationInFlight = {
+            x: request.x,
+            y: request.y,
+            key: request.key,
+            sequence: lastAttempt!.sequence,
+            expectedVersion: lastAttempt!.expectedVersion,
+          };
           const result = await this.#callDestination(() =>
             this.#api.setDestination!({
               destination: { x: request.x, y: request.y },
@@ -758,11 +787,16 @@ export class AuthoritativeMovementClient {
           );
           if (this.#disposed) return;
           if (result.kind === 'ok') {
+            this.#destinationInFlight = null;
             this.#unresolvedDestination = null;
             this.#accept(result.state);
             done = true;
             lastWasTransport = false;
           } else if (result.kind === 'conflict') {
+            this.#destinationInFlight = null;
+            if (this.#unresolvedDestination?.key === request.key) {
+              this.#unresolvedDestination = null;
+            }
             this.#accept(result.state);
             retries += 1;
             lastWasTransport = false;
@@ -777,12 +811,23 @@ export class AuthoritativeMovementClient {
             await delay(this.#retryDelayMs);
             await this.#syncQuiet();
           } else if (result.kind === 'invalid') {
+            this.#destinationInFlight = null;
+            if (this.#unresolvedDestination?.key === request.key) {
+              this.#unresolvedDestination = null;
+            }
             this.#onRejected?.(result.reason);
             done = true;
           } else {
+            this.#destinationInFlight = null;
+            if (this.#unresolvedDestination?.key === request.key) {
+              this.#unresolvedDestination = null;
+            }
             this.#onRejected?.(result.kind);
             done = true;
           }
+        }
+        if (this.#destinationInFlight?.key === request.key) {
+          this.#destinationInFlight = null;
         }
         if (this.#destinationRequest?.key === request.key) {
           if (!done && !this.#disposed) {
