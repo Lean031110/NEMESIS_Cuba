@@ -7,23 +7,39 @@
  */
 // eslint-disable-next-line no-control-regex -- se eliminan controles a propósito
 const CONTROL_CHARACTERS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
-// `[^<>]` en vez de `[^>]` mantiene el recorrido lineal: con `[^>]`, una cadena
-// de muchos `<` sin `>` obliga a rastrear hasta el final desde cada posición.
-const COMPLETE_TAG = /<[^<>]*>/g;
+const TAG_START = /[A-Za-z!/?]/;
 
 /**
- * Una sola pasada deja etiquetas reconstruidas (`<<script>script>` → `script>`)
- * y aperturas sin cerrar (`<img …` sin `>`). Esas aperturas se cerrarían con un
- * `>` posterior al incrustar el texto en un correo o una exportación, así que se
- * repite hasta el punto fijo y se descarta cualquier `<` residual.
+ * Recorrido de un solo pase, sin `replace` sobre coincidencias de varios
+ * caracteres: ese borrado puede recomponer una etiqueta con el texto restante
+ * (`<<script>script>` → `script>`) y deja aperturas sin cerrar que se cerrarían
+ * con un `>` posterior al incrustar el texto en un correo o una exportación.
+ *
+ * Una `<` seguida de letra, `/`, `!` o `?` abre una etiqueta que se descarta
+ * hasta su `>`; si nunca se cierra se descarta el resto de la cadena, porque no
+ * hay forma de saber dónde termina el marcado. Cualquier otra `<` se descarta
+ * sola y el texto continúa. Coste lineal.
  */
 function stripTags(value: string): string {
-  let clean = value.replace(COMPLETE_TAG, '');
-  for (;;) {
-    const next = clean.replace(COMPLETE_TAG, '');
-    if (next === clean) return clean.replace(/</g, '');
-    clean = next;
+  let clean = '';
+  let index = 0;
+  while (index < value.length) {
+    const char = value[index] as string;
+    if (char === '<') {
+      const next = value[index + 1];
+      if (next !== undefined && TAG_START.test(next)) {
+        const close = value.indexOf('>', index + 1);
+        if (close === -1) break;
+        index = close + 1;
+        continue;
+      }
+      index += 1;
+      continue;
+    }
+    clean += char;
+    index += 1;
   }
+  return clean;
 }
 
 export function sanitizeText(value: string, maxLength: number): string {

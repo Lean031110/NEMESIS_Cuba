@@ -38,11 +38,10 @@ describe('saneado de contenido', () => {
   });
 
   it('descarta aperturas sin cerrar que un `>` posterior convertiría en etiqueta', () => {
-    expect(sanitizeText('Hola <img src=x onerror=alert(1)', 100)).toBe(
-      'Hola img src=x onerror=alert(1)',
-    );
+    expect(sanitizeText('Hola <img src=x onerror=alert(1)', 100)).toBe('Hola');
     expect(sanitizeText('UN CLIENTE \u003cscript\u003e', 100)).toBe('UN CLIENTE');
     expect(sanitizeText('<b>Hola</b> mundo', 100)).toBe('Hola mundo');
+    expect(sanitizeText('precio < 100 CUP y 7 > 4', 100)).toBe('precio 100 CUP y 7 > 4');
   });
 
   it('recorta la vista previa con elipsis', () => {
