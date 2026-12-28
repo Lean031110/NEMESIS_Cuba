@@ -269,11 +269,11 @@ Base contrastada: `main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5`, código y arc
 ### 9.1 Entregas relacionadas
 
 - **PR #123 (integrada):** primer vertical slice del mundo Phaser, movimiento, cámara y reloj; su propio alcance declara un barrio jugable y pendientes de streaming, interiores, vehículos dinámicos, arte final y zonas adicionales.
-- **PR #122 (abierta, Draft al auditar):** biblioteca de assets generados e integración Phaser. Su descripción registra varias familias parcialmente integradas/preparadas y no equivale a una experiencia visual final ni a una aprobación de distribución.
+- **PR #122 (fusionada en main el 2026-12-28):** biblioteca base de assets generados e integración Phaser. Su integración no equivale a una experiencia visual final ni a aprobación de distribución: los recursos siguen sujetos al gate `owner-review-required` y `distributionReady=false` hasta que exista aprobación del titular.
 - **Documento 47:** ya define HUD y teléfono responsive como objetivo, pero está clasificado SPECIFIED y contiene una composición anterior de escritorio/teléfono que debe reinterpretarse de acuerdo con la topología de este UX-001.
 - **Documento 18:** ya pide carpetas, organización, resumen del Inicio y notificaciones; este UX-001 concreta la composición y exige que el catálogo deje de estar limitado por un dock/lista estática.
 
-No extrapolar los checks de PR #123 ni las pruebas de una rama de PR #122 como si fueran pruebas de esta nueva experiencia o del SHA actual. No se encontró un conjunto de status checks utilizable para certificar el diseño solicitado en la base inspeccionada. Tampoco se ha probado esta composición en un Android físico.
+No extrapolar los checks de PR #123/#122 como si verificaran esta nueva composición UX o un SHA posterior. El corte actual `main@5231271` tiene CI de Node 22, PostgreSQL 17/18, P1/P2, economía y Chromium en cinco viewports aprobados; estos checks no sustituyen validación visual de la composición fullscreen completa ni una prueba Android física. PR #138 aporta la especificación y sigue abierta en su rama de origen; este documento no afirma que la experiencia esté implementada.
 
 ## 10. Orden recomendado de implementación
 
