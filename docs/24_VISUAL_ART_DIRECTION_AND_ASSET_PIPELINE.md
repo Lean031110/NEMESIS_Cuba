@@ -5,8 +5,10 @@
 ## 1. Estilo
 Nombre interno: **Costumbrismo Pixel Caribeño**. Combina legibilidad, escala humana y calidez de simuladores de vida pixel-art con la vista compacta, progresión, recolección, construcción, tareas y eventos de Sunflower Land. Identidad cubana propia: portales coloniales, mosaicos hidráulicos, adoquines, tejas, balcones, patios, parques, guaguas, almendrones, bicicletas, malecones, cafeterías, bodegas y vegetación tropical. No copiar sprites, mapas, personajes, iconos, UI ni assets de Stardew Valley o Sunflower Land.
 
-## 2. Cámara
-Dirección aprobada: **2D top-down oblicuo 3/4**, cuadrícula ortogonal, no isométrico diamante. Tile base 16×16 píxeles; personaje aprox. 16×32; nearest-neighbor; escalado entero; pivote de personaje en pies; profundidad por coordenada Y. Capas: suelo, suelo superior, sombras, objetos bajos, entidades, oclusores altos, clima y UI. Zoom discreto y movimiento reducido. NC-028 y NC-038 fijan esta dirección visual; se valida en móvil sin reabrir 2D ni la cámara aprobada.
+## 2. Cámara y proyección — resumen, no fuente duplicada
+La dirección vigente es **2D pixel art con proyección isométrica 2.5D**, rombos 2:1 y tile de referencia 32×16. La especificación visual completa, con geometría, anclajes, profundidad, picking, capas, prefabs, validación y criterios de aceptación, está centralizada en [VIS-002 — Dirección de arte isométrica pixel art](design/ISOMETRIC_PIXEL_ART_DIRECTION.md); ese documento es la única fuente normativa de proyección.
+
+La cuadrícula del dominio y las coordenadas X/Y permanecen ortogonales. La transformación es exclusivamente gráfica y no altera movimiento autoritativo, colisiones, pathfinding, proximidad, contratos ni simulación. Las menciones antiguas a cámara 3/4, tiles 16×16 y cuadrícula top-down describen una dirección supersedida y no deben usarse para producir nuevos assets. **Aprobada no significa migrada:** las escenas actuales no se consideran convertidas hasta verificar código y pruebas en `main`.
 
 ## 3. Paleta y texturas
 Caribe: turquesa/azul profundo; vegetación palma/botella/lima moderada; arquitectura crema, coral, ocre, añil, terracota y rosa colonial; sombras azul petróleo/violeta grisáceo; acentos vino y oro envejecido; noche índigo con ventanas cálidas.
@@ -47,7 +49,7 @@ Se generó una lámina original de pueblo caribeño, plaza, edificios, vehículo
 
 El propietario confirma que no busca un apartado gráfico potente. El arte debe ser sencillo, ligero y fácil de producir; el juego debe generar inmersión mediante la vida del mundo.
 
-- Mantener 2D pixel art, escala pequeña y cámara 3/4.
+- Mantener mundo 2D pixel art y escala ligera; aplicar la proyección isométrica 2.5D definida únicamente en VIS-002.
 - Priorizar legibilidad, paleta coherente, arquitectura cubana reconocible y animaciones cortas.
 - Evitar 3D, shaders pesados, iluminación dinámica compleja, bloom, blur, partículas abundantes y efectos que consuman memoria o batería.
 - La lluvia puede representarse con capas sencillas; la noche con paleta/overlay ligero y ventanas iluminadas mediante sprites.
