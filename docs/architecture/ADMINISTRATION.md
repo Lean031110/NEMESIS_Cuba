@@ -27,8 +27,6 @@ Las operaciones administrativas que cambian estado deben:
 | Dominio | Endpoint | Servicio dueño |
 |---|---|---|
 | Auditoría | `GET /worlds/:worldId/admin/audit` | `game_audit_log` |
-| Reloj | `POST /worlds/:worldId/admin/world-clock/pause` | `GameStore` |
-| Reloj | `POST /worlds/:worldId/admin/world-clock/resume` | `GameStore` |
 | NPC | `PUT /worlds/:worldId/admin/npcs/:npcId` | `NpcStore` |
 | NPC | `POST /worlds/:worldId/admin/npcs/:npcId/decide` | `NpcStore` |
 | NPC | `POST /worlds/:worldId/admin/npcs/:npcId/apply` | `NpcStore` |

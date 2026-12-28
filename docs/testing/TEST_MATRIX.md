@@ -1,5 +1,11 @@
 # Matriz de pruebas y resultados
 
+> **HISTORICAL_SNAPSHOT — evidencia fechada.** Los servicios, cuentas, ramas, URLs, PR, permisos, despliegues, cifras y resultados descritos son los observados en la fecha indicada en el documento. No representan el estado actual ni autorizan cambios operativos. Consulta `docs/status/CURRENT_STATUS.md`, los workflows reales y GitHub antes de actuar.
+
+
+> **Evidencia histórica por corte.** Las filas no registran un SHA de árbol probado; respaldan la fecha y el ambiente indicados, no un commit concreto. No equivalen a PASS del HEAD actual ni sustituyen los checks de GitHub. Para el estado del producto, consulta `docs/status/CURRENT_STATUS.md`; para validar una entrega, ejecuta los comandos del README y workflows actuales.
+
+
 **Ejecución:** 2026-12-09, PostgreSQL 17.12 embebido, Node 22/24.
 **Comando:** `npm run test:all` → **EXIT 0**.
 

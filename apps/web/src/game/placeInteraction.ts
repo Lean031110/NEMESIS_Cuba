@@ -15,17 +15,13 @@
  *   id para que el resultado no dependa del orden del servidor.
  * - Una respuesta de movimiento más antigua no reemplaza una más nueva.
  */
+import { isNewerState, type ConfirmedPosition } from './movementClient';
+export type { ConfirmedPosition } from './movementClient';
 import type { NeighborhoodPlaceView } from '../api/types';
 
 export interface PlacePoint {
   readonly x: number;
   readonly y: number;
-}
-
-export interface ConfirmedPosition extends PlacePoint {
-  readonly version: number;
-  readonly sequence: number;
-  readonly updatedAtMs: number;
 }
 
 export interface PlaceProximity {
@@ -57,19 +53,9 @@ export function isWithinPlaceRadius(
   return distanceToPlace(place, position) <= place.radius;
 }
 
-/**
- * Posición autoritativa más nueva. La versión manda; la secuencia solo
- * desempata dentro de la misma versión.
- */
-export function isNewerConfirmedPosition(
-  next: ConfirmedPosition,
-  previous: ConfirmedPosition,
-): boolean {
-  if (next.version !== previous.version) {
-    return next.version > previous.version;
-  }
-  return next.sequence > previous.sequence;
-}
+// Durante el recorrido no cambian versión ni secuencia: la distancia
+// confirmada ordena los snapshots igual que en la escena y el HUD.
+export const isNewerConfirmedPosition = isNewerState;
 
 /**
  * Conserva la posición confirmada más nueva. Sin posición previa acepta la
@@ -145,6 +131,75 @@ export function describePlaceProximity(
   }
   const distance = distanceToPlace(place, position);
   return { place, distance, withinRadius: distance <= place.radius };
+}
+
+/**
+ * Lugar tocado en la escena.
+ *
+ * El radio táctil no es `place.radius`: ese radio mide si el jugador puede
+ * interactuar físicamente, no el tamaño del marcador. Aquí se usa un radio de
+ * acierto en unidades de mundo, derivado de los 44 px CSS de objetivo táctil
+ * que exige la guía responsive. Gana el marcador más cercano y un empate se
+ * resuelve por id, así que dos marcadores densos nunca producen un resultado
+ * ambiguo.
+ */
+export function findPlaceAtPoint<T extends PlacePoint & { readonly id: string }>(
+  places: readonly T[],
+  point: PlacePoint | null | undefined,
+  touchRadius: number,
+): T | null {
+  if (point === null || point === undefined || !(touchRadius > 0)) {
+    return null;
+  }
+  let best: { place: T; distance: number } | null = null;
+  for (const place of places) {
+    const distance = distanceToPlace(place, point);
+    if (distance > touchRadius) {
+      continue;
+    }
+    if (
+      best === null ||
+      distance < best.distance ||
+      (distance === best.distance && place.id < best.place.id)
+    ) {
+      best = { place, distance };
+    }
+  }
+  return best?.place ?? null;
+}
+
+/** Medidas de pantalla que convierten píxeles CSS en unidades del dominio. */
+export interface TouchRadiusInput {
+  /** Lado del objetivo táctil en píxeles CSS (44 en el contrato). */
+  readonly touchCssPx: number;
+  /** Píxeles internos de la escena por píxel CSS con zoom 1. */
+  readonly scenePixelsPerCssPixel: number;
+  /** Unidades del dominio por píxel interno de la escena. */
+  readonly unitsPerScenePixel: number;
+  /** Zoom efectivo de la cámara en este instante. */
+  readonly zoom: number;
+}
+
+/**
+ * Radio de acierto de un marcador, en unidades del dominio, para un objetivo
+ * táctil de tamaño CSS fijo.
+ *
+ * La cadena es: píxel CSS → píxel interno de escena → unidad de mundo, y se
+ * divide por el zoom porque al ampliar la cámara un píxel de pantalla cubre
+ * menos mundo. Sin la división, a 2× o 3× el acierto mediría el doble o el
+ * triple en pantalla y se seleccionarían marcadores vecinos por error.
+ */
+export function touchRadiusInWorld({
+  touchCssPx,
+  scenePixelsPerCssPixel,
+  unitsPerScenePixel,
+  zoom,
+}: TouchRadiusInput): number {
+  const safeZoom = zoom > 0 ? zoom : 1;
+  if (!(touchCssPx > 0) || !(scenePixelsPerCssPixel > 0) || !(unitsPerScenePixel > 0)) {
+    return 0;
+  }
+  return ((touchCssPx / 2) * scenePixelsPerCssPixel) / unitsPerScenePixel / safeZoom;
 }
 
 export function canInteractWithPlace(

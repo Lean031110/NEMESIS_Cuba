@@ -6,6 +6,7 @@
  * valida la forma de sus respuestas.
  */
 import { readCsrfToken } from './csrf';
+import { reportTransportOutcome } from './transportEvents';
 
 export interface ApiSuccess<T> {
   readonly ok: true;
@@ -117,11 +118,14 @@ export class ApiClient {
       });
     } catch {
       if (timedOut) {
+        reportTransportOutcome({ kind: 'timeout' });
         return { ok: false, status: 0, error: 'timeout' };
       }
       if (callerSignal?.aborted === true || controller.signal.aborted) {
+        reportTransportOutcome({ kind: 'cancelled' });
         return { ok: false, status: 0, error: 'cancelled' };
       }
+      reportTransportOutcome({ kind: 'transport' });
       return { ok: false, status: 0, error: 'transport' };
     } finally {
       if (timer !== null) {
@@ -131,6 +135,7 @@ export class ApiClient {
     }
 
     if (response.status === 204) {
+      reportTransportOutcome({ kind: 'response', status: response.status });
       return { ok: true, data: undefined as T };
     }
 
@@ -143,18 +148,24 @@ export class ApiClient {
 
     if (response.ok) {
       if (body === null) {
+        reportTransportOutcome({ kind: 'invalid_response', status: response.status });
         return { ok: false, status: response.status, error: 'invalid_response' };
       }
       if (options.parse === undefined) {
+        reportTransportOutcome({ kind: 'response', status: response.status });
         return { ok: true, data: body as T };
       }
       try {
-        return { ok: true, data: options.parse(body) as T };
+        const parsed = options.parse(body) as T;
+        reportTransportOutcome({ kind: 'response', status: response.status });
+        return { ok: true, data: parsed };
       } catch {
+        reportTransportOutcome({ kind: 'invalid_response', status: response.status });
         return { ok: false, status: response.status, error: 'invalid_response' };
       }
     }
 
+    reportTransportOutcome({ kind: 'response', status: response.status });
     const error = isRecord(body) && typeof body['error'] === 'string' ? body['error'] : null;
     const reason = isRecord(body) && typeof body['reason'] === 'string' ? body['reason'] : null;
     return {
@@ -215,6 +226,8 @@ export async function apiRequest<T>(
 export function errorLabel(error: unknown): string {
   if (error instanceof ApiError) {
     switch (error.code) {
+      case 'movement_active':
+        return 'Espera a llegar o cancela el destino antes de descansar.';
       case 'unauthenticated':
         return 'La sesión caducó. Entra de nuevo.';
       case 'forbidden':

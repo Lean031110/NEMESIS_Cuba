@@ -7,6 +7,8 @@ fusiona en esta entrega.
 **Base de ambas entregas:** `main` @ `38f53d2`
 **Rama receptora:** `feature/two-player-phone-experience` (PR #38).
 
+> **HISTORICAL_SNAPSHOT — SUPERSEDED (2026-12-17).** Este plan describe el conflicto de integración observado entre PR #38 y PR #39 en diciembre de 2026. Ambas entregas y la integración del teléfono/notificaciones ya están presentes en `main`. Los pasos de rebase, renombrado o fusión que siguen no son instrucciones vigentes y no deben ejecutarse. Para la implementación actual, consulta `docs/notifications/README.md`, `docs/18_PHONE_PWA_NOTIFICATIONS_ANNOUNCEMENTS.md` y `apps/web/src/phone/PhoneShell.tsx`. El plan se conserva para explicar por qué se unificaron los shells, no para gobernar nuevos cambios.
+
 ## 1. Hallazgo
 
 Las dos ramas son válidas, pero no pueden fusionarse tal como están:

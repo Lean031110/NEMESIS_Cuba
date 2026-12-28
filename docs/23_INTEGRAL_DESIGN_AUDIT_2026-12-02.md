@@ -1,5 +1,7 @@
 # 23 — Auditoría integral de coherencia y diseño
 
+> **HISTORICAL_SNAPSHOT — auditoría de diseño F0 (2026-12-02).** Conserva el análisis de riesgos y recomendaciones iniciales; algunas propuestas fueron aprobadas, modificadas o supersedidas posteriormente. Para decisiones actuales consulta `docs/DECISION_LOG.md`, para el mapa de fuentes `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`, y para el estado implementado `docs/status/CURRENT_STATUS.md`.
+
 **Fecha:** 2026-12-02. **Estado:** auditoría documental F0; no autoriza implementación.
 
 ## Dictamen ejecutivo

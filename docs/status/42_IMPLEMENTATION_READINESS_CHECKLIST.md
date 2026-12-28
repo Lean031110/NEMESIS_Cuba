@@ -1,5 +1,7 @@
 # 42 — Lista maestra de preparación para implementación
 
+> **Estado de las casillas — HISTORICAL_SNAPSHOT.** Los criterios y gates de esta checklist siguen siendo referencia de aceptación, pero las marcas, ramas, PR, bloqueos y estados operativos de las secciones siguientes corresponden a cortes anteriores (principalmente 2026-12-03). No interpretar las casillas como estado actual de `main`. La fuente de estado actual es [CURRENT_STATUS](CURRENT_STATUS.md); las reglas de precedencia, en `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`. Actualizar las marcas solo con evidencia reproducible sobre un SHA actual.
+
 Este checklist controla evidencia. No se marca “implementado” porque exista un documento, una idea o un commit que no se haya probado.
 
 ## Estados permitidos

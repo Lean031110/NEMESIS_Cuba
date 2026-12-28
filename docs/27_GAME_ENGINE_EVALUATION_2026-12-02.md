@@ -1,7 +1,7 @@
 # 27 — Evaluación comparativa de motores gratuitos para NÉMESIS CUBA
 
 **Fecha de investigación:** 2026-12-02  
-**Estado:** decisión de motor registrada en NC-068; aceptación de rendimiento pendiente de benchmark ejecutable.  
+**Estado:** documento de investigación fechado 2026-12-02. La decisión vigente es NC-068: Phaser 4 + TypeScript. Godot/Defold y su ranking se conservan únicamente como comparación histórica; no son candidatos activos. El único benchmark pendiente es de aceptación de Phaser en Android modesto y navegador móvil.  
 **Alcance:** motores y frameworks gratuitos con código disponible y una ruta razonable a 2D, Android y/o navegador. No es un inventario de cada proyecto experimental existente.
 
 ## 1. Dictamen ejecutivo
@@ -12,7 +12,7 @@
 
 No se recomienda escribir un motor gráfico propio. NÉMESIS CUBA sí tendrá su propio núcleo de simulación, reglas, economía y mundo persistente, independiente del motor visual.
 
-La razón para colocar Godot primero no es que gane en todos los apartados. Es el mejor equilibrio documental entre:
+**Análisis histórico previo a NC-068 — no vigente:** la razón entonces propuesta para colocar Godot primero no es que gane en todos los apartados. Era el mejor equilibrio documental entre:
 - motor 2D completo y editor visual integrado;
 - exportación nativa a Android y escritorio;
 - exportación web disponible;
@@ -21,7 +21,7 @@ La razón para colocar Godot primero no es que gane en todos los apartados. Es e
 - herramientas de escenas, animación, UI, tilemaps, depuración y perfiles en un solo entorno;
 - menor cantidad de infraestructura de juego que tendríamos que construir a mano.
 
-**Reserva importante:** el producto se concibió web-first/PWA. Phaser tiene una ventaja estructural porque es un framework HTML5 que se ejecuta directamente en el navegador. Godot 4 web exporta a WebAssembly y WebGL 2 con Compatibility; la documentación oficial advierte que la versión web puede rendir significativamente peor que el cliente nativo en móviles. Si la experiencia de navegador es obligatoria y debe ser prácticamente idéntica a Android, Phaser podría ganar el benchmark.
+**Contexto histórico:** el análisis original comparó web-first/PWA con Godot Web export y Phaser HTML5. La decisión ya está cerrada en NC-068: Phaser 4 + TypeScript para el cliente web; no se mantiene un segundo motor ni se reabre la selección por preferencias.
 
 **No hay benchmark real todavía.** Phaser 4 está seleccionado por NC-068 como objetivo de implementación web; la aceptación de rendimiento no está demostrada por esta investigación documental. No afirmar FPS, memoria, batería ni carga sin ejecutar la escena en dispositivos objetivo.
 
@@ -293,8 +293,8 @@ Fuente: https://www.unrealengine.com/
 | Motor | 2D/editor integrado | Android | Navegador | Licencia/autonomía | Veredicto |
 |---|---|---|---|---|---|
 | Godot 4 | Excelente | Nativo | WebAssembly/WebGL2 | MIT | **Primero** |
-| Phaser 4 | Bueno, más código/herramientas propias | Web/PWA o wrapper | Nativo web | MIT | **Segundo / rival web** |
-| Defold | Bueno | Nativo | HTML5 | Defold License | **Tercero / benchmark** |
+| Phaser 4 | Bueno, más código/herramientas propias | Web/PWA | Nativo web | MIT | **SELECCIONADO por NC-068** |
+| Defold | Bueno | Nativo | HTML5 | Defold License | **Descartado para primera implementación (histórico)** |
 | GDevelop | Editor visual muy accesible | Sí | Sí | MIT; servicios con límites/planes | Prototipos |
 | libGDX | APIs buenas, code-first | Sí | HTML5 | Apache 2.0 | Alternativa técnica |
 | Cocos Creator | Editor completo | Sí | Sí | Runtime MIT; editor con términos propios | Investigar licencia |
@@ -318,9 +318,9 @@ El cliente solo presenta el mundo y envía intenciones. El servidor valida y el 
 
 No crear microservicios prematuramente. Empezar con un backend modular y procesos separados solo cuando la carga lo justifique.
 
-## 7. Benchmark obligatorio antes de fijar motor
+## 7. Benchmark de aceptación obligatorio para Phaser 4
 
-Construir la misma escena, con los mismos assets, lógica y configuración visual en Godot, Phaser y Defold:
+NC-068 ya seleccionó el motor. No implementar escenas duplicadas en Godot/Defold. Construir una escena de aceptación con assets, lógica y configuración visual representativos en Phaser 4:
 
 1. Distrito cubano 2D de referencia, cámara oblicua 3/4, pixel-perfect.
 2. Mapa con al menos 4 chunks visibles y carga/descarga de chunks.
@@ -341,12 +341,13 @@ Construir la misma escena, con los mismos assets, lógica y configuración visua
 - sin fugas de memoria ni degradación continua durante 30 minutos;
 - sin duplicar transacciones al reconectar;
 - primera carga web y tamaño de descarga medidos con caché fría y caliente;
-- movimiento y UI usables con pantalla táctil;
-- misma escena y misma lógica de simulación en las tres opciones.
+- movimiento y UI usables con pantalla táctil.
 
 No establecer un límite de MB definitivo hasta tener la primera compilación y conocer la conectividad real de los jugadores.
 
 ## 8. Regla de decisión al terminar el benchmark
+
+> **HISTORICAL_SNAPSHOT.** Esta regla pertenece al corte anterior a NC-068. Godot, Phaser y Defold ya no son tres opciones abiertas: la decisión vigente está en `docs/DECISION_LOG.md` y el estado actual en `docs/status/CURRENT_STATUS.md`.
 
 Elegir Godot si:
 - el APK nativo cumple el objetivo de rendimiento;
@@ -370,7 +371,7 @@ Si ninguno supera los criterios, revisar el alcance del cliente, no iniciar un m
 
 ## 9. Recomendación histórica — SUPERSEDIDA POR NC-068
 
-Esta sección conserva la recomendación preliminar emitida antes de que el propietario cerrara la decisión. No debe utilizarse como instrucción vigente. NC-068 selecciona Phaser 4 + TypeScript para el mundo 2D web; Godot 4 y Defold no se desarrollarán en paralelo para la primera versión. La aceptación de rendimiento Phaser en Android modesto y navegador móvil sigue pendiente. No construir motor gráfico propio. El repositorio privado independiente es un gate de entrada a producción (NC-067).
+Esta sección conserva la recomendación preliminar emitida antes de que el propietario cerrara la decisión. No debe utilizarse como instrucción vigente. NC-068 selecciona Phaser 4 + TypeScript para el mundo 2D web; Godot 4 y Defold no se desarrollarán en paralelo para la primera versión. La aceptación de rendimiento Phaser en Android modesto y navegador móvil sigue pendiente. No construir motor gráfico propio. La separación del repositorio de NEMESIS_MCA se ejecutó; la visibilidad actual de `Lean031110/NEMESIS_Cuba` es pública y no constituye un gate de selección del motor (NC-067).
 
 ## 10. Limitaciones de esta investigación
 
@@ -428,7 +429,7 @@ La meta es que se sienta vivo y responda con fluidez, no impresionar con efectos
 
 La página oficial de versiones indica Godot 4.7.2 como stable, publicada el 18 de agosto de 2026; Godot 4.8 estaba en release candidate 1, publicada el 27 de noviembre de 2026. Por reproducibilidad, el primer benchmark formal debe usar 4.7.2 estable y puede añadir 4.8 RC1 como prueba exploratoria separada. No convertir la candidata en dependencia de producción sin release estable y verificación de plugins/exportación. Fuentes y fecha están registradas en research/SOURCES.md.
 
-Esta comprobación de versión no cambia la decisión: Godot es candidato preferido provisional, Phaser compite por web y Defold queda como tercer control. Falta el benchmark en Android y navegador real.
+Esta comprobación de versión pertenece al análisis histórico de Godot y no cambia la decisión vigente. NC-068 selecciona Phaser 4 + TypeScript; Godot y Defold quedan descartados para la primera implementación. Sigue pendiente el benchmark de aceptación del cliente Phaser en Android y navegador real.
 
 
 ## 12. Decisión final de selección — NC-068 (2026-12-02)
@@ -447,3 +448,8 @@ Fuentes oficiales verificadas:
 - https://www.phaser.io/oss/docs — Phaser 4, HTML5, WebGL/Canvas y TypeScript.
 - https://www.phaser.io/oss/docs/phaser/getting-started/installation — instalación oficial.
 - https://phaser.io/download/license — licencia del framework.
+
+
+## Nota de vigencia — auditoría documental 2026-12-17
+
+Las comparaciones, puntuaciones cualitativas, versiones y recomendaciones de Godot/Defold que aparecen en las secciones de investigación son registros históricos del proceso de selección. No son instrucciones activas para construir motores paralelos. La decisión vigente es NC-068 y está reflejada en la sección 12 y en `docs/DECISION_LOG.md`. El trabajo pendiente es validar rendimiento/compatibilidad del cliente Phaser en dispositivos reales, no repetir una competición de tres motores.

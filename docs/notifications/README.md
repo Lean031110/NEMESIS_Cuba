@@ -1,5 +1,7 @@
 # Centro de notificaciones y chat — estado real
 
+**Estado:** integración de notificaciones y teléfono incluida en `main` antes del corte 2026-12-17. Los apartados de PR que siguen describiendo integración pendiente son snapshots históricos y no instrucciones activas. El estado actual del producto está en `docs/status/CURRENT_STATUS.md`.
+
 Documento de implementación de NC-022 y NC-096. Describe lo que el repositorio
 ejecuta hoy, no una intención futura.
 
@@ -253,19 +255,8 @@ npm run test:e2e
 | WebSocket dedicado de notificaciones | PLANNED: se usa HTTP + hub de chat |
 | PWA offline de lectura | PARTIAL: estado local de presentación; sin acciones sensibles offline |
 
-## Relación con PR #38, #11 y #14
+## Integración histórica y estado vigente
 
-La PR #38 (`feature/two-player-phone-experience`) aporta el teléfono completo y
-la experiencia de dos jugadores. Esta rama integra el HEAD de la PR #38 como base
-para el teléfono y añade la campana, la app Avisos y los enlaces contextuales;
-no reemplaza sus apps ni su contrato de chat. La PR #38 permanece abierta y no
-se reescribe. Si la PR #38 recibe cambios nuevos, esta rama debe rebasarse o
-volver a integrarse antes de fusionar.
+Las PR #38 (teléfono/experiencia de dos jugadores) y #39 (sistema persistente de notificaciones) fueron integradas en `main`; la integración posterior quedó registrada en la cadena de merges que antecede al corte actual. El plan de integración de ambas ramas está archivado en `docs/architecture/NOTIFICATIONS_INTEGRATION_PLAN.md` y se conserva solo como evidencia histórica. No ejecutar sus pasos de rebase, renombrado o fusión.
 
-## Relación con PR #11 y #14
-
-La capa visual de UI-001/UI-002 se portó desde
-`feature/ui-002-notification-queue-management` conservando sus pruebas y
-contratos. Las PR #11 y #14 siguen abiertas y no se cierran ni se reescriben.
-Esta rama las complementa: añade persistencia, API y worker; no las sustituye
-como historial de revisión.
+La implementación vigente es el `PhoneShell` único de `apps/web/src/phone/PhoneShell.tsx`, que contiene las apps y el centro de avisos integrado. El chat conserva su propio historial y contador; la bandeja de notificaciones sigue siendo otra fuente de verdad. Las PR #11 y #14 son referencias históricas para la capa visual; sus ramas y estados actuales deben verificarse en GitHub antes de cualquier acción, pero no constituyen dependencias para integrar notificaciones en main.

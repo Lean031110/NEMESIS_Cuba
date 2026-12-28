@@ -24,7 +24,7 @@ npm run migrate
 ```
 
 Sin Docker, usa un PostgreSQL local y ajusta `DATABASE_URL`. El migrador lee
-`db/migrations/0001..0007`, registra checksums y falla si una migración cambió.
+`db/migrations/0001..0030` en el corte de `main` inspeccionado el 2026-12-17. La lista real son los archivos `.sql` de `db/migrations/`; `README.md` describe convenciones. El migrador registra checksums y falla si una migración cambió. No aplicar una versión candidata de una PR sin revisar su base y autorización.
 
 Comprobación rápida:
 
@@ -105,8 +105,7 @@ curl -s -b cookies.txt -X POST -H "X-CSRF-Token: $CSRF" \
 curl -s -b cookies.txt http://localhost:3000/worlds/nemesis-cuba/players/me/inventory
 ```
 
-La siesta dura 30 s; durante esa ventana `worldTimeMs` no avanza para el
-personaje. Repetir `rest` mientras está activa no duplica la recuperación.
+**Nota de compatibilidad:** el texto y la semántica de `time_offset_ms` que acompañan al comportamiento heredado de main no representan el objetivo aprobado. NC-101/NC-102 requieren que `worldTimeMs` continúe avanzando para todos durante la siesta; ésta bloquea solo las acciones incompatibles y aplica recuperación una vez al completar. Consulta `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`. No uses esta guía antigua para implementar congelación individual.
 
 ## 4. Demostración reproducible
 
@@ -119,7 +118,9 @@ inicializa la economía, acredita saldo con un ajuste auditado, compra en el
 mercado estatal, verifica el diario, persiste un evento y reinicia el pool para
 comprobar la persistencia. No usa mocks.
 
-Salida esperada (resumen):
+**Salida histórica del demo al corte 2026-12-08 (no es el número de migraciones actual):**
+
+Salida registrada entonces (resumen):
 
 ```text
 [demo] migraciones aplicadas: 14
@@ -214,14 +215,9 @@ Los laboratorios usan PostgreSQL embebido y bases desechables. Si el binario
 embebido no está disponible, define `NEMESIS_TEST_PG_URL` con un PostgreSQL
 externo. El wrapper añade `LD_LIBRARY_PATH` automáticamente.
 
-## 6. Regla de la siesta
+## 6. Regla de descanso vigente y compatibilidad histórica
 
-La siesta dura **30 segundos**, recupera energía parcialmente y **no avanza el
-reloj del mundo**. La regla pura está en `@nemesis/domain`; la persistencia usa
-`time_offset_ms` y `siesta_world_start_ms` en `game_life`, de modo que el
-intervalo excluido no se vuelve a contar tras completar la siesta ni tras
-reiniciar el proceso. Los límites 29 999 / 30 000 / 31 000 ms y la recuperación
-tras reinicio están cubiertos por `npm run test:game`.
+NC-101/NC-102 prevalecen sobre la implementación heredada descrita en esta guía: el reloj mundial nunca se pausa, ni global ni individualmente. La siesta dura **30 segundos reales** como actividad del personaje; bloquea movimiento/acciones incompatibles, pero el mundo, los NPC, el calendario y las necesidades continúan avanzando. La recuperación configurada se aplica una sola vez al completar. `time_offset_ms` y `siesta_world_start_ms` son campos heredados de la implementación actual en main y deben retirarse mediante una migración versionada; no son parte del comportamiento objetivo. Fuente normativa: `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` y `docs/07_REAL_TIME_AND_SCHEDULING.md`.
 
 ## 7. Problemas frecuentes
 
@@ -250,9 +246,9 @@ La imagen se construye desde la raíz con todos los espacios de trabajo del
 lockfile (`packages/economy`, `economy-store`, `game-store`, `kernel`, `npc`,
 `policy` incluidos). El runtime corre como usuario `nemesis`, sin privilegios y
 sin dependencias de desarrollo. `/health/live` no toca la base;
-`/health/ready` comprueba conexión y que las 14 migraciones coincidan por
+`/health/ready` comprueba conexión y que las 30 migraciones del corte de main coincidan por
 versión, nombre y checksum.
 
 El 2026-12-08 se verificó el ciclo completo: `docker compose up -d --build`,
-migración `0001`–`0014`, API `healthy`, kernel `READY`, worker emitiendo ticks y
+migración `0001`–`0014` (evidencia histórica de 2026-12-08; main hoy tiene `0001`–`0030`), API `healthy`, kernel `READY`, worker emitiendo ticks y
 `docker compose down -v`.

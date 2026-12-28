@@ -130,3 +130,37 @@ npm run build
 node tools/portal-lab/run.mjs
 npm run test:e2e
 ```
+
+
+---
+
+## Conectividad global y experiencia offline
+
+La rama `feat/global-connectivity-offline-ux` añade pruebas deterministas sin
+red real: sonda simulada, relojes falsos, entorno de navegador inyectable y
+Playwright con `context.setOffline` y rutas abortadas.
+
+| Nivel | Archivo | Qué cubre |
+|---|---|---|
+| Unitario | `connectivity/machine.test.ts` | Estados, transiciones, aviso único, cambios silenciosos |
+| Unitario | `connectivity/classify.test.ts` | HTTP 200/4xx/5xx, timeout, transporte, cancelación |
+| Unitario | `connectivity/probe.test.ts` | `GET /ready` real, 503, 502, timeout, red |
+| Unitario | `connectivity/monitor.test.ts` | Sonda inicial, offline/online, backoff 1-2-4-8-16 s, límite de reintentos, pestaña oculta, carreras, limpieza, sin sondas duplicadas |
+| Integración | `connectivity/httpIntegration.test.ts` | `ApiClient` real + canal de eventos + monitor |
+| Integración React | `connectivity/ConnectivityProvider.test.tsx` | Proveedor, hook, varios consumidores, avisos, portal público, área protegida, recuperación |
+| E2E | `tools/e2e/run.mjs` | `conectividad-portal-publico`, `conectividad-inicio`, `conectividad-economia-offline`, `conectividad-navegacion-degradada`, `conectividad-servidor-no-disponible`, `conectividad-sesion-caducida` |
+
+Comandos:
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run design:check
+npm run test:design-system
+npm run test:e2e
+```
+
+Detalle de arquitectura y límites:
+[CONNECTIVITY_AND_OFFLINE_UX.md](CONNECTIVITY_AND_OFFLINE_UX.md).

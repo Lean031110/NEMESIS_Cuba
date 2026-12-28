@@ -31,24 +31,25 @@ No amplíes arbitrariamente el alcance: completa la fase asignada y sus dependen
 
 - Repositorio de desarrollo de NÉMESIS CUBA: **Lean031110/NEMESIS_Cuba**.
 - Repositorio NÉMESIS MCA: expediente histórico y referencia de origen. No publiques allí nuevas funcionalidades, backend, credenciales ni código de producción de NÉMESIS CUBA.
-- La visibilidad del repositorio debe comprobarse en GitHub al iniciar cada sesión. En la última comprobación, realizada el 2026-12-06, NEMESIS_Cuba aparecía como público. Trata todo commit, artefacto, log y bundle como información potencialmente pública.
+- La visibilidad del repositorio debe comprobarse en GitHub al iniciar cada sesión. El corte documental del 2026-12-17 registra `Lean031110/NEMESIS_Cuba` como público, con `main` predeterminada. Trata todo commit, artefacto, log y bundle como información potencialmente pública.
 - No incluyas secretos, tokens, contraseñas, URI reales, datos personales, información de producción ni archivos .env con credenciales.
 - Usa exclusivamente datos sintéticos en pruebas, capturas, demos y artefactos.
 - No conectes entornos de producción desde una PR, un laboratorio o una preview.
 - No despliegues, contrates servicios, compres infraestructura, habilites proveedores ni realices pagos sin autorización explícita.
 
-La ubicación o visibilidad real del repositorio se verifica en GitHub; no se debe confiar en textos históricos que contradigan el estado actual. En la comprobación de 2026-12-09, NEMESIS_Cuba aparece como público y usa `main` como rama predeterminada.
+La ubicación o visibilidad real del repositorio se verifica en GitHub; no se debe confiar en textos históricos que contradigan el estado actual. La precedencia documental está en `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`; el estado integrado está en `docs/status/CURRENT_STATUS.md`.
 
 ## 3. Fuentes de verdad y lectura inicial
 
 Antes de cada fase:
 
 1. Lee AGENT_GUIDE.md y MASTER_PROMPT.md.
-2. Lee docs/README.md para localizar la fuente canónica del dominio.
-3. Lee los documentos canónicos, el contrato del módulo y los requisitos afectados.
-4. Revisa docs/DECISION_LOG.md, el registro de parámetros y gates, la matriz de requisitos y el roadmap de implementación.
-5. Comprueba issues, PRs, ramas, commits, cambios pendientes y workflows pertinentes.
-6. Distingue entre requisitos aprobados, código existente, hipótesis, decisiones pendientes y funcionalidades ya verificadas.
+2. Lee `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` para aplicar precedencia y fuentes oficiales.
+3. Lee `docs/status/CURRENT_STATUS.md` y `docs/README.md` para conocer el corte integrado y localizar la fuente canónica del dominio.
+4. Lee los documentos canónicos, el contrato del módulo y los requisitos afectados.
+5. Revisa `docs/DECISION_LOG.md`, el registro de parámetros y gates, la matriz de requisitos y el roadmap de implementación.
+6. Comprueba issues, PRs, ramas, commits, cambios pendientes y workflows pertinentes.
+7. Distingue entre requisitos aprobados, código existente, hipótesis, decisiones pendientes y funcionalidades ya verificadas.
 
 Fuentes generales especialmente importantes:
 
@@ -67,6 +68,10 @@ Fuentes generales especialmente importantes:
 Los documentos 47, 48, 49 y 52 deben consultarse antes de implementar vistas, arquitectura, fases o requisitos nuevos. Para el dominio concreto, prevalece su documento canónico más reciente y el registro de decisiones vigente.
 
 Si un documento contiene instrucciones antiguas que contradicen decisiones posteriores del propietario, identifica la contradicción y aplica la decisión posterior que esté documentada. No conserves como vigentes instrucciones históricas supersedidas. Para tareas de tiempo, movimiento, cámara o interacción espacial, WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md y NC-101–NC-105 son lectura obligatoria y prevalecen sobre la pausa y el movimiento cardinal históricos.
+
+## Regla de fuentes documentales
+
+No uses un informe histórico como autoridad del estado actual. No mezcles SPECIFIED, IMPLEMENTED y VERIFIED. No borres evidencia histórica: identifícala como snapshot y enlaza el estado vigente. Las excepciones de escritura directa en `main` requieren autorización explícita del propietario y se limitan al alcance autorizado; una autorización documental no permite merges de código ni despliegues. Sigue `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`.
 
 ## 4. Mandato de implementación completa
 

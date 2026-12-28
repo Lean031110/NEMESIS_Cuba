@@ -4,6 +4,8 @@
 **Estado:** BASE DE DISEÑO APROBADA PARA INICIAR IMPLEMENTACIÓN TRAS MIGRACIÓN DE REPOSITORIO.  
 **No significa:** servidor, multijugador, pagos, operación, rendimiento o lanzamiento verificados.
 
+> **Separación de vigencia:** las decisiones técnicas y el orden de implementación siguen aplicando salvo las supersesiones anotadas en `DECISION_LOG.md` y la gobernanza documental. El estado de repositorio/PR/CI que se describa en secciones fechadas es un snapshot histórico; el estado actual está en `docs/status/CURRENT_STATUS.md`.
+
 ## 1. Dictamen
 
 La documentación de producto, economía, social, audio, administración, interfaz y estados de conectividad ya permite iniciar una implementación por módulos. Se cierran aquí las decisiones técnicas que podían resolverse con la prioridad de producto existente. Los valores financieros, legales, geográficos y de capacidad que necesitan evidencia no se inventan: permanecen registrados como gates en el documento 44.

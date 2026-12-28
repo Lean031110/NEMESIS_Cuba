@@ -33,6 +33,21 @@ Mostrar progreso por etapas, nombre de etapa y ayuda breve. No fingir un porcent
 
 La descarga inicial prioriza interfaz, sprites esenciales y primer distrito; el resto se solicita por chunks. Permitir reintentar un asset o saltar contenido no esencial. Evitar videos pesados de inicio.
 
+### 3.1 Composición visual de entrada por etapas
+
+La pantalla puede adoptar una composición narrativa compacta: marca y versión; avatar del personaje, saludo y contexto territorial cuando la sesión y el personaje ya estén confirmados; panel central con las etapas; progreso; y una tarjeta inferior de consejo/contexto. Antes de tener datos personales se muestra un avatar neutro y no se inventan nombre, categoría ni ubicación.
+
+El panel de etapas representa la máquina de estados real del §2 (BOOT, COMPATIBILITY, ASSETS, AUTH, CONNECT, SYNC, READY y los estados de excepción):
+- Una etapa terminada solo recibe check cuando su operación concluyó de verdad.
+- La etapa en curso se destaca con una etiqueta comprensible y un mensaje específico.
+- Las etapas posteriores permanecen pendientes; no se adelantan por animación ni temporizador local.
+- El progreso numérico solo aparece si se puede medir. En caso contrario se usa una barra indeterminada acompañada del nombre de fase.
+- Un error, timeout o mantenimiento sustituye el estado de carga por la vista de recuperación apropiada; nunca se deja una lista congelada sin salida.
+
+La tarjeta «¿Sabías que…?» puede rotar consejos breves de la Academia/manuales, controles o sistemas activos. El contenido debe ser correcto para la versión actual, no revelar datos personales y no anunciar funciones futuras como disponibles. El consejo puede seleccionarse de forma determinista por versión/usuario para evitar parpadeo durante reintentos.
+
+El mensaje final debe describir el estado comprobado. No prometer que la partida está guardada hasta recibir confirmación de persistencia; no mostrar «Conectado» antes del handshake real; no dar por cargado un distrito antes de completar su preparación. Esta composición complementa, pero no sustituye, los estados técnicos ni las acciones de reintento del documento.
+
 ## 4. Pérdida de conexión
 
 Cuando WebSocket cae:

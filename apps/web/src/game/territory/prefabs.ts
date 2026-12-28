@@ -123,6 +123,25 @@ export function drawPrefab(
   g.fillStyle(0x2c2924, 1).fillRect(x + 5, y - 4, 1, 6);
   g.fillStyle(0xb4473f, 0.9).fillRect(x + 2, y - 6, 7, 2);
 
+  // Relieve, zócalo y vanos dentro de la huella del prefab compartido.
+  if (w >= 64 && h >= 60) {
+    g.fillStyle(0x2d1f17, 0.18).fillRect(x + w - 6, y + 6, 6, h - 6);
+    g.fillStyle(roof, 0.35).fillRect(x, y + h - 6, w, 6);
+    g.fillStyle(0x2d1f17, 0.18).fillRect(x, y + 7, w, 6);
+    const center = x + Math.floor(w / 2);
+    g.fillStyle(trim, 1).fillRect(center - 12, y + h - 36, 24, 36);
+    g.fillStyle(roof, 1).fillRect(center - 10, y + h - 34, 20, 34);
+    g.fillStyle(0x2d1f17, 1).fillRect(center - 1, y + h - 34, 2, 34);
+    g.fillStyle(trim, 1).fillRect(center + 3, y + h - 15, 2, 2);
+    for (const offset of [-1, 1]) {
+      const left = center + offset * Math.floor(w / 4) - 9;
+      g.fillStyle(trim, 1).fillRect(left - 2, y + h - 35, 22, 22);
+      g.fillStyle(0x3e6c72, 1).fillRect(left, y + h - 33, 18, 18);
+      for (let row = 0; row < 4; row++)
+        g.fillStyle(0x9bc7cd, 0.65).fillRect(left, y + h - 32 + row * 4, 18, 2);
+      g.fillStyle(roof, 1).fillRect(left + 8, y + h - 33, 2, 18);
+    }
+  }
   switch (archetype) {
     case 'bodega': {
       g.fillStyle(0xf6f1e5, 1).fillRect(x + 4, y + 10, w - 8, 7);

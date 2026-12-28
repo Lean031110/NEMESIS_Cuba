@@ -1,5 +1,8 @@
 # 53 — Fase A: fundación del repositorio y CI
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Este documento conserva el estado, SHA, ramas, PR, pruebas y resultados del momento descrito en su contenido. No representa el estado actual de `main` ni autoriza a repetir acciones de integración/despliegue. Consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y la fuente normativa del dominio antes de actuar.
+
+
 **Estado al cierre de esta entrega:** ENTREGADA EN PR (pendiente de revisión del titular y de CI en GitHub).
 **Rama:** `feature/phase-a-foundation` (desde `main` a `272cd91`).
 **Fecha:** 2026-12-03 (America/Havana).

@@ -94,11 +94,11 @@ Los negocios consumen energía según equipo y producción. Un corte puede retra
 ## 10. Descanso y recuperación de energía
 
 - **Dormir en la cama:** recuperar la barra al 100%, máximo tres sesiones completas por día de juego. Cada sesión requiere un periodo de descanso y no puede activarse en medio de una acción bloqueada. La duración real y el enfriamiento se calibran en pruebas; no se acelera el reloj mundial.
-- **Siesta corta:** conserva la decisión NC-014: acción de 30 segundos reales, sin mover el reloj del mundo, con recuperación parcial. La regla de diseño es recuperar hasta 50 puntos porcentuales de la barra de energía por siesta (la mitad de una barra de 0–100), sin superar el 100%. Las tres primeras siestas del día usan ese valor base; desde la cuarta la recuperación disminuye por uso repetido. La curva exacta se versiona y prueba.
+- **Siesta corta:** acción de 30 segundos reales según NC-102. El reloj mundial, NPC, calendario y necesidades continúan avanzando; la siesta no pausa ni compensa el tiempo del personaje. La recuperación es parcial, se aplica una sola vez al completar y no supera 100%. La cifra de 50 puntos y la curva decreciente que aparecen en borradores anteriores son valores provisionales, no parámetros productivos; la cantidad, el enfriamiento y la curva se leen del registro 44 y permanecen bloqueados mientras no estén aprobados.
 - **Sofá:** descanso breve ilimitado, con recuperación pequeña y progresiva durante el tiempo de reposo. No puede explotarse con clics; la energía se acredita por tiempo efectivo sentado, hasta el máximo.
 - **Café y energizantes:** consumibles comprados en cafeterías, bodegas o comercios. Proporcionan recuperación o un impulso temporal modesto, con límites/cooldowns y coste en CUP. No sustituyen el sueño ni se compran con NEM.
 
-Dormir, siesta, sofá, café y bebidas deben aparecer en la ayuda con valores vigentes, duración, coste y límites. Los parámetros se pueden ajustar mediante balanceo, sin cambiar la regla esencial sin nota de versión.
+Dormir, siesta, sofá, café y bebidas deben aparecer en la ayuda con valores vigentes, duración, coste y límites. Fuente normativa temporal: `docs/07_REAL_TIME_AND_SCHEDULING.md` y `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`; parámetros numéricos: doc 44. Los parámetros se pueden ajustar mediante balanceo, sin cambiar la regla esencial sin nota de versión.
 
 ## 11. Protección contra frustración
 

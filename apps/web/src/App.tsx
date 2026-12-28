@@ -10,6 +10,7 @@ import { Section } from '../../../packages/design-system';
 import { ErrorBoundary, Spinner } from './ui';
 import { NotFoundPage } from './public/pages/NotFoundPage';
 import { NotificationProvider } from './notifications/NotificationCenter';
+import { ConnectivityProvider } from './connectivity';
 import { PhoneShell } from './phone/PhoneShell';
 
 const LoginPage = lazy(async () => {
@@ -491,11 +492,13 @@ function Routes(): JSX.Element {
 export default function App(): JSX.Element {
   return (
     <ErrorBoundary title="La aplicación no pudo iniciarse">
-      <RouterProvider>
-        <SessionProvider>
-          <Routes />
-        </SessionProvider>
-      </RouterProvider>
+      <ConnectivityProvider>
+        <RouterProvider>
+          <SessionProvider>
+            <Routes />
+          </SessionProvider>
+        </RouterProvider>
+      </ConnectivityProvider>
     </ErrorBoundary>
   );
 }

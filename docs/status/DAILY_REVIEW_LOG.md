@@ -1,5 +1,7 @@
 # Registro diario de revisión
 
+> **Registro cronológico histórico.** Cada entrada describe exclusivamente la fecha, rama, SHA, PR, estado de CI y hallazgos allí observados. No es una lista de tareas ni estado actual; consulta `CURRENT_STATUS.md` y GitHub antes de actuar. No reescribir entradas antiguas para convertirlas en el presente.
+
 Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; cambios; fuentes; checklist; decisiones reabiertas; bloqueos; siguiente paso.
 
 ## 2026-12-02 — Auditoría ampliada

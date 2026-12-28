@@ -1,5 +1,8 @@
 # Auditoría de coherencia documental — 2026-12-03
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, cobertura, capturas y pruebas descritas corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Alcance:** revisión de los 44 documentos de `games/nemesis-cuba`, reorganización del índice, corrección de contradicciones y registro del salto de fase autorizado por el propietario (base jugable).
 **Resultado:** corpus coherente en sus fuentes canónicas; contradicciones históricas etiquetadas o corregidas. El prototipo no reclama ningún sistema como verificado más allá de lo que el documento 46 demuestra.
 

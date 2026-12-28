@@ -1,5 +1,8 @@
 # 60 — Baseline de endurecimiento del runtime (auditoría del estado real)
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, migraciones, checks y resultados descritos corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Misión:** endurecimiento de Fase 1 contra PostgreSQL 17 real, concurrencia y caídas abruptas.
 **Fecha:** 2026-12-05.
 **Naturaleza:** informe de auditoría. No modifica archivos existentes.

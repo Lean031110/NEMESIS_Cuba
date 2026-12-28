@@ -5,7 +5,9 @@
  * clave de idempotencia. La base de la API se configura con `VITE_API_URL`
  * (por defecto, mismo origen).
  */
+import { DEFAULT_TIMEOUT_MS } from '../api/client';
 import { readCsrfToken } from '../api/csrf';
+import { reportTransportOutcome } from '../api/transportEvents';
 import type {
   AuthoritativeState,
   MoveApiResult,
@@ -24,6 +26,7 @@ async function parseState(response: Response): Promise<AuthoritativeState | Move
   try {
     body = await response.json();
   } catch {
+    reportTransportOutcome({ kind: 'invalid_response', status: response.status });
     return { kind: 'transport', message: `respuesta no JSON (${response.status})` };
   }
 
@@ -88,11 +91,57 @@ export class HttpMovementApi implements MovementApi {
   async getState(): Promise<AuthoritativeState | MoveApiResult> {
     try {
       const response = await this.#fetch(this.#url('/players/me/position'), {
+        signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
         headers: this.#headers(),
         credentials: 'same-origin',
       });
+      reportTransportOutcome({ kind: 'response', status: response.status });
       return await parseState(response);
     } catch (error) {
+      reportTransportOutcome({ kind: 'transport' });
+      return { kind: 'transport', message: String(error) };
+    }
+  }
+
+  async #post(
+    path: string,
+    input: {
+      readonly body: unknown;
+      readonly sequence: number;
+      readonly expectedVersion: number;
+      readonly idempotencyKey: string;
+      readonly signal?: AbortSignal;
+    },
+  ): Promise<MoveApiResult> {
+    try {
+      const response = await this.#fetch(this.#url(path), {
+        method: 'POST',
+        headers: {
+          ...this.#headers(),
+          'content-type': 'application/json',
+          'if-match': `"${input.expectedVersion}"`,
+          'idempotency-key': input.idempotencyKey,
+        },
+        credentials: 'same-origin',
+        signal: input.signal
+          ? AbortSignal.any([input.signal, AbortSignal.timeout(DEFAULT_TIMEOUT_MS)])
+          : AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
+        body: JSON.stringify(input.body),
+      });
+      reportTransportOutcome({ kind: 'response', status: response.status });
+      const parsed = await parseState(response);
+      if ('playerId' in parsed) {
+        return {
+          kind: 'ok',
+          state: parsed,
+          replayed: response.headers.get('idempotency-replayed') === 'true',
+        };
+      }
+      return parsed;
+    } catch (error) {
+      reportTransportOutcome(
+        input.signal?.aborted === true ? { kind: 'cancelled' } : { kind: 'transport' },
+      );
       return { kind: 'transport', message: String(error) };
     }
   }
@@ -104,30 +153,43 @@ export class HttpMovementApi implements MovementApi {
     readonly idempotencyKey: string;
     readonly signal: AbortSignal;
   }): Promise<MoveApiResult> {
-    try {
-      const response = await this.#fetch(this.#url('/players/me/movement'), {
-        method: 'POST',
-        headers: {
-          ...this.#headers(),
-          'content-type': 'application/json',
-          'if-match': `"${input.expectedVersion}"`,
-          'idempotency-key': input.idempotencyKey,
-        },
-        credentials: 'same-origin',
-        signal: input.signal,
-        body: JSON.stringify({ direction: input.direction, sequence: input.sequence }),
-      });
-      const parsed = await parseState(response);
-      if ('playerId' in parsed) {
-        return {
-          kind: 'ok',
-          state: parsed,
-          replayed: response.headers.get('idempotency-replayed') === 'true',
-        };
-      }
-      return parsed;
-    } catch (error) {
-      return { kind: 'transport', message: String(error) };
-    }
+    return this.#post('/players/me/movement', {
+      body: { direction: input.direction, sequence: input.sequence },
+      sequence: input.sequence,
+      expectedVersion: input.expectedVersion,
+      idempotencyKey: input.idempotencyKey,
+      signal: input.signal,
+    });
+  }
+
+  async setDestination(input: {
+    readonly destination: { readonly x: number; readonly y: number };
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult> {
+    return this.#post('/players/me/movement/destination', {
+      body: { destination: input.destination, sequence: input.sequence },
+      sequence: input.sequence,
+      expectedVersion: input.expectedVersion,
+      idempotencyKey: input.idempotencyKey,
+      signal: input.signal,
+    });
+  }
+
+  async cancelDestination(input: {
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal?: AbortSignal;
+  }): Promise<MoveApiResult> {
+    return this.#post('/players/me/movement/destination/cancel', {
+      body: { sequence: input.sequence },
+      sequence: input.sequence,
+      expectedVersion: input.expectedVersion,
+      idempotencyKey: input.idempotencyKey,
+      signal: input.signal,
+    });
   }
 }

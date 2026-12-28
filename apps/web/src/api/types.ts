@@ -9,9 +9,6 @@ export interface ClockView {
   readonly worldTimeMs: number;
   readonly tick: number;
   readonly tickMs: number;
-  readonly paused: boolean;
-  readonly pausedAtMs: number | null;
-  readonly pauseReason: string | null;
   readonly version: number;
 }
 
@@ -25,8 +22,6 @@ export interface LifeSnapshot {
     readonly startedAtMs: number;
     readonly endsAtMs: number;
   } | null;
-  readonly timeOffsetMs: number;
-  readonly siestaWorldStartMs: number | null;
   readonly version: number;
   readonly updatedAtMs: number;
   readonly worldTimeMs: number;

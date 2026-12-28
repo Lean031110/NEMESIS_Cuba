@@ -1,5 +1,8 @@
 # Fase 1 — endurecimiento multijugador del teléfono
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, cobertura, capturas y pruebas descritas corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Estado:** READY_FOR_REVIEW (PR #38, Draft).
 **Rama:** `feature/two-player-phone-experience`.
 **Base de la entrega:** `bf678b72e160438605074d598247beb6258a1f2b`.

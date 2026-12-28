@@ -19,9 +19,10 @@ export function AuthLayout({ children }: { readonly children: ReactNode }): JSX.
       </header>
 
       <main id="auth-main" className="auth-main" tabIndex={-1}>
+        <div className="auth-form-panel">{children}</div>
         <aside className="auth-aside" aria-label="Sobre el acceso">
           <p className="auth-aside__eyebrow">{PROJECT.phase}</p>
-          <h1 className="auth-aside__title">{PROJECT.tagline}</h1>
+          <p className="auth-aside__title">{PROJECT.tagline}</p>
           <p className="auth-aside__text">{PROJECT.description}</p>
           <ul className="auth-aside__facts">
             <li>La sesión es una cookie HttpOnly: el navegador nunca ve el token.</li>
@@ -33,7 +34,6 @@ export function AuthLayout({ children }: { readonly children: ReactNode }): JSX.
             <Link to={ROUTES.status}>Estado del servicio</Link>
           </p>
         </aside>
-        <div className="auth-form-panel">{children}</div>
       </main>
     </div>
   );

@@ -1,5 +1,8 @@
 # Cierre de la experiencia de dos jugadores — 2026-12-08
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, cobertura, capturas y pruebas descritas corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Rama:** `feature/two-player-phone-experience`
 **Base:** `main` @ `38f53d2` (PR #36 fusionado)
 **Entrega inicial:** `f0115c0` — teléfono React 19 + Phaser 4 con Gente, Chat,

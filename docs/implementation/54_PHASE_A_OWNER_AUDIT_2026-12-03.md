@@ -1,5 +1,8 @@
 # 54 — Auditoría del titular de Fase A y plan de cierre
 
+> **HISTORICAL_SNAPSHOT — 2026-12-03.** Esta auditoría describe Fase A, la visibilidad y los gates de aquel corte. No describe el estado actual de `main`, que debe leerse en `docs/status/CURRENT_STATUS.md`. Las recomendaciones completadas o supersedidas se conservan por trazabilidad; no repetirlas como tareas actuales sin verificar.
+
+
 **Fecha de revisión:** 2026-12-03 (America/Havana).  
 **Repositorio:** `Lean031110/NEMESIS_Cuba` (privado).  
 **Rama:** `feature/phase-a-foundation`.  

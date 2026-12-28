@@ -8,6 +8,7 @@ on:
       - main
       - feature/p2-account-auth-browser-e2e
       - feature/p2-authoritative-player-movement
+      - feat/movement-destination-camera-v2
 
 permissions:
   contents: read

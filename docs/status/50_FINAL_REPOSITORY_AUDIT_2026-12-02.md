@@ -1,5 +1,8 @@
 # 50 — Auditoría final de preparación del repositorio — 2026-12-02
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, migraciones, checks y resultados descritos corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Fecha de referencia:** 2026-12-02, America/Havana. Los commits pueden mostrar fecha UTC 2026-12-03.  
 **Alcance:** repositorio NEMESIS_MCA, directorio games/nemesis-cuba, documentación numerada 01–50, guías de agentes, prototipo actual, checklist, interfaz y CI/deploy observables.  
 **Resultado:** DOCUMENTACIÓN PREPARADA PARA INICIAR INGENIERÍA TRAS MIGRACIÓN A REPOSITORIO PRIVADO. NO ES APROBACIÓN DE PRODUCCIÓN.

@@ -1,5 +1,7 @@
 # 40 — GitHub, CI y web de pruebas automática
 
+> **HISTORICAL_SNAPSHOT — primera revisión 2026-12-03.** Las afirmaciones sobre repositorio privado, PR #1, ausencia de workflows, Pages y ausencia de Preview URL pertenecen a esa fecha. No son el estado actual. La ruta elegida después es NC-072: Cloudflare Workers Builds + Workers Static Assets + Worker Previews; GitHub Actions mantiene CI. Consultar `docs/status/CURRENT_STATUS.md`, los workflows reales y la configuración actual del proveedor antes de ejecutar este runbook.
+
 **Última revisión:** 2026-12-03 (America/Havana).  
 **Repositorio de producción:** privado, `Lean031110/NEMESIS_Cuba`.  
 **Estado verificado:** PR #1 abierta como Draft; Cloudflare no conectado; no hay Preview URL ni workflow GitHub Actions en el repositorio.

@@ -22,8 +22,15 @@
 apps/web/src
 ├── main.tsx              Montaje React + orden de estilos
 ├── App.tsx               Sesión, shell, navegación world/character, lazy GameView
+├── connectivity/         Estado global de conectividad y aviso offline
+│   ├── machine.ts        Máquina de estados pura
+│   ├── monitor.ts        Sonda /ready, eventos, visibilidad, backoff, limpieza
+│   ├── ConnectivityProvider.tsx Proveedor global montado en App
+│   ├── ConnectivityBanner.tsx Aviso accesible con StatusBanner/Button
+│   └── probe.ts          Sonda real de readiness con timeout y cancelación
 ├── api/                  Infraestructura HTTP compartida
 │   ├── client.ts         ApiClient: URL, cabeceras, CSRF, JSON, timeout, cancelación, parser
+│   ├── transportEvents.ts Canal pasivo API → monitor de conectividad
 │   ├── csrf.ts           Lectura de la cookie CSRF
 │   ├── defaultClient.ts  Instancia única para la app
 │   ├── messages.ts       Errores de API → mensajes de UI
@@ -102,6 +109,11 @@ La cookie de sesión es `__Host-` + `HttpOnly` + `SameSite`; JavaScript no la le
 - `parse` opcional por petición: valida la forma antes de entregar el dato; un fallo también es `invalid_response`.
 - Normalización de errores a `ApiFailure { status, error, reason? }`.
 - Transporte caído → `status: 0`, `error: 'transport'`; timeout → `timeout`; cancelación → `cancelled`; nunca se confunden con éxito.
+- Notificación pasiva a `api/transportEvents.ts` del resultado real (respuesta,
+  timeout, transporte, cancelación, respuesta inválida) para que el monitor de
+  conectividad actualice el estado global. Los 401/403/404/409/429 no se
+  interpretan como desconexión y los adaptadores de dominio conservan sus
+  contratos.
 
 Los dominios declaran sus contratos, sus parsers y traducen errores de UI. `authApi` mantiene su propia unión de errores porque el backend devuelve códigos específicos de identidad. `characterApi` valida perfil e inventario y conserva `profile_version_conflict` como conflicto accionable.
 
@@ -156,11 +168,16 @@ No se usan datos de ejemplo en producción. Los fixtures viven en pruebas (`*.te
 - **Router:** implementado en `app/router.tsx` (ADR-017). Las rutas profundas
   recargan directamente; el hosting debe devolver `index.html` en rutas no
   encontradas.
-- **Estado global:** no se justifica aún. `SessionProvider` conserva la sesión y
-  cada página usa `useApi` con cancelación. Si economía, misiones y social
-  comparten estado, se evaluará un store por dominio.
-- **PWA:** manifest y service worker pendientes. La estrategia no debe cachear
-  operaciones autoritativas ni respuestas personalizadas.
+- **Estado global:** `SessionProvider` conserva la sesión y `ConnectivityProvider`
+  conserva el estado global de conectividad. El resto de cada página usa `useApi`
+  con cancelación; si economía, misiones y social comparten más estado, se
+  evaluará un store por dominio.
+- **Conectividad:** `apps/web/src/connectivity/` implementa el monitor global,
+  la máquina de estados, la sonda `/ready`, la integración pasiva con `ApiClient`
+  y el aviso accesible. Véase [CONNECTIVITY_AND_OFFLINE_UX.md](CONNECTIVITY_AND_OFFLINE_UX.md).
+- **PWA:** manifest y service worker pendientes; fuera de alcance del sistema de
+  conectividad actual. La estrategia no debe cachear operaciones autoritativas ni
+  respuestas personalizadas.
 - **`apps/admin`:** el shell separado sigue pendiente; la consola real vive en
   `/admin` de `apps/web` con sesión MFA, RBAC, CSRF y auditoría.
 - **Inventario paginado:** el contrato actual devuelve la lista completa; se

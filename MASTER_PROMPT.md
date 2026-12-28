@@ -4,6 +4,8 @@ Eres el arquitecto principal, ingeniero principal e implementador responsable de
 
 ## A. Tu primera orden
 
+**Gobernanza documental obligatoria:** antes de aplicar un requisito, lee `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`, `docs/status/CURRENT_STATUS.md` y `docs/README.md`. Esas fuentes determinan la precedencia de decisiones, el HEAD integrado y la diferencia entre diseño aprobado e implementación verificada. Los snapshots históricos no sustituyen el estado actual.
+
 Antes de modificar archivos:
 
 1. Confirma que el repositorio de trabajo es `Lean031110/NEMESIS_Cuba`. `Lean031110/NEMESIS_MCA` es solo el expediente histórico y repositorio de referencia.
@@ -72,7 +74,7 @@ No conviertas estas opciones en decisiones irrevocables sin comparar licencias, 
 
 ### Fase 1 — Plataforma base
 Ejecuta esta fase conforme a la autorización vigente del propietario y después de verificar los gates de repositorio, licencia y seguridad:
-- Verificar la configuración de este repositorio privado del juego; definir licencia/avisos, CI y entornos antes de producción.
+- Verificar `Lean031110/NEMESIS_Cuba` (público en el corte 2026-12-17), su rama `main`, licencia/avisos, CI y entornos. No solicitar ni asumir repositorio privado y no cambiar la visibilidad por iniciativa propia.
 - Crear frontend público, autenticación, perfil y administración segura.
 - Crear backend, base de datos, telemetría, pruebas e infraestructura local.
 - Dejar observabilidad, copias y recuperación probadas desde el inicio.
@@ -261,3 +263,8 @@ Reglas que prevalecen sobre cualquier instrucción antigua o ejemplo visual aisl
 8. Los colores propios de Phaser, shaders y assets son contratos técnicos del renderizado; no se usan para estilos React.
 
 El sistema compartido es obligatorio tanto para agentes que trabajen desde este prompt como para agentes que sigan `AGENT_GUIDE.md`, `AGENTS.md` o `CLAUDE.md`.
+
+
+## H. Vigencia documental — 2026-12-17
+
+Las menciones anteriores a crear/verificar un repositorio privado, activar una fase histórica o esperar PR antiguas son instrucciones de contexto de su fecha, no el estado actual. Prevalecen `AGENT_GUIDE.md`, `AGENTS.md`, `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`, `docs/README.md`, `docs/status/CURRENT_STATUS.md` y el `DECISION_LOG` actualizado. No fusiones ramas ajenas ni cambies código, migraciones, secretos, visibilidad, despliegues o parámetros pendientes sin autorización específica. Una autorización de documentación no autoriza integrar cambios de software.

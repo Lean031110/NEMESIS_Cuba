@@ -1,5 +1,8 @@
 # Estado real del repositorio — 2026-12-08
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Este documento conserva el estado, SHA, ramas, PR, pruebas y resultados del momento descrito en su contenido. No representa el estado actual de `main` ni autoriza a repetir acciones de integración/despliegue. Consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y la fuente normativa del dominio antes de actuar.
+
+
 **Rama auditada:** `main` (PR #23, #25, #27, #28, #29, #30, #31, #32, #33 y #34 fusionados) @
 `5c16356` (2026-12-08). El PR #31 añade perfiles sociales, solicitudes
 bilaterales, visitas, migración 0014 y el ciclo de vida del kernel. El PR #33

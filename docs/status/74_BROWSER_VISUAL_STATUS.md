@@ -1,5 +1,8 @@
 # 74 — Verificación visual real del juego en navegador
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, cobertura, capturas y pruebas descritas corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Fecha:** 2026-12-07
 **Estado:** **VERIFICADO con navegador real** (Chromium headless + SwiftShader) sobre la pila
 completa React + Phaser 4 + Fastify + PostgreSQL. Ver `docs/status/76_E2E_BROWSER_VALIDATION.md`

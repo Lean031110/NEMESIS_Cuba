@@ -97,8 +97,8 @@ jobs:
             "Laboratorio PG18"
             "Escaneo de secretos (árbol actual)"
             "Imagen de contenedor y Compose"
-            "Actualización 0016 → 0026 · PostgreSQL 17"
-            "Actualización 0016 → 0026 · PostgreSQL 18"
+            "Actualización 0001 → 0030 · PostgreSQL 17"
+            "Actualización 0001 → 0030 · PostgreSQL 18"
           )
           deadline=$((SECONDS + 1800))
           while :; do

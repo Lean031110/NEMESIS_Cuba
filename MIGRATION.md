@@ -5,6 +5,8 @@
 **Commit de origen fijado:** `d0486920221bd44cf864a234fe33b253f5509dbd`.
 **Fecha de migración:** 2026-12-03.
 
+> **Aclaración de vigencia — 2026-12-17:** la etiqueta «privado» en los encabezados y verificaciones siguientes describe el estado observado el día de la migración (2026-12-03). En la comprobación actual, `Lean031110/NEMESIS_Cuba` es **público** y `main` es la rama predeterminada. No cambiar la visibilidad por iniciativa propia; todo el contenido debe tratarse como potencialmente público. Para el estado integrado, ver [CURRENT_STATUS](docs/status/CURRENT_STATUS.md). La evidencia de migración que sigue se conserva sin reescribir su contexto histórico.
+
 ## Alcance importado
 
 Se importó la documentación del expediente `games/nemesis-cuba/` manteniendo la estructura de carpetas y los enlaces relativos:

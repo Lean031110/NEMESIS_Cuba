@@ -1,5 +1,8 @@
 # Plan de integración de ramas — auditoría verificada
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, migraciones, checks y resultados descritos corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Fecha:** 2026-12-06
 **Base auditada:** `origin/main` = `62fd86a2` (último commit: 2026-12-04)
 **Método:** `git fetch --prune`, `git merge-base`, `git rev-list --count`, `git ls-remote refs/pull/*/head`, API pública de GitHub para metadatos de PR y `git merge-tree --write-tree` (Git ≥ 2.38) para simular cada integración y detectar conflictos reales.

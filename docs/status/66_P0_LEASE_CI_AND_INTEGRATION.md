@@ -1,5 +1,8 @@
 # P0 — Correcciones del lease, CI reproducible e integración de ramas
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, migraciones, checks y resultados descritos corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Fecha:** 2026-12-05
 **Rama:** `hardening/outbox-lease-expiry-heartbeat` (desde `hardening/outbox-durable-lease-pg17`, HEAD `47039078`)
 **Alcance:** respuesta al Issue #10 (P0) y a la revisión del PR #9.

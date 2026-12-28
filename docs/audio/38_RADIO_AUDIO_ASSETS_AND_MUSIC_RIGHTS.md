@@ -74,3 +74,8 @@ Si falla una pista, continuar con la siguiente; si falla la emisora, usar ambien
 - WIPO/OMPI, Intellectual Property and Music: https://www.wipo.int/en/web/music — distingue sincronización en producciones audiovisuales/videojuegos y licencias de ejecución/radio.
 - WIPO, Mastering the Game (capítulo de música): https://www.wipo.int/publications/en/details.jsp?id=45851 — explica licencias de sincronización y master-use para videojuegos; también describe estaciones de radio dentro de juegos. Verificar contratos de todos los titulares/territorios.
 - Cloudflare R2 Pricing: https://developers.cloudflare.com/r2/pricing/ — free tier Standard mensual, límites de operaciones, ausencia de egress, costes adicionales y retrieval en Infrequent Access.
+
+
+## 8. Biblioteca candidata de efectos procedurales
+
+Se registra [PlinkFX](https://github.com/maximilianfeix/plinkfx) como candidato para prototipos de efectos cortos. Su repositorio separa el código/reproductor bajo MIT de las definiciones de sonido y audio generado bajo CC0 1.0 (`LICENSE-SOUNDS`). No sustituye grabaciones ambientales ni música, y no se incorpora al runtime hasta comparar su bundle, mezcla, volumen y comportamiento móvil con el audio nativo de Phaser. La ficha completa está en [GITHUB_RESOURCES_2026-12-27](../research/GITHUB_RESOURCES_2026-12-27.md).

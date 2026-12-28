@@ -1,0 +1,336 @@
+openapi: 3.1.0
+info:
+  title: NÉMESIS CUBA — Misiones
+  version: 1.0.0
+  description: |
+    Contrato de definiciones, progreso y reclamo de misiones. El progreso se
+    calcula en el servidor contra hechos persistidos. Las ventanas usan
+    milisegundos epoch del servidor; `null` significa sin límite. Las rutas de
+    jugador exigen sesión y derivan el personaje del principal autenticado.
+    Las mutaciones respetan CSRF y origen permitido. Las rutas administrativas
+    exigen `ADMIN_TOKEN` y no permiten fijar el progreso de un personaje.
+servers:
+  - url: /
+paths:
+  /worlds/{worldId}/players/me/missions:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+    get:
+      summary: Lista las misiones activas con su progreso y disponibilidad
+      responses:
+        '200':
+          description: Listado de misiones del personaje autenticado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MissionProgress'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /worlds/{worldId}/players/me/missions/{missionId}/claim:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+      - $ref: '#/components/parameters/MissionId'
+    post:
+      summary: Reclama una misión completada y disponible
+      description: |
+        Idempotente por mundo, personaje y misión. Un reclamo ya pagado devuelve
+        el mismo `journalId` con `replayed: true`, aunque la ventana haya
+        caducado después del pago.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Recompensa pagada o reproducida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissionClaim'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: La misión no existe o está inactiva
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            `mission_not_completed`, `mission_not_available` o `mission_expired`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: El ledger de recompensas no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /worlds/{worldId}/admin/missions:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+    get:
+      summary: Lista todas las definiciones, incluidas las inactivas
+      security:
+        - adminToken: []
+      responses:
+        '200':
+          description: Definiciones del mundo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MissionDefinition'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /worlds/{worldId}/admin/missions/{missionId}:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+      - $ref: '#/components/parameters/MissionId'
+    put:
+      summary: Crea o reemplaza una definición de misión
+      security:
+        - adminToken: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, condition]
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                description:
+                  type: string
+                  maxLength: 500
+                condition:
+                  $ref: '#/components/schemas/MissionCondition'
+                rewardCupMinor:
+                  type: integer
+                  minimum: 0
+                  default: 0
+                active:
+                  type: boolean
+                  default: true
+                startsAtMs:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                expiresAtMs:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+      responses:
+        '200':
+          description: Definición guardada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissionDefinition'
+        '400':
+          description: Campos inválidos o `invalid_window`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-nemesis_session
+    adminToken:
+      type: http
+      scheme: bearer
+  parameters:
+    WorldId:
+      name: worldId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9-]{0,63}$'
+    MissionId:
+      name: missionId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9_-]{1,63}$'
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema:
+        type: string
+  responses:
+    Unauthenticated:
+      description: Sin sesión válida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Mundo ajeno o administrador no autorizado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    MissionCondition:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [type, min]
+          properties:
+            type:
+              const: purchase_count
+            min:
+              type: integer
+              minimum: 1
+        - type: object
+          additionalProperties: false
+          required: [type, min]
+          properties:
+            type:
+              const: siesta_count
+            min:
+              type: integer
+              minimum: 1
+        - type: object
+          additionalProperties: false
+          required: [type, min]
+          properties:
+            type:
+              const: movement_count
+            min:
+              type: integer
+              minimum: 1
+        - type: object
+          additionalProperties: false
+          required: [type, productId, min]
+          properties:
+            type:
+              const: inventory_units
+            productId:
+              type: string
+            min:
+              type: integer
+              minimum: 1
+        - type: object
+          additionalProperties: false
+          required: [type, min]
+          properties:
+            type:
+              const: food_consumption_count
+            min:
+              type: integer
+              minimum: 1
+    MissionDefinition:
+      type: object
+      required:
+        [worldId, missionId, title, description, condition, rewardCupMinor, active, version, startsAtMs, expiresAtMs]
+      properties:
+        worldId:
+          type: string
+        missionId:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        condition:
+          $ref: '#/components/schemas/MissionCondition'
+        rewardCupMinor:
+          type: integer
+          minimum: 0
+        active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+        startsAtMs:
+          type: integer
+          minimum: 0
+          nullable: true
+        expiresAtMs:
+          type: integer
+          minimum: 0
+          nullable: true
+    MissionProgress:
+      allOf:
+        - $ref: '#/components/schemas/MissionDefinition'
+        - type: object
+          required: [current, target, completed, availability, available, claimStatus, journalId]
+          properties:
+            current:
+              type: integer
+              minimum: 0
+            target:
+              type: integer
+              minimum: 1
+            completed:
+              type: boolean
+            availability:
+              type: string
+              enum: [scheduled, available, expired]
+            available:
+              type: boolean
+            claimStatus:
+              type: string
+              enum: [none, pending, paid]
+            journalId:
+              type: string
+              format: uuid
+              nullable: true
+    MissionClaim:
+      type: object
+      required: [missionId, status, rewardCupMinor, journalId, balances, replayed]
+      properties:
+        missionId:
+          type: string
+        status:
+          const: paid
+        rewardCupMinor:
+          type: integer
+          minimum: 0
+        journalId:
+          type: string
+          format: uuid
+          nullable: true
+        balances:
+          type: object
+          nullable: true
+          additionalProperties:
+            type: integer
+        replayed:
+          type: boolean
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

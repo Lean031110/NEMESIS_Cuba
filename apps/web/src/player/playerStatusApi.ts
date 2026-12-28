@@ -1,6 +1,6 @@
 import type { ApiClient, ApiResult } from '../api/client';
 import { apiClient } from '../api/defaultClient';
-import { asRecord, readBoolean, readNumber, readString } from '../api/validation';
+import { asRecord, readNumber, readString } from '../api/validation';
 
 export interface Siesta {
   readonly startedAtMs: number;
@@ -15,8 +15,6 @@ export interface LifeSnapshot {
   readonly hunger: number;
   readonly mood: string;
   readonly siesta: Siesta | null;
-  readonly timeOffsetMs: number;
-  readonly siestaWorldStartMs: number | null;
   readonly version: number;
   readonly updatedAtMs: number;
   readonly worldTimeMs: number;
@@ -41,9 +39,6 @@ export interface WorldClockView {
   readonly worldTimeMs: number;
   readonly tick: number;
   readonly tickMs: number;
-  readonly paused: boolean;
-  readonly pausedAtMs: number | null;
-  readonly pauseReason: string | null;
   readonly version: number;
 }
 
@@ -77,11 +72,6 @@ export function parseLife(body: unknown): LifeSnapshot {
     hunger: readNumber(source, 'hunger', 'life'),
     mood: readString(source, 'mood', 'life'),
     siesta: parseSiesta(source['siesta']),
-    timeOffsetMs: readNumber(source, 'timeOffsetMs', 'life'),
-    siestaWorldStartMs:
-      source['siestaWorldStartMs'] === null
-        ? null
-        : readNumber(source, 'siestaWorldStartMs', 'life'),
     version: readNumber(source, 'version', 'life'),
     updatedAtMs: readNumber(source, 'updatedAtMs', 'life'),
     worldTimeMs: readNumber(source, 'worldTimeMs', 'life'),
@@ -109,9 +99,6 @@ export function parseWorldClock(body: unknown): WorldClockView {
     worldTimeMs: readNumber(source, 'worldTimeMs', 'clock'),
     tick: readNumber(source, 'tick', 'clock'),
     tickMs: readNumber(source, 'tickMs', 'clock'),
-    paused: readBoolean(source, 'paused', 'clock'),
-    pausedAtMs: source['pausedAtMs'] === null ? null : readNumber(source, 'pausedAtMs', 'clock'),
-    pauseReason: source['pauseReason'] === null ? null : readString(source, 'pauseReason', 'clock'),
     version: readNumber(source, 'version', 'clock'),
   };
 }

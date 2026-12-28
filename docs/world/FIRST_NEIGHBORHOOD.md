@@ -1,151 +1,247 @@
 # Primer barrio jugable — Barrio Primer Encuentro
 
-**Estado:** IMPLEMENTED en `main`; selección e interacción de lugares verificadas en
-la rama `feature/first-playable-place-interactions` (PR Draft).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5ae8d7b5a4acf72fcc4d4cac2ee493620f7fb0b93c6d725a0d1dca48fc56be2a -->
+
+**Estado:** barrio `TEST_ONLY`. El movimiento por destino y la cámara de
+#110 están en `main` desde `30b8731`; #114 incorporó el reloj continuo.
+La revisión del renderizador se valida por separado.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 **Naturaleza:** barrio ficticio de La Habana para el vertical slice. No es un
-mapa real, no usa geometrías oficiales y no representa producción.
+mapa real, no usa geometrías oficiales y no representa producción. `GEO-001`
+sigue pendiente y el barrio no se convierte en mapa productivo.
 
 ## Qué incluye
 
-- Geometría autoritativa en `packages/domain/src/neighborhood.ts`:
-  dimensiones, aparición, obstáculos y velocidad.
-- Siete lugares con identidad, descripción y destino dentro del teléfono:
-  bodega, consultorio, escuela, parque, mercado, casa de barrio y delegación.
-- Colisiones y movimiento siguen calculándose en el servidor con
-  `moveWithinZone`; el cliente solo dibuja y envía intenciones.
+- Geometría autoritativa en `packages/domain/src/neighborhood.ts`: dimensiones,
+  aparición, obstáculos, velocidad `TEST_ONLY` y siete lugares con identidad,
+  radio y app de destino.
 - Escena Phaser `apps/web/src/game/NeighborhoodScene.ts` con calles, edificios,
-  marcadores, etiquetas y seis NPC `TEST_ONLY` con nombre y actividad visible.
-- HUD con barrio, hora local, energía/hambre y posición autoritativa.
-- La app Mundo lista los lugares y abre la app correspondiente sin crear tablas
-  de instituciones ni canales artificiales.
-- Los siete marcadores de la escena son interactivos y llevan a la app de su
-  lugar solo cuando la posición confirmada está dentro del radio.
+  marcadores y seis NPC `TEST_ONLY`.
+- HUD con barrio, hora local, energía/saciedad, posición autoritativa, estado del
+  destino y controles de cámara.
+- El teléfono conserva la lista accesible de lugares, «Elegir» y «Caminar hasta
+  aquí»; las apps y botones HTML no generan órdenes de movimiento.
 
-## API
+## Contratos de movimiento
 
-`GET /worlds/:worldId/neighborhood`
+<!-- coderabbit-ai-generated:v1 -->
 
-- Exige sesión válida y mundo autorizado.
-- Devuelve `id`, `name`, `municipality`, `testOnly`, dimensiones, aparición,
-  obstáculos y lugares.
-- `Cache-Control: private, max-age=60`.
-- No acepta coordenadas del cliente.
+<!-- coderabbit-ai-generated-section:v1:7c13d8c45bcfddee478f3803bd0322c89bdf86afff3b123310a3c86313acd0b8 -->
 
-`GET /worlds/:worldId/npcs` devuelve solo la proyección pública de los NPC
-activos y visibles: nombre, lugar, posición, actividad y rutina. No expone
-estado interno, memoria, objetivos ni percepciones.
+El contrato cardinal P2 sigue disponible para WASD/flechas. El mecanismo
+principal es el destino (NC-103), versionado en
+`0031_player_destination_route.sql`. La referencia temporal sigue
+`0032_continuous_world_clock.sql`.
 
-## Destinos de los lugares
 
-| Lugar | App | Motivo |
-|---|---|---|
-| Bodega La Esquina | Economía | Compras y canasta |
-| Consultorio 28 | Perfil | Estado del personaje |
-| Escuela República | Misiones | Tareas de la comunidad |
-| Parque Central | Gente | Encuentro social |
-| Mercado Agropecuario | Economía | Mercado estatal |
-| Casa de Barrio | Chat | Conversaciones |
-| Delegación Municipal | Perfil | Avisos y trámites (sin publicación oficial todavía) |
+<!-- /coderabbit-ai-generated:v1 -->
 
-## Selección e interacción con lugares
+### `GET /worlds/:worldId/players/me/position`
 
-El jugador puede seleccionar cualquiera de los siete lugares desde la escena
-Phaser o desde la lista del teléfono. La selección no cambia la posición ni
-abre nada por sí sola.
+- Crea el estado en el aparición si falta.
+- Si hay una ruta activa, **avanza la ruta según el reloj del servidor** y
+  devuelve la posición confirmada con `route` (o `null`).
+- Cabeceras `ETag`, `Cache-Control: no-store`.
 
-- **Marcadores interactivos.** `NeighborhoodScene` crea una zona sensible por
-  lugar con `FIRST_NEIGHBORHOOD.places`: mismo id, mismas coordenadas y mismo
-  radio que valida el servidor. `pilotNeighborhoodScene()` falla si el contenido
-  de la escena deja de coincidir con el dominio, así que no existe un segundo
-  catálogo de coordenadas. El marcador seleccionado se resalta y, cuando el
-  jugador está dentro del radio, cambia al color de disponible.
-- **Proximidad autoritativa.** `apps/web/src/game/placeInteraction.ts` calcula
-  la distancia al lugar y el lugar actual con la última posición **confirmada**
-  por el servidor. El borde exacto del radio cuenta como dentro. Si dos lugares
-  se solapan gana el más cercano y un empate se resuelve por id.
-- **Una sola fuente de posición.** `WorldApp` guarda la posición confirmada en
-  un único estado: el resumen del teléfono, el HUD, el lugar actual y la
-  proximidad leen de ahí. Ya no existe un segundo estado con la posición de la
-  carga inicial. La lectura de `/players/me/position` y cada movimiento pasan
-  por `acceptConfirmedPosition`, que descarta respuestas con versión o secuencia
-  anterior.
-- **Conflictos en orden.** `AuthoritativeMovementClient` acepta el estado que
-  devuelve el servidor antes de notificar un conflicto, así que `onConflict`
-  entrega la posición vigente, nunca una respuesta reordenada más antigua.
-  `GameView` aplica la misma regla con `isNewerState` antes de actualizar el HUD
-  o avisar al padre. Hay una prueba de regresión para este caso en
-  `movementClient.test.ts`.
-- **Destino visible.** El panel muestra «Te lleva a …» con la app canónica del
-  lugar, además de la etiqueta de acción, para que el jugador sepa qué abre la
-  acción antes de habilitarla.
-- **Navegación contextual.** Fuera del radio se muestra el lugar seleccionado,
-  el aviso de que hay que acercarse y la acción deshabilitada. Dentro del radio
-  se muestra la etiqueta real del lugar y la acción se habilita. La acción llama
-  a `WorldApp.onNavigate` con el `app` canónico del lugar; no hay aplicaciones
-  duplicadas.
-- **Nada de teletransporte.** El cliente solo envía intenciones de movimiento.
-  Ni la selección ni la interfaz modifican la posición.
+### `POST /worlds/:worldId/players/me/movement/destination`
 
-| Lugar | `app` de destino |
-|---|---|
-| Bodega La Esquina | `economy` |
-| Consultorio 28 | `profile` |
-| Escuela República | `missions` |
-| Parque Central | `social` |
-| Mercado Agropecuario | `economy` |
-| Casa de Barrio | `chat` |
-| Delegación Municipal | `profile` |
+- Cabeceras obligatorias: `Authorization`, `If-Match: "<versión>"` e
+  `Idempotency-Key` (8–128 caracteres seguros).
+- Cuerpo: `{ "destination": { "x": entero, "y": entero }, "sequence": n }`.
+  No acepta velocidad, tiempo, ruta ni posición final del cliente.
+- El servidor valida mundo, principal, versión, secuencia, idempotencia, que el
+  destino esté dentro del mapa y fuera de edificios, y calcula la ruta canónica
+  con `findPath()` del dominio.
+- Responde `200` con la posición confirmada y `route`:
+  `routeId` UUID estable, `status` (`active`, `arrived`, `cancelled`,
+  `replaced`), `destination`, `path`, `routeLength`, `travelled`, `remaining`,
+  `startedAtMs`, `updatedAtMs`, `arrivedAtMs`.
+- Un destino nuevo marca la ruta anterior como `replaced` y crea la nueva en la
+  misma transacción bajo `FOR UPDATE`; el índice único parcial impide dos rutas
+  activas por personaje.
+- Errores: `400` cuerpo/cabeceras inválidas, `401/403`, `409` secuencia o
+  idempotencia, `412` versión obsoleta, `422 invalid_move` con `blocked` o
+  `out_of_bounds`.
 
-## Qué es autoritativo y qué no
+### `POST /worlds/:worldId/players/me/movement` (cardinal heredado)
 
-- **Autoritativo (servidor):** posición, colisiones, energía, tiempo del mundo,
-  catálogo de lugares (id, nombre, coordenadas, radio, `app` y etiqueta de
-  acción).
-- **Derivado en el cliente:** qué lugar está seleccionado, cuál es el lugar
-  actual según la última posición confirmada y si la acción está habilitada.
-  Son proyecciones de estado del servidor, no decisiones de dominio.
+- Cuerpo `{ "direction": north|south|east|west, "sequence": n }`.
+- Cancela atómicamente una ruta activa y calcula el paso con `moveWithinZone`
+  y el tiempo del servidor. Se conserva la idempotencia y el control de versión
+  y secuencia del contrato P2.
 
-## Límites explícitos
+### `POST /worlds/:worldId/players/me/movement/destination/cancel`
 
-- No hay interiores, compra desde el mapa ni mapa nacional.
-- Los NPC son simulados por el servidor; no hay economía, combate ni diálogo
-  libre con ellos todavía.
-- La delegación no publica avisos oficiales: falta el publicador administrativo
-  y el modelo de membresías/instituciones.
-- Los lugares son contenido ficticio y `testOnly`; los parámetros geográficos
-  productivos siguen pendientes (`GEO-001`).
-- No se crean canales de chat por cada lugar. La Casa de Barrio abre el chat
-  existente; los demás lugares usan la app ya implementada.
+- Cuerpo `{ "sequence": n }`; mismas cabeceras. Congela la ruta en el instante
+  del servidor y la marca `cancelled`. No mueve al personaje después.
+
+## Separación de estados y autoridad
+
+- **Ruta previsualizada por el cliente:** `routePlan.ts` puede dibujar una
+  propuesta con `findPath`; no confirma posición ni llegada.
+- **Intención de movimiento enviada:** `movementClient.ts` / `httpMovementApi.ts`
+  envían destino o dirección con versión, secuencia y clave; nunca una
+  coordenada de posición final, velocidad ni tiempo.
+- **Paso validado por el servidor:** en cardinal, `moveWithinZone`; en destino,
+  el servidor calcula la ruta completa canónica y su avance.
+- **Posición confirmada:** solo la respuesta del servidor (`x`, `y`, `version`,
+  `sequence`, `updatedAtMs`) actualiza la escena y el HUD.
+- **Ruta autoritativa y persistente:** `player_movement_route` guarda ruta,
+  destino, estado, distancia recorrida y tiempos. Sobrevive recarga, reconexión
+  y reinicio del proceso. Su avance se deriva de `startedAtMs` y del reloj del
+  servidor; consultar dos veces el mismo instante no duplica avance.
+- **Llegada confirmada:** el servidor marca `arrived` cuando `travelled` alcanza
+  `routeLength`; el cliente solo muestra «Llegaste al destino».
+
+No se afirma que el contrato cardinal valide una ruta completa de forma atómica:
+la ruta completa se valida y persiste en el nuevo contrato de destino. El
+cliente consulta el avance aproximadamente dos veces por segundo mientras hay
+una ruta activa (no por frame ni por píxel).
+
+## Progreso y atascos
+
+`routePlan.ts` conserva la identidad estable del destino (`identity`). Un
+recálculo desde otra posición cambia la firma de la ruta, pero **no reinicia**
+el contador de estancamientos ni el mejor resto conocido. `routeRemaining`
+proyecta la posición sobre el segmento de ruta; una ruta que rodea un edificio
+sigue contando como avance y una oscilación sin reducir el resto real termina
+bloqueada. `destinationTick()` ya no estima el paso con la hora del navegador:
+la previsualización usa el paso continuo nominal y el servidor es la autoridad
+sobre el desplazamiento permitido. En el contrato de destino, el servidor
+calcula la posición con su propio reloj, incluso tras latencia, pestaña
+suspendida o reinicio.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0cfa010579d14aeb62bb48a65f1f934a03803976c40251796e302f7bb5b575b4 -->
+
+## Descanso y movimiento (NC-102)
+
+`LifeStore.startSiesta` y las dos órdenes de movimiento comparten un bloqueo
+de transacción PostgreSQL por mundo y jugador. Una ruta activa impide iniciar
+el descanso (`409 movement_active`): llegar y consultar la posición, o cancelar
+primero. Durante la ventana de descanso el servidor rechaza nuevas órdenes
+con `422 invalid_move`, motivo `resting`, sin consumir secuencia. La repetición
+de una orden ya aceptada conserva su respuesta idempotente. No cambia el esquema.
+
+La escena mantiene el mapa, consultas y reloj visibles bajo una tarjeta con
+progreso. El contador usa la ventana de la API y el reloj local solo como
+orientación; un desfase del dispositivo puede alterar la cuenta visible.
+Al agotarse, muestra «Confirmando…» hasta recibir la vida actualizada. Solo
+esa respuesta habilita el movimiento y actualiza la energía. Cambiar de
+aplicación sin red conserva la referencia monotónica de la hora mundial.
+
+Reproducir con `npm run test:game` y `npm run test:pg-p2` tras compilar.
+En Mundo, descansar, abrir Chat y regresar sin red. Probar teclado y toque,
+esperar el final y reconectar: la posición debe ser idéntica y debe
+desaparecer el panel al confirmar.
+
+## Cámara (NC-105)
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+- **Seguimiento predeterminado** con `startFollow` y amortiguación 0,14; con
+  movimiento reducido el encuadre es inmediato.
+- **Modo libre:** botón «Cámara libre»; detiene el seguimiento y un arrastre
+  (un dedo en táctil o ratón en escritorio) desplaza la cámara sin mover al
+  personaje. «Seguir personaje» / «Volver al seguimiento» recentra.
+- **Zoom gradual** con rueda del ratón, pellizco de dos dedos y botones −/+;
+  límites 1×–3×. El zoom solo cambia presentación; no altera velocidad,
+  colisiones, radios ni autoridad del servidor.
+- **Gestos:** toque/clic breve fija destino; un arrastre que supera 8 px CSS o
+  un pellizco nunca fija destino. Los controles HTML no llegan a Phaser.
+- **Límites:** la cámara libre se acota al tamaño del mapa con el zoom actual.
+- **Coordenadas:** Phaser convierte pantalla → mundo con zoom y scroll vigentes;
+  el radio táctil de marcadores se divide por el zoom efectivo.
+- El nivel/zoom se recuerda al abrir y cerrar el teléfono; el modo de cámara es
+  preferencia local del dispositivo.
+
+## Objetivos táctiles y accesibilidad
+
+- No existe cruceta ni joystick permanente (`.touch-controls` retirado).
+- Los marcadores tienen acierto de 44 px CSS convertido a mundo según zoom.
+- Botones de cámara y lista de lugares cumplen el mínimo de 44 px; en móvil los
+  controles de cámara usan el token de objetivo táctil grande.
+- WASD y flechas siguen disponibles como alternativa de teclado sobre el mismo
+  controlador. La lista accesible conserva selección y «Caminar hasta aquí».
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7498c5db11da51b58b76da53ec9ec8e3bc4d6dacaf5c945d4228827e46187ad7 -->
+
+## Cliente Phaser y ciclo de vida
+
+1. `PhoneShell` conserva una instancia de `WorldApp` desde la primera entrada
+   a Mundo. `GameView` se importa en diferido bajo Suspense y el límite de
+   errores compartido. El HUD es DOM; el zoom solo transforma la cámara.
+   Al ocultarse Mundo se omiten las actualizaciones de escena y las entradas.
+   Al desmontar se destruyen juego y cliente. El reloj del servidor no depende
+   del bucle de Phaser.
+2. `territory/playableScenes.ts` verifica formato, hash y escenas del paquete
+   generado. `pilotScene.ts` coteja límites, obstáculos y lugares con el dominio.
+   El paquete incluye únicamente `barrio-primer-encuentro`, de 24 000 × 16 000
+   miliunidades a 0,04 px por unidad. Se carga el paquete completo; no hay
+   streaming entre municipios ni contrato de transferencia de jugador entre zonas.
+3. `drawTerritoryScene.ts` pinta las superficies (0–3). La guía de ruta y
+   los indicadores de suelo van encima. Fachadas, objetos y actores comparten
+   una banda de profundidad por apoyo vertical desde 4 hasta antes de 9. Los
+   marcadores de lugar quedan por encima. La decoración no altera colisiones.
+4. `actor.ts` genera atlas de prueba de 20 × 32 px por celda. Cada camiseta
+   reutiliza una textura con cuatro filas de orientación y tres poses por fila.
+   El pivote es el centro inferior. `presentation.ts` usa reposo y paso
+   alterno sin alterar la posición; con movimiento reducido salta a la
+   confirmación sin alternar pasos. Los NPC reciben posiciones discretas y
+   muestran nombre/actividad al seleccionarlos. Falta arte aprobado para poses
+   de interacción, asiento y sueño, vehículos móviles e interiores.
+5. El servidor devuelve la ruta completa. El cliente dibuja solo el resto,
+   diferencia petición de aceptación e interpola distancia sobre esa misma
+   ruta con `positionAlongRoute`. Un cambio de ruta o corrección sin tramo
+   compartido adopta el snapshot confirmado. El HUD y la proximidad no usan
+   la interpolación. La cámara libre usa los límites nativos de Phaser,
+   relativos al centro con zoom.
+6. `worldClock.ts` proyecta la lectura de la API en el reloj monotónico local
+   para mostrar la hora de La Habana. Al volver a Mundo, recuperar visibilidad
+   o conexión se solicitan lecturas nuevas. El cliente limita la espera HTTP
+   con el tiempo de espera compartido y no persiste posiciones locales.
+
+### Diagnóstico
+
+Ejecutar `npm run test -w @nemesis/web`, `npm run build` y `npm run test:e2e`
+con los requisitos de la guía local. En Mundo, inspeccionar
+`document.querySelector('.game-canvas canvas').dataset`: `sceneFps` mide
+actualizaciones de escena por segundo y `actors` cuenta jugador y vecinos.
+No son fotogramas presentados por la GPU ni consumo de batería.
+En Chromium 158 de escritorio virtual (1280 × 720, canvas 960 × 640), una
+prueba sintética de dibujo en el barrio, tras 1,5 s de calentamiento, midió
+300 intervalos en 5009,3 ms con 50 actores y 299 en 4992,3 ms con 100.
+El p95 de intervalo fue de 17,3 y 17,2 ms respectivamente. No incluye IA,
+red ni simulación de esos actores y no acredita dispositivos físicos.
 
 ## Pruebas
 
-- `packages/domain/src/neighborhood.test.ts`: aparición libre, lugares fuera de
-  edificios y rutas peatonales.
-- `services/api/src/app.test.ts`: sesión obligatoria y contrato del barrio.
-- `tools/npc-lab/run.mjs`: seis NPC, rutinas, idempotencia, dos workers,
-  reinicio, aislamiento de mundos y dead-letter.
-- `apps/web/src/game/placeInteraction.test.ts`: resolución del lugar por
-  posición confirmada, fuera del radio, borde exacto, dos lugares próximos,
-  selección determinista, posición nula, respuestas antiguas descartadas y
-  selección/limpieza del lugar.
-- `apps/web/src/game/movementClient.test.ts`: una respuesta de movimiento
-  anterior no reemplaza la posición confirmada más nueva; un conflicto con una
-  posición antigua tampoco reemplaza la confirmada y `onConflict` recibe la
-  vigente.
-- `tools/e2e/run.mjs` con navegador real, sin simular coordenadas:
-  - en los cinco tamaños (360×640, 390×844, 768×1024, 1280×720 y 1366×768) se
-    pulsa el marcador de los **siete** lugares en la escena Phaser y se
-    comprueban su nombre, la app de destino y que fuera del radio la acción
-    está deshabilitada;
-  - con la bodega seleccionada se camina por la calle con las teclas, se
-    comprueba «Puedes interactuar», el lugar actual y el HUD, se aleja y se
-    comprueba que vuelve a deshabilitarse, y se abre Economía con la acción;
-  - en los tamaños de móvil hay toque real sobre el marcador; seleccionar un
-    vecino no borra el lugar elegido y el control táctil sigue confirmando el
-    movimiento con el servidor;
-  - la auditoría axe (WCAG 2.1/2.2 AA) corre también con el jugador dentro del
-    radio del lugar.
 
-**Estado:** IMPLEMENTED. El recorrido E2E completo se ejecutó en las cinco
-resoluciones en esta máquina, con PostgreSQL 17 y Chromium reales. Consulta la PR
-para los artefactos de la última ejecución.
+<!-- /coderabbit-ai-generated:v1 -->
+- `packages/domain/src/movement.test.ts`: movimiento cardinal y zona.
+- `apps/web/src/game/routePlan.test.ts`: identidad estable, recálculo sin
+  reinicio, oscilación, replan tras obstáculo, rechazo, rodeo legítimo, cambio
+  de destino con intención pendiente y paso seguro independiente del reloj.
+- `apps/web/src/game/cameraView.test.ts`: zoom gradual, rueda, pellizco,
+  límites de cámara, umbral de arrastre y memoria.
+- `tools/p2-movement/run.mjs`: PostgreSQL 17/18 reales; migración `0031`,
+  destino, ruta persistente, llegada, idempotencia, concurrencia, sustitución
+  atómica, cancelación, paso manual y recuperación en proceso nuevo.
+- `tools/e2e/run.mjs`: cinco viewports con Chromium y PostgreSQL 17 reales,
+  toque real en móvil, ausencia de cruceta, controles HTML sin movimiento,
+  destino por toque/clic, rodeo del mercado, cámara libre/rueda/arrastre, zoom
+  máximo, movimiento reducido y auditoría axe.
+- **Pendiente de verificación física:** prueba manual en dispositivo táctil
+  real de prestaciones modestas (Chromium no la sustituye).
+
+**Limitación:** la prueba manual en hardware real y la aprobación de parámetros
+`TEST_ONLY` (velocidad, celda, radios, límites) siguen pendientes. La
+transferencia al mapa productivo depende de `GEO-001` y del registro 44.

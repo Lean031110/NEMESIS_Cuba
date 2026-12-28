@@ -259,13 +259,10 @@ export function PlayerStatusPanel({
                   <span className="player-status__clock-date">
                     {formatHavanaDate(status.clock.data.worldTimeMs)}
                   </span>
-                  <Badge tone={status.clock.data.paused ? 'warning' : 'success'}>
-                    {status.clock.data.paused ? 'Pausado' : 'En marcha'}
-                  </Badge>
                 </div>
-                {status.clock.data.paused && status.clock.data.pauseReason !== null && (
-                  <p className="nc-field__hint">Motivo: {status.clock.data.pauseReason}</p>
-                )}
+                <p className="nc-field__hint">
+                  El mundo no se pausa: el tiempo sigue aunque cierres la pestaña o descanses.
+                </p>
               </>
             ) : (
               <SectionFailure

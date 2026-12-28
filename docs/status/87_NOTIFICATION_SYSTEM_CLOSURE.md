@@ -1,5 +1,8 @@
 # Cierre del sistema integral de notificaciones — 2026-12-09
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, cobertura, capturas y pruebas descritas corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Rama:** `feature/notification-system-completion` (PR #39, Ready for review).
 **Base:** `main` @ `38f53d2`; `main` actual integrado: `cf2d85c`.
 **Integración:** HEAD de la PR #38 @ `516330d` (`feature/two-player-phone-experience`).

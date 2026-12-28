@@ -1,0 +1,9 @@
+# Archivo histórico — `dependabot/npm_and_yarn/vitest-5.1.2`
+
+- SHA de la rama: `236bed4`
+- Fecha del último commit: 2026-12-13
+- PR: #83 (open)
+
+## Archivos presentes en la rama y ausentes en main
+
+La rama no contiene archivos ausentes en `main`.

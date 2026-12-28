@@ -1,5 +1,8 @@
 # Secuencia definitiva de migraciones y plan de integración — 2026-12-11
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Este documento conserva el estado, SHA, ramas, PR, pruebas y resultados del momento descrito en su contenido. No representa el estado actual de `main` ni autoriza a repetir acciones de integración/despliegue. Consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y la fuente normativa del dominio antes de actuar.
+
+
 ## 0.1 Ejecución real (2026-12-11)
 
 - PR #39 fusionada con el SHA esperado `0b24db6e150cd3dafd48b9dc5fa24427d546edfa`.

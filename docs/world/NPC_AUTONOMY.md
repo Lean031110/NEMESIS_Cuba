@@ -1,6 +1,8 @@
 # Autonomía NPC y barrio jugable
 
 **Estado:** IMPLEMENTED + VERIFIED (2026-12-09)
+
+> **Evidencia fechada:** los SHA, rama, pruebas y artefactos que siguen corresponden al corte indicado. No atribuirlos automáticamente al HEAD actual ni asumir que la población nacional agregada está integrada. Consulta `docs/status/CURRENT_STATUS.md` para el estado vigente.
 **Rama:** `feature/notification-system-completion`
 **Base:** `main` @ `38f53d2`; `main` actual integrado: `cf2d85c`
 **Evidencia:** `tools/npc-lab/run.mjs` (16 pruebas PostgreSQL, incluidas

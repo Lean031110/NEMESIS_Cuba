@@ -107,13 +107,15 @@ El libro contable y los contratos son fuentes persistentes de verdad. Los caché
 
 ## 9. Resiliencia del cliente y medios
 
+La máquina de estados, los límites offline y la recuperación se rigen por `docs/ux/39_LOADING_CONNECTIVITY_AND_ERROR_FALLBACKS.md`; el HUD/teléfono/overlays por doc 47. Los estados de carga deben reflejar operaciones reales, no una secuencia decorativa.
+
 El cliente debe implementar estados BOOT, COMPATIBILITY, ASSETS, AUTH, CONNECT, SYNC, READY, DEGRADED, MAINTENANCE y FATAL, con pantallas descritas en docs/ux/39. WebSocket usa reconexión con backoff/jitter y fallback HTTP de lectura; operaciones críticas nunca se confirman desde caché. Los errores se notifican como incidentes saneados al Dashboard.
 
 El audio no se transmite a través del proceso de simulación. Los efectos y música local usan assets empaquetados/cacheados; la radio futura envía metadatos de estación y playlist, mientras el cliente descarga pistas desde CDN/R2 según docs/audio/38.
 
 ## 10. Hosting web y staging
 
-El portal y cliente React/Phaser estáticos se despliegan en Cloudflare Pages con GitHub integration y previews por PR. El backend persistente, PostgreSQL, scheduler y WebSocket se alojan aparte. La conexión solo se configura en el repositorio privado independiente y requiere autorización del propietario. El proyecto no se despliega hasta existir repositorio de juego independiente, aplicación construible, backend de staging y secretos separados.
+El portal y cliente React/Vite/Phaser estáticos usan como ruta elegida **Cloudflare Workers Builds + Workers Static Assets + Worker Previews** (NC-072). GitHub Actions es la CI independiente. El backend persistente, PostgreSQL, scheduler y WebSocket se alojan aparte; Workers Static Assets no sustituye al backend MMO. El repositorio `Lean031110/NEMESIS_Cuba` es público en el corte 2026-12-17; cada preview debe usar datos sintéticos y secretos separados. No afirmar que una preview exista sin URL/ejecución verificable. Estado operativo: `docs/status/CURRENT_STATUS.md` y `docs/operations/CLOUDFLARE_DEPLOYMENT.md`.
 
 ## 11. Instituciones bancarias
 
