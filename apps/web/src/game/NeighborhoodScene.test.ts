@@ -1,7 +1,11 @@
 import { expect, it, vi } from 'vitest';
 import type { AuthoritativeMovementClient } from './movementClient';
 import type { DoorInfo } from './interiors/interiorTemplates';
-import { NeighborhoodScene, isSelectedDoorInReach } from './NeighborhoodScene';
+import {
+  NeighborhoodScene,
+  entryDoorStillInReach,
+  isSelectedDoorInReach,
+} from './NeighborhoodScene';
 
 vi.mock('phaser', () => ({
   default: {
@@ -163,4 +167,48 @@ it('la puerta seleccionada debe seguir al alcance tras liquidar el movimiento', 
   const other: DoorInfo = { ...door, buildingId: 'otra', x: 5_040, y: 4_000 };
   expect(isSelectedDoorInReach([door, other], door, 5_040, 4_000)).toBe(false);
   expect(isSelectedDoorInReach([door], null, 5_040, 4_000)).toBe(true);
+});
+
+it('la puerta capturada se valida aunque la proximidad mutable se haya borrado', () => {
+  const door: DoorInfo = {
+    buildingId: 'edificio-bodega',
+    archetype: 'bodega',
+    templateId: 'bodega',
+    label: 'Bodega',
+    x: 5_000,
+    y: 4_000,
+    depth: 20,
+  };
+  // La proximidad quedó en null y la posición confirmada fuera del radio: una
+  // proximidad borrada no autoriza a abrir la puerta capturada.
+  expect(entryDoorStillInReach([door], door, null, 5_040, 4_000)).toBe(false);
+  // La misma puerta capturada sigue al alcance: la entrada es válida.
+  expect(entryDoorStillInReach([door], door, null, 5_000, 4_010)).toBe(true);
+  // La proximidad mutable no sustituye a la puerta capturada.
+  const other: DoorInfo = { ...door, buildingId: 'otra', x: 5_040, y: 4_000 };
+  expect(entryDoorStillInReach([door, other], door, other, 5_040, 4_000)).toBe(false);
+  // Sin puerta solicitada no hay entrada que validar.
+  expect(entryDoorStillInReach([door], null, null, 5_040, 4_000)).toBe(true);
+});
+
+it('la barrera usa la puerta capturada y no la proximidad borrada', async () => {
+  const client = {
+    state: { x: 2_000, y: 2_000, route: null },
+    hasPendingWork: false,
+    settleForInteriorEntry: vi.fn(async () => true),
+  };
+  const scene = new NeighborhoodScene(client as unknown as AuthoritativeMovementClient);
+  const door: DoorInfo = {
+    buildingId: 'edificio-bodega',
+    archetype: 'bodega',
+    templateId: 'bodega',
+    label: 'Bodega',
+    x: 5_000,
+    y: 4_000,
+    depth: 20,
+  };
+  // La puerta capturada no está registrada en la escena: no se puede confirmar
+  // su alcance y la entrada se rechaza. Sin capturarla, `#nearDoor` es null y
+  // la barrera antigua habría devuelto true.
+  await expect(scene.cancelActiveRoute(door)).resolves.toBe(false);
 });

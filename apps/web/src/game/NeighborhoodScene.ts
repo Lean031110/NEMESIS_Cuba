@@ -167,6 +167,24 @@ export function isSelectedDoorInReach(
   return found !== null && found.buildingId === selected.buildingId;
 }
 
+/**
+ * Valida la puerta capturada al pedir la entrada contra la posición confirmada
+ * final. Si se pidió una puerta, se valida esa misma puerta aunque la
+ * proximidad mutable se haya borrado; una proximidad borrada no prueba nada.
+ * Sin puerta capturada ni cercana no hay entrada que validar.
+ */
+export function entryDoorStillInReach(
+  doors: readonly DoorInfo[],
+  captured: DoorInfo | null,
+  fallback: DoorInfo | null,
+  x: number,
+  y: number,
+): boolean {
+  const selected = captured ?? fallback;
+  if (selected === null) return true;
+  return isSelectedDoorInReach(doors, selected, x, y);
+}
+
 export class NeighborhoodScene extends Phaser.Scene {
   readonly #client: AuthoritativeMovementClient;
   readonly #isActive: () => boolean;
@@ -890,9 +908,9 @@ export class NeighborhoodScene extends Phaser.Scene {
    * confirma con el servidor que no queda una ruta activa. Devuelve `true`
    * solo entonces. Las llamadas concurrentes se encadenan en orden.
    */
-  cancelActiveRoute(): Promise<boolean> {
+  cancelActiveRoute(door?: DoorInfo): Promise<boolean> {
     this.#interiorEntryPending = true;
-    const run = this.#cancelChain.then(() => this.#settleRouteForInterior());
+    const run = this.#cancelChain.then(() => this.#settleRouteForInterior(door));
     this.#cancelChain = run.then(
       () => true,
       () => true,
@@ -900,7 +918,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     return run;
   }
 
-  async #settleRouteForInterior(): Promise<boolean> {
+  async #settleRouteForInterior(capturedDoor?: DoorInfo): Promise<boolean> {
     const settled = await this.#client.settleForInteriorEntry();
     const state = this.#client.state;
     const route = state?.route;
@@ -908,11 +926,18 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (!settled) return false;
     // La barrera pudo confirmar una posición fuera del radio de la puerta
     // seleccionada (por ejemplo un paso hacia fuera ya en vuelo): no se entra.
+    // Se valida la puerta capturada al pedir la entrada, no la proximidad
+    // mutable, que puede haberse borrado con la nueva posición.
     if (
       state !== undefined &&
       state !== null &&
-      this.#nearDoor !== null &&
-      !isSelectedDoorInReach(this.#doors, this.#nearDoor, state.x * SCALE, state.y * SCALE)
+      !entryDoorStillInReach(
+        this.#doors,
+        capturedDoor ?? null,
+        this.#nearDoor,
+        state.x * SCALE,
+        state.y * SCALE,
+      )
     ) {
       this.#updateDoor(state.x * SCALE, state.y * SCALE);
       return false;
