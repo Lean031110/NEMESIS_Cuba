@@ -12,7 +12,7 @@
 
 <!-- coderabbit-ai-generated-section:v1:855e2d6341be2459fb205d47102990e2a14e25a5d0b32d92e8e7fa88ccbc9d34 -->
 
-**Corte de documentación: 2026-12-18.** El HEAD de `main` inspeccionado es `a3e5bfd620990c62e1eed821e628b66f948f8b6e`; el repositorio es público y usa `main` como rama predeterminada. El estado integrado vigente, las funciones parciales y los límites pendientes están en [CURRENT_STATUS](docs/status/CURRENT_STATUS.md). La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). NC-101–NC-105 siguen especificadas, pero la implementación heredada de pausa/offset temporal y movimiento cardinal aún no ha sido sustituida.
+**Corte de documentación: 2026-12-28.** El HEAD de `main` verificado para esta reconciliación es `5231271225940fcfb7a8d44c6303805a67d84cde`; el repositorio es público y usa `main` como rama predeterminada. La secuencia integrada contiene las migraciones `0001`–`0032`, incluidas `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`. NC-101/NC-102 y el movimiento por destino ya no deben describirse como simples especificaciones pendientes: consulta [CURRENT_STATUS](docs/status/CURRENT_STATUS.md) para separar lo integrado y probado de la fase 2 y otras funciones que siguen en PR. La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).
 
 <!-- /coderabbit-ai-generated:v1 -->
 
