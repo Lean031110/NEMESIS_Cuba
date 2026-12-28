@@ -27,10 +27,8 @@
 | [#148](https://github.com/Lean031110/NEMESIS_Cuba/pull/148) | `docs/ai-agent-mcp-asset-tools-2026-12-27` | `39c02786` | Abierta · `behind` | Herramientas MCP de desarrollo | Se integra el documento MCP adaptado. La PR sigue abierta. |
 | [#140](https://github.com/Lean031110/NEMESIS_Cuba/pull/140) | `docs/ai-native-intelligence-no-llm-2026-12-25` | `cab56a03` | Draft · `behind` | AI-001 y conversación NPC | Se integra la arquitectura AI-001 y la conversación NPC; la implementación sigue fuera de `main` (#142). La PR #140 sigue abierta. |
 | [#154](https://github.com/Lean031110/NEMESIS_Cuba/pull/154) | `automation/guardian/main/g-docs-web-build-prerequisite` | `e317831a` | Draft · `behind` | Aclaración del build web | Se refleja la dependencia de build en AGENTS/README; la PR sigue abierta. |
-| [#156](https://github.com/Lean031110/NEMESIS_Cuba/pull/156) | `docs/reconciliation-2026-12-28` | `c013d94f` | Draft · `blocked` mientras corre CI | Reconciliación documental + verificador de enlaces | Esta es la PR de la auditoría; no modifica código de producto ni PR funcionales. |
+| [#156](https://github.com/Lean031110/NEMESIS_Cuba/pull/156) | `docs/reconciliation-2026-12-28` | `ab0cb27d` | Draft · CI en ejecución | Reconciliación documental + verificador de enlaces | Esta es la PR de la auditoría; incluye validación documental automatizada, sin código de producto ni cambios a PR funcionales. |
 | [#111](https://github.com/Lean031110/NEMESIS_Cuba/pull/111) | `docs/reconcile-main-head-2026-12-18` | `d0d27d16` | Draft | Reconciliación de HEAD anterior | Superada por esta auditoría; no se integra. |
-
-| [#156](https://github.com/Lean031110/NEMESIS_Cuba/pull/156) | `docs/reconciliation-2026-12-28` | `c013d94f` | `main` | Draft · `blocked` mientras completa checks | Reconciliación documental de este informe | Alcance documental + verificador automatizado; no contiene código de producto. |
 
 ## 3. PR de geografía e interiores (todas fuera de `main`)
 
