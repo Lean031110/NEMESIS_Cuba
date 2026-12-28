@@ -58,7 +58,7 @@ Los recuentos anteriores sustituyen a `424 / 225 / 199` y a `0001–0030`/`0001�
 | C-19 | README afirmaba que «el código de `app/` no forma parte de esta migración» y que la fundación estaba en «PR #1 Draft». | `apps/web`, `apps/admin`, `services/` y `packages/` existen en `main`; la PR #1 no gobierna el estado actual. | Sección marcada como histórica y sustituida por el estado real del monorepo. |
 | C-20 | El índice no localizaba economía 77–91, arte, auditorías nuevas, UX-001, VIS-002, AI-001 ni MCP. | Archivos presentes en `docs/`. | Índice ampliado con las fuentes nuevas y su estado. |
 | C-21 | `AGENTS.md` ordenaba leer primero `AGENT_GUIDE.md`; `AGENT_GUIDE.md` ordenaba leer `AGENT_GUIDE.md` y `MASTER_PROMPT.md`; tres textos podían competir como autoridad. | Los tres archivos existen y se solapan. | Precedencia explícita: `AGENTS.md` es la puerta canónica; `AGENT_GUIDE.md` desarrolla ingeniería sin contradecirlo; `MASTER_PROMPT.md` queda como suplemento operativo subordinado, no normativo. |
-| C-22 | Los jobs de CI se llaman «Actualización 0001 → 0030» aunque el árbol tiene `0032`. | `.github/workflows/deploy-cloudflare.yml` líneas 100–101. | Deuda de nomenclatura registrada; no se modificó el workflow en una entrega documental. |
+| C-22 | El job de despliegue conserva el nombre «Actualización 0001 → 0030» aunque el árbol tiene `0032`. | `.github/workflows/deploy-cloudflare.yml` líneas 100–101; `tools/migrations/run.mjs` ejecuta y valida 0031/0032. | Deuda de nomenclatura registrada. El único workflow modificado en esta entrega es `.github/workflows/ci.yml`, para ejecutar `docs:check` y `test:docs`; no se cambió el workflow de despliegue ni su gate de derechos. |
 | C-23 | CURRENT_STATUS decía que no había un conjunto de checks utilizable y no declaraba CI PASS. | 25 checks sobre `5231271`: 24 `success`; 1 `failure` en «Esperar checks, desplegar y hacer smoke». | Estado CI actualizado con el detalle y la causa del único fallo. |
 | C-24 | El estado no distinguía con precisión #155/#141/#122. | #122 fusionada; #141 abierta y apilada; #155 abierta, `mergeable_state=blocked`. | Mapa de PR actualizado; ninguna se declara integrada salvo #122. |
 | C-25 | Riesgo de presentar geografía nacional, APK, IA nativa o assets como listos. | No hay paquete de geografía, ni `android/`, ni sistema conversacional NPC en `main`; los assets no están `approved`. | Mapa por dominio con estados explícitos y pendientes por PR. |
@@ -137,7 +137,7 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 |---|---|---|
 | Estado de rama y SHA base | `git rev-parse HEAD` | `5231271` antes de crear la rama |
 | Alcance del diff | `git diff --stat 5231271...HEAD` + revisión de 50 rutas | Markdown + `package.json`, `.github/workflows/ci.yml` y `tools/ci/check-docs-links.*` para validar documentación; sin código de producto ni migraciones funcionales |
-| Enlaces relativos | `npm run docs:check` | PASS en CI: 174 enlaces relativos correctos en 250 archivos Markdown |
+| Enlaces relativos | `npm run docs:check` | PASS en CI: 175 enlaces relativos correctos en 250 archivos Markdown |
 | Pruebas unitarias del verificador | `npm run test:docs` | PASS en CI, 4/4 casos: enlaces válidos/directorios, exclusión de externos/anclas/rutas de app, detección de enlace roto y exclusión de `docs/archive/` |
 | Formato | `npm run format:check` | PASS en el job Node 22 de PR #156 |
 | Diseño y verificación visual | `npm run design:check` y `npm run test:design-system` | PASS en el job Node 22 de PR #156 |
@@ -156,7 +156,7 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 ### 7.2 PR #155 (candidata funcional, no integrada)
 
 - Abierta, base `main`, HEAD actual `278900f88fe330ced855242621c42aba02114534`, `mergeable_state=blocked`.
-- Última consulta (2026-12-28): 18 `check-runs`; 16 `success`, 1 `failure` (`Chromium headless · 5 viewports`) y 1 `skipped`. La PR sigue `blocked`; no integrar. El fallo de Chromium corresponde al HEAD actual `278900f8` y es distinto del fallo anterior de Docker registry.
+- Última consulta (2026-12-28): 18 `check-runs`; 16 `success`, 1 `failure` (`Chromium headless · 5 viewports`) y 1 `skipped`. La PR sigue `blocked`; no integrar. En el escenario `lugar-caminata (d)`, el log registra movimientos previos aceptados por el servidor (HTTP 200, secuencias 1–6), pero no observa una petición nueva para el último keypress `d`; el HUD final refleja `(3935, 5582)`, `east`, secuencia 7. [Log del job E2E](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/52394533149/job/162067426822). La causa raíz no está establecida; este fallo es distinto del bloqueo anterior del registry Docker.
 - Snapshot anterior, HEAD `e9b298564f9496ff8c71f135db25bbf999b4d94e`: `P1 · PostgreSQL 18` falló por `Request blocked` del registry de Docker (job `162061852475`), sin ejecutar pruebas. Se conserva como evidencia de un bloqueo de infraestructura/registry externo, no de una regresión de producto.
 - Clasificación vigente: **candidata funcional pendiente, no integrada**. No se modifica, rebasa ni cierra en esta misión.
 
@@ -177,7 +177,7 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 3. **Código de producto:** no se revisó cada módulo; el contraste se limitó a rutas, migraciones, pruebas y manifiestos relevantes para las afirmaciones documentales.
 4. **Dispositivo físico:** no hay prueba en teléfono real ni medición de FPS; las afirmaciones de rendimiento siguen siendo locales/CI.
 5. **Staging:** no se dispone de credenciales ni despliegue; el único dato es el fallo del gate de derechos.
-6. **PR #155:** la última captura del HEAD `278900f8` tiene 16 checks success, 1 failure en Chromium headless de cinco viewports y 1 skipped; GitHub la mantiene bloqueada. El estado puede cambiar con nuevos pushes o reruns.
+6. **PR #155:** la captura del HEAD `278900f8` tiene 16 checks success, 1 failure en Chromium headless de cinco viewports y 1 skipped. El log de `lugar-caminata (d)` deja constancia de movimientos anteriores aceptados (HTTP 200, secuencias 1–6) y de una última pulsación `d` sin petición nueva observable; no establece la causa raíz. La PR sigue bloqueada y el estado puede cambiar con nuevos pushes o reruns.
 7. **Enlaces externos:** no se validaron URLs de terceros; el verificador cubre enlaces relativos del repositorio.
 8. **Brand assets:** no se copió ni sustituyó ningún binario; la marca aprobada no tiene archivo vigente en `main`.
 
