@@ -16,13 +16,13 @@ Este documento registra lo que **está implementado y probado** en esta rama. No
 | 1 | Comportamiento NPC | Extendido sobre `@nemesis/npc` existente | `packages/npc` | 43 |
 | 2 | Percepción y conocimiento | Implementado conocimiento acotado por lugar, rol, relación y caducidad | `packages/npc/src/knowledge.ts` | incluido en 43 |
 | 3 | Memoria | Episódica con privacidad, consolidación, retención y recuerdo | `packages/npc/src/episodic.ts` | incluido en 43 |
-| 4 | Conversación NPC | Catálogo escrito + selector determinista + API persistente + presencia autoritativa; sin UI de juego anunciada | `packages/dialogue`, `services/api/src/dialogue.ts`, `services/api/src/dialoguePresence.ts`, `packages/game-store/src/npc-dialogue.ts` | 66 + 13 |
+| 4 | Conversación NPC | Catálogo escrito + selector determinista + API persistente + presencia autoritativa; contrato de UI cerrado y superficie pendiente | `packages/dialogue`, `services/api/src/dialogue.ts`, `services/api/src/dialoguePresence.ts`, `packages/game-store/src/npc-dialogue.ts` | 68 + 13 |
 | 5 | Inteligencia social | Vínculos con eventos verificados, topes diarios e idempotencia; persistencia bidireccional al conversar | `packages/npc/src/bonds.ts`, `packages/game-store/src/npc-social.ts` | incluido en 43 + laboratorio de mundo |
 | 6 | Inteligencia económica | Reposición, rebajas, venta, **cotización NPC determinista**, compra contextual y empleo con bloqueo de la última plaza; ledger intacto | `packages/economy-world/src/merchant.ts`, `packages/economic-intelligence`, `packages/game-store/src/npc-market.ts`, `packages/game-store/src/npc-economy.ts` | 12 + 7 + 28 de economía nacional + laboratorio de mundo |
 | 7 | Prioridades y metas | Urgencia, plazos, compromiso, crisis y factibilidad | `packages/priority` | 11 |
 | 8 | Estado virtual (NGE) | Servicios, cola, legitimidad y cartera de políticas persistidas; **no debita el ledger** y la autorización/rollback sigue bloqueada | `packages/state-intelligence`, `packages/game-store/src/state-intelligence.ts` | 14 + laboratorio de mundo + API |
 | 9 | Narrativa | Director de storylets escritos con arcos, tensión y enfriamiento; estado y crónica durables en el worker | `packages/narrative`, `packages/game-store/src/narrative-store.ts`, `services/worker/src/narrative.ts` | 9 + laboratorio de mundo |
-| 10 | Asistencia al jugador | Catálogo de ayuda escrito y motor de ayuda existente; superficie de producto pendiente | `packages/dialogue/src/packs/help-es.ts` | incluido en 66 |
+| 10 | Asistencia al jugador | Catálogo de ayuda escrito y motor de ayuda existente; superficie de producto pendiente | `packages/dialogue/src/packs/help-es.ts` | incluido en 68 |
 | 11 | Ambiental y clima | Clima y ambiente local deterministas, conectados al diálogo | `packages/environment` | 8 |
 | 12 | Mundo autónomo sin jugadores | Reloj continuo, cola NPC durable, reanudación tras reinicio, lazos sociales, latidos narrativos, mercado, Estado, seguridad, empleo, hogares, turnos y compras | `packages/game-store/src/npc-autonomy.ts`, `services/worker/src/main.ts` | laboratorio de mundo |
 | 13 | Optimización adaptativa | Presupuesto de simulación por niveles (detallado, lote, agregado), promociones por urgencia y cadencia | `packages/simulation-budget` | 8 |
@@ -72,9 +72,8 @@ durable:
 
 Superficies autenticadas de lectura y diálogo:
 
-- `GET /worlds/:worldId/npcs/:npcId/dialogue/topics` — temas disponibles sin abrir turno.
-- `POST /worlds/:worldId/npcs/:npcId/dialogue` — turno escrito; exige presencia y aplica conflicto de versión.
-- `POST /worlds/:worldId/npcs/:npcId/dialogue/option` — opción ofrecida por el nodo anterior.
+- `GET /worlds/:worldId/npcs/:npcId/dialogue` — temas y estado sin abrir turno.
+- `POST /worlds/:worldId/npcs/:npcId/dialogue` — turno con `{text}` o `{optionId}`; exige presencia y aplica conflicto de versión. No existe una ruta separada `/dialogue/option`.
 - `GET /worlds/:worldId/npcs/:npcId/bonds` — vínculos de ida y vuelta.
 - `GET /worlds/:worldId/chronicle` — estado narrativo y últimos latidos.
 - `GET /worlds/:worldId/npcs/:npcId/household` — hogar persistido del NPC.
@@ -139,7 +138,7 @@ reanudación de la cola, los vínculos y la narrativa avanzan solos.
 
 ## 7. PR #139 y #140
 
-- **PR #139** (`integration/base-ready-v1`, head `97a7c318963e64b8e52a00b3e0149f32ef7ccde9`, Draft, base `main` `387e84aca6fff6a4f9b6764265e5f3fe072abcf5`): se inspeccionaron sus 138 archivos. Su `services/api/src/dialogue.ts` es un proveedor de cuatro frases por actividad (`working`, `resting`, `eating`, `greeting`) con caché, cola y timeouts; no tiene intents, condiciones, memoria ni catálogo. **No se reutilizó** porque no cumple AI-001. Sus migraciones `0033_player_zone.sql` y `0034_route_zone.sql` siguen chocando con `0033_npc_dialogue.sql`–`0040` de esta rama; el orden definitivo debe acordarse antes de integrar. No se fuerza ni se renumera a ciegas una migración de la rama.
+- **PR #139** (`integration/base-ready-v1`, head `97a7c318963e64b8e52a00b3e0149f32ef7ccde9`, Draft, base `main` `387e84aca6fff6a4f9b6764265e5f3fe072abcf5`): se inspeccionaron sus 138 archivos. Su `services/api/src/dialogue.ts` es un proveedor de cuatro frases por actividad (`working`, `resting`, `eating`, `greeting`) con caché, cola y timeouts; no tiene intents, condiciones, memoria ni catálogo. **No se reutilizó** porque no cumple AI-001. Sus migraciones `0033_player_zone.sql` y `0034_route_zone.sql` chocan con `0033_npc_dialogue.sql`–`0040` de esta rama. La secuencia propuesta y ensayada es **#139 primero** y renumerar en #142 solo las migraciones no aplicadas a 0035–0042; el detalle y la condición de historial están en `docs/implementation/MIGRATION_SEQUENCE_139_142.md`. No se renumeró ni se reescribió ningún historial aplicado.
 - **PR #140** (`docs(ai)`, head `cab56a03281e4ea1a6c3c071f25d22a24d58a10f`): se leyeron desde su head los documentos obligatorios `AI_NATIVE_SYSTEMS_NO_LLM_IMPLEMENTATION_PROMPT.md` y `NPC_CONVERSATION_CONTENT_SYSTEM.md`, ausentes en esta rama. No se fusionó ni se copió contenido no compatible.
 - No se modificó `main`, no se fusionó ninguna PR y no se cerraron ramas de terceros.
 
@@ -151,6 +150,7 @@ npm run typecheck
 npm run lint
 npm test
 npm run test:migrations
+npm run test:migration-reconcile
 npm run test:portal
 npm run test:economy-world
 npm test -w @nemesis/npc
@@ -162,7 +162,7 @@ npm run test:admin-ui       # panel /admin, axe y teclado en 5 tamaños
 npm run design:check        # no hay cambios de UI, pero el control es obligatorio
 ```
 
-El laboratorio de diálogo usa PostgreSQL 17 real: aplica todas las migraciones, comprueba presencia autoritativa dentro y fuera del radio, hechos de mercado, vacantes reales, memoria, auditoría sin texto y conflicto de turno. El laboratorio de mundo comprueba que no hace falta ninguna fila de jugador para que el mundo viva, que el presupuesto adaptativo no pierde hechos, que el mercado es reproducible y no crea asientos, que la cola estatal decide con reglas escritas y que la seguridad distingue un mundo sano de un worker detenido. También comprueba cuatro empleos NPC, dos hogares, nómina sin doble pago, un turno ligado a `job-barrio-bodega` y una compra contextual que descuenta exactamente el precio de la cartera.
+El laboratorio de diálogo usa PostgreSQL 17 real: aplica todas las migraciones, comprueba presencia autoritativa dentro y fuera del radio, hechos de mercado, vacantes reales, memoria, auditoría sin texto y conflicto de turno. El laboratorio de mundo comprueba que no hace falta ninguna fila de jugador para que el mundo viva, que el presupuesto adaptativo no pierde hechos, que el mercado es reproducible y no crea asientos, que la cola estatal decide con reglas escritas y que la seguridad distingue un mundo sano de un worker detenido. También comprueba cuatro empleos NPC, dos hogares, nómina sin doble pago, un turno ligado a `job-barrio-bodega`, una compra contextual que descuenta exactamente el precio de la cartera y cero derivas de ledger/inventario al final. `npm run test:migration-reconcile` levanta PostgreSQL real y prueba la secuencia #139 → #142 con datos sintéticos, checksums y rollback atómico.
 
 ## 9. Límites explícitos
 
@@ -187,11 +187,11 @@ agente:
 
 | Tema | Estado | Motivo y siguiente paso |
 |---|---|---|
-| Orden de migraciones frente a PR #139 | Bloqueado | #139 aporta `0033_player_zone.sql` y `0034_route_zone.sql`; esta rama ocupa `0033`–`0040`. Hay que acordar una secuencia única. Si #139 entra primero, esta rama rebasa y renumera sus migraciones en una PR nueva, sin reescribir historial aplicado; si entra después, #139 renumera. |
+| Orden de migraciones frente a PR #139 | Pendiente de decisión del propietario; ensayo listo | #139 aporta `0033_player_zone.sql` y `0034_route_zone.sql`; esta rama ocupa `0033`–`0040`. La secuencia propuesta es #139 primero y #142 renumera solo las no aplicadas a 0035–0042. `npm run test:migration-reconcile` prueba ambos escenarios con checksums y rollback. No se renumeró nada. |
 | Autorización y rollback de políticas NGE | Bloqueado por decisión del propietario | Requiere definir autoridad, efecto contable y reversión. No se simula un gasto ni un rollback ficticio. El worker solo planifica y el laboratorio demuestra que no hay asientos nuevos. |
 | Recompensas de narrativa | Bloqueado por decisión del propietario | Los storylets escriben beats y outbox; no conceden dinero ni objetos. La recompensa debe autorizarla el servicio dueño, no el director narrativo. |
 | Saldo o transferencias compartidas en hogares | Deliberadamente fuera de alcance | El ledger pertenece a cuentas individuales. Un fondo familiar exige una regla económica/legal nueva; no se implementa un ledger doméstico paralelo. |
-| Superficie de ayuda y UI de diálogo en `/juego` | Pendiente de producto | El catálogo/motor de ayuda y la API de diálogo existen. Falta decidir ubicación, contrato de UI y prueba E2E antes de anunciarlo al jugador. |
+| Superficie de ayuda y UI de diálogo en `/juego` | Contrato cerrado; ubicación pendiente | El catálogo/motor y la API existen. `docs/architecture/NPC_DIALOGUE_UI_CONTRACT.md` fija endpoints, estados, errores y accesibilidad; falta coordinar archivos/rutas y prueba E2E antes de anunciarlo. No se tocaron `apps/web/src/game/**` ni Phaser. |
 | Ampliación de empleo a más NPC | Pendiente de contenido | Solo se ocupan cuatro puestos escritos. Crear puestos nuevos sin catálogo aprobado inventaría economía; no se hace. |
 | Evidencia PostgreSQL 18, CodeQL y escaneo de secretos | Verificado en CI remoto | El SHA de código `dd372f77dc3064aea59f24055fe381157bf3ae10`, sobre el HEAD documental `a163c33ffb9ebc6239ad214eee1c962f84abd59b`, pasó 17/17 chequeos: Node 22, migraciones y laboratorios PG17/PG18, economía, Chromium, CodeQL, secretos y contenedor. |
 

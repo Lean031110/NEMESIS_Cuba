@@ -128,3 +128,6 @@ jobs:
 
       - name: Actualización con datos sintéticos
         run: npm run test:migrations
+
+      - name: Secuencia #139 → #142 con datos sintéticos
+        run: npm run test:migration-reconcile

@@ -25,9 +25,11 @@ describe('placeholders lineales', () => {
   });
 
   it('mantiene un coste lineal con una cadena repetitiva', () => {
-    const hostile = '{{'.repeat(20_000) + 'x';
+    const unclosed = '{{'.repeat(20_000) + 'x';
+    const closed = '{{x}}'.repeat(20_000);
     const start = performance.now();
-    expect(replacePlaceholders(hostile, {})).toHaveLength(40_001);
+    expect(replacePlaceholders(unclosed, {})).toHaveLength(40_001);
+    expect(extractPlaceholders(closed)).toHaveLength(20_000);
     expect(performance.now() - start).toBeLessThan(1_000);
   });
 });

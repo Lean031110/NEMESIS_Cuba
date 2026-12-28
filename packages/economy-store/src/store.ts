@@ -115,6 +115,7 @@ function hashRequest(payload: unknown): string {
 }
 
 const ID_HASH_FORMAT = 'economy-v1';
+const BOOTSTRAP_ACTOR = 'system-bootstrap';
 
 function operationHash(operation: string, payload: unknown): string {
   return hashRequest({ format: ID_HASH_FORMAT, operation, payload });
@@ -402,8 +403,9 @@ export class EconomyStore implements EconomyService {
     memo: string,
   ): Promise<void> {
     const existing = await client.query(
-      `SELECT id FROM economy_journal WHERE world_id = $1 AND idempotency_key = $2`,
-      [worldId, idempotencyKey],
+      `SELECT id FROM economy_journal
+        WHERE world_id = $1 AND actor_id = $2 AND idempotency_key = $3`,
+      [worldId, BOOTSTRAP_ACTOR, idempotencyKey],
     );
     if (existing.rowCount !== null && existing.rowCount > 0) {
       return;
@@ -427,7 +429,7 @@ export class EconomyStore implements EconomyService {
     const draft: JournalDraft = {
       operation: 'economy.bootstrap',
       ruleSet: this.#rules.ruleSet,
-      actorId: 'system-bootstrap',
+      actorId: BOOTSTRAP_ACTOR,
       idempotencyKey,
       memo,
       lines: lines.map((line, index) => ({

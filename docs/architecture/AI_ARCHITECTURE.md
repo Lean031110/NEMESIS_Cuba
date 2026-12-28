@@ -83,3 +83,22 @@ El motor puro rechaza acciones privilegiadas (`admin.*`, `ledger.*`,
 políticas y alertas es determinista y explicable. No existe proveedor LLM
 opcional ni dependencia de inferencia: el contenido se escribe, versiona y
 prueba.
+
+## 6. Estado implementado en la rama AI (2026-12-25)
+
+La rama `feat/ai-native-intelligences-2026-12-25` implementa y prueba:
+
+- diálogo escrito con selector determinista, memoria limitada, presencia
+  autoritativa y API persistente;
+- vínculos NPC-NPC, narrativa durable, mercado NPC, Estado virtual, seguridad
+  operativa, empleo, hogares y compras contextuales;
+- presupuesto adaptativo, reanudación durable y mundo autónomo sin jugadores;
+- contrato de UI de diálogo sin editar las rutas reservadas del juego.
+
+Siguen siendo límites explícitos: la UI de diálogo no está anunciada en
+`/juego`, la autorización/rollback del Estado virtual y las recompensas
+narrativas requieren decisión del propietario, y el orden definitivo frente a
+la PR #139 está pendiente. La matriz real está en
+`docs/implementation/AI_NATIVE_IMPLEMENTATION_STATUS.md`, la auditoría
+económica en `docs/implementation/AI_NATIVE_EFFECT_AUDIT.md` y la secuencia de
+migraciones en `docs/implementation/MIGRATION_SEQUENCE_139_142.md`.

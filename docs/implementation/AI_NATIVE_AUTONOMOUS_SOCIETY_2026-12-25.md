@@ -83,6 +83,12 @@ Las migraciones históricas no se reescribieron. `tools/migrations/run.mjs`
 deferió `0039` y `0040` para que la prueba de actualización desde datos
 anteriores conserve el orden correcto.
 
+La secuencia frente a PR #139 está ensayada, no aplicada: #139 primero
+(0033/0034) y esta rama renumeraría en una PR posterior solo las migraciones
+no aplicadas a 0035–0042. `npm run test:migration-reconcile` prueba esa
+secuencia con datos sintéticos, checksums y rollback, y no toca `main`. Detalle
+completo en `docs/implementation/MIGRATION_SEQUENCE_139_142.md`.
+
 ## 4. Pruebas ejecutadas
 
 ```bash
@@ -94,6 +100,7 @@ npm test -w @nemesis/npc
 npm test -w @nemesis/api
 npm run test:economy-world
 npm run test:migrations
+npm run test:migration-reconcile
 npm run test:portal
 npm run test:world-lab
 npm run test:dialogue-lab
@@ -109,10 +116,14 @@ Resultados relevantes:
 - `@nemesis/api`: 171 pruebas correctas, incluidas las rutas de hogar,
   resumen autónomo, diálogo y presencia.
 - `economía nacional viva`: 28/28.
-- Migraciones: `0016 → 0040` y reconciliación legado correctas.
+- Migraciones: `0016 → 0040`, reconciliación legado y secuencia #139 → #142
+  correctas.
 - Mundo autónomo: reloj, 6 NPC, presupuesto adaptativo, reanudación durable,
   vínculos, narrativa, mercado, Estado y seguridad sin jugadores; el Estado no
-  añade asientos y las carreras de empleo/compra quedan cubiertas.
+  añade asientos, la conciliación final de ledger e inventario queda en cero y
+  las carreras de empleo/compra quedan cubiertas.
+- Economía: `48/48` pruebas, incluida la colisión de clave entre actores y un
+  diario intruso con la clave de bootstrap que no suprime la emisión inicial.
 - Diálogo: 13 pruebas de API y laboratorio real con presencia dentro/fuera del
   radio, existencias de mercado y vacantes reales.
 - Portal: 18/18.

@@ -413,6 +413,13 @@ try {
     const encounters = await social.recentEncounters(SOCIAL_WORLD);
     assert.equal(encounters.length, 2, 'la auditoría deduplica el ciclo repetido');
 
+    // Narrativa y seguridad no escriben el ledger.
+    const ledgerBeforeNarrative = await client.query(
+      `SELECT
+         (SELECT count(*)::int FROM economy_journal WHERE world_id = $1) AS journals,
+         (SELECT count(*)::int FROM economy_posting WHERE world_id = $1) AS postings`,
+      [WORLD],
+    );
     // Narrativa durable e idempotente.
     const narrative = new NarrativeStore({ pool });
     const beat = await narrative.advanceIfDue(WORLD, 'narrative:0', fakeNow, ['noche', 'rain']);
@@ -561,6 +568,30 @@ try {
       stalled.alerts.some((alert) => alert.code === 'world.worker.stalled'),
       'la alerta explica que el reloj dejó de avanzar',
     );
+
+    const ledgerAfterNarrative = await client.query(
+      `SELECT
+         (SELECT count(*)::int FROM economy_journal WHERE world_id = $1) AS journals,
+         (SELECT count(*)::int FROM economy_posting WHERE world_id = $1) AS postings`,
+      [WORLD],
+    );
+    assert.deepEqual(
+      ledgerAfterNarrative.rows[0],
+      ledgerBeforeNarrative.rows[0],
+      'narrativa y seguridad no crean asientos',
+    );
+
+    // Conciliación final: ninguna inteligencia simulada puede dejar dinero o
+    // inventario fuera del ledger real.
+    const drift = await client.query(
+      `SELECT
+         (SELECT count(*)::int FROM economy_ledger_reconciliation
+           WHERE world_id = $1 AND drift_minor <> 0) AS ledger,
+         (SELECT count(*)::int FROM economy_inventory_lot_reconciliation
+           WHERE world_id = $1 AND drift_units <> 0) AS lots`,
+      [WORLD],
+    );
+    assert.deepEqual(drift.rows[0], { ledger: 0, lots: 0 }, 'sin saldos simulados');
 
     const stillNoPlayers = await client.query(
       `SELECT count(*)::int AS total FROM character WHERE world_id = $1`,

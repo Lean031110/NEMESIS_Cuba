@@ -130,6 +130,26 @@ describe('seguridad del motor', () => {
     }
   });
 
+  it('valida placeholders hostiles sin retroceso polinómico', () => {
+    const pack = clone(CORE_ES) as unknown as Record<string, unknown>;
+    const nodes = pack['nodes'] as { variants: { text: string }[] }[];
+    if (nodes[0]?.variants[0] !== undefined) {
+      nodes[0].variants[0].text = '{{{{'.repeat(5_000) + '|' + '{{{{|'.repeat(5_000);
+    }
+    const start = performance.now();
+    const issues = validatePack(pack);
+    expect(issues.join('\n')).toContain('excede');
+    expect(performance.now() - start).toBeLessThan(1_000);
+  });
+
+  it('responde a una entrada hostil con llaves sin consumir CPU no acotada', () => {
+    const engine = getNpcDialogueEngine('npc-marta-bodega');
+    const start = performance.now();
+    const result = engine?.respond(makeContext(), { text: '{{{{'.repeat(10_000) });
+    expect(result?.text.length).toBeGreaterThan(0);
+    expect(performance.now() - start).toBeLessThan(1_000);
+  });
+
   it('genera respuestas dentro de límites con entradas aleatorias', () => {
     const engine = getNpcDialogueEngine('npc-marta-bodega');
     let seed = 123456789;

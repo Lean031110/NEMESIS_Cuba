@@ -1,0 +1,11 @@
+{
+  "description": "Migraciones 0033/0034 de la PR #139, copiadas sin cambios para el ensayo de secuencia. No son migraciones de producto de esta rama.",
+  "sourceRepository": "Lean031110/NEMESIS_Cuba",
+  "sourcePullRequest": 139,
+  "sourceBranch": "integration/base-ready-v1",
+  "sourceSha": "97a7c318963e64b8e52a00b3e0149f32ef7ccde9",
+  "files": {
+    "0033_player_zone.sql": "88618d6194724fbd10c2931db6e1adbf53b2cd15c41470a6275bafd851870e56",
+    "0034_route_zone.sql": "292a6e3821b798ddb88feb48ac3d92f134506b82ed028c84675ac55d427bc12d"
+  }
+}
