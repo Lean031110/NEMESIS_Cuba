@@ -4,6 +4,8 @@
 **Cliente compartido:** `apps/web/src/api/client.ts`.
 **Regla:** no se inventan endpoints ni respuestas. Lo no disponible se documenta como bloqueo.
 
+**Corte reconciliado 2026-12-28:** `main@5231271` integra las migraciones `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`. Los pendientes de overlay o composición visual se refieren a UI, no al reloj backend.
+
 ---
 
 ## 1. Convenciones del cliente
@@ -131,7 +133,7 @@ Artefactos: `artifacts/e2e/<run>/<viewport>/*.png` y `network.json`.
 |---|---|---|
 | Historial de movimientos del banco | No hay endpoint de movimientos del jugador | No inventarlo; documentar y pedir contrato |
 | Mapa nacional, provincias y costas | Catálogo territorial y piloto geográfico existen por fases; la experiencia nacional completa aún no está implementada | No dibujar geometría o rutas no verificadas como reales |
-| Iniciar siesta | `POST /rest` está conectado desde `WorldApp`; el overlay visual de referencia y la migración de tiempo continuo siguen pendientes | Entrega de UI + NC-101/102 |
+| Iniciar siesta | `POST /rest` está conectado desde `WorldApp`; NC-101/102 y la migración 0032 del reloj continuo están integradas en main. El overlay visual de referencia y su validación completa siguen pendientes | Entrega de UI/UX; no marcar la migración backend como pendiente |
 | Precios y compras | Contratos de economía existen, pero requieren flujo de confirmación | Entrega de economía |
 | Notificaciones | Bandeja persistente, preferencias, worker y sincronización HTTP | Implementado; ver docs/notifications/README.md |
 | Administración | La consola funciona en `/admin`, pero `apps/admin` sigue siendo un shell sin integrar | Extraer la consola sin duplicarla |
