@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import type { AuthoritativeMovementClient } from './movementClient';
-import { NeighborhoodScene } from './NeighborhoodScene';
+import type { DoorInfo } from './interiors/interiorTemplates';
+import { NeighborhoodScene, isSelectedDoorInReach } from './NeighborhoodScene';
 
 vi.mock('phaser', () => ({
   default: {
@@ -143,4 +144,23 @@ it('durante el descanso no envía pasos ni destinos y al despertar admite otra o
   scene.resting = false;
   scene.manualStep('east');
   expect(client.intend).toHaveBeenCalledExactlyOnceWith('east');
+});
+
+it('la puerta seleccionada debe seguir al alcance tras liquidar el movimiento', () => {
+  const door: DoorInfo = {
+    buildingId: 'edificio-bodega',
+    archetype: 'bodega',
+    templateId: 'bodega',
+    label: 'Bodega',
+    x: 5_000,
+    y: 4_000,
+    depth: 20,
+  };
+  expect(isSelectedDoorInReach([door], door, 5_000, 4_010)).toBe(true);
+  // La sedimentación confirmó una posición fuera del radio de 30 px.
+  expect(isSelectedDoorInReach([door], door, 5_040, 4_000)).toBe(false);
+  // Otra puerta dentro del radio no autoriza la puerta seleccionada.
+  const other: DoorInfo = { ...door, buildingId: 'otra', x: 5_040, y: 4_000 };
+  expect(isSelectedDoorInReach([door, other], door, 5_040, 4_000)).toBe(false);
+  expect(isSelectedDoorInReach([door], null, 5_040, 4_000)).toBe(true);
 });

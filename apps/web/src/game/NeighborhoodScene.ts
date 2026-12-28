@@ -152,6 +152,21 @@ function colorForNpc(index: number): number {
   return [0xe06b4f, 0x4f9ad6, 0x7cb342, 0xc28a3b, 0x9b6bc3, 0xd05b8f][index % 6] ?? 0xe06b4f;
 }
 
+/**
+ * La puerta seleccionada debe seguir al alcance en la posición confirmada.
+ * Sin puerta seleccionada no hay nada que validar (el anfitrión no pide entrada).
+ */
+export function isSelectedDoorInReach(
+  doors: readonly DoorInfo[],
+  selected: DoorInfo | null,
+  x: number,
+  y: number,
+): boolean {
+  if (selected === null) return true;
+  const found = findNearbyDoor(doors, x, y);
+  return found !== null && found.buildingId === selected.buildingId;
+}
+
 export class NeighborhoodScene extends Phaser.Scene {
   readonly #client: AuthoritativeMovementClient;
   readonly #isActive: () => boolean;
@@ -887,9 +902,21 @@ export class NeighborhoodScene extends Phaser.Scene {
 
   async #settleRouteForInterior(): Promise<boolean> {
     const settled = await this.#client.settleForInteriorEntry();
-    const route = this.#client.state?.route;
+    const state = this.#client.state;
+    const route = state?.route;
     if (route?.status === 'active') return false;
     if (!settled) return false;
+    // La barrera pudo confirmar una posición fuera del radio de la puerta
+    // seleccionada (por ejemplo un paso hacia fuera ya en vuelo): no se entra.
+    if (
+      state !== undefined &&
+      state !== null &&
+      this.#nearDoor !== null &&
+      !isSelectedDoorInReach(this.#doors, this.#nearDoor, state.x * SCALE, state.y * SCALE)
+    ) {
+      this.#updateDoor(state.x * SCALE, state.y * SCALE);
+      return false;
+    }
     if (this.#destination !== null || this.#pendingCancel !== null) {
       this.#pendingCancel = null;
       this.#clearDestination(
