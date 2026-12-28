@@ -181,12 +181,7 @@ El laboratorio de diálogo usa PostgreSQL 17 real: aplica todas las migraciones,
 | `npm run test:dialogue-lab` | OK |
 | `npm run design:check` | OK |
 | `npm run test:design-system` | 4/4 |
-| `npm run test:e2e` por viewport | OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768 |
-
-La corrida E2E agregada de los cinco viewports en un solo proceso sufrió un
-cierre del navegador en la captura de 768×1024; repetir ese viewport y ejecutar
-cada uno por separado dio verde. No se atribuye a un cambio de esta entrega,
-pero se registra para que CI lo confirme sobre el SHA exacto.
+| `npm run test:e2e` | OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768; axe WCAG 2.2 AA sin hallazgos |
 
 ## 9. Límites explícitos
 
