@@ -2,11 +2,19 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { basename } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { GAME_ASSET_LIST, GAME_ASSETS, metadataKey } from './assets';
+import {
+  ALL_GAME_ASSET_LIST,
+  GAME_ASSET_LIST,
+  GAME_ASSETS,
+  INTERIOR_ASSET_LIST,
+  metadataKey,
+} from './assets';
 
 describe('catálogo de assets de juego', () => {
   it('expone claves estables y metadatos para cada atlas de ejecución', () => {
-    expect(GAME_ASSET_LIST.length).toBe(5);
+    expect(GAME_ASSET_LIST.length).toBe(7);
+    expect(INTERIOR_ASSET_LIST.length).toBe(1);
+    expect(ALL_GAME_ASSET_LIST.length).toBe(8);
     const keys = new Set<string>();
     for (const asset of GAME_ASSET_LIST) {
       expect(asset.key).toMatch(/^game:/);
@@ -18,10 +26,13 @@ describe('catálogo de assets de juego', () => {
     }
     expect(GAME_ASSETS.terrain.key).toBe('game:terrain');
     expect(GAME_ASSETS.citizens.key).toBe('game:citizens');
+    expect(GAME_ASSETS.interiors.key).toBe('game:interiors');
+    expect(GAME_ASSETS.effects.key).toBe('game:effects');
+    expect(GAME_ASSETS.icons.key).toBe('game:icons');
   });
 
   it('cada URL literal apunta a un PNG y metadatos reales con licencia de assets', () => {
-    for (const asset of GAME_ASSET_LIST) {
+    for (const asset of ALL_GAME_ASSET_LIST) {
       const imagePath = fileURLToPath(asset.image);
       const metadataPath = fileURLToPath(asset.metadata);
       expect(existsSync(imagePath), `falta ${imagePath}`).toBe(true);

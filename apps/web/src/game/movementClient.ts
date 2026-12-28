@@ -92,22 +92,43 @@ export interface MovementApi {
   }): Promise<MoveApiResult>;
 }
 
+/**
+ * Estado real del trabajo exterior pendiente. Lo usan la escena y la barrera
+ * de entrada a interiores para no abrir un interior con mutaciones en vuelo.
+ */
+export interface PendingMovementWork {
+  /** Intenciones en cola más el comando cardinal en curso o retenido. */
+  readonly manual: number;
+  /** Hay una petición cardinal en vuelo (incluye la espera de reintento). */
+  readonly commandInFlight: boolean;
+  /** El comando cardinal quedó retenido tras agotar reintentos de transporte. */
+  readonly commandRetained: boolean;
+  /** Comando cardinal ya enviado cuyo resultado quedó desconocido. */
+  readonly commandUnresolved: boolean;
+  /** Hay un destino pendiente o en vuelo. */
+  readonly destination: boolean;
+  /** Una mutación de la cadena serial está ejecutándose. */
+  readonly mutating: boolean;
+  /** Hay una lectura de avance en curso. */
+  readonly refreshing: boolean;
+}
+
 /** Intención pendiente: dirección y clave estable; sin secuencia todavía. */
 export interface PendingIntent {
   readonly direction: MovementDirection;
   readonly idempotencyKey: string;
   readonly conflictRetries: number;
+  /**
+   * Época manual vigente cuando se encoló la intención. Si cambia, el jugador
+   * eligió un destino o una cancelación después: esta orden es anterior y no
+   * debe enviarse ni quedarse colgada en la cola.
+   */
+  readonly manualEpoch: number;
 }
 
 interface Command extends PendingIntent {
   readonly sequence: number;
   readonly expectedVersion: number;
-  /**
-   * Época manual vigente cuando se envió el comando. Si cambia, el jugador
-   * eligió un destino o una cancelación después: esta orden es anterior y no
-   * debe reencolarse ni imponerse sobre la intención más reciente.
-   */
-  readonly manualEpoch: number;
   attempt: number;
 }
 
@@ -201,6 +222,32 @@ export class AuthoritativeMovementClient {
   #ordinal = 0;
   #destinationRequest: { x: number; y: number; key: string; ordinal: number } | null = null;
   #destinationRunning: Promise<void> | null = null;
+  /**
+   * Destino cuyo resultado quedó desconocido tras agotar reintentos de
+   * transporte: la escritura pudo confirmarse tarde en el servidor. La
+   * barrera de entrada reenvía la misma clave antes de confirmar que no hay
+   * ruta; nunca se descarta sin resolverlo.
+   */
+  #unresolvedDestination: {
+    x: number;
+    y: number;
+    key: string;
+    sequence: number;
+    expectedVersion: number;
+  } | null = null;
+  /**
+   * Orden cardinal ya enviada cuyo resultado quedó desconocido: la petición
+   * pudo confirmarse tarde en el servidor aunque el cliente sufriera timeout o
+   * su época fuera invalidada. Se conserva su identidad (dirección, clave,
+   * secuencia y versión) para resolverla con el servidor antes de entrar en un
+   * interior; nunca se descarta en silencio.
+   */
+  #unresolvedCommand: {
+    direction: MovementDirection;
+    idempotencyKey: string;
+    sequence: number;
+    expectedVersion: number;
+  } | null = null;
   #destinationCounter = 0;
   /** GET de avance en curso; las mutaciones esperan para no chocar con su versión. */
   #refreshPromise: Promise<AuthoritativeState | null> | null = null;
@@ -251,12 +298,227 @@ export class AuthoritativeMovementClient {
     return this.#queue.length + (this.#command === null ? 0 : 1);
   }
 
+  /**
+   * `true` si hay un paso manual procesándose ahora mismo (cola con trabajo o
+   * petición cardinal en vuelo). Un comando retenido tras un fallo de
+   * transporte no cuenta: no está procesándose y una tecla puede reanudarlo.
+   */
+  get processing(): boolean {
+    return this.#queue.length > 0 || (this.#command !== null && this.#running !== null);
+  }
+
+  /** Estado real de las operaciones exteriores pendientes. */
+  get pendingWork(): PendingMovementWork {
+    return {
+      manual: this.pending,
+      commandInFlight: this.#command !== null && this.#running !== null,
+      commandRetained: this.#command !== null && this.#running === null,
+      commandUnresolved: this.#unresolvedCommand !== null,
+      destination:
+        this.#destinationRequest !== null ||
+        this.#destinationRunning !== null ||
+        this.#unresolvedDestination !== null,
+      mutating: this.#mutating > 0,
+      refreshing: this.#refreshPromise !== null,
+    };
+  }
+
+  /** `true` si queda cualquier mutación o lectura exterior por resolver. */
+  get hasPendingWork(): boolean {
+    return (
+      this.pending > 0 ||
+      this.#destinationRequest !== null ||
+      this.#destinationRunning !== null ||
+      this.#unresolvedDestination !== null ||
+      this.#unresolvedCommand !== null ||
+      this.#mutating > 0 ||
+      this.#refreshPromise !== null
+    );
+  }
+
   /** Descarga el estado confirmado (aparición o recuperación tras reconectar). */
   async sync(): Promise<AuthoritativeState | null> {
     if (this.#disposed) {
       return null;
     }
     return this.#syncQuiet();
+  }
+
+  /**
+   * Reanuda un comando cardinal retenido tras un fallo de transporte. Usa la
+   * misma intención, clave y secuencia: no encola pasos nuevos ni duplica el
+   * movimiento si el servidor ya lo había aplicado. Sin comando retenido no
+   * hace nada.
+   */
+  resume(): Promise<void> {
+    if (this.#disposed) return Promise.resolve();
+    if (this.#command === null || this.#running !== null) return Promise.resolve();
+    if (this.#command.manualEpoch !== this.#manualEpoch) {
+      // Ya se envió al menos una vez: si su resultado es desconocido no se
+      // descarta sin resolverlo.
+      this.#retainUnresolvedCommand(this.#command);
+      this.#command = null;
+      return Promise.resolve();
+    }
+    return this.#serialize(() => this.#pump());
+  }
+
+  /**
+   * Barrera serializada de entrada a un interior. Espera al paso cardinal en
+   * vuelo, a los destinos y cancelaciones anteriores y a la lectura en curso;
+   * descarta las intenciones y destinos que aún no se enviaron; confirma con
+   * el servidor que no queda una ruta activa y solo entonces devuelve `true`.
+   * Ninguna ruta puede activarse después de entrar por trabajo anterior.
+   */
+  settleForInteriorEntry(): Promise<boolean> {
+    if (this.#disposed || this.#state === null) return Promise.resolve(false);
+    this.#queue = [];
+    this.#destinationRequest = null;
+    this.#destinationCounter += 1;
+    this.#manualEpoch += 1;
+    const keyForRetry = (): string => {
+      this.#ordinal += 1;
+      return this.#keyFactory(this.#ordinal);
+    };
+    const run = async (): Promise<boolean> => {
+      for (let round = 0; round < 4 && !this.#disposed; round += 1) {
+        // Lo que haya llegado mientras se esperaba también se descarta: la
+        // entrada ya está en curso y ninguna ruta debe activarse después.
+        this.#queue = [];
+        if (this.#destinationRequest !== null) {
+          this.#destinationRequest = null;
+          this.#destinationCounter += 1;
+          this.#manualEpoch += 1;
+        }
+        // Al ejecutarse esta tarea ya no hay petición cardinal en vuelo. Un
+        // comando que siga aquí ya se envió: si su resultado es desconocido se
+        // conserva su identidad para resolverlo antes de entrar. Las
+        // intenciones de la cola nunca se enviaron y se descartan.
+        if (this.#command !== null) {
+          this.#retainUnresolvedCommand(this.#command);
+          this.#command = null;
+        }
+        // Una orden cardinal ya enviada cuyo resultado quedó desconocido se
+        // reenvía con la misma dirección, clave, secuencia y versión: el
+        // servidor reproduce la escritura si ya se aplicó, o la aplica una
+        // sola vez. Si el reenvío no confirma el resultado, la entrada se
+        // rechaza para no mover la posición exterior después de entrar.
+        const unresolvedCommand = this.#unresolvedCommand;
+        if (unresolvedCommand !== null) {
+          const resolved = await this.#callDestination(() =>
+            this.#api.move({
+              direction: unresolvedCommand.direction,
+              sequence: unresolvedCommand.sequence,
+              expectedVersion: unresolvedCommand.expectedVersion,
+              idempotencyKey: unresolvedCommand.idempotencyKey,
+              signal: new AbortController().signal,
+            }),
+          );
+          if (this.#disposed) return false;
+          if (resolved.kind === 'ok') {
+            this.#unresolvedCommand = null;
+            this.#accept(resolved.state);
+          } else if (resolved.kind === 'conflict') {
+            // El servidor no aplicó este paso: su estado es el autoritativo.
+            this.#unresolvedCommand = null;
+            this.#accept(resolved.state);
+            await this.#syncQuiet();
+          } else if (resolved.kind === 'transport') {
+            this.#onTransportError?.(resolved.message);
+            return false;
+          } else {
+            this.#onRejected?.(resolved.kind === 'invalid' ? resolved.reason : resolved.kind);
+            return false;
+          }
+        }
+        // Un destino cuyo resultado quedó desconocido se reenvía con la misma
+        // clave: el servidor devuelve el resultado guardado si la escritura
+        // original se confirmó, o la aplica una sola vez. Si el reenvío falla,
+        // no se puede garantizar que no haya ruta y la entrada se rechaza.
+        const unresolved = this.#unresolvedDestination;
+        if (unresolved !== null) {
+          const resolved = await this.#callDestination(() =>
+            this.#api.setDestination
+              ? this.#api.setDestination({
+                  destination: { x: unresolved.x, y: unresolved.y },
+                  sequence: unresolved.sequence,
+                  expectedVersion: unresolved.expectedVersion,
+                  idempotencyKey: unresolved.key,
+                  signal: new AbortController().signal,
+                })
+              : Promise.resolve({ kind: 'invalid' as const, reason: 'unavailable' }),
+          );
+          if (this.#disposed) return false;
+          if (resolved.kind === 'ok') {
+            this.#unresolvedDestination = null;
+            this.#accept(resolved.state);
+          } else if (resolved.kind === 'conflict') {
+            this.#unresolvedDestination = null;
+            this.#accept(resolved.state);
+            await this.#syncQuiet();
+          } else if (resolved.kind === 'transport') {
+            this.#onTransportError?.(resolved.message);
+            return false;
+          } else {
+            this.#onRejected?.(resolved.kind === 'invalid' ? resolved.reason : resolved.kind);
+            return false;
+          }
+        }
+        const state = this.#state;
+        if (state === null) return false;
+        if (state.route?.status === 'active') {
+          let cancelled = false;
+          for (let attempt = 0; attempt < 4 && !cancelled && !this.#disposed; attempt += 1) {
+            const current = this.#state;
+            if (current === null) break;
+            if (current.route?.status !== 'active') {
+              cancelled = true;
+              break;
+            }
+            const result = await this.#callDestination(() =>
+              this.#api.cancelDestination
+                ? this.#api.cancelDestination({
+                    sequence: current.sequence + 1,
+                    expectedVersion: current.version,
+                    idempotencyKey: keyForRetry(),
+                    signal: new AbortController().signal,
+                  })
+                : Promise.resolve({ kind: 'invalid' as const, reason: 'unavailable' }),
+            );
+            if (this.#disposed) return false;
+            if (result.kind === 'ok') {
+              this.#accept(result.state);
+              cancelled = true;
+            } else if (result.kind === 'conflict') {
+              this.#accept(result.state);
+              await this.#syncQuiet();
+            } else if (result.kind === 'transport') {
+              this.#onTransportError?.(result.message);
+              await this.#syncQuiet();
+            } else {
+              this.#onRejected?.(result.kind === 'invalid' ? result.reason : result.kind);
+              return false;
+            }
+          }
+          if (!cancelled) return false;
+        }
+        // Confirmación independiente del servidor: no basta el estado local.
+        const confirmed = await this.#syncQuiet();
+        if (confirmed === null) return false;
+        if (confirmed.route?.status === 'active') continue;
+        if (
+          this.#queue.length === 0 &&
+          this.#command === null &&
+          this.#unresolvedCommand === null &&
+          this.#destinationRequest === null &&
+          this.#destinationRunning === null
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+    return this.#serialize(run);
   }
 
   /**
@@ -281,6 +543,7 @@ export class AuthoritativeMovementClient {
       direction,
       idempotencyKey: this.#keyFactory(this.#ordinal),
       conflictRetries: 0,
+      manualEpoch: this.#manualEpoch,
     });
     // El control manual descarta una intención de destino pendiente; la
     // cadena espera a la petición en curso, así que tampoco compite con ella
@@ -325,6 +588,8 @@ export class AuthoritativeMovementClient {
     if (this.#state === null) return Promise.resolve();
     this.#destinationRequest = null;
     this.#destinationCounter += 1;
+    // La cancelación sustituye cualquier intención cardinal pendiente.
+    this.#queue = [];
     const ordinal = this.#destinationCounter;
     this.#manualEpoch += 1;
     const epoch = this.#manualEpoch;
@@ -355,6 +620,7 @@ export class AuthoritativeMovementClient {
               })
             : Promise.resolve({ kind: 'invalid' as const, reason: 'unavailable' }),
         );
+        if (this.#disposed) return;
         if (result.kind === 'ok') {
           this.#accept(result.state);
           return;
@@ -414,6 +680,14 @@ export class AuthoritativeMovementClient {
       if (this.#refreshPromise === run) this.#refreshPromise = null;
     });
     this.#refreshPromise = run;
+    // Tras recuperar conectividad, un comando retenido debe poder seguir. La
+    // reanudación se lanza fuera de la promesa de lectura: si `refresh`
+    // esperara a `resume()`, una tarea de la cadena serial que ya hubiera
+    // capturado `#refreshPromise` quedaría esperando a esta lectura y esta a
+    // esa tarea (bloqueo mutuo).
+    void run.then((synced) => {
+      if (synced !== null) void this.resume();
+    });
     return run;
   }
 
@@ -422,7 +696,9 @@ export class AuthoritativeMovementClient {
     this.#disposed = true;
     this.#queue = [];
     this.#command = null;
+    this.#unresolvedCommand = null;
     this.#destinationRequest = null;
+    this.#unresolvedDestination = null;
     this.#controller?.abort();
     this.#controller = null;
   }
@@ -438,140 +714,181 @@ export class AuthoritativeMovementClient {
   #pumpDestination(): Promise<void> {
     if (this.#destinationRunning !== null) return this.#destinationRunning;
     const run = async (): Promise<void> => {
-      try {
-        while (!this.#disposed && this.#destinationRequest !== null) {
-          const request = this.#destinationRequest;
-          if (this.#api.setDestination === undefined) {
-            this.#destinationRequest = null;
-            this.#onRejected?.('unavailable');
+      while (!this.#disposed && this.#destinationRequest !== null) {
+        const request = this.#destinationRequest;
+        if (this.#api.setDestination === undefined) {
+          this.#destinationRequest = null;
+          this.#onRejected?.('unavailable');
+          break;
+        }
+        const state = this.#state;
+        if (state === null) {
+          this.#destinationRequest = null;
+          this.#onRejected?.('not_synchronized');
+          break;
+        }
+        let retries = 0;
+        let done = false;
+        let lastAttempt: { sequence: number; expectedVersion: number } | null = null;
+        let recomputeAttempt = true;
+        let lastWasTransport = false;
+        while (!done && !this.#disposed && retries <= 3) {
+          if (this.#destinationRequest === null || this.#destinationRequest.key !== request.key) {
+            // Un toque más reciente sustituye a este: no se envía el antiguo.
+            done = true;
             break;
           }
-          const state = this.#state;
-          if (state === null) {
-            this.#destinationRequest = null;
-            this.#onRejected?.('not_synchronized');
+          const current = this.#state;
+          if (current === null) {
+            done = true;
             break;
           }
-          let retries = 0;
-          let done = false;
-          while (!done && !this.#disposed && retries <= 3) {
-            if (this.#destinationRequest === null || this.#destinationRequest.key !== request.key) {
-              // Un toque más reciente sustituye a este: no se envía el antiguo.
-              done = true;
-              break;
-            }
-            const current = this.#state;
-            if (current === null) {
-              done = true;
-              break;
-            }
-            const result = await this.#callDestination(() =>
-              this.#api.setDestination!({
-                destination: { x: request.x, y: request.y },
-                sequence: current.sequence + 1,
-                expectedVersion: current.version,
-                idempotencyKey: request.key,
-                signal: new AbortController().signal,
-              }),
-            );
-            if (this.#disposed) return;
-            if (result.kind === 'ok') {
-              this.#accept(result.state);
-              done = true;
-            } else if (result.kind === 'conflict') {
-              this.#accept(result.state);
-              retries += 1;
-              await this.#syncQuiet();
-            } else if (result.kind === 'transport') {
-              this.#onTransportError?.(result.message);
-              retries += 1;
-              await delay(this.#retryDelayMs);
-              await this.#syncQuiet();
-            } else if (result.kind === 'invalid') {
-              this.#onRejected?.(result.reason);
-              done = true;
-            } else {
-              this.#onRejected?.(result.kind);
-              done = true;
-            }
+          if (recomputeAttempt || lastAttempt === null) {
+            lastAttempt = { sequence: current.sequence + 1, expectedVersion: current.version };
           }
-          if (this.#destinationRequest?.key === request.key) {
-            if (!done && !this.#disposed) this.#onRejected?.('not_synchronized');
-            this.#destinationRequest = null;
+          recomputeAttempt = false;
+          const result = await this.#callDestination(() =>
+            this.#api.setDestination!({
+              destination: { x: request.x, y: request.y },
+              sequence: lastAttempt!.sequence,
+              expectedVersion: lastAttempt!.expectedVersion,
+              idempotencyKey: request.key,
+              signal: new AbortController().signal,
+            }),
+          );
+          if (this.#disposed) return;
+          if (result.kind === 'ok') {
+            this.#unresolvedDestination = null;
+            this.#accept(result.state);
+            done = true;
+            lastWasTransport = false;
+          } else if (result.kind === 'conflict') {
+            this.#accept(result.state);
+            retries += 1;
+            lastWasTransport = false;
+            recomputeAttempt = true;
+            await this.#syncQuiet();
+          } else if (result.kind === 'transport') {
+            this.#onTransportError?.(result.message);
+            retries += 1;
+            lastWasTransport = true;
+            // Un reintento de transporte conserva la misma clave, secuencia y
+            // versión: si el servidor ya aplicó la escritura, la reproduce.
+            await delay(this.#retryDelayMs);
+            await this.#syncQuiet();
+          } else if (result.kind === 'invalid') {
+            this.#onRejected?.(result.reason);
+            done = true;
+          } else {
+            this.#onRejected?.(result.kind);
+            done = true;
           }
         }
-      } finally {
-        this.#destinationRunning = null;
+        if (this.#destinationRequest?.key === request.key) {
+          if (!done && !this.#disposed) {
+            if (lastWasTransport && lastAttempt !== null) {
+              // El resultado es desconocido: la escritura pudo quedar en
+              // vuelo o confirmarse tarde. Se conserva para que la barrera la
+              // resuelva antes de permitir entrar en un interior.
+              this.#unresolvedDestination = {
+                x: request.x,
+                y: request.y,
+                key: request.key,
+                sequence: lastAttempt.sequence,
+                expectedVersion: lastAttempt.expectedVersion,
+              };
+            }
+            this.#onRejected?.('not_synchronized');
+          }
+          this.#destinationRequest = null;
+        }
       }
     };
-    this.#destinationRunning = run();
-    return this.#destinationRunning;
+    // Igual que en `#pump`: la limpieza va en un `.finally` de la promesa ya
+    // asignada para que una ejecución síncrona no deje una promesa resuelta
+    // como "en vuelo".
+    const tracked = run().finally(() => {
+      if (this.#destinationRunning === tracked) this.#destinationRunning = null;
+    });
+    this.#destinationRunning = tracked;
+    return tracked;
   }
 
   #pump(): Promise<void> {
     if (this.#running !== null) {
       return this.#running;
     }
-    const epoch = this.#manualEpoch;
     const run = async (): Promise<void> => {
-      try {
-        while (!this.#disposed) {
+      while (!this.#disposed) {
+        if (this.#command === null) {
           // Un destino o una cancelación más recientes sustituyen a la cola
-          // cardinal: este bombeo no debe imponer una orden anterior.
-          if (this.#manualEpoch !== epoch) {
+          // cardinal: las intenciones de una época anterior se descartan y
+          // la cola no queda con elementos que nadie vaya a procesar.
+          let next = this.#queue.shift();
+          while (next !== undefined && next.manualEpoch !== this.#manualEpoch) {
+            next = this.#queue.shift();
+          }
+          if (next === undefined) {
             break;
           }
-          if (this.#command === null) {
-            const next = this.#queue.shift();
-            if (next === undefined) {
-              break;
-            }
-            if (this.#state === null) {
-              this.#onRejected?.('not_synchronized');
-              continue;
-            }
-            this.#command = {
-              direction: next.direction,
-              idempotencyKey: next.idempotencyKey,
-              conflictRetries: next.conflictRetries,
-              // Secuencia y versión se determinan al procesar, no al encolar.
-              sequence: this.#state.sequence + 1,
-              expectedVersion: this.#state.version,
-              manualEpoch: this.#manualEpoch,
-              attempt: 0,
-            };
+          if (this.#state === null) {
+            this.#onRejected?.('not_synchronized');
+            continue;
           }
-          const command = this.#command;
-          const controller = new AbortController();
-          this.#controller = controller;
-          let result: MoveApiResult;
-          try {
-            result = await this.#api.move({
-              direction: command.direction,
-              sequence: command.sequence,
-              expectedVersion: command.expectedVersion,
-              idempotencyKey: command.idempotencyKey,
-              signal: controller.signal,
-            });
-          } catch (error) {
-            result = { kind: 'transport', message: String(error) };
-          } finally {
-            this.#controller = null;
-          }
-          if (this.#disposed) {
-            return;
-          }
-          const stop = await this.#apply(result, command);
-          if (stop) {
-            break;
-          }
+          this.#command = {
+            direction: next.direction,
+            idempotencyKey: next.idempotencyKey,
+            conflictRetries: next.conflictRetries,
+            manualEpoch: next.manualEpoch,
+            // Secuencia y versión se determinan al procesar, no al encolar.
+            sequence: this.#state.sequence + 1,
+            expectedVersion: this.#state.version,
+            attempt: 0,
+          };
         }
-      } finally {
-        this.#running = null;
+        const command = this.#command;
+        if (command.manualEpoch !== this.#manualEpoch) {
+          // La orden fue sustituida por un destino o una cancelación durante un
+          // reintento de transporte o una espera: no se envía. Si ya había
+          // salido, su resultado pudo quedar desconocido y no se descarta.
+          this.#retainUnresolvedCommand(command);
+          this.#command = null;
+          continue;
+        }
+        const controller = new AbortController();
+        this.#controller = controller;
+        let result: MoveApiResult;
+        try {
+          result = await this.#api.move({
+            direction: command.direction,
+            sequence: command.sequence,
+            expectedVersion: command.expectedVersion,
+            idempotencyKey: command.idempotencyKey,
+            signal: controller.signal,
+          });
+        } catch (error) {
+          result = { kind: 'transport', message: String(error) };
+        } finally {
+          this.#controller = null;
+        }
+        if (this.#disposed) {
+          return;
+        }
+        const stop = await this.#apply(result, command);
+        if (stop) {
+          break;
+        }
       }
     };
-    this.#running = run();
-    return this.#running;
+    // La limpieza va en un `.finally` de la promesa ya asignada: si el bucle
+    // termina de forma síncrona (cola vacía), un `finally` interno dejaría
+    // `#running = null` antes de la asignación y esta quedaría con una promesa
+    // resuelta que bloquearía para siempre el bombeo siguiente.
+    const tracked = run().finally(() => {
+      if (this.#running === tracked) this.#running = null;
+    });
+    this.#running = tracked;
+    return tracked;
   }
 
   /** Devuelve `true` si hay que detener la cola conservando el comando. */
@@ -635,6 +952,9 @@ export class AuthoritativeMovementClient {
         if (command.manualEpoch !== this.#manualEpoch) {
           // Una intención más reciente sustituye a este comando: reintentarlo
           // lo aplicaría después del destino o de la cancelación elegidos.
+          // La petición ya salió y su resultado es desconocido: se conserva
+          // su identidad para resolverla con el servidor, no se descarta.
+          this.#retainUnresolvedCommand(command);
           this.#command = null;
           return false;
         }
@@ -658,11 +978,23 @@ export class AuthoritativeMovementClient {
     }
   }
 
+  #retainUnresolvedCommand(command: Command): void {
+    if (this.#unresolvedCommand === null) {
+      this.#unresolvedCommand = {
+        direction: command.direction,
+        idempotencyKey: command.idempotencyKey,
+        sequence: command.sequence,
+        expectedVersion: command.expectedVersion,
+      };
+    }
+  }
+
   #intentOf(command: Command): PendingIntent {
     return {
       direction: command.direction,
       idempotencyKey: command.idempotencyKey,
       conflictRetries: command.conflictRetries,
+      manualEpoch: command.manualEpoch,
     };
   }
 
@@ -689,6 +1021,10 @@ export class AuthoritativeMovementClient {
    */
   #accept(state: AuthoritativeState): AuthoritativeState {
     const current = this.#state;
+    if (this.#disposed) {
+      // Un cliente destruido no actualiza su estado ni notifica a la UI.
+      return current ?? state;
+    }
     if (current !== null && !isNewerState(state, current)) {
       // Respuesta antigua o repetida: no reemplaza una posición confirmada
       // más nueva y no notifica al consumidor otra vez.

@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { composeAvatar, type AvatarSprite, type CharacterAppearance } from '@nemesis/domain';
 import { GAME_ASSETS } from './assets';
 import type { MovementDirection } from './movementClient';
-import { actorFrameColumn, actorVisualState } from './actorState';
+import { actorFrameColumn, type ActorVisualState } from './actorState';
 import { footDepth, poseFrame } from './presentation';
 import { ensureAtlasFrames, readAtlas } from './textureAtlas';
 
@@ -342,18 +342,13 @@ export function createActor(
     .setOrigin(0.5, 0);
   container.add([shadow, body, label, detail]);
 
-  function pose(facing: MovementDirection, walking: boolean, time: number, animate = true) {
+  function pose(state: ActorVisualState, facing: MovementDirection, time: number, animate = true) {
     if (variant === 'fallback') {
-      const frame = poseFrame(facing, walking, time);
+      const frame = poseFrame(facing, state === 'walk' && animate, time);
       if (body.frame.name !== frame) body.setFrame(frame);
       return;
     }
-    const column = actorFrameColumn({
-      state: actorVisualState(walking && animate),
-      facing,
-      time,
-      animate,
-    });
+    const column = actorFrameColumn({ state, facing, time, animate });
     const frame = variant === 'player' ? String(column) : `${row}:${column}`;
     if (body.frame.name !== frame) body.setFrame(frame);
   }

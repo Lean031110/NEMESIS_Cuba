@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import type { AuthoritativeMovementClient } from './movementClient';
-import { NeighborhoodScene } from './NeighborhoodScene';
+import type { DoorInfo } from './interiors/interiorTemplates';
+import { NeighborhoodScene, isSelectedDoorInReach } from './NeighborhoodScene';
 
 vi.mock('phaser', () => ({
   default: {
@@ -67,6 +68,67 @@ it('un toque fuera del barrio no detiene el seguimiento de la ruta aceptada', ()
   expect(client.refresh).toHaveBeenCalledOnce();
 });
 
+it('serializa la entrada, sella destinos y pasos durante la barrera y la libera al terminar', async () => {
+  let finish!: (settled: boolean) => void;
+  const barrier = new Promise<boolean>((resolve) => {
+    finish = resolve;
+  });
+  const client = {
+    state: { x: 2000, y: 2000, route: null },
+    hasPendingWork: true,
+    intend: vi.fn(),
+    travelTo: vi.fn(),
+    settleForInteriorEntry: vi.fn(() => barrier),
+  };
+  const scene = new NeighborhoodScene(client as unknown as AuthoritativeMovementClient);
+  const first = scene.cancelActiveRoute();
+  const second = scene.cancelActiveRoute();
+  await Promise.resolve();
+  // Las dos entradas concurrentes comparten la misma cadena serializada.
+  expect(client.settleForInteriorEntry).toHaveBeenCalledTimes(1);
+  expect(scene.hasActiveRoute).toBe(true);
+  // Mientras la entrada está pendiente no se aceptan destinos ni pasos.
+  scene.setDestination({ x: 3000, y: 2000 });
+  scene.manualStep('east');
+  expect(client.travelTo).not.toHaveBeenCalled();
+  expect(client.intend).not.toHaveBeenCalled();
+  finish(true);
+  await expect(first).resolves.toBe(true);
+  await expect(second).resolves.toBe(true);
+  expect(client.settleForInteriorEntry).toHaveBeenCalledTimes(2);
+  // Si la entrada falla o el interior se cierra, el exterior vuelve a aceptar pasos.
+  scene.setInteracting(true);
+  scene.setInteracting(false);
+  scene.manualStep('east');
+  expect(client.intend).toHaveBeenCalledExactlyOnceWith('east');
+});
+
+it('una tecla con un comando retenido lo reanuda sin encolar un paso nuevo', () => {
+  const client = {
+    state: { x: 2000, y: 2000 },
+    processing: false,
+    pendingWork: {
+      manual: 1,
+      commandInFlight: false,
+      commandRetained: true,
+      destination: false,
+      mutating: false,
+      refreshing: false,
+    },
+    intend: vi.fn(),
+    resume: vi.fn(async () => undefined),
+  };
+  const scene = new NeighborhoodScene(client as unknown as AuthoritativeMovementClient);
+  scene.manualStep('east');
+  expect(client.resume).toHaveBeenCalledTimes(1);
+  expect(client.intend).not.toHaveBeenCalled();
+  // Cuando ya no queda comando retenido, la tecla vuelve a enviar intención.
+  client.pendingWork.commandRetained = false;
+  scene.manualStep('east');
+  expect(client.intend).toHaveBeenCalledExactlyOnceWith('east');
+  expect(client.resume).toHaveBeenCalledTimes(1);
+});
+
 it('durante el descanso no envía pasos ni destinos y al despertar admite otra orden', () => {
   const client = {
     state: { x: 2000, y: 2000 },
@@ -82,4 +144,23 @@ it('durante el descanso no envía pasos ni destinos y al despertar admite otra o
   scene.resting = false;
   scene.manualStep('east');
   expect(client.intend).toHaveBeenCalledExactlyOnceWith('east');
+});
+
+it('la puerta seleccionada debe seguir al alcance tras liquidar el movimiento', () => {
+  const door: DoorInfo = {
+    buildingId: 'edificio-bodega',
+    archetype: 'bodega',
+    templateId: 'bodega',
+    label: 'Bodega',
+    x: 5_000,
+    y: 4_000,
+    depth: 20,
+  };
+  expect(isSelectedDoorInReach([door], door, 5_000, 4_010)).toBe(true);
+  // La sedimentación confirmó una posición fuera del radio de 30 px.
+  expect(isSelectedDoorInReach([door], door, 5_040, 4_000)).toBe(false);
+  // Otra puerta dentro del radio no autoriza la puerta seleccionada.
+  const other: DoorInfo = { ...door, buildingId: 'otra', x: 5_040, y: 4_000 };
+  expect(isSelectedDoorInReach([door, other], door, 5_040, 4_000)).toBe(false);
+  expect(isSelectedDoorInReach([door], null, 5_040, 4_000)).toBe(true);
 });
