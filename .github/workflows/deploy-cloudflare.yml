@@ -138,8 +138,12 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Compilar portal público
-        run: npm run build -w @nemesis/web
+      # `npm ci` no compila los workspaces internos: @nemesis/web importa
+      # @nemesis/territory y @nemesis/domain desde su `dist/`, así que hay que
+      # construir el grafo completo antes de Vite. El build de la raíz ya
+      # incluye @nemesis/web.
+      - name: Compilar dependencias internas y portal público
+        run: npm run build
 
       - name: Resolver cuenta de Cloudflare si falta el Account ID
         if: env.CLOUDFLARE_ACCOUNT_ID == ''

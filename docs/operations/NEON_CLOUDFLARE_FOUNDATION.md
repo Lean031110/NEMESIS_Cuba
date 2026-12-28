@@ -123,7 +123,7 @@ Cuando exista el primer vertical slice y el propietario apruebe su publicación,
 - Repositorio: `Lean031110/NEMESIS_Cuba`.
 - Raíz: `/` (monorepo).
 - Node: 22.
-- Build frontend: `npm run build -w @nemesis/web`.
+- Build frontend: `npm run build` desde la raíz (compila las dependencias internas antes de `@nemesis/web`).
 - Assets: `apps/web/dist`.
 - Previews: ramas/PR no productivas, con datos sintéticos.
 - Producción: una rama de release protegida, no `main` automáticamente sin aprobación.

@@ -66,7 +66,7 @@ La estructura actual determina los comandos; no reutilizar instrucciones del pro
 | Repositorio | `Lean031110/NEMESIS_Cuba` |
 | Directorio raíz del proyecto | raíz del monorepo (`/`) |
 | Workspace del jugador | `@nemesis/web` |
-| Build del jugador | `npm run build -w @nemesis/web` |
+| Build del jugador | `npm run build` (raíz: dependencias internas y `@nemesis/web`) |
 | Salida Vite | `apps/web/dist` |
 | Configuración Cloudflare | Wrangler config versionada y validada en la raíz |
 | Static Assets | directorio `apps/web/dist`, con fallback SPA comprobado |

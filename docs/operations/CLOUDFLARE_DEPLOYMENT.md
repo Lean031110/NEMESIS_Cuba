@@ -84,15 +84,16 @@ Requisitos:
    `APP_ORIGIN` y conserva `MAIL_TRANSPORT` con `sync: false`.
 
 ```bash
-npm run build -w @nemesis/web
+npm run build                     # dependencias internas + @nemesis/web
 npx -y wrangler@4 deploy --config wrangler.toml
 ```
 
-En CI, el workflow `Desplegar staging — Worker y assets` se dispara cuando
-termina `CI` en `main` o en `feature/frontend-progressive-development`, espera
-a que todos los checks obligatorios del mismo SHA estén verdes (CI, E2E,
-PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y secretos),
-compila el portal, despliega y ejecuta smoke HTTP más el E2E remoto.
+El workflow `Desplegar staging — Worker y assets` se dispara en cada push a
+`main` o a `feature/frontend-progressive-development` (y con
+`workflow_dispatch`), espera a que todos los checks obligatorios del mismo SHA
+estén verdes (CI, E2E, PostgreSQL 17/18, P1, P2, economía, migraciones,
+contenedor y secretos), compila el monorepo, despliega y ejecuta smoke HTTP más
+el E2E remoto.
 
 El `preflight` omite el despliegue con un aviso explícito si falta
 `CLOUDFLARE_API_TOKEN`; no finge un despliegue. La ejecución manual
