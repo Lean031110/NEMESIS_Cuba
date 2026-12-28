@@ -16,7 +16,7 @@ Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://githu
 | Si eres… | Lee en este orden |
 |---|---|
 | Propietario o revisor | Gobernanza documental → CURRENT_STATUS → DECISION_LOG → este índice → fuentes canónicas del dominio → evidencia necesaria |
-| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → Gobernanza documental → CURRENT_STATUS → DECISION_LOG → fuente canónica de la tarea → contratos, parámetros y pruebas afectados |
+| Agente nuevo | `../AGENTS.md` → Gobernanza documental → CURRENT_STATUS → DECISION_LOG → `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` como suplementos → fuente canónica de la tarea → contratos, parámetros y pruebas afectados |
 | Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 → 51 → 52 → 53 |
 | Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
 | Economía | 04 → 25 → 31 → 37 → 41 |
@@ -25,7 +25,7 @@ Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://githu
 
 ## 2. Registro completo de documentos
 
-La especificación visual y funcional integral de interfaz está en [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md) y es canónica para portal, HUD, teléfono, responsive, accesibilidad y estados visuales. La precedencia global está en [Gobernanza documental](DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md); el estado de la rama principal está en [CURRENT_STATUS](status/CURRENT_STATUS.md). La línea base de arquitectura está en [48](implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md); el prompt operativo está en [49](implementation/49_AGENT_IMPLEMENTATION_PROMPT.md).
+La especificación [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md) es la fuente de componentes, sistema visual, responsive, accesibilidad y estados de UI. [UX-001 — Mundo fullscreen, HUD y teléfono](ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md) define la composición objetivo del mundo y el centro de aplicaciones; es una especificación de producto y no prueba por sí misma que ya esté implementada. La precedencia global está en [Gobernanza documental](DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md); el estado de `main` está en [CURRENT_STATUS](status/CURRENT_STATUS.md). La línea base de arquitectura está en [48](implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md); el prompt operativo está en [49](implementation/49_AGENT_IMPLEMENTATION_PROMPT.md).
 
 Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del dominio), **CONTEXTO** (histórico o de apoyo; no prevalece), **AUDITORÍA** (revisión de coherencia), **OPERACIÓN** (procedimientos internos; su configuración/estado se verifica aparte).
 
