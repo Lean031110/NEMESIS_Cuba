@@ -43,7 +43,7 @@ La ubicación o visibilidad real del repositorio se verifica en GitHub; no se de
 
 Antes de cada fase:
 
-1. Lee AGENT_GUIDE.md y MASTER_PROMPT.md.
+1. Lee `AGENTS.md` primero; después esta guía y `MASTER_PROMPT.md`.
 2. Lee `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` para aplicar precedencia y fuentes oficiales.
 3. Lee `docs/status/CURRENT_STATUS.md` y `docs/README.md` para conocer el corte integrado y localizar la fuente canónica del dominio.
 4. Lee los documentos canónicos, el contrato del módulo y los requisitos afectados.
