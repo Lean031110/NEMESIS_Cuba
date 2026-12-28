@@ -21,7 +21,14 @@ import {
   sectorPayload,
   type AccessMode,
 } from '@nemesis/geography';
-import { MUNICIPAL_PIXELS_PER_UNIT, zoneViewFor } from './geography-zone.js';
+import {
+  INTERIOR_PIXELS_PER_UNIT,
+  interiorSceneId,
+  interiorWallObstacles,
+  MUNICIPAL_PIXELS_PER_UNIT,
+  resolveInterior,
+  zoneViewFor,
+} from './geography-zone.js';
 
 const NOTICE =
   'Geografía del mundo de NÉMESIS CUBA. La silueta, las calles y los edificios son ' +
@@ -171,6 +178,17 @@ export function registerGeographyRoutes(app: FastifyInstance): void {
             width: building.width * 1_000,
             height: building.height * 1_000,
           })),
+          buildings: pkg.buildings
+            .filter((building) => building.interactive)
+            .map((building) => ({
+              id: building.id,
+              name: building.name,
+              category: building.category,
+              entrance: building.entrance,
+              interiorId: building.interiorId,
+              hours: building.hours,
+              status: building.status,
+            })),
           partition: {
             sceneId: partition.sceneId,
             sectorSize: partition.sectorSize,
@@ -178,6 +196,38 @@ export function registerGeographyRoutes(app: FastifyInstance): void {
             rows: partition.rows,
             sectors: partition.sectors,
           },
+        });
+    },
+  );
+
+  app.get<{ Params: { code: string; interiorId: string } }>(
+    '/public/geography/municipalities/:code/interiors/:interiorId',
+    async (request, reply) => {
+      const sceneId = interiorSceneId(request.params.interiorId);
+      const resolved = resolveInterior(request.params.code, sceneId);
+      if (resolved === null) return reply.code(404).send({ error: 'interior_not_found' });
+      const zone = zoneViewFor(request.params.code, sceneId);
+      if (zone === null) return reply.code(404).send({ error: 'zone_not_found' });
+      const etag = `"${resolved.pkg.hash}-${resolved.interior.id}"`;
+      if (request.headers['if-none-match'] === etag) {
+        return reply.code(304).header('etag', etag).send();
+      }
+      return reply
+        .header('cache-control', 'public, max-age=31536000, immutable')
+        .header('etag', etag)
+        .send({
+          notice: NOTICE,
+          zone,
+          scene: {
+            sceneId,
+            contentHash: resolved.pkg.hash,
+            contentVersion: resolved.pkg.manifest.contentVersion,
+            size: resolved.interior.bounds,
+            pixelsPerUnit: INTERIOR_PIXELS_PER_UNIT,
+          },
+          building: resolved.building,
+          interior: resolved.interior,
+          walls: interiorWallObstacles(resolved.interior),
         });
     },
   );

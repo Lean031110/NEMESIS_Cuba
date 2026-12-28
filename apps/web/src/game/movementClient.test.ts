@@ -52,6 +52,8 @@ class SimServer implements MovementApi {
   cancelCalls: { sequence: number; expectedVersion: number; key: string }[] = [];
   routeCounter = 0;
   travel?: MovementApi['travel'];
+  enterInterior?: MovementApi['enterInterior'];
+  exitInterior?: MovementApi['exitInterior'];
 
   async getState(): Promise<AuthoritativeState> {
     return this.state;
@@ -605,6 +607,85 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(sent).toEqual([{ destination: '3008', mode: 'car', sequence: 1, expectedVersion: 1 }]);
     expect(subject.state?.zone?.municipalityCode).toBe('3008');
     expect(subject.state?.zone?.sceneId).toBe('geo-3008');
+  });
+
+  it('enterInterior y exitInterior envían secuencia y versión y aceptan la zona', async () => {
+    const api = new SimServer();
+    const calls: { kind: string; sequence: number; expectedVersion: number }[] = [];
+    const municipal = {
+      municipalityCode: '3008',
+      municipalityName: 'Camagüey',
+      sceneId: 'geo-3008',
+      contentHash: 'b'.repeat(64),
+      sceneVersion: '1',
+      width: 7_600,
+      height: 6_000,
+      spawn: { x: 3_800, y: 3_000 },
+      pixelsPerMilliunit: 0.004,
+      synthetic: true,
+    };
+    const interior = {
+      ...municipal,
+      sceneId: 'interior-int-bldg-3008-21',
+      width: 28_000,
+      height: 22_000,
+      spawn: { x: 14_000, y: 17_000 },
+      pixelsPerMilliunit: 0.024,
+      kind: 'interior' as const,
+      interiorId: 'int-bldg-3008-21',
+      buildingId: 'bldg-3008-21',
+      interiorName: 'Cafetería El Progreso',
+      exit: { x: 14_000, y: 20_000 },
+    };
+    api.state = state({ zone: municipal });
+    api.enterInterior = async (input) => {
+      calls.push({
+        kind: 'enter',
+        sequence: input.sequence,
+        expectedVersion: input.expectedVersion,
+      });
+      return {
+        kind: 'ok',
+        replayed: false,
+        state: state({
+          x: interior.spawn.x,
+          y: interior.spawn.y,
+          version: input.expectedVersion + 1,
+          sequence: input.sequence,
+          zone: interior,
+        }),
+      };
+    };
+    api.exitInterior = async (input) => {
+      calls.push({
+        kind: 'exit',
+        sequence: input.sequence,
+        expectedVersion: input.expectedVersion,
+      });
+      return {
+        kind: 'ok',
+        replayed: false,
+        state: state({
+          x: 342_000,
+          y: 857_000,
+          version: input.expectedVersion + 1,
+          sequence: input.sequence,
+          zone: municipal,
+        }),
+      };
+    };
+    const subject = client(api);
+    await subject.sync();
+    await expect(subject.enterInterior('bldg-3008-21')).resolves.toBe(true);
+    expect(subject.state?.zone?.kind).toBe('interior');
+    expect(subject.state?.x).toBe(14_000);
+    await expect(subject.exitInterior()).resolves.toBe(true);
+    expect(subject.state?.zone?.sceneId).toBe('geo-3008');
+    expect(subject.state?.x).toBe(342_000);
+    expect(calls).toEqual([
+      { kind: 'enter', sequence: 1, expectedVersion: 1 },
+      { kind: 'exit', sequence: 2, expectedVersion: 2 },
+    ]);
   });
 
   it('refresh acepta el avance derivado aunque la versión no cambie y no retrocede', async () => {

@@ -88,6 +88,26 @@ export interface TravelRequest {
   readonly nowMs: number;
 }
 
+export interface InteriorEntryRequest {
+  readonly worldId: string;
+  readonly principal: PlayerPrincipal;
+  /** Edificio interactivo al que el jugador pide entrar. */
+  readonly buildingId: string;
+  readonly sequence: number;
+  readonly expectedVersion: number;
+  readonly idempotencyKey: string;
+  readonly nowMs: number;
+}
+
+export interface InteriorExitRequest {
+  readonly worldId: string;
+  readonly principal: PlayerPrincipal;
+  readonly sequence: number;
+  readonly expectedVersion: number;
+  readonly idempotencyKey: string;
+  readonly nowMs: number;
+}
+
 export interface CancelDestinationRequest {
   readonly worldId: string;
   readonly principal: PlayerPrincipal;
@@ -98,6 +118,13 @@ export interface CancelDestinationRequest {
 }
 
 export type DestinationOutcome =
+  | { readonly kind: 'ok'; readonly state: PlayerStateView; readonly replayed: boolean }
+  | { readonly kind: 'version_conflict'; readonly state: PlayerStateView }
+  | { readonly kind: 'sequence_conflict'; readonly state: PlayerStateView }
+  | { readonly kind: 'idempotency_conflict' }
+  | { readonly kind: 'invalid'; readonly reason: string };
+
+export type InteriorOutcome =
   | { readonly kind: 'ok'; readonly state: PlayerStateView; readonly replayed: boolean }
   | { readonly kind: 'version_conflict'; readonly state: PlayerStateView }
   | { readonly kind: 'sequence_conflict'; readonly state: PlayerStateView }
@@ -121,6 +148,10 @@ export interface MovementService {
   cancelDestination?(request: CancelDestinationRequest): Promise<DestinationOutcome>;
   /** Cambia de municipio con una ruta nacional validada por el servidor. */
   travel?(request: TravelRequest): Promise<TravelOutcome>;
+  /** Entra en un interior si el servidor confirma acceso y distancia. */
+  enterInterior?(request: InteriorEntryRequest): Promise<InteriorOutcome>;
+  /** Sale del interior actual al acceso exterior del edificio. */
+  exitInterior?(request: InteriorExitRequest): Promise<InteriorOutcome>;
 }
 
 export interface MovementRouteOptions {
@@ -252,6 +283,28 @@ export function parseTravelBody(body: unknown): {
   return { destination, mode: mode as AccessMode, sequence };
 }
 
+export function parseInteriorEntryBody(body: unknown): {
+  buildingId: string;
+  sequence: number;
+} | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+  const record = body as Record<string, unknown>;
+  const keys = Object.keys(record).sort();
+  if (keys.length !== 2 || keys[0] !== 'buildingId' || keys[1] !== 'sequence') return null;
+  const buildingId = record['buildingId'];
+  const sequence = record['sequence'];
+  if (
+    typeof buildingId !== 'string' ||
+    !/^[a-z0-9][a-z0-9-]{2,95}$/.test(buildingId) ||
+    typeof sequence !== 'number' ||
+    !Number.isSafeInteger(sequence) ||
+    sequence < 1
+  ) {
+    return null;
+  }
+  return { buildingId, sequence };
+}
+
 export function parseMoveBody(body: unknown): {
   direction: MovementDirection;
   sequence: number;
@@ -300,7 +353,7 @@ function sendState(reply: FastifyReply, state: PlayerStateView, replayed: boolea
 
 function sendOutcome(
   reply: FastifyReply,
-  outcome: MoveOutcome | DestinationOutcome | TravelOutcome,
+  outcome: MoveOutcome | DestinationOutcome | TravelOutcome | InteriorOutcome,
 ): FastifyReply {
   switch (outcome.kind) {
     case 'moved':
@@ -538,6 +591,96 @@ export function registerMovementRoutes(app: FastifyInstance, options: MovementRo
         return reply.code(400).send({ error: 'invalid_request' });
       }
       const outcome = await options.service.cancelDestination({
+        worldId,
+        principal: auth.principal,
+        sequence: body.sequence,
+        expectedVersion: ifMatch.version,
+        idempotencyKey,
+        nowMs: readNow(),
+      });
+      return sendOutcome(reply, outcome);
+    },
+  );
+
+  app.post<{ Params: { worldId: string }; Body: unknown }>(
+    '/worlds/:worldId/players/me/interiors/enter',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      if (!WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const auth = await authorize(request, options.principals, worldId);
+      if (!auth.ok) {
+        return reply
+          .code(auth.status)
+          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
+      }
+      if (options.service.enterInterior === undefined) {
+        return reply.code(503).send({ error: 'interiors_unavailable' });
+      }
+      const ifMatch = parseIfMatch(request.headers['if-match']);
+      if (ifMatch.kind === 'missing') {
+        return reply.code(428).send({ error: 'precondition_required' });
+      }
+      if (ifMatch.kind === 'invalid') {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const idempotencyKey = parseIdempotencyKey(request.headers['idempotency-key']);
+      if (idempotencyKey === null) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const body = parseInteriorEntryBody(request.body);
+      if (body === null) {
+        return reply.code(400).send({
+          error: 'invalid_request',
+          reason: 'se esperaba {buildingId, sequence} con identificador válido',
+        });
+      }
+      const outcome = await options.service.enterInterior({
+        worldId,
+        principal: auth.principal,
+        buildingId: body.buildingId,
+        sequence: body.sequence,
+        expectedVersion: ifMatch.version,
+        idempotencyKey,
+        nowMs: readNow(),
+      });
+      return sendOutcome(reply, outcome);
+    },
+  );
+
+  app.post<{ Params: { worldId: string }; Body: unknown }>(
+    '/worlds/:worldId/players/me/interiors/exit',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      if (!WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const auth = await authorize(request, options.principals, worldId);
+      if (!auth.ok) {
+        return reply
+          .code(auth.status)
+          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
+      }
+      if (options.service.exitInterior === undefined) {
+        return reply.code(503).send({ error: 'interiors_unavailable' });
+      }
+      const ifMatch = parseIfMatch(request.headers['if-match']);
+      if (ifMatch.kind === 'missing') {
+        return reply.code(428).send({ error: 'precondition_required' });
+      }
+      if (ifMatch.kind === 'invalid') {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const idempotencyKey = parseIdempotencyKey(request.headers['idempotency-key']);
+      if (idempotencyKey === null) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const body = parseCancelBody(request.body);
+      if (body === null) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const outcome = await options.service.exitInterior({
         worldId,
         principal: auth.principal,
         sequence: body.sequence,

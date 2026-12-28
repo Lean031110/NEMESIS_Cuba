@@ -105,6 +105,25 @@ describe('interiores y accesos', () => {
     }
   });
 
+  it('rechaza un edificio marcado como cerrado aunque no tenga horario', () => {
+    const building = pkg.buildings.find(
+      (item) => item.interactive && item.category !== 'residential',
+    )!;
+    const closedPkg = {
+      ...pkg,
+      buildings: pkg.buildings.map((item) =>
+        item.id === building.id ? { ...item, status: 'closed' as const } : item,
+      ),
+    };
+    expect(
+      validateBuildingAccess(closedPkg, {
+        buildingId: building.id,
+        actorPoint: building.entrance,
+        authorized: true,
+      }),
+    ).toMatchObject({ ok: false, reason: 'closed' });
+  });
+
   it('devuelve el punto exterior correcto al salir', () => {
     const interior = pkg.interiors[0]!;
     const building = pkg.buildings.find((item) => item.id === interior.buildingId)!;

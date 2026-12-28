@@ -4,12 +4,11 @@
 
 | Suite | Comando | Pruebas |
 | --- | --- | ---: |
-| Paquete de geografía | `npm test -w @nemesis/geography` | 72 |
-| Atlas web y escenas | `npx vitest run --root apps/web src/geography src/game/geography` | 20 |
-| API pública | `npx vitest run --root services/api src/geography.test.ts` | 9 |
-| Gate completo | `npm run test:geography` | Build + 72 + artefactos |
-
-Total de pruebas geográficas nuevas: **101**.
+| Paquete de geografía | `npm test -w @nemesis/geography` | 73 |
+| Web (incluye atlas, escenas y cliente de movimiento) | `npm test -w @nemesis/web` | 462 |
+| API (incluye geografía pública y zona interior) | `npm test -w @nemesis/api` | 168 |
+| P2 PostgreSQL (movimiento, viaje e interiores) | `npm run test:pg-p2` | 44 |
+| Gate geográfico | `npm run test:geography` | Build + 73 + artefactos |
 
 ## Cobertura por área
 
@@ -59,9 +58,10 @@ existe en el catálogo administrativo.
 
 ### API
 
-Resumen, provincias, municipio, escena con ETag/304, sector con ETag/304,
-rutas válidas, ferri a la Isla, cuerpos inválidos, modos desconocidos,
-municipios inexistentes, sectores inválidos y rutas imposibles.
+Resumen, provincias, municipio, escena con ETag/304, zona con edificios
+interactivos, interior con ETag/304, sector con ETag/304, rutas válidas, ferri a
+la Isla, cuerpos inválidos, modos desconocidos, municipios inexistentes,
+sectores inválidos y rutas imposibles.
 
 ## CI
 
@@ -74,14 +74,16 @@ npm run test:geography
 después de las comprobaciones territoriales y antes de `npm test`. El gate:
 
 1. construye `@nemesis/geography`;
-2. ejecuta las 72 pruebas del paquete;
+2. ejecuta las 73 pruebas del paquete;
 3. compara los 16 paquetes, el atlas, el manifiesto y el informe de cobertura
    byte a byte con `data/`.
 
 El job de navegador (`e2e-browser.yml`/`tools/e2e/run.mjs`) incluye un paso
 `atlas-geografia` que abre `/mundo`, entra en Camagüey, abre el municipio 3008,
 espera la trama y ejecuta axe. Requiere PostgreSQL y build, como el resto del
-E2E.
+E2E. Los pasos `viaje-municipal` e `interior-municipal` verifican la transición
+2301 → 3008, la entrada a la cafetería, el dibujo del canvas interior, la salida
+al acceso y la posición autorizada resultante.
 
 ## E2E y tamaños
 
@@ -105,18 +107,17 @@ violaciones graves o críticas y sin errores de página**. Capturas en
 El workflow `.github/workflows/e2e-browser.yml` ejecuta este mismo comando sobre
 cada PR.
 
-La ejecución E2E completa no se pudo lanzar en el contenedor de desarrollo
-porque falta el binario `initdb` de PostgreSQL embebido. CI sí la ejecutó sobre
-el SHA final de la PR #143:
+La ejecución E2E completa se lanzó en el contenedor con PostgreSQL 17 embebido
+y `LD_LIBRARY_PATH` apuntando a `libpq`:
 
-- workflow `Chromium headless · 5 viewports`: **pass**, incluido el paso
-  `atlas-geografia` y axe en `/mundo` nacional y urbano;
-- workflow `Node 22 — formato, diseño, lint, tipos, pruebas y build`: **pass**; en la rama de viaje municipal: 460 pruebas web, 72 de geografía, 164 de API y 41 de P2 PostgreSQL;
-- migraciones PostgreSQL 17 y 18, laboratorios P1/P2, economía, secretos,
-  contenedor y CodeQL: **pass**.
+- `E2E_VIEWPORTS=360x640 npm run test:e2e`: **E2E OK**, incluido
+  `interior-municipal` y axe;
+- `npm run test:e2e` con los cinco tamaños (360×640, 390×844, 768×1024,
+  1280×720, 1366×768): **E2E OK**;
+- capturas en `artifacts/e2e/my6k85jw_1uar/` (ignorado por git).
 
-Los tiempos y el SHA exacto se consultan en los checks de la PR #143; no se
-copian aquí para que el documento no quede obsoleto tras cada commit.
+Los checks de CI se consultan sobre el SHA final de la PR; no se copian aquí
+para que el documento no quede obsoleto tras cada commit.
 
 ## Rendimiento
 
@@ -150,17 +151,20 @@ Pruebas ejecutadas localmente:
 
 | Suite | Resultado |
 | --- | --- |
-| `npm test -w @nemesis/web` | 460/460 |
-| `npm test -w @nemesis/api` | 164/164 |
-| `npm run test:geography` | 72/72 |
-| `npm run test:pg-p2` (PostgreSQL 17) | 41/41 |
-| `npm run test:geography:browser` | atlas nacional y urbano, 0 violaciones axe |
-| `E2E_VIEWPORTS=1366x768 node tools/e2e/run.mjs` | E2E OK; incluye `viaje-municipal` y recarga persistente |
+| `npm test -w @nemesis/web` | 462/462 |
+| `npm test -w @nemesis/api` | 168/168 |
+| `npm run test:geography` | 73/73 |
+| `npm run test:pg-p2` (PostgreSQL 17) | 44/44 |
+| `npm run lint` / `npm run design:check` | sin errores |
+| `npm run test:e2e` (5 tamaños) | E2E OK; incluye `viaje-municipal`, `interior-municipal` y recarga persistente |
 
 El paso `viaje-municipal` escribe `Camagüey` en el buscador (no un código),
 espera el HUD confirmado y una respuesta 200 de `/sectors/:column/:row`,
 comprueba `/zone` y recarga la página para verificar que el municipio sigue
-siendo Camagüey.
+siendo Camagüey. `interior-municipal` selecciona la cafetería, camina al acceso,
+espera la respuesta del plano, entra, comprueba `zone.kind = interior` y las
+dimensiones locales, captura el canvas, sale y verifica el regreso a `geo-3008`
+con la posición del acceso.
 
 ## Pruebas de regresión
 

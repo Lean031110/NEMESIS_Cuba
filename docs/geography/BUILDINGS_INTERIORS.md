@@ -53,13 +53,14 @@ menos una habitación.
 
 1. el edificio existe;
 2. es interactivo;
-3. el jugador está dentro del radio del acceso;
-4. el horario está abierto;
-5. si es residencial, hay autorización;
-6. existe interior y su id coincide.
+3. su estado de funcionamiento es `open`;
+4. el jugador está dentro del radio del acceso;
+5. el horario está abierto;
+6. si es residencial, hay autorización;
+7. existe interior y su id coincide.
 
 Devuelve `spawn`, `exit` e `interiorId` o un motivo tipado:
-`unknown-building`, `not-interactive`, `too-far`, `closed`, `unauthorized`,
+`unknown-building`, `not-interactive`, `closed`, `too-far`, `unauthorized`,
 `missing-interior`, `interior-mismatch`.
 
 `validateInteriorExit(pkg, interiorId)` devuelve el acceso exterior del edificio.
@@ -76,17 +77,48 @@ correctamente. La hora es la del servidor; el cliente no decide si está abierto
 arquetipos sin prefab propio (`taller`, `gasolinera`, `industria`) usan el
 prefab comercial o de transporte más cercano para no crear estilos locales.
 
+## Interiores navegables en el juego
+
+La cadena completa está conectada:
+
+1. `GET /public/geography/municipalities/:code/zone` devuelve `buildings` con
+   los edificios interactivos, su acceso, horario, estado e `interiorId`.
+2. `GameView` permite seleccionar un edificio, caminar hasta su acceso y pulsar
+   **Entrar**. El botón solo se habilita a menos de 30 unidades del acceso.
+3. `POST /worlds/:worldId/players/me/interiors/enter` valida sesión, versión,
+   secuencia, distancia, estado y horario. La transición ocurre en una
+   transacción y persiste `scene_id = interior-<interiorId>`.
+4. `GET /public/geography/municipalities/:code/interiors/:interiorId` sirve el
+   plano, las habitaciones, las puertas y los muros.
+5. `zoneClient.ts` normaliza el plano a miliunidades locales; `NeighborhoodScene`
+   dibuja suelo, habitaciones, puertas y salida, y desactiva el streaming
+   municipal mientras dura el interior.
+6. La salida solo se autoriza junto a la puerta exterior (radio de 4 unidades).
+   `POST /worlds/:worldId/players/me/interiors/exit` devuelve al acceso del
+   edificio en el municipio, conservando versión, secuencia e idempotencia.
+
+`services/api/src/geography-zone.ts` genera muros de 140 miliunidades en los
+bordes de cada habitación y deja un hueco alineado con cada puerta. El jugador
+puede recorrer el pasillo y entrar en las habitaciones sin atravesar paredes.
+
 ## Pruebas
 
 - interior por edificio interactivo y ninguno huérfano;
 - puerta exterior única y bidireccional;
 - habitaciones dentro de la huella y sin solapes;
 - acceso correcto, lejano, cerrado, no autorizado e inexistente;
-- salida al punto exterior correcto.
+- salida al punto exterior correcto;
+- muros dentro de la huella y ruta del acceso a una habitación atravesando la
+  puerta;
+- entrada y salida autoritativas en P2 con PostgreSQL real;
+- entrada, dibujo del plano, salida y conservación de posición en E2E.
 
 ## Límites
 
 - Los interiores son planos 2D, no geometría 3D.
 - No todos los edificios decorativos tienen interior.
-- La interfaz de entrada y salida en el juego aún no está conectada a
-  `GameView`; la validación y el paquete están listos para hacerlo.
+- El endpoint autoritativo solo abre edificios públicos; la autorización
+  residencial requiere una relación de propiedad que aún no existe en el
+  modelo de juego. La UI muestra el error del servidor si se intenta una casa.
+- La certificación de rendimiento en hardware móvil físico sigue pendiente;
+  las mediciones son en Node y Chromium headless.

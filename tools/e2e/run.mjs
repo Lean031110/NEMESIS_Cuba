@@ -2612,6 +2612,82 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
+    await step('interior-municipal', async () => {
+      await page.getByTestId('interior-entry').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('interior-building').selectOption({ label: 'Cafetería El Progreso' });
+      await page.getByTestId('interior-walk').click();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="destination-status"]')
+            ?.textContent?.includes('Llegaste al destino') ?? false,
+        undefined,
+        { timeout: 40_000 },
+      );
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[data-testid="interior-enter"]') !== null &&
+          !document.querySelector('[data-testid="interior-enter"]').hasAttribute('disabled'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      const interiorLoaded = page.waitForResponse(
+        (response) =>
+          /\/public\/geography\/municipalities\/3008\/interiors\/int-bldg-3008-21/.test(
+            response.url(),
+          ) && response.status() === 200,
+        { timeout: 20_000 },
+      );
+      await page.getByTestId('interior-enter').click();
+      await interiorLoaded;
+      await page.getByTestId('interior-bar').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="hud-location"]')
+            ?.textContent?.includes('Cafetería El Progreso') ?? false,
+        undefined,
+        { timeout: 20_000 },
+      );
+      await page.locator('.game-canvas canvas').waitFor({ state: 'visible', timeout: 10_000 });
+      const inside = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        return await (await fetch(`/worlds/${world}/players/me/position`)).json();
+      });
+      assert.equal(inside.zone.kind, 'interior');
+      assert.equal(inside.zone.sceneId, 'interior-int-bldg-3008-21');
+      assert.ok(inside.x >= 0 && inside.x <= inside.zone.width);
+      assert.ok(inside.y >= 0 && inside.y <= inside.zone.height);
+      await page.waitForTimeout(500);
+      await page.screenshot({
+        path: path.join(ARTIFACTS, `interior-municipal-${viewport.name}.png`),
+        fullPage: false,
+      });
+      await auditAccessibility(page, 'interior-municipal');
+
+      const outsideLoaded = page.waitForResponse(
+        (response) =>
+          /\/public\/geography\/municipalities\/3008\/sectors\/\d+\/\d+/.test(response.url()) &&
+          response.status() === 200,
+        { timeout: 30_000 },
+      );
+      await page.getByTestId('interior-exit').click();
+      await outsideLoaded;
+      await page.getByTestId('interior-entry').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="hud-location"]')?.textContent === 'Camagüey',
+        undefined,
+        { timeout: 20_000 },
+      );
+      const outside = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        return await (await fetch(`/worlds/${world}/players/me/position`)).json();
+      });
+      assert.equal(outside.zone.sceneId, 'geo-3008');
+      assert.equal(outside.x, 342_000);
+      assert.equal(outside.y, 857_000);
+    });
+
     await step('logout', async () => {
       await page.getByTestId('logout-button').click();
       await page.getByTestId('identifier').waitFor({ timeout: 20_000 });

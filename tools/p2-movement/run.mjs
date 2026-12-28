@@ -26,6 +26,7 @@ import {
   pathIsClear,
   positionAlongRoute,
 } from '../../packages/domain/dist/index.js';
+import { municipalityByCode } from '../../packages/geography/dist/index.js';
 import { buildApp } from '../../services/api/dist/app.js';
 import { createStaticTokenPrincipalResolver } from '../../services/api/dist/identity.js';
 import { PlayerStateStore } from '../../services/api/dist/player-store.js';
@@ -171,6 +172,47 @@ function travelRequest(options = {}) {
       'idempotency-key': key,
     },
     payload: { destination, mode, sequence },
+  };
+}
+
+function interiorEntryRequest(options = {}) {
+  const {
+    token = 'p2-token',
+    world = WORLD,
+    version = 1,
+    sequence = 1,
+    key = idempotencyKey('enter'),
+    buildingId = 'bldg-3008-21',
+  } = options;
+  return {
+    method: 'POST',
+    url: `/worlds/${world}/players/me/interiors/enter`,
+    headers: {
+      authorization: `Bearer ${token}`,
+      'if-match': `"${version}"`,
+      'idempotency-key': key,
+    },
+    payload: { buildingId, sequence },
+  };
+}
+
+function interiorExitRequest(options = {}) {
+  const {
+    token = 'p2-token',
+    world = WORLD,
+    version = 1,
+    sequence = 1,
+    key = idempotencyKey('exit'),
+  } = options;
+  return {
+    method: 'POST',
+    url: `/worlds/${world}/players/me/interiors/exit`,
+    headers: {
+      authorization: `Bearer ${token}`,
+      'if-match': `"${version}"`,
+      'idempotency-key': key,
+    },
+    payload: { sequence },
   };
 }
 
@@ -1466,6 +1508,136 @@ async function main() {
           });
         },
       );
+    });
+
+    await group('interiores autoritativos', async (suite) => {
+      await suite.test('rechaza entrar lejos del acceso y fuera de municipio', async () => {
+        await withApp(async ({ app }) => {
+          const pilot = await app.inject(interiorEntryRequest({ version: 1, sequence: 1 }));
+          assert.equal(pilot.statusCode, 422);
+          assert.equal(pilot.json().reason, 'not_in_municipality');
+
+          const travel = await app.inject(travelRequest());
+          assert.equal(travel.statusCode, 200);
+          const far = await app.inject(interiorEntryRequest({ version: 2, sequence: 2 }));
+          assert.equal(far.statusCode, 422);
+          assert.equal(far.json().reason, 'too-far');
+        });
+      });
+
+      await suite.test(
+        'entra tras caminar al acceso, persiste el plano y sale por la puerta',
+        async () => {
+          await withApp(async ({ app, pool, advance }) => {
+            const pkg = municipalityByCode('3008');
+            const building = pkg.buildings.find((item) => item.id === 'bldg-3008-21');
+            assert.ok(building);
+            const travel = await app.inject(travelRequest());
+            assert.equal(travel.statusCode, 200);
+
+            const walk = await app.inject(
+              destinationRequest({
+                version: 2,
+                sequence: 2,
+                destination: { x: building.entrance.x * 1_000, y: building.entrance.y * 1_000 },
+              }),
+            );
+            assert.equal(walk.statusCode, 200);
+            advance(20_000);
+            const arrived = await app.inject({
+              method: 'GET',
+              url: `/worlds/${WORLD}/players/me/position`,
+              headers: { authorization: 'Bearer p2-token' },
+            });
+            assert.equal(arrived.statusCode, 200);
+            assert.equal(arrived.json().route.status, 'arrived');
+            assert.ok(
+              Math.hypot(
+                arrived.json().x / 1_000 - building.entrance.x,
+                arrived.json().y / 1_000 - building.entrance.y,
+              ) <= 1,
+              'la ruta municipal llega al acceso a la velocidad de la zona',
+            );
+
+            const enter = await app.inject(interiorEntryRequest({ version: 4, sequence: 3 }));
+            assert.equal(enter.statusCode, 200);
+            const inside = enter.json();
+            assert.equal(inside.zone.kind, 'interior');
+            assert.equal(inside.zone.interiorId, 'int-bldg-3008-21');
+            assert.equal(inside.zone.sceneId, 'interior-int-bldg-3008-21');
+            assert.equal(inside.zone.buildingId, 'bldg-3008-21');
+            assert.ok(inside.x >= 0 && inside.x <= inside.zone.width);
+            assert.ok(inside.y >= 0 && inside.y <= inside.zone.height);
+            assert.equal(inside.version, 5);
+            const persisted = await pool.query(
+              `SELECT municipality_code, scene_id FROM world_player_state WHERE player_id = 'player-a'`,
+            );
+            assert.equal(persisted.rows[0].municipality_code, '3008');
+            assert.equal(persisted.rows[0].scene_id, 'interior-int-bldg-3008-21');
+
+            const again = await app.inject(interiorEntryRequest({ version: 5, sequence: 4 }));
+            assert.equal(again.statusCode, 422);
+            assert.equal(again.json().reason, 'already_inside');
+
+            const exit = await app.inject(interiorExitRequest({ version: 5, sequence: 4 }));
+            assert.equal(exit.statusCode, 200);
+            const outside = exit.json();
+            assert.equal(outside.zone.kind, undefined);
+            assert.equal(outside.zone.sceneId, 'geo-3008');
+            assert.equal(outside.x, building.entrance.x * 1_000);
+            assert.equal(outside.y, building.entrance.y * 1_000);
+            assert.equal(outside.version, 6);
+          });
+        },
+      );
+
+      await suite.test('la entrada es idempotente y exige cercanía a la salida', async () => {
+        await withApp(async ({ app, pool, advance }) => {
+          const pkg = municipalityByCode('3008');
+          const building = pkg.buildings.find((item) => item.id === 'bldg-3008-21');
+          assert.ok(building);
+          const travel = await app.inject(travelRequest());
+          assert.equal(travel.statusCode, 200);
+          const walk = await app.inject(
+            destinationRequest({
+              version: 2,
+              sequence: 2,
+              destination: { x: building.entrance.x * 1_000, y: building.entrance.y * 1_000 },
+            }),
+          );
+          assert.equal(walk.statusCode, 200);
+          advance(20_000);
+          const key = idempotencyKey('enter-idem');
+          const first = await app.inject(interiorEntryRequest({ version: 3, sequence: 3, key }));
+          assert.equal(first.statusCode, 200);
+          const replay = await app.inject(interiorEntryRequest({ version: 3, sequence: 3, key }));
+          assert.equal(replay.statusCode, 200);
+          assert.equal(replay.headers['idempotency-replayed'], 'true');
+          assert.equal(replay.json().version, first.json().version);
+
+          const interior = pkg.interiors.find((item) => item.id === 'int-bldg-3008-21');
+          const room = interior.rooms.find((item) => item.kind !== 'hall');
+          const toRoom = await app.inject(
+            destinationRequest({
+              version: 4,
+              sequence: 4,
+              destination: {
+                x: Math.round((room.x + room.width / 2 - interior.bounds.x) * 1_000),
+                y: Math.round((room.y + room.height / 2 - interior.bounds.y) * 1_000),
+              },
+            }),
+          );
+          assert.equal(toRoom.statusCode, 200);
+          advance(5_000);
+          const farExit = await app.inject(interiorExitRequest({ version: 5, sequence: 5 }));
+          assert.equal(farExit.statusCode, 422);
+          assert.equal(farExit.json().reason, 'too_far');
+          const persisted = await pool.query(
+            `SELECT scene_id FROM world_player_state WHERE player_id = 'player-a'`,
+          );
+          assert.equal(persisted.rows[0].scene_id, 'interior-int-bldg-3008-21');
+        });
+      });
     });
 
     await group('persistencia y migraciones', async (suite) => {

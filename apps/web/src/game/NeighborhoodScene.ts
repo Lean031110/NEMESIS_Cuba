@@ -120,10 +120,39 @@ export interface GeographySceneVisual {
   readonly loader: SectorLoader;
 }
 
+export interface InteriorRoomVisual {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: string;
+  /** Coordenadas locales en miliunidades. */
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface InteriorDoorVisual {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly connectsTo: string;
+  readonly exterior: boolean;
+}
+
+export interface InteriorSceneVisual {
+  readonly buildingId: string;
+  readonly buildingName: string;
+  readonly interiorName: string;
+  readonly rooms: readonly InteriorRoomVisual[];
+  readonly doors: readonly InteriorDoorVisual[];
+  readonly exit: { readonly x: number; readonly y: number };
+}
+
 export interface NeighborhoodSceneOptions {
   readonly zone?: Neighborhood;
   readonly pixelsPerMilliunit?: number;
   readonly geography?: GeographySceneVisual;
+  readonly interior?: InteriorSceneVisual;
 }
 
 /** Dibuja cada sector con la misma escala del paquete municipal. */
@@ -206,6 +235,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   readonly #zone: Neighborhood;
   readonly #scale: number;
   readonly #geography?: GeographySceneVisual;
+  readonly #interior?: InteriorSceneVisual;
   #stream?: PhaserGeographyStream;
   #streamBusy = false;
   #streamRefreshAt = 0;
@@ -264,6 +294,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#zone = options.zone ?? FIRST_NEIGHBORHOOD;
     this.#scale = options.pixelsPerMilliunit ?? PILOT_PIXELS_PER_UNIT;
     this.#geography = options.geography;
+    this.#interior = options.interior;
     this.#isActive = isActive;
     this.#onSelect = onSelect;
     this.#npcs = npcs;
@@ -285,7 +316,9 @@ export class NeighborhoodScene extends Phaser.Scene {
 
     // En el municipio generado el contenido llega por sectores; el barrio
     // piloto conserva su configuración local autoritativa.
-    if (this.#geography === undefined) {
+    if (this.#interior !== undefined) {
+      this.#drawInterior(this.#interior, width, height);
+    } else if (this.#geography === undefined) {
       this.#placeLabels = drawTerritoryScene(this, pilotNeighborhoodScene()).map((text) => ({
         text,
         bounds: text.getBounds(),
@@ -350,7 +383,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     const lerp = followLerp(prefersReducedMotion());
     camera.startFollow(this.#player, true, lerp, lerp);
     this.#emitCamera();
-    this.#startGeographyStream();
+    if (this.#interior === undefined) this.#startGeographyStream();
 
     for (const npc of this.#npcs) this.#upsertNpc(npc);
     this.#createPlaceMarkers();
@@ -410,6 +443,81 @@ export class NeighborhoodScene extends Phaser.Scene {
         });
       }
     }
+  }
+
+  /**
+   * Plano interior: suelo, habitaciones, puertas y salida. Las coordenadas del
+   * visual ya vienen normalizadas a miliunidades locales por `zoneClient`; la
+   * colisión y la posición siguen viniendo del servidor.
+   */
+  #drawInterior(visual: InteriorSceneVisual, width: number, height: number): void {
+    const scale = this.#scale;
+    this.add.rectangle(width / 2, height / 2, width, height, 0x2a241e).setDepth(-10);
+    const roomColors: Readonly<Record<string, number>> = {
+      hall: 0x8a7658,
+      living: 0x9a8060,
+      kitchen: 0x8f7a5a,
+      bedroom: 0x80705a,
+      bathroom: 0x71808a,
+      counter: 0x8a6f4a,
+      ward: 0x84959a,
+      office: 0x7d725e,
+      classroom: 0x8f8668,
+      storage: 0x6f6658,
+    };
+    for (const room of visual.rooms) {
+      const color = roomColors[room.kind] ?? 0x7d725e;
+      this.add
+        .rectangle(
+          (room.x + room.width / 2) * scale,
+          (room.y + room.height / 2) * scale,
+          room.width * scale,
+          room.height * scale,
+          color,
+          1,
+        )
+        .setDepth(-8);
+      this.add
+        .rectangle(
+          (room.x + room.width / 2) * scale,
+          (room.y + room.height / 2) * scale,
+          room.width * scale,
+          room.height * scale,
+          0x000000,
+          0,
+        )
+        .setStrokeStyle(3, 0xd7c5a3, 0.85)
+        .setDepth(-6);
+      this.add
+        .text((room.x + room.width / 2) * scale, (room.y + room.height / 2) * scale, room.name, {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#2b2117',
+          align: 'center',
+        })
+        .setOrigin(0.5)
+        .setDepth(-4);
+    }
+    for (const door of visual.doors) {
+      const color = door.exterior ? 0x7cb342 : 0xe0b060;
+      this.add
+        .circle(door.x * scale, door.y * scale, 7, color, 0.95)
+        .setStrokeStyle(2, 0x2b2117, 1)
+        .setDepth(2);
+    }
+    this.add
+      .circle(visual.exit.x * scale, visual.exit.y * scale, 14, 0x7cb342, 0.25)
+      .setStrokeStyle(3, 0x7cb342, 1)
+      .setDepth(3);
+    this.add
+      .text(12, 12, visual.buildingName, {
+        fontFamily: 'monospace',
+        fontSize: '14px',
+        color: '#ffe7bf',
+        backgroundColor: '#1b1209cc',
+        padding: { x: 6, y: 3 },
+      })
+      .setDepth(40);
   }
 
   /**

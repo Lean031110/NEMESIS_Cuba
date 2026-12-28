@@ -54,6 +54,12 @@ export interface GeographyZone {
   readonly spawn: { readonly x: number; readonly y: number };
   readonly pixelsPerMilliunit: number;
   readonly synthetic: boolean;
+  readonly kind?: 'interior';
+  readonly interiorId?: string;
+  readonly interiorName?: string;
+  readonly buildingId?: string;
+  readonly buildingName?: string;
+  readonly exit?: { readonly x: number; readonly y: number };
 }
 
 export interface AuthoritativeState {
@@ -107,6 +113,19 @@ export interface MovementApi {
   travel?(input: {
     readonly destination: string;
     readonly mode: string;
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult>;
+  enterInterior?(input: {
+    readonly buildingId: string;
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult>;
+  exitInterior?(input: {
     readonly sequence: number;
     readonly expectedVersion: number;
     readonly idempotencyKey: string;
@@ -429,6 +448,90 @@ export class AuthoritativeMovementClient {
             signal: new AbortController().signal,
           }),
         );
+        if (result.kind === 'ok') {
+          this.#accept(result.state);
+          return true;
+        }
+        if (result.kind === 'conflict') {
+          this.#accept(result.state);
+          retries += 1;
+          await this.#syncQuiet();
+          continue;
+        }
+        if (result.kind === 'transport') {
+          this.#onTransportError?.(result.message);
+          retries += 1;
+          await delay(this.#retryDelayMs);
+          await this.#syncQuiet();
+          continue;
+        }
+        this.#onRejected?.(result.kind === 'invalid' ? result.reason : result.kind);
+        return false;
+      }
+      return false;
+    });
+  }
+
+  /** Entra en un interior; el servidor decide acceso, distancia y posición. */
+  enterInterior(buildingId: string): Promise<boolean> {
+    return this.#zoneCommand((state) => {
+      if (this.#api.enterInterior === undefined) {
+        this.#onRejected?.('unavailable');
+        return null;
+      }
+      this.#ordinal += 1;
+      return this.#api.enterInterior({
+        buildingId,
+        sequence: state.sequence + 1,
+        expectedVersion: state.version,
+        idempotencyKey: this.#keyFactory(this.#ordinal),
+        signal: new AbortController().signal,
+      });
+    });
+  }
+
+  /** Sale del interior actual; el servidor devuelve al acceso exterior. */
+  exitInterior(): Promise<boolean> {
+    return this.#zoneCommand((state) => {
+      if (this.#api.exitInterior === undefined) {
+        this.#onRejected?.('unavailable');
+        return null;
+      }
+      this.#ordinal += 1;
+      return this.#api.exitInterior({
+        sequence: state.sequence + 1,
+        expectedVersion: state.version,
+        idempotencyKey: this.#keyFactory(this.#ordinal),
+        signal: new AbortController().signal,
+      });
+    });
+  }
+
+  /**
+   * Comando de transición de zona (interior). Igual que el viaje, vacía la cola
+   * manual y se serializa para no competir con pasos en vuelo.
+   */
+  #zoneCommand(
+    request: (state: AuthoritativeState) => Promise<MoveApiResult> | null,
+  ): Promise<boolean> {
+    if (this.#disposed || this.#state === null) {
+      this.#onRejected?.('not_synchronized');
+      return Promise.resolve(false);
+    }
+    this.#destinationRequest = null;
+    this.#destinationCounter += 1;
+    this.#manualEpoch += 1;
+    const epoch = this.#manualEpoch;
+    this.#queue = [];
+    return this.#serialize(async () => {
+      let retries = 0;
+      while (!this.#disposed && retries <= this.#maxConflictRetries) {
+        if (this.#manualEpoch !== epoch) return false;
+        const state = this.#state;
+        if (state === null) return false;
+        const pending = request(state);
+        if (pending === null) return false;
+        const result = await this.#callDestination(() => pending);
         if (result.kind === 'ok') {
           this.#accept(result.state);
           return true;

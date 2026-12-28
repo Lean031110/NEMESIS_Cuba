@@ -23,11 +23,21 @@ import {
   type MovementZone,
   type PlayerPosition,
 } from '@nemesis/domain';
-import { ADMINISTRATIVE_CATALOG, municipalityByCode, planNationalRoute } from '@nemesis/geography';
+import {
+  ADMINISTRATIVE_CATALOG,
+  municipalityByCode,
+  planNationalRoute,
+  validateBuildingAccess,
+  validateInteriorExit,
+} from '@nemesis/geography';
+import { havanaParts } from '@nemesis/domain';
 import type {
   CancelDestinationRequest,
   DestinationOutcome,
   DestinationRequest,
+  InteriorEntryRequest,
+  InteriorExitRequest,
+  InteriorOutcome,
   DestinationRouteStatus,
   DestinationRouteView,
   MoveOutcome,
@@ -37,7 +47,15 @@ import type {
   TravelOutcome,
   TravelRequest,
 } from './movement.js';
-import { movementZoneFor, zoneViewFor } from './geography-zone.js';
+import {
+  INTERIOR_EXIT_RADIUS_UNITS,
+  interiorIdForScene,
+  interiorLocalPoint,
+  interiorSceneId,
+  movementZoneFor,
+  resolveInterior,
+  zoneViewFor,
+} from './geography-zone.js';
 
 async function isResting(client: PoolClient, state: PlayerStateView, nowMs: number) {
   await lockActivity(client, state.worldId, state.playerId);
@@ -190,6 +208,31 @@ function hashTravelIntent(
       'utf8',
     )
     .digest('hex');
+}
+
+function hashInteriorIntent(
+  action: 'enter' | 'exit',
+  subject: string,
+  sequence: number,
+  expectedVersion: number,
+): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify({
+        format: 'interior-intent-v1',
+        action,
+        subject,
+        sequence,
+        expectedVersion,
+      }),
+      'utf8',
+    )
+    .digest('hex');
+}
+
+function minuteOfDayInHavana(nowMs: number): number {
+  const parts = havanaParts(nowMs);
+  return Number(parts.hour) * 60 + Number(parts.minute);
 }
 
 function hashCancelIntent(sequence: number, expectedVersion: number): string {
@@ -722,6 +765,246 @@ export class PlayerStateStore implements MovementService {
     }
   }
 
+  /**
+   * Entrada autoritativa a un interior. El servidor comprueba que la escena
+   * actual es municipal, que el jugador está junto al acceso, que el edificio
+   * está abierto y que existe el plano. La posición pasa a miliunidades
+   * locales del interior en la misma transacción que la versión.
+   */
+  async enterInterior(request: InteriorEntryRequest): Promise<InteriorOutcome> {
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      const row = await this.#ensureState(
+        client,
+        request.worldId,
+        request.principal.playerId,
+        request.nowMs,
+      );
+      const current = viewOf(row);
+      const hash = hashInteriorIntent(
+        'enter',
+        request.buildingId,
+        request.sequence,
+        request.expectedVersion,
+      );
+      const replay = await this.#replay(client, current, request.idempotencyKey, hash);
+      if (replay !== null) {
+        await client.query('COMMIT');
+        return replay;
+      }
+      if (request.expectedVersion !== current.version) {
+        await client.query('ROLLBACK');
+        return { kind: 'version_conflict', state: await this.#lastRouteView(client, current) };
+      }
+      if (request.sequence !== current.sequence + 1) {
+        await client.query('ROLLBACK');
+        return { kind: 'sequence_conflict', state: await this.#lastRouteView(client, current) };
+      }
+      const sceneId = current.zone?.sceneId ?? FIRST_NEIGHBORHOOD.id;
+      if (interiorIdForScene(sceneId) !== null) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: 'already_inside' };
+      }
+      const municipalityCode = current.zone?.municipalityCode ?? '2301';
+      const pkg = municipalityByCode(municipalityCode);
+      if (pkg === null || sceneId === FIRST_NEIGHBORHOOD.id) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: 'not_in_municipality' };
+      }
+      if (await isResting(client, current, request.nowMs)) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: 'resting' };
+      }
+      const before = await this.#routePositionAt(client, current, request.nowMs);
+      const access = validateBuildingAccess(pkg, {
+        buildingId: request.buildingId,
+        actorPoint: { x: before.position.x / 1_000, y: before.position.y / 1_000 },
+        // La autorización residencial exige una relación que este endpoint no
+        // concede: solo se abren edificios públicos.
+        authorized: false,
+        minuteOfDay: minuteOfDayInHavana(request.nowMs),
+      });
+      if (!access.ok) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: access.reason };
+      }
+      const targetSceneId = interiorSceneId(access.interiorId);
+      const targetZone = movementZoneFor(municipalityCode, targetSceneId);
+      const targetView = zoneViewFor(municipalityCode, targetSceneId);
+      if (targetZone === null || targetView === null) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: 'missing-interior' };
+      }
+      const cancelled = await this.#closeActiveRoute(
+        client,
+        current,
+        request.nowMs,
+        before,
+        'cancelled',
+      );
+      const nextVersion = current.version + 1;
+      const next: PlayerStateView = {
+        worldId: current.worldId,
+        playerId: current.playerId,
+        x: targetZone.spawn.x,
+        y: targetZone.spawn.y,
+        facing: current.facing,
+        version: nextVersion,
+        sequence: request.sequence,
+        updatedAtMs: request.nowMs,
+        route: cancelled,
+        zone: targetView,
+      };
+      await this.#persistState(client, next);
+      await client.query(
+        `INSERT INTO player_movement_event
+           (world_id, player_id, sequence, state_version, direction,
+            from_x_milli, from_y_milli, to_x_milli, to_y_milli, distance_milli, elapsed_ms)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 0, 0)`,
+        [
+          current.worldId,
+          current.playerId,
+          request.sequence,
+          nextVersion,
+          current.facing,
+          before.position.x,
+          before.position.y,
+          next.x,
+          next.y,
+        ],
+      );
+      await this.#storeIdempotency(client, current, request.idempotencyKey, hash, next);
+      await client.query('COMMIT');
+      return { kind: 'ok', state: next, replayed: false };
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Salida autoritativa del interior. Solo se permite junto a la puerta
+   * exterior y devuelve al jugador al acceso del edificio en el municipio.
+   */
+  async exitInterior(request: InteriorExitRequest): Promise<InteriorOutcome> {
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      const row = await this.#ensureState(
+        client,
+        request.worldId,
+        request.principal.playerId,
+        request.nowMs,
+      );
+      const current = viewOf(row);
+      const hash = hashInteriorIntent(
+        'exit',
+        current.zone?.sceneId ?? '',
+        request.sequence,
+        request.expectedVersion,
+      );
+      const replay = await this.#replay(client, current, request.idempotencyKey, hash);
+      if (replay !== null) {
+        await client.query('COMMIT');
+        return replay;
+      }
+      if (request.expectedVersion !== current.version) {
+        await client.query('ROLLBACK');
+        return { kind: 'version_conflict', state: await this.#lastRouteView(client, current) };
+      }
+      if (request.sequence !== current.sequence + 1) {
+        await client.query('ROLLBACK');
+        return { kind: 'sequence_conflict', state: await this.#lastRouteView(client, current) };
+      }
+      const sceneId = current.zone?.sceneId ?? FIRST_NEIGHBORHOOD.id;
+      const interiorId = interiorIdForScene(sceneId);
+      if (interiorId === null) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: 'not_inside' };
+      }
+      const municipalityCode = current.zone?.municipalityCode ?? '2301';
+      const resolved = resolveInterior(municipalityCode, sceneId);
+      if (resolved === null) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: 'missing-interior' };
+      }
+      if (await isResting(client, current, request.nowMs)) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: 'resting' };
+      }
+      const before = await this.#routePositionAt(client, current, request.nowMs);
+      const localExit = interiorLocalPoint(resolved.interior, resolved.interior.exit);
+      const exitDistance = Math.hypot(
+        before.position.x - localExit.x,
+        before.position.y - localExit.y,
+      );
+      if (exitDistance > INTERIOR_EXIT_RADIUS_UNITS * 1_000) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: 'too_far' };
+      }
+      const exit = validateInteriorExit(resolved.pkg, interiorId);
+      if (!exit.ok) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: exit.reason };
+      }
+      const targetZone = movementZoneFor(municipalityCode, resolved.pkg.manifest.sceneId);
+      const targetView = zoneViewFor(municipalityCode, resolved.pkg.manifest.sceneId);
+      if (targetZone === null || targetView === null) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: 'missing-municipality' };
+      }
+      const cancelled = await this.#closeActiveRoute(
+        client,
+        current,
+        request.nowMs,
+        before,
+        'cancelled',
+      );
+      const nextVersion = current.version + 1;
+      const next: PlayerStateView = {
+        worldId: current.worldId,
+        playerId: current.playerId,
+        x: Math.round(exit.point.x * 1_000),
+        y: Math.round(exit.point.y * 1_000),
+        facing: current.facing,
+        version: nextVersion,
+        sequence: request.sequence,
+        updatedAtMs: request.nowMs,
+        route: cancelled,
+        zone: targetView,
+      };
+      await this.#persistState(client, next);
+      await client.query(
+        `INSERT INTO player_movement_event
+           (world_id, player_id, sequence, state_version, direction,
+            from_x_milli, from_y_milli, to_x_milli, to_y_milli, distance_milli, elapsed_ms)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 0, 0)`,
+        [
+          current.worldId,
+          current.playerId,
+          request.sequence,
+          nextVersion,
+          current.facing,
+          before.position.x,
+          before.position.y,
+          next.x,
+          next.y,
+        ],
+      );
+      await this.#storeIdempotency(client, current, request.idempotencyKey, hash, next);
+      await client.query('COMMIT');
+      return { kind: 'ok', state: next, replayed: false };
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   async #replay(
     client: PoolClient,
     current: PlayerStateView,
@@ -879,7 +1162,7 @@ export class PlayerStateStore implements MovementService {
       };
     }
     const view = routeViewOf(row);
-    const progress = this.#progressAt(view, nowMs);
+    const progress = this.#progressAt(view, nowMs, this.#movementZone(current).speedPerSecond);
     return {
       position: progress.position,
       facing: progress.facing,
@@ -897,6 +1180,7 @@ export class PlayerStateStore implements MovementService {
   #progressAt(
     view: DestinationRouteView,
     nowMs: number,
+    speedPerSecond: number = this.#zone.speedPerSecond,
   ): {
     readonly travelled: number;
     readonly remaining: number;
@@ -905,7 +1189,7 @@ export class PlayerStateStore implements MovementService {
     readonly facing: MovementDirection;
   } {
     const elapsed = Math.max(0, nowMs - view.startedAtMs);
-    const computed = Math.floor((this.#zone.speedPerSecond * elapsed) / 1_000);
+    const computed = Math.floor((speedPerSecond * elapsed) / 1_000);
     const travelled = Math.max(view.travelled, Math.min(view.routeLength, computed));
     const at = positionAlongRoute(view.path, travelled);
     return {
@@ -933,7 +1217,7 @@ export class PlayerStateStore implements MovementService {
       return { ...current, route: await this.#latestRouteView(client, current) };
     }
     const view = routeViewOf(active);
-    const progress = this.#progressAt(view, nowMs);
+    const progress = this.#progressAt(view, nowMs, this.#movementZone(current).speedPerSecond);
     if (!progress.arrived) {
       return {
         ...current,
@@ -972,7 +1256,7 @@ export class PlayerStateStore implements MovementService {
       return { ...current, route: await this.#latestRouteView(client, current) };
     }
     const view = routeViewOf(active);
-    const progress = this.#progressAt(view, nowMs);
+    const progress = this.#progressAt(view, nowMs, this.#movementZone(current).speedPerSecond);
     if (!progress.arrived) {
       return {
         ...current,

@@ -35,6 +35,8 @@ presenta ninguna trama como reconstrucción cartográfica oficial.
 - 4 257 edificios, 11 307 calles y 3 451 edificios con interior.
 - Validación municipal y auditoría nacional sin errores.
 - Atlas público en `/mundo` con búsqueda, zoom y cuatro niveles.
-- API pública de catálogo, municipio, escena, sector y ruta.
-- Pendiente de montaje en la escena Phaser jugable y de certificación física de
-  rendimiento; ver la matriz de trazabilidad.
+- API pública de catálogo, municipio, escena, sector, ruta e interior.
+- Phaser monta el municipio, carga sectores bajo demanda y permite entrar y
+  salir de interiores con validación autoritativa.
+- Pendiente solo la certificación física de rendimiento en móviles reales; ver
+  la matriz de trazabilidad.

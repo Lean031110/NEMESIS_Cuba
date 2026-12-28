@@ -111,6 +111,9 @@ export function GameView({
   const [geographyAttempt, setGeographyAttempt] = useState(0);
   const [traveling, setTraveling] = useState(false);
   const [travelError, setTravelError] = useState<string | null>(null);
+  const [selectedBuildingId, setSelectedBuildingId] = useState('');
+  const [interiorBusy, setInteriorBusy] = useState(false);
+  const [interiorError, setInteriorError] = useState<string | null>(null);
   const [directory, setDirectory] = useState<readonly MunicipalityDirectoryEntry[]>([]);
   const [destination, setDestination] = useState<{
     status: DestinationStatus;
@@ -267,7 +270,8 @@ export function GameView({
         ? {
             zone: geography.zone,
             pixelsPerMilliunit: zone.pixelsPerMilliunit,
-            geography: geography.visual,
+            geography: geography.visual ?? undefined,
+            interior: geography.interior ?? undefined,
           }
         : {},
     );
@@ -338,6 +342,65 @@ export function GameView({
     sceneRef.current?.setDestination({ x: walkRequest.x, y: walkRequest.y });
   }, [walkRequest]);
 
+  const buildings = geography?.buildings ?? [];
+  const selectedBuilding = buildings.find((building) => building.id === selectedBuildingId) ?? null;
+  const insideInterior =
+    state?.zone?.kind === 'interior' || state?.zone?.sceneId.startsWith('interior-');
+  const distanceToMilli = (point: { x: number; y: number } | undefined): number | null => {
+    if (state === null || point === undefined) return null;
+    return Math.hypot(state.x - point.x, state.y - point.y);
+  };
+  const distanceToUnits = (point: { x: number; y: number } | undefined): number | null => {
+    if (point === undefined) return null;
+    return distanceToMilli({ x: point.x * 1_000, y: point.y * 1_000 });
+  };
+  const entranceDistance = distanceToUnits(selectedBuilding?.entrance);
+  const exitDistance = distanceToMilli(state?.zone?.exit);
+  const nearEntrance = entranceDistance !== null && entranceDistance <= 30_000;
+  const nearExit = exitDistance !== null && exitDistance <= 4_000;
+
+  useEffect(() => {
+    if (buildings.length === 0) {
+      if (selectedBuildingId !== '') setSelectedBuildingId('');
+      return;
+    }
+    if (!buildings.some((building) => building.id === selectedBuildingId)) {
+      setSelectedBuildingId(buildings[0]?.id ?? '');
+    }
+  }, [buildings, selectedBuildingId]);
+
+  const enterBuilding = (): void => {
+    if (selectedBuilding === null || interiorBusy) return;
+    setInteriorBusy(true);
+    setInteriorError(null);
+    void clientRef.current
+      ?.enterInterior(selectedBuilding.id)
+      .then((ok) => {
+        setInteriorBusy(false);
+        if (!ok) setInteriorError('El servidor no autorizó la entrada: acércate al acceso');
+      })
+      .catch(() => {
+        setInteriorBusy(false);
+        setInteriorError('Sin conexión con el servidor');
+      });
+  };
+
+  const leaveInterior = (): void => {
+    if (interiorBusy) return;
+    setInteriorBusy(true);
+    setInteriorError(null);
+    void clientRef.current
+      ?.exitInterior()
+      .then((ok) => {
+        setInteriorBusy(false);
+        if (!ok) setInteriorError('El servidor no autorizó la salida: acércate a la puerta');
+      })
+      .catch(() => {
+        setInteriorBusy(false);
+        setInteriorError('Sin conexión con el servidor');
+      });
+  };
+
   const energy = life?.energy ?? null;
   const hunger = life?.hunger ?? null;
   useEffect(() => sceneRef.current?.selectNpc(selectedNpc?.npcId ?? null), [selectedNpc]);
@@ -359,9 +422,11 @@ export function GameView({
           <span data-testid="hud-havana">🇨🇺 {havana}</span>
           <span data-testid="hud-world-clock">{worldClockLabel(clockMs)}</span>
           <span data-testid="hud-location">
-            {state?.zone !== undefined && state.zone.sceneId !== FIRST_NEIGHBORHOOD.id
-              ? state.zone.municipalityName
-              : locationName}
+            {state?.zone?.kind === 'interior'
+              ? (state.zone.interiorName ?? state.zone.buildingName ?? state.zone.municipalityName)
+              : state?.zone !== undefined && state.zone.sceneId !== FIRST_NEIGHBORHOOD.id
+                ? state.zone.municipalityName
+                : locationName}
           </span>
           <span data-testid="hud-life">
             ⚡ {energy === null ? '—' : Math.round(energy)} · 🍽{' '}
@@ -504,79 +569,161 @@ export function GameView({
         </span>
       </div>
 
-      <div className="destination-bar travel-bar">
-        <form
-          className="travel-form"
-          data-testid="travel-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            const mode = String(data.get('mode') ?? 'car');
-            const destinationCode = resolveMunicipalityCode(
-              String(data.get('destination') ?? ''),
-              directory,
-            );
-            if (destinationCode === null) {
-              setTravelError('Elige un municipio del directorio');
-              return;
-            }
-            if (traveling) return;
-            setTravelError(null);
-            setTraveling(true);
-            void clientRef.current
-              ?.travelToMunicipality(destinationCode, mode)
-              .then((ok) => {
-                setTraveling(false);
-                if (!ok) setTravelError('El servidor no pudo completar el viaje');
-              })
-              .catch(() => {
-                setTraveling(false);
-                setTravelError('Sin conexión con el servidor');
-              });
-          }}
-        >
-          <label htmlFor="travel-destination">Viajar a municipio</label>
-          <input
-            id="travel-destination"
-            name="destination"
-            list="travel-municipalities"
-            autoComplete="off"
-            maxLength={64}
-            placeholder="Camagüey o 3008"
-            aria-describedby="travel-hint"
-            required
-          />
-          <datalist id="travel-municipalities">
-            {directory.map((municipality) => (
-              <option key={municipality.code} value={municipality.name}>
-                {municipality.code} · {municipality.provinceName}
-              </option>
-            ))}
-          </datalist>
-          <select name="mode" defaultValue="car" aria-label="Medio de transporte">
-            <option value="walk">Caminando</option>
-            <option value="bike">Bicicleta</option>
-            <option value="motorcycle">Motocicleta</option>
-            <option value="car">Automóvil</option>
-            <option value="bus">Autobús</option>
-            <option value="train">Tren</option>
-            <option value="ferry">Ferri</option>
-            <option value="boat">Embarcación</option>
-            <option value="air">Avión</option>
-          </select>
-          <Button type="submit" variant="quiet" className="small" disabled={traveling}>
-            {traveling ? 'Viajando…' : 'Viajar'}
-          </Button>
-          <span id="travel-hint" className="travel-hint">
-            Nombre o código de los 168 municipios
+      {insideInterior ? (
+        <div className="destination-bar interior-bar" data-testid="interior-bar">
+          <span className="destination-state">
+            Interior · {state?.zone?.interiorName ?? state?.zone?.buildingName ?? 'edificio'}
           </span>
-          {travelError !== null && (
+          <Button
+            type="button"
+            variant="quiet"
+            className="small"
+            data-testid="interior-exit"
+            disabled={interiorBusy || !nearExit}
+            onClick={leaveInterior}
+          >
+            {interiorBusy ? 'Saliendo…' : nearExit ? 'Salir del interior' : 'Acércate a la salida'}
+          </Button>
+          {interiorError !== null && (
             <span role="alert" className="travel-error">
-              {travelError}
+              {interiorError}
             </span>
           )}
-        </form>
-      </div>
+        </div>
+      ) : (
+        <div className="destination-bar travel-bar">
+          {buildings.length > 0 && (
+            <div className="interior-entry" data-testid="interior-entry">
+              <label htmlFor="interior-building">Entrar en un edificio</label>
+              <select
+                id="interior-building"
+                data-testid="interior-building"
+                value={selectedBuildingId}
+                onChange={(event) => {
+                  setSelectedBuildingId(event.target.value);
+                  setInteriorError(null);
+                }}
+              >
+                {buildings.map((building) => (
+                  <option key={building.id} value={building.id}>
+                    {building.name}
+                  </option>
+                ))}
+              </select>
+              <Button
+                type="button"
+                variant="quiet"
+                className="small"
+                data-testid="interior-walk"
+                disabled={selectedBuilding === null || interiorBusy}
+                onClick={() => {
+                  if (selectedBuilding === null) return;
+                  setInteriorError(null);
+                  sceneRef.current?.setDestination({
+                    x: selectedBuilding.entrance.x * 1_000,
+                    y: selectedBuilding.entrance.y * 1_000,
+                  });
+                }}
+              >
+                Ir al acceso
+              </Button>
+              <Button
+                type="button"
+                variant="quiet"
+                className="small"
+                data-testid="interior-enter"
+                disabled={!nearEntrance || interiorBusy}
+                onClick={enterBuilding}
+              >
+                {interiorBusy ? 'Entrando…' : 'Entrar'}
+              </Button>
+              <span className="travel-hint" aria-live="polite">
+                {selectedBuilding === null
+                  ? 'Selecciona un edificio'
+                  : nearEntrance
+                    ? 'Acceso confirmado por el servidor'
+                    : 'Camina hasta el acceso para entrar'}
+              </span>
+              {interiorError !== null && (
+                <span role="alert" className="travel-error">
+                  {interiorError}
+                </span>
+              )}
+            </div>
+          )}
+          <form
+            className="travel-form"
+            data-testid="travel-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              const mode = String(data.get('mode') ?? 'car');
+              const destinationCode = resolveMunicipalityCode(
+                String(data.get('destination') ?? ''),
+                directory,
+              );
+              if (destinationCode === null) {
+                setTravelError('Elige un municipio del directorio');
+                return;
+              }
+              if (traveling) return;
+              setTravelError(null);
+              setTraveling(true);
+              void clientRef.current
+                ?.travelToMunicipality(destinationCode, mode)
+                .then((ok) => {
+                  setTraveling(false);
+                  if (!ok) setTravelError('El servidor no pudo completar el viaje');
+                })
+                .catch(() => {
+                  setTraveling(false);
+                  setTravelError('Sin conexión con el servidor');
+                });
+            }}
+          >
+            <label htmlFor="travel-destination">Viajar a municipio</label>
+            <input
+              id="travel-destination"
+              name="destination"
+              list="travel-municipalities"
+              autoComplete="off"
+              maxLength={64}
+              placeholder="Camagüey o 3008"
+              aria-describedby="travel-hint"
+              required
+            />
+            <datalist id="travel-municipalities">
+              {directory.map((municipality) => (
+                <option key={municipality.code} value={municipality.name}>
+                  {municipality.code} · {municipality.provinceName}
+                </option>
+              ))}
+            </datalist>
+            <select name="mode" defaultValue="car" aria-label="Medio de transporte">
+              <option value="walk">Caminando</option>
+              <option value="bike">Bicicleta</option>
+              <option value="motorcycle">Motocicleta</option>
+              <option value="car">Automóvil</option>
+              <option value="bus">Autobús</option>
+              <option value="train">Tren</option>
+              <option value="ferry">Ferri</option>
+              <option value="boat">Embarcación</option>
+              <option value="air">Avión</option>
+            </select>
+            <Button type="submit" variant="quiet" className="small" disabled={traveling}>
+              {traveling ? 'Viajando…' : 'Viajar'}
+            </Button>
+            <span id="travel-hint" className="travel-hint">
+              Nombre o código de los 168 municipios
+            </span>
+            {travelError !== null && (
+              <span role="alert" className="travel-error">
+                {travelError}
+              </span>
+            )}
+          </form>
+        </div>
+      )}
       {selectedNpc !== null && (
         <div className="npc-selection" data-testid="npc-selection">
           <strong>{selectedNpc.displayName}</strong>

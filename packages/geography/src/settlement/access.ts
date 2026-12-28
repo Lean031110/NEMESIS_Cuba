@@ -63,6 +63,7 @@ export function validateBuildingAccess(
   const building = pkg.buildings.find((item) => item.id === request.buildingId);
   if (building === undefined) return { ok: false, reason: 'unknown-building' };
   if (!building.interactive) return { ok: false, reason: 'not-interactive' };
+  if (building.status !== 'open') return { ok: false, reason: 'closed' };
   const radius = request.radius ?? 30;
   if (distance(request.actorPoint, building.entrance) > radius) {
     return { ok: false, reason: 'too-far' };

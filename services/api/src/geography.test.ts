@@ -137,6 +137,12 @@ describe('geografía pública', () => {
     expect(body.partition.sceneId).toBe('geo-3008');
     expect(body.partition.sectors.length).toBeGreaterThan(0);
     expect(body.partition.columns * body.partition.rows).toBe(body.partition.sectors.length);
+    expect(body.buildings.length).toBeGreaterThan(0);
+    expect(body.buildings[0]).toMatchObject({
+      id: expect.any(String),
+      name: expect.any(String),
+      entrance: expect.objectContaining({ x: expect.any(Number) }),
+    });
     expect(body.obstacles.length).toBeGreaterThan(0);
     expect(body.obstacles[0]).toEqual(
       expect.objectContaining({
@@ -156,6 +162,44 @@ describe('geografía pública', () => {
     const missing = await server.inject({
       method: 'GET',
       url: '/public/geography/municipalities/9999/zone',
+    });
+    expect(missing.statusCode).toBe(404);
+  });
+
+  it('sirve el plano interior con muros, puertas y ETag', async () => {
+    const server = app();
+    const response = await server.inject({
+      method: 'GET',
+      url: '/public/geography/municipalities/3008/interiors/int-bldg-3008-21',
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.zone.kind).toBe('interior');
+    expect(body.zone.sceneId).toBe('interior-int-bldg-3008-21');
+    expect(body.zone.buildingId).toBe('bldg-3008-21');
+    expect(body.zone.width).toBe(28_000);
+    expect(body.zone.height).toBe(22_000);
+    expect(body.zone.spawn).toEqual({ x: 14_000, y: 17_000 });
+    expect(body.zone.exit).toEqual({ x: 14_000, y: 20_000 });
+    expect(body.interior.rooms.length).toBeGreaterThan(0);
+    expect(
+      body.interior.doors.some((door: { connectsTo: string }) => door.connectsTo === 'exterior'),
+    ).toBe(true);
+    expect(body.walls.length).toBeGreaterThan(0);
+    expect(body.building.name).toBe('Cafetería El Progreso');
+
+    const etag = response.headers['etag'];
+    expect(etag).toBe(`"${body.scene.contentHash}-int-bldg-3008-21"`);
+    const cached = await server.inject({
+      method: 'GET',
+      url: '/public/geography/municipalities/3008/interiors/int-bldg-3008-21',
+      headers: { 'if-none-match': etag },
+    });
+    expect(cached.statusCode).toBe(304);
+
+    const missing = await server.inject({
+      method: 'GET',
+      url: '/public/geography/municipalities/3008/interiors/int-no-existe',
     });
     expect(missing.statusCode).toBe(404);
   });
