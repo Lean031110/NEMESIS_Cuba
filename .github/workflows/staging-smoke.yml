@@ -56,26 +56,29 @@ jobs:
         if: steps.check.outputs.configured == 'true'
         run: npm ci
 
-      - name: Compilar portal público
+      - name: Compilar el build completo
         if: steps.check.outputs.configured == 'true'
-        run: npm run build -w @nemesis/web
+        run: npm run build
 
-      - name: Comparar el bundle compilado con el publicado
+      - name: Verificar que el entorno sirve el build compilado
         if: steps.check.outputs.configured == 'true'
         run: |
-          set -euo pipefail
-          base="${E2E_BASE_URL%/}"
-          built_asset=$(grep -oE 'src="/assets/[^"]+"' apps/web/dist/index.html | head -1 | sed -E 's/^src="//; s/"$//')
-          if [ -z "$built_asset" ]; then
-            echo "::error::apps/web/dist/index.html no referencia ningún bundle compilado."
-            exit 1
-          fi
-          served_asset=$(curl -fsS "$base/" | grep -oE 'src="/assets/[^"]+"' | head -1 | sed -E 's/^src="//; s/"$//')
-          if [ "$served_asset" != "$built_asset" ]; then
-            echo "::error::El entorno sirve '${served_asset:-ningún bundle}' mientras que el build de main es '$built_asset': despliegue obsoleto."
-            exit 1
-          fi
-          echo "Bundle publicado al día: $built_asset" >> "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          node tools/release/verify-deployed-bundle.mjs \
+            --base-url "$E2E_BASE_URL" \
+            --expect-commit "$GITHUB_SHA" \
+            --attempts 3 \
+            --delay-ms 5000 | tee release-verification.json
+
+      - name: Resumen de la verificación
+        if: always() && steps.check.outputs.configured == 'true'
+        run: |
+          {
+            echo "## Verificación de release"
+            echo '```json'
+            tail -n 1 release-verification.json 2>/dev/null || echo '{"result":"sin informe"}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Instalar Chromium
         if: steps.check.outputs.configured == 'true'

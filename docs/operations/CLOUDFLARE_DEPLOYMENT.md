@@ -84,9 +84,13 @@ Requisitos:
    `APP_ORIGIN` y conserva `MAIL_TRANSPORT` con `sync: false`.
 
 ```bash
-npm run build -w @nemesis/web
+npm run build            # incluye los paquetes workspace que consume @nemesis/web
 npx -y wrangler@4 deploy --config wrangler.toml
 ```
+
+`npm run build -w @nemesis/web` **no** sirve en un checkout limpio: `vite`
+falla con `Failed to resolve entry for package "@nemesis/territory"` porque los
+`dist` de los paquetes workspace aún no existen (run 52147444394).
 
 En CI, el workflow `Desplegar staging — Worker y assets` se dispara cuando
 termina `CI` en `main` o en `feature/frontend-progressive-development`, espera
@@ -94,9 +98,33 @@ a que todos los checks obligatorios del mismo SHA estén verdes (CI, E2E,
 PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y secretos),
 compila el portal, despliega y ejecuta smoke HTTP más el E2E remoto.
 
-El `preflight` omite el despliegue con un aviso explícito si falta
-`CLOUDFLARE_API_TOKEN`; no finge un despliegue. La ejecución manual
-`workflow_dispatch` mantiene el mismo control de checks y secretos.
+Si falta `CLOUDFLARE_API_TOKEN`, el `preflight` **falla** con un error
+explícito. Antes emitía un aviso y dejaba el run en verde con el job de
+despliegue omitido; esa omisión silenciosa mantuvo staging cinco días con un
+bundle anterior mientras los runs de `main` parecían correctos. La ejecución
+manual `workflow_dispatch` mantiene el mismo control de checks y secretos.
+
+### Verificación del release publicado
+
+El despliegue y el smoke diario ejecutan
+`tools/release/verify-deployed-bundle.mjs`, que compara el build local con el
+contenido servido:
+
+1. Lee los bundles que referencia `apps/web/dist/index.html` y los chunks que
+   esos bundles importan.
+2. Pide el HTML con una URL provista de nonce para obtener la copia del origen
+   aunque el borde tenga HTML cacheado. No purga caché, no usa credenciales y
+   no escribe nada remoto.
+3. Exige que el HTML servido referencie exactamente esos bundles, que cada
+   archivo responda `200` y que su SHA-256 coincida con el del build.
+4. Compara el commit de `/release.json` con el commit desplegado.
+5. Rechaza HTML reutilizable sin revalidar y reporta aparte la copia cacheada
+   del borde (`cf-cache-status`) como aviso, nunca como falso PASS.
+
+Los assets llevan hash de contenido y hoy responden
+`cache-control: public, max-age=0, must-revalidate`; el HTML debe seguir
+revalidando para que un despliegue nuevo no quede oculto. No hay service worker
+que invalide.
 
 ## 6. Verificación manual
 
@@ -119,7 +147,7 @@ Resultados esperados:
 
 | Bloqueo | Consecuencia |
 |---|---|
-| Environment `staging` sin `CLOUDFLARE_API_TOKEN` visible | el workflow omite el despliegue; el Worker conserva el bundle anterior |
+| Environment `staging` sin `CLOUDFLARE_API_TOKEN` visible | el `preflight` falla en rojo (antes: omisión silenciosa en verde) |
 | Bundle anterior en el Worker | el smoke remoto de portada falla; no se anuncia como release actualizado |
 | `CLOUDFLARE_ACCOUNT_ID` ausente | se resuelve con la API; si el token no tiene permiso, el despliegue falla de forma explícita |
 | Sin `E2E_USERNAME`/`E2E_PASSWORD` | el smoke remoto valida el portal público, no la sesión autenticada |

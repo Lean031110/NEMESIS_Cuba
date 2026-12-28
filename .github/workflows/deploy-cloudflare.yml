@@ -33,7 +33,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      ready: ${{ steps.config.outputs.ready }}
       sha: ${{ steps.config.outputs.sha }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -47,18 +46,15 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then missing+=("CLOUDFLARE_API_TOKEN"); fi
           if [ -z "$DEPLOY_SHA" ]; then missing+=("SHA del commit"); fi
           if [ "${#missing[@]}" -gt 0 ]; then
-            echo "::warning::Despliegue omitido: falta ${missing[*]} en el Environment staging."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::Token de Cloudflare presente. Account ID: $([ -n "$CLOUDFLARE_ACCOUNT_ID" ] && echo configurado || echo se resolverá con la API)."
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "::error::Despliegue bloqueado: falta ${missing[*]} en el Environment staging. Un despliegue omitido no puede reportarse como éxito: el entorno seguiría sirviendo un build anterior."
+            exit 1
           fi
+          echo "::notice::Token de Cloudflare presente. Account ID: $([ -n "$CLOUDFLARE_ACCOUNT_ID" ] && echo configurado || echo se resolverá con la API)."
           echo "sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
 
   deploy:
     name: Esperar checks, desplegar y hacer smoke
     needs: preflight
-    if: needs.preflight.outputs.ready == 'true'
     environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -138,8 +134,8 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Compilar portal público
-        run: npm run build -w @nemesis/web
+      - name: Compilar el build completo
+        run: npm run build
 
       - name: Resolver cuenta de Cloudflare si falta el Account ID
         if: env.CLOUDFLARE_ACCOUNT_ID == ''
@@ -214,20 +210,13 @@ jobs:
         env:
           EDGE_URL: ${{ steps.deploy.outputs.url }}
         run: |
-          set -euo pipefail
-          base="${EDGE_URL%/}"
-          built_asset=$(grep -oE 'src="/assets/[^"]+"' apps/web/dist/index.html | head -1 | sed -E 's/^src="//; s/"$//')
-          if [ -z "$built_asset" ]; then
-            echo "::error::apps/web/dist/index.html no referencia ningún bundle compilado."
-            exit 1
-          fi
-          served_html=$(curl -fsS "$base/")
-          served_asset=$(printf '%s' "$served_html" | grep -oE 'src="/assets/[^"]+"' | head -1 | sed -E 's/^src="//; s/"$//')
-          if [ "$served_asset" != "$built_asset" ]; then
-            echo "::error::El Worker sirve '${served_asset:-ningún bundle}' pero el build es '$built_asset': el despliegue no publicó el artefacto compilado."
-            exit 1
-          fi
-          echo "Bundle publicado verificado: $built_asset" >> "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          node tools/release/verify-deployed-bundle.mjs \
+            --base-url "$EDGE_URL" \
+            --expect-commit "$DEPLOY_SHA" \
+            --attempts 6 \
+            --delay-ms 5000 | tee release-verification.json
+          tail -n 1 release-verification.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Instalar Chromium para el smoke de navegador
         run: npx playwright install --with-deps chromium
