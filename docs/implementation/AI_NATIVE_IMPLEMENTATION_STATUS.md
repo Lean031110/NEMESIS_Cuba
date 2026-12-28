@@ -2,7 +2,7 @@
 
 **Rama:** `feat/ai-native-intelligences-2026-12-25`
 **Base de código:** `31798b3` (motor de diálogo), `886353b` (NPC), `83d6e04` (prioridades y comercio), `4e8cf74` (narrativa y Estado), `2d06340` (API de diálogo).
-**Último commit de código verificado:** `dd372f77dc3064aea59f24055fe381157bf3ae10` (diálogo autoritativo, vacantes reales y carreras económicas cerradas).
+**Último commit de código verificado:** `fec075fefaa89e540b7ccc87ad6c8d734f18c390` (endurecimiento de idempotencia del ledger, ensayo de secuencia #139→#142, auditoría de efectos y contrato de UI).
 **Regla:** cero LLM, modelos generativos, embeddings, RAG, servicios externos de inferencia y dependencias de inferencia. Todo el contenido es escrito, versionado y validado.
 
 Requiere la PR #140 para las fuentes AI-001 que se citan (`docs/architecture/AI_ARCHITECTURE.md` y el prompt operativo); el código de esta rama no depende de esos archivos.
@@ -164,6 +164,30 @@ npm run design:check        # no hay cambios de UI, pero el control es obligator
 
 El laboratorio de diálogo usa PostgreSQL 17 real: aplica todas las migraciones, comprueba presencia autoritativa dentro y fuera del radio, hechos de mercado, vacantes reales, memoria, auditoría sin texto y conflicto de turno. El laboratorio de mundo comprueba que no hace falta ninguna fila de jugador para que el mundo viva, que el presupuesto adaptativo no pierde hechos, que el mercado es reproducible y no crea asientos, que la cola estatal decide con reglas escritas y que la seguridad distingue un mundo sano de un worker detenido. También comprueba cuatro empleos NPC, dos hogares, nómina sin doble pago, un turno ligado a `job-barrio-bodega`, una compra contextual que descuenta exactamente el precio de la cartera y cero derivas de ledger/inventario al final. `npm run test:migration-reconcile` levanta PostgreSQL real y prueba la secuencia #139 → #142 con datos sintéticos, checksums y rollback atómico.
 
+### Evidencia local de `fec075fefaa89e540b7ccc87ad6c8d734f18c390`
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run typecheck` | OK, 25 workspaces |
+| `npm run lint` | OK |
+| `npm run format:check:all` | OK |
+| `npm run build` | OK |
+| `npm test` | 16 suites de workspace, todas verdes |
+| `npm run test:economy-core` | 48/48, incluido bootstrap envenenado y clave compartida entre actores |
+| `npm run test:economy-world` | 28/28 |
+| `npm run test:migrations` | OK `0016 → 0040` y reconciliación legado |
+| `npm run test:migration-reconcile` | OK, 42 migraciones tras #139, checksums y rollback |
+| `npm run test:world-lab` | OK, conciliación final 0/0 |
+| `npm run test:dialogue-lab` | OK |
+| `npm run design:check` | OK |
+| `npm run test:design-system` | 4/4 |
+| `npm run test:e2e` por viewport | OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768 |
+
+La corrida E2E agregada de los cinco viewports en un solo proceso sufrió un
+cierre del navegador en la captura de 768×1024; repetir ese viewport y ejecutar
+cada uno por separado dio verde. No se atribuye a un cambio de esta entrega,
+pero se registra para que CI lo confirme sobre el SHA exacto.
+
 ## 9. Límites explícitos
 
 - No hay LLM ni proveedor opcional, ni siquiera deshabilitado.
@@ -193,7 +217,7 @@ agente:
 | Saldo o transferencias compartidas en hogares | Deliberadamente fuera de alcance | El ledger pertenece a cuentas individuales. Un fondo familiar exige una regla económica/legal nueva; no se implementa un ledger doméstico paralelo. |
 | Superficie de ayuda y UI de diálogo en `/juego` | Contrato cerrado; ubicación pendiente | El catálogo/motor y la API existen. `docs/architecture/NPC_DIALOGUE_UI_CONTRACT.md` fija endpoints, estados, errores y accesibilidad; falta coordinar archivos/rutas y prueba E2E antes de anunciarlo. No se tocaron `apps/web/src/game/**` ni Phaser. |
 | Ampliación de empleo a más NPC | Pendiente de contenido | Solo se ocupan cuatro puestos escritos. Crear puestos nuevos sin catálogo aprobado inventaría economía; no se hace. |
-| Evidencia PostgreSQL 18, CodeQL y escaneo de secretos | Verificado en CI remoto | El SHA de código `dd372f77dc3064aea59f24055fe381157bf3ae10`, sobre el HEAD documental `a163c33ffb9ebc6239ad214eee1c962f84abd59b`, pasó 17/17 chequeos: Node 22, migraciones y laboratorios PG17/PG18, economía, Chromium, CodeQL, secretos y contenedor. |
+| Evidencia PostgreSQL 18, CodeQL y escaneo de secretos | Pendiente de CI remoto en este SHA | La evidencia 17/17 de `dd372f77dc3064aea59f24055fe381157bf3ae10` no se reutiliza. Esta entrega se validó localmente y queda pendiente de que CI remoto certifique `fec075fefaa89e540b7ccc87ad6c8d734f18c390`. |
 
 No se modificó `main`, no se fusionó ninguna PR, no se cerraron ramas de
 terceros y no se habilitó ningún proveedor de inferencia.
