@@ -1,11 +1,13 @@
 # Catálogo de servicios
 
-**Tipo:** inventario técnico con corte histórico 2026-12-08; algunos recuentos y estados de esa fecha ya no son actuales. Para estado operativo prevalece `docs/status/CURRENT_STATUS.md` (corte 2026-12-17). Para una decisión normativa prevalece el documento canónico de dominio.
+**Tipo:** inventario técnico con corte histórico 2026-12-08; algunos recuentos y estados de esa fecha ya no son actuales. Para estado operativo prevalece `docs/status/CURRENT_STATUS.md` (corte 2026-12-28). Para una decisión normativa prevalece el documento canónico de dominio.
 **Criterio:** solo se marca IMPLEMENTADO lo que tiene código integrado; VERIFIED requiere pruebas del SHA concreto. Un documento de diseño no convierte un servicio en implementado.
 
 ## 1. Servicios implementados en la línea de código
 
-Los recuentos de pruebas de esta tabla son resultados del corte 2026-12-08 y no se atribuyen automáticamente al HEAD actual. La fila de economía nacional viva incorpora pruebas posteriores (2026-12-13); no comparte el mismo corte que las demás. La cadena de migraciones de main alcanzó `0030` el 2026-12-14.
+> **Actualización de integración 2026-12-28:** este inventario mantiene los recuentos históricos fechados en sus tablas; el estado actual del reloj continuo y el movimiento por destino se contrasta con `CURRENT_STATUS.md`, `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`. No inferir que los conteos de pruebas antiguos se ejecutaron en `main@5231271`.
+
+Los recuentos de pruebas de esta tabla son resultados del corte 2026-12-08 y no se atribuyen automáticamente al HEAD actual. La fila de economía nacional viva incorpora pruebas posteriores (2026-12-13); no comparte el mismo corte que las demás. La cadena de migraciones de `main` contiene `0001`–`0032` al corte 2026-12-28; los recuentos individuales de esta tabla no se recalculan en este documento.
 
 | Servicio | Paquete / ruta | Persistencia | Pruebas |
 |---|---|---|---|
@@ -35,8 +37,8 @@ Los estados de esta sección son un inventario funcional, no un snapshot de chec
 | Servicio | Qué existe | Qué falta |
 |---|---|---|
 | Mundo | zona de prueba, posición, reloj, vida y catálogo/escenas territoriales por fases | mapa nacional completamente jugable, calles/escenas completas para todos los municipios y continuidad nacional |
-| Reloj del mundo | epoch/tick persistidos; el esquema heredado conserva pausa y offset de siesta | migración NC-101/102 a un único reloj continuo; calendario y scheduler deben consumir el mismo tiempo |
-| Metabolismo | energía/hambre, siesta de 30 s y catálogos de alimento por migraciones 0027–0028 | regla de reloj continuo NC-101/102; automatización y balance completos según doc 44 |
+| Reloj del mundo | reloj persistido y continuo; 0032 limpia marcadores de pausa y offset, y CHECKs impiden volver a escribirlos | consolidar observabilidad/recuperación; no existe pausa global ni hora individual compensada |
+| Metabolismo | energía/hambre, siesta de 30 s y catálogos 0027–0028; la siesta transcurre en el reloj continuo NC-101/102 | automatización y balance completos según doc 44 |
 | Gobierno | instituciones, tesorería, impuestos, administración | presupuesto ejecutado, normativas, políticas públicas |
 | Motor de reglas | regla económica `economy-v0` versionada y política de activación | motor genérico de políticas y gobierno |
 | Auditoría | `game_audit_log` para acciones de jugador, admin y sistema; administración social lee métricas agregadas | detección de anomalías y retención |
@@ -106,4 +108,4 @@ importa Fastify, `pg` ni el worker.
 
 ## Precedencia vigente
 
-Este catálogo no reemplaza los contratos de cada dominio. Para decisiones de reloj, siesta, movimiento, proximidad y cámara consulta `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`; para UI, docs 18/39/47; para parámetros, doc 44. La línea base real de main al 2026-12-17 y las limitaciones conocidas están en `docs/status/CURRENT_STATUS.md`. La secuencia de migraciones SQL en main termina en `0030`; una migración descrita en una PR abierta no forma parte de este catálogo integrado.
+Este catálogo no reemplaza los contratos de cada dominio. Para reloj, siesta, movimiento, proximidad y cámara consulta `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`; para la proyección isométrica, VIS-002 (`docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`); para UX, docs 18/39/47 y UX-001; para parámetros, doc 44. La base integrada se resume en `docs/status/CURRENT_STATUS.md` (corte 2026-12-28). `main` contiene las migraciones 0001–0032. Los recuentos de tests de esta tabla son snapshots históricos y no deben presentarse como cobertura del SHA actual.
