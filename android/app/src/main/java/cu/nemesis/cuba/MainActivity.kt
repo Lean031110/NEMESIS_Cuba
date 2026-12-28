@@ -3,7 +3,12 @@ package cu.nemesis.cuba
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -43,6 +48,7 @@ class MainActivity : Activity() {
 
         private const val PREFS = "nemesis"
         private const val KEY_SERVER_URL = "server_url"
+        private const val STATE_SERVER_URL = "state_server_url"
         private const val TAG = "NemesisWeb"
     }
 
@@ -57,6 +63,22 @@ class MainActivity : Activity() {
     private var hadMainFrameError = false
     private val pageLoadFinished = AtomicBoolean(false)
     private val pageLoadLatch = CountDownLatch(1)
+    private var networkCallbackRegistered = false
+
+    private val connectivityManager by lazy {
+        getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    }
+
+    /** Reintenta la carga cuando vuelve la red y la pantalla de error está visible. */
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            runOnUiThread {
+                if (errorPanel.visibility == View.VISIBLE) {
+                    serverUri?.let { loadServer(it.toString()) }
+                }
+            }
+        }
+    }
 
     @Volatile
     private var onPageLoadedListener: (() -> Unit)? = null
@@ -68,11 +90,21 @@ class MainActivity : Activity() {
 
         intent?.getStringExtra(EXTRA_SERVER_URL)?.let(::saveServerUrl)
 
-        val saved = savedServerUrl() ?: BuildConfig.SERVER_URL.takeIf { it.isNotBlank() }
-        when {
-            intent?.action == ACTION_CONFIGURE -> showServerDialog(saved, exitOnCancel = false)
-            saved == null -> showServerDialog(null, exitOnCancel = true)
-            else -> loadServer(saved)
+        val restored = savedInstanceState
+            ?.getString(STATE_SERVER_URL)
+            ?.let { url ->
+                serverUri = Uri.parse(url)
+                webView.restoreState(savedInstanceState) != null
+            }
+            ?: false
+
+        if (!restored) {
+            val saved = savedServerUrl() ?: BuildConfig.SERVER_URL.takeIf { it.isNotBlank() }
+            when {
+                intent?.action == ACTION_CONFIGURE -> showServerDialog(saved, exitOnCancel = false)
+                saved == null -> showServerDialog(null, exitOnCancel = true)
+                else -> loadServer(saved)
+            }
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -80,6 +112,14 @@ class MainActivity : Activity() {
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
             ) { handleBack() }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (this::webView.isInitialized) {
+            webView.saveState(outState)
+        }
+        serverUri?.let { outState.putString(STATE_SERVER_URL, it.toString()) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -107,9 +147,39 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (this::webView.isInitialized) {
+            webView.onResume()
+            webView.resumeTimers()
+        }
+        registerConnectivity()
+    }
+
     override fun onPause() {
+        unregisterConnectivity()
+        if (this::webView.isInitialized) {
+            webView.onPause()
+            webView.pauseTimers()
+        }
         CookieManager.getInstance().flush()
         super.onPause()
+    }
+
+    private fun registerConnectivity() {
+        if (networkCallbackRegistered) return
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+        networkCallbackRegistered = runCatching {
+            connectivityManager.registerNetworkCallback(request, networkCallback)
+        }.isSuccess
+    }
+
+    private fun unregisterConnectivity() {
+        if (!networkCallbackRegistered) return
+        runCatching { connectivityManager.unregisterNetworkCallback(networkCallback) }
+        networkCallbackRegistered = false
     }
 
     override fun onDestroy() {
@@ -123,6 +193,12 @@ class MainActivity : Activity() {
     /** Punto de espera para la prueba instrumentada; no se usa en producción. */
     fun awaitPageLoaded(timeoutMs: Long): Boolean =
         pageLoadLatch.await(timeoutMs, TimeUnit.MILLISECONDS)
+
+    /** Solo para pruebas instrumentadas: estado de la pantalla de error. */
+    fun isShowingError(): Boolean = errorPanel.visibility == View.VISIBLE
+
+    /** Solo para pruebas instrumentadas: URL actual del WebView. */
+    fun currentUrl(): String? = if (this::webView.isInitialized) webView.url else null
 
     /**
      * Registra un observador de la primera carga. Si la página ya terminó,
@@ -346,7 +422,7 @@ class MainActivity : Activity() {
 
     private fun shouldOpenExternally(uri: Uri): Boolean {
         val current = serverUri ?: return true
-        if (uri.host == current.host) return false
+        if (AppConfig.isSameOrigin(current.toString(), uri.toString())) return false
         val scheme = uri.scheme?.lowercase()
         if (scheme == "http" || scheme == "https") {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }

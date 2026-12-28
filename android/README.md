@@ -7,13 +7,17 @@ conserva la sesión, las cookies y el WebSocket del servidor.
 ## Qué aporta frente al navegador
 
 - Sin barra de direcciones, pestañas ni interfaz de navegador.
-- Arranque con pantalla de carga propia y `WebView` a pantalla completa.
+- Arranque con pantalla de carga propia y `WebView` que ocupa la ventana bajo
+  las barras del sistema (no es modo inmersivo: las barras siguen visibles).
 - Aceleración por hardware, caché HTTP persistente, prioridad de renderizado y
   `offscreenPreRaster` activos.
 - Cookies de sesión y almacenamiento local del origen del portal, sin
-  `localStorage` para secretos.
+  `localStorage` para secretos. Las cookies se vuelcan al pausar la aplicación.
 - Sin puentes JavaScript nativos: la APK no expone funciones privilegiadas al
   contenido web.
+- Reintento automático de la carga cuando vuelve la red y la pantalla de error
+  está visible.
+- Restauración del `WebView` si el sistema recrea la actividad.
 
 La comparación de rendimiento con Chrome todavía no está medida. No se debe
 afirmar que es más rápida sin un benchmark en un dispositivo objetivo.
@@ -24,7 +28,9 @@ La primera vez que se abre la APK se pide la URL del portal. También se puede
 abrir el acceso directo **Configurar servidor** manteniendo pulsado el icono.
 
 - En release solo se acepta `https://`.
-- En debug se acepta `http://` para el servidor local del emulador.
+- En debug se acepta `http://` solo hacia el emulador y el host local
+  (`10.0.2.2`, `127.0.0.1`, `localhost`); el resto del tráfico en claro queda
+  bloqueado por la configuración de seguridad de red.
 - La URL se guarda en `SharedPreferences`; no se guardan credenciales.
 - Para pruebas manuales:
 
@@ -55,21 +61,62 @@ la APK. La compilación release no está firmada con una clave de producción.
 
 ## Pruebas
 
-- `:app:testDebugUnitTest`: normalización y rechazo de URL, sin Android.
-- `:app:connectedDebugAndroidTest`: prueba real en emulador. Levanta el portal
-  compilado en `http://127.0.0.1:4173`, lo sirve al emulador como
+- `:app:testDebugUnitTest`: normalización y rechazo de URL y comprobación de
+  mismo origen, sin Android.
+- `:app:connectedDebugAndroidTest`: pruebas reales en emulador. Levanta el
+  portal compilado en `http://127.0.0.1:4173`, lo sirve al emulador como
   `http://10.0.2.2:4173/` y comprueba que el `WebView` carga y termina con el
-  título de NÉMESIS CUBA.
+  título de NÉMESIS CUBA. Además cubre, con un servidor HTTP local propio:
+  - persistencia de la cookie del portal al pausar la actividad;
+  - navegación atrás dentro del portal;
+  - pantalla de error cuando el servidor no responde;
+  - restauración de la página al recrear la actividad.
 - El workflow `.github/workflows/android-apk.yml` compila, ejecuta unitarias,
-  lint y la prueba instrumentada en un Pixel 6 API 34, y publica la APK debug y
-  los informes.
+  lint y las pruebas instrumentadas en un Pixel 6 API 34, y publica la APK
+  debug, la APK release sin firma y los informes.
+
+La matriz probada es un emulador Pixel 6 API 34 en CI. No hay dispositivo
+físico verificado; no se debe afirmar lo contrario.
 
 ## Seguridad y límites
 
 - La APK no contiene `ADMIN_TOKEN` ni secretos de administración.
 - El servidor sigue validando permisos, CSRF, sesiones y reglas de dominio.
-- El modo release bloquea tráfico en claro; el modo debug solo lo permite para
-  el emulador y servidores locales.
-- No hay juego offline: el mundo es autoritativo y requiere el servidor.
+- El modo release bloquea tráfico en claro. El modo debug solo lo permite hacia
+  `10.0.2.2`, `127.0.0.1` y `localhost`; cualquier otro origen en claro se
+  rechaza.
+- Los errores de certificado TLS se cancelan siempre; la APK no acepta
+  certificados no válidos ni ofrece un diálogo para continuar.
+- La navegación interna se limita al mismo origen (esquema, host y puerto); los
+  enlaces a otros orígenes se abren en el navegador del sistema.
 - La firma release definitiva debe configurarse con una clave del propietario
-  antes de distribuir la APK fuera del equipo.
+  antes de distribuir la APK fuera del equipo. Este repositorio solo entrega la
+  APK debug instalable y la release sin firma.
+
+## Sin conexión, notificaciones y enlaces profundos
+
+- **Sin conexión:** no hay juego offline. El mundo es autoritativo y requiere
+  el servidor. La web no registra un service worker, así que la APK no conserva
+  una copia navegable del portal: solo queda la caché HTTP del `WebView`, que no
+  es un modo offline real. Al perderse la red se muestra la pantalla de error y
+  la carga se reintenta cuando vuelve la conexión.
+- **Reloj:** el reloj mundial se pide al servidor (API de reloj) y el cliente solo
+  interpola para pintar la hora. La simulación y las expiraciones no se calculan
+  ni se pausan en el cliente.
+- **Notificaciones:** estado **NOT IMPLEMENTED / LOCAL ONLY**. La APK no declara
+  `POST_NOTIFICATIONS`, no crea canales, no integra FCM ni ningún proveedor push
+  y no registra tokens. Las notificaciones existentes son la bandeja interna de
+  la web (en la propia página), no notificaciones del sistema. Añadir push real
+  requiere: proyecto Firebase/FCM o proveedor equivalente, `google-services.json`
+  o credenciales gestionadas por el propietario, permiso runtime
+  `POST_NOTIFICATIONS` (API 33+), canal de notificación, servicio
+  `FirebaseMessagingService`, token registrado en el backend y un endpoint de
+  envío con las claves del servidor. Nada de eso está en este repositorio y no
+  debe configurarse sin decisión del propietario.
+- **Enlaces profundos:** no hay `intent-filter` de `VIEW` ni App Links
+  verificados. Solo se admite el extra `serverUrl` (por `adb` o el acceso
+  directo). Los enlaces `https://` del portal se abren dentro del `WebView`
+  cuando pertenecen al mismo origen, pero no hay rutas de aplicación enlazables
+  desde fuera. Habilitarlas exige publicar `assetlinks.json` en el dominio y
+  añadir el filtro correspondiente.
+

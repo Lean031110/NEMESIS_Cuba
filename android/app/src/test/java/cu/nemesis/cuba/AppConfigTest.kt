@@ -52,4 +52,16 @@ class AppConfigTest {
         assertNull(AppConfig.normalizeServerUrl("", allowHttp = true))
         assertNull(AppConfig.normalizeServerUrl("https://juego ejemplo.com", allowHttp = false))
     }
+
+    @Test
+    fun aceptaMismoOrigenYRechazaOtros() {
+        val server = "https://juego.ejemplo.com/"
+        assertEquals(true, AppConfig.isSameOrigin(server, "https://juego.ejemplo.com/juego?x=1"))
+        assertEquals(true, AppConfig.isSameOrigin(server, "https://JUEGO.ejemplo.com:443/"))
+        assertEquals(false, AppConfig.isSameOrigin(server, "http://juego.ejemplo.com/"))
+        assertEquals(false, AppConfig.isSameOrigin(server, "https://juego.ejemplo.com:8443/"))
+        assertEquals(false, AppConfig.isSameOrigin(server, "https://otro.ejemplo.com/"))
+        assertEquals(false, AppConfig.isSameOrigin(server, "javascript:alert(1)"))
+        assertEquals(false, AppConfig.isSameOrigin(server, "https://evil.example@juego.ejemplo.com/"))
+    }
 }

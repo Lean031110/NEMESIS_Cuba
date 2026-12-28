@@ -40,4 +40,28 @@ object AppConfig {
 
         return candidate.trimEnd('/') + "/"
     }
+
+    /**
+     * Mismo origen (esquema, host y puerto efectivo). La navegación interna del
+     * WebView se limita a este origen; el resto se delega al navegador.
+     */
+    fun isSameOrigin(serverUrl: String, candidateUrl: String): Boolean {
+        val server = runCatching { URI(serverUrl) }.getOrNull() ?: return false
+        val candidate = runCatching { URI(candidateUrl) }.getOrNull() ?: return false
+        if (candidate.userInfo != null) return false
+        val serverScheme = server.scheme?.lowercase() ?: return false
+        if (serverScheme != candidate.scheme?.lowercase()) return false
+        val serverHost = server.host?.lowercase() ?: return false
+        if (serverHost != candidate.host?.lowercase()) return false
+        return effectivePort(server) == effectivePort(candidate)
+    }
+
+    private fun effectivePort(uri: URI): Int {
+        if (uri.port != -1) return uri.port
+        return when (uri.scheme?.lowercase()) {
+            "https" -> 443
+            "http" -> 80
+            else -> -1
+        }
+    }
 }
