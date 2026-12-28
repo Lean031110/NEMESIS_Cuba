@@ -77,7 +77,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | — | Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara | Decisiones NC-101–NC-105; reloj, input, rutas, interacciones, cámara y zoom | CANÓNICO; decisiones e implementación deben contrastarse con CURRENT_STATUS y pruebas de main (architecture/) |
 | 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados de su corte | HISTORICAL_SNAPSHOT (status/) |
 | — | VIS-002 — Dirección de arte isométrica pixel art | Proyección 2.5D, tile 2:1 y separación renderizador/lógica | CANÓNICO · NO IMPLEMENTADO (design/) |
-| — | Identidad visual de marca | Emblema, paleta y reglas de uso; los binarios de PR #144 no se integran aquí | CANÓNICO · CRITERIOS (design/) |
+| — | Producción digital de la marca | Checklist de integración y QA; `brand/BRAND.md` sigue siendo la única fuente de emblema, paleta y tipografía | COMPLEMENTARIO (design/) |
 | — | UX-001 — Mundo fullscreen, HUD y teléfono | Resultado de producto aprobado; estado SPECIFIED/pendiente de implementación | CANÓNICO · SPECIFIED (ux/) |
 | — | AI-001 — Arquitectura de inteligencias sin LLM | Reglas, determinismo, autoridad y estado de subsistemas | CANÓNICO · SPECIFIED · PARCIAL (architecture/) |
 | — | Herramientas MCP para agentes | Investigación, seguridad, licencias y gates de herramientas de desarrollo | INVESTIGACIÓN · NO RUNTIME (research/) |
@@ -172,7 +172,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | Mapa, provincias, perfiles costeros/interiores y parcelas | 05 + VIS-001 |
 | Movimiento del jugador, proximidad, cámara y zoom | WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md; transporte en 16 |
 | Proyección isométrica 2.5D y producción de pixel art | `design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002) |
-| Marca e identidad visual | `design/BRAND_IDENTITY_GUIDELINES.md` y `../brand/BRAND.md` |
+| Identidad de marca (única fuente) y entrega digital | `../brand/BRAND.md`; checklist complementario en `design/BRAND_IDENTITY_GUIDELINES.md` |
 | UX de mundo fullscreen/HUD/teléfono | `ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md` (SPECIFIED, sin asumir implementación) |
 | Inteligencias de juego sin LLM | `architecture/AI_ARCHITECTURE.md` y `architecture/NPC_CONVERSATION_CONTENT_SYSTEM.md` |
 | Herramientas MCP de desarrollo | `research/AI_AGENT_MCP_TOOLING_2026-12-27.md` (optativas, no runtime) |
@@ -228,7 +228,7 @@ games/nemesis-cuba/   (expediente de origen, en NEMESIS_MCA)
   README.md            presentación del producto
   AGENT_GUIDE.md       reglas obligatorias de trabajo
   MASTER_PROMPT.md     prompt maestro
-  brand/               logotipo original (logos/), exportaciones y guía de marca
+  brand/               identidad canónica, emblema histórico actual y futuros exports aprobados
   docs/
     01..35             documentos numerados (se conservan en la raíz por enlaces históricos)
     architecture/      45 (contratos de módulos)
