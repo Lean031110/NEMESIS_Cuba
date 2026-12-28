@@ -236,18 +236,20 @@ export class AuthoritativeMovementClient {
     expectedVersion: number;
   } | null = null;
   /**
-   * Destino cuyo resultado quedó desconocido tras agotar reintentos de
-   * transporte: la escritura pudo confirmarse tarde en el servidor. La
-   * barrera de entrada reenvía la misma clave antes de confirmar que no hay
-   * ruta; nunca se descarta sin resolverlo.
+   * Destinos ya enviados cuyo resultado quedó desconocido (fallo de
+   * transporte, cancelación o sustitución de la intención): la escritura pudo
+   * confirmarse tarde en el servidor. Se conserva la identidad de cada uno
+   * (clave, secuencia y versión) y la barrera de entrada los reenvía todos con
+   * su misma clave antes de confirmar que no hay ruta. Ninguno se descarta sin
+   * resolverlo.
    */
-  #unresolvedDestination: {
+  #unresolvedDestinations: Array<{
     x: number;
     y: number;
     key: string;
     sequence: number;
     expectedVersion: number;
-  } | null = null;
+  }> = [];
   /**
    * Orden cardinal ya enviada cuyo resultado quedó desconocido: la petición
    * pudo confirmarse tarde en el servidor aunque el cliente sufriera timeout o
@@ -330,7 +332,7 @@ export class AuthoritativeMovementClient {
       destination:
         this.#destinationRequest !== null ||
         this.#destinationRunning !== null ||
-        this.#unresolvedDestination !== null,
+        this.#unresolvedDestinations.length > 0,
       mutating: this.#mutating > 0,
       refreshing: this.#refreshPromise !== null,
     };
@@ -342,7 +344,7 @@ export class AuthoritativeMovementClient {
       this.pending > 0 ||
       this.#destinationRequest !== null ||
       this.#destinationRunning !== null ||
-      this.#unresolvedDestination !== null ||
+      this.#unresolvedDestinations.length > 0 ||
       this.#unresolvedCommand !== null ||
       this.#mutating > 0 ||
       this.#refreshPromise !== null
@@ -391,8 +393,8 @@ export class AuthoritativeMovementClient {
     // Se conserva su identidad para resolverla con la misma clave, secuencia y
     // versión antes de aceptar la entrada. Solo las intenciones que todavía no
     // salieron pueden descartarse.
-    if (this.#destinationInFlight !== null && this.#unresolvedDestination === null) {
-      this.#unresolvedDestination = { ...this.#destinationInFlight };
+    if (this.#destinationInFlight !== null) {
+      this.#retainUnresolvedDestination(this.#destinationInFlight);
     }
     this.#destinationRequest = null;
     this.#destinationCounter += 1;
@@ -452,12 +454,16 @@ export class AuthoritativeMovementClient {
             return false;
           }
         }
-        // Un destino cuyo resultado quedó desconocido se reenvía con la misma
-        // clave: el servidor devuelve el resultado guardado si la escritura
-        // original se confirmó, o la aplica una sola vez. Si el reenvío falla,
+        // Las escrituras de destino ya enviadas cuyo resultado quedó
+        // desconocido se reenvían todas, cada una con su misma clave: el
+        // servidor devuelve el resultado guardado si la escritura original se
+        // confirmó, o la aplica una sola vez. Si alguna no se puede confirmar,
         // no se puede garantizar que no haya ruta y la entrada se rechaza.
-        const unresolved = this.#unresolvedDestination;
-        if (unresolved !== null) {
+        for (
+          let unresolved = this.#unresolvedDestinations[0];
+          unresolved !== undefined;
+          unresolved = this.#unresolvedDestinations[0]
+        ) {
           const resolved = await this.#callDestination(() =>
             this.#api.setDestination
               ? this.#api.setDestination({
@@ -471,10 +477,10 @@ export class AuthoritativeMovementClient {
           );
           if (this.#disposed) return false;
           if (resolved.kind === 'ok') {
-            this.#unresolvedDestination = null;
+            this.#resolveUnresolvedDestination(unresolved.key);
             this.#accept(resolved.state);
           } else if (resolved.kind === 'conflict') {
-            this.#unresolvedDestination = null;
+            this.#resolveUnresolvedDestination(unresolved.key);
             this.#accept(resolved.state);
             await this.#syncQuiet();
           } else if (resolved.kind === 'transport') {
@@ -532,7 +538,8 @@ export class AuthoritativeMovementClient {
           this.#command === null &&
           this.#unresolvedCommand === null &&
           this.#destinationRequest === null &&
-          this.#destinationRunning === null
+          this.#destinationRunning === null &&
+          this.#unresolvedDestinations.length === 0
         ) {
           return true;
         }
@@ -720,7 +727,7 @@ export class AuthoritativeMovementClient {
     this.#unresolvedCommand = null;
     this.#destinationRequest = null;
     this.#destinationInFlight = null;
-    this.#unresolvedDestination = null;
+    this.#unresolvedDestinations = [];
     this.#controller?.abort();
     this.#controller = null;
   }
@@ -788,15 +795,13 @@ export class AuthoritativeMovementClient {
           if (this.#disposed) return;
           if (result.kind === 'ok') {
             this.#destinationInFlight = null;
-            this.#unresolvedDestination = null;
+            this.#resolveUnresolvedDestination(request.key);
             this.#accept(result.state);
             done = true;
             lastWasTransport = false;
           } else if (result.kind === 'conflict') {
             this.#destinationInFlight = null;
-            if (this.#unresolvedDestination?.key === request.key) {
-              this.#unresolvedDestination = null;
-            }
+            this.#resolveUnresolvedDestination(request.key);
             this.#accept(result.state);
             retries += 1;
             lastWasTransport = false;
@@ -812,16 +817,12 @@ export class AuthoritativeMovementClient {
             await this.#syncQuiet();
           } else if (result.kind === 'invalid') {
             this.#destinationInFlight = null;
-            if (this.#unresolvedDestination?.key === request.key) {
-              this.#unresolvedDestination = null;
-            }
+            this.#resolveUnresolvedDestination(request.key);
             this.#onRejected?.(result.reason);
             done = true;
           } else {
             this.#destinationInFlight = null;
-            if (this.#unresolvedDestination?.key === request.key) {
-              this.#unresolvedDestination = null;
-            }
+            this.#resolveUnresolvedDestination(request.key);
             this.#onRejected?.(result.kind);
             done = true;
           }
@@ -829,20 +830,21 @@ export class AuthoritativeMovementClient {
         if (this.#destinationInFlight?.key === request.key) {
           this.#destinationInFlight = null;
         }
+        // Si la última tentativa enviada terminó en fallo de transporte, su
+        // resultado es desconocido aunque la intención ya se haya sustituido o
+        // cancelado: la escritura pudo confirmarse tarde. Se conserva siempre
+        // para que la barrera la resuelva antes de permitir entrar.
+        if (lastWasTransport && lastAttempt !== null) {
+          this.#retainUnresolvedDestination({
+            x: request.x,
+            y: request.y,
+            key: request.key,
+            sequence: lastAttempt.sequence,
+            expectedVersion: lastAttempt.expectedVersion,
+          });
+        }
         if (this.#destinationRequest?.key === request.key) {
           if (!done && !this.#disposed) {
-            if (lastWasTransport && lastAttempt !== null) {
-              // El resultado es desconocido: la escritura pudo quedar en
-              // vuelo o confirmarse tarde. Se conserva para que la barrera la
-              // resuelva antes de permitir entrar en un interior.
-              this.#unresolvedDestination = {
-                x: request.x,
-                y: request.y,
-                key: request.key,
-                sequence: lastAttempt.sequence,
-                expectedVersion: lastAttempt.expectedVersion,
-              };
-            }
             this.#onRejected?.('not_synchronized');
           }
           this.#destinationRequest = null;
@@ -1021,6 +1023,29 @@ export class AuthoritativeMovementClient {
         command.attempt = 0;
         return true;
     }
+  }
+
+  #retainUnresolvedDestination(identity: {
+    x: number;
+    y: number;
+    key: string;
+    sequence: number;
+    expectedVersion: number;
+  }): void {
+    if (this.#unresolvedDestinations.some((entry) => entry.key === identity.key)) return;
+    this.#unresolvedDestinations.push({
+      x: identity.x,
+      y: identity.y,
+      key: identity.key,
+      sequence: identity.sequence,
+      expectedVersion: identity.expectedVersion,
+    });
+  }
+
+  #resolveUnresolvedDestination(key: string): void {
+    this.#unresolvedDestinations = this.#unresolvedDestinations.filter(
+      (entry) => entry.key !== key,
+    );
   }
 
   #retainUnresolvedCommand(command: Command): void {

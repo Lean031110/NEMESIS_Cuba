@@ -1225,6 +1225,109 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(subject.hasPendingWork).toBe(false);
   });
 
+  it('si cancelTravel sustituye un destino ya enviado, la entrada conserva su identidad y la resuelve antes de abrir', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    let release!: () => void;
+    api.destGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const destination = subject.travelTo({ x: 3_000, y: 2_000 });
+    await settle();
+    expect(api.destCalls).toHaveLength(1);
+    const original = api.destCalls[0]!;
+
+    // La cancelación sustituye la intención antes de que llegue el fallo de
+    // transporte: la escritura ya salió y su resultado sigue siendo desconocido.
+    const cancel = subject.cancelTravel();
+    api.failures = 1; // el destino en vuelo pierde la respuesta; no hay ruta que cancelar
+    release();
+    await destination;
+    await cancel;
+    const cancelsBeforeBarrier = api.cancelCalls.length;
+
+    // El write enviado no se descarta aunque su intención fuera sustituida.
+    expect(api.routeCounter).toBe(0);
+    expect(api.state.route ?? null).toBeNull();
+    expect(subject.hasPendingWork).toBe(true);
+    expect(subject.pendingWork.destination).toBe(true);
+
+    // Mientras el reenvío no confirme el resultado, la entrada se rechaza.
+    api.failures = 1;
+    const attemptsBeforeBarrier = api.destCalls.length;
+    await expect(subject.settleForInteriorEntry()).resolves.toBe(false);
+    expect(api.destCalls.length).toBe(attemptsBeforeBarrier + 1);
+    expect(api.destCalls.at(-1)).toMatchObject({
+      key: original.key,
+      sequence: original.sequence,
+      expectedVersion: original.expectedVersion,
+    });
+    expect(api.cancelCalls).toHaveLength(cancelsBeforeBarrier);
+    expect(api.routeCounter).toBe(0);
+
+    // Al confirmar, se aplica una sola vez con la misma clave y se cancela la
+    // ruta; un replay posterior del mismo key no vuelve a activar el destino.
+    api.failures = 0;
+    await expect(subject.settleForInteriorEntry()).resolves.toBe(true);
+    expect(api.routeCounter).toBe(1);
+    expect(api.state.route?.status).toBe('cancelled');
+    expect(subject.state?.route?.status).toBe('cancelled');
+    expect(subject.hasPendingWork).toBe(false);
+
+    const replay = await api.setDestination({
+      destination: { x: original.x, y: original.y },
+      sequence: original.sequence,
+      expectedVersion: original.expectedVersion,
+      idempotencyKey: original.key,
+      signal: new AbortController().signal,
+    });
+    expect(replay.kind).toBe('ok');
+    expect(api.routeCounter).toBe(1);
+    expect(api.state.route?.status).toBe('cancelled');
+  });
+
+  it('la entrada resuelve todos los destinos enviados sin confirmar, no solo el último', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+
+    // Destino A: se envió y agotó los reintentos sin resultado conocido.
+    api.failures = 50;
+    await subject.travelTo({ x: 3_000, y: 2_000 });
+    api.failures = 0;
+    expect(subject.pendingWork.destination).toBe(true);
+    const a = api.destCalls[0]!;
+
+    // Destino B: se envía después y sigue en vuelo cuando comienza la entrada.
+    let release!: () => void;
+    api.destGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const destinationB = subject.travelTo({ x: 4_000, y: 2_000 });
+    await settle();
+    const b = api.destCalls.at(-1)!;
+    expect(b.key).not.toBe(a.key);
+    const attemptsBeforeBarrier = api.destCalls.length;
+
+    const barrier = subject.settleForInteriorEntry();
+    api.failures = 1; // la respuesta de B en vuelo se pierde
+    release();
+    await expect(barrier).resolves.toBe(true);
+    await destinationB;
+
+    // La barrera reenvía A y B, cada uno con su propia clave, secuencia y
+    // versión, y en orden de llegada: no se descarta ninguno.
+    const replays = api.destCalls.slice(attemptsBeforeBarrier);
+    expect(replays.map((call) => call.key)).toEqual([a.key, b.key]);
+    expect(replays[0]).toMatchObject({ sequence: a.sequence, expectedVersion: a.expectedVersion });
+    expect(replays[1]).toMatchObject({ sequence: b.sequence, expectedVersion: b.expectedVersion });
+    expect(api.routeCounter).toBe(1);
+    expect(api.state.route?.status).toBe('cancelled');
+    expect(subject.state?.route?.status).toBe('cancelled');
+    expect(subject.hasPendingWork).toBe(false);
+  });
+
   it('un comando en espera de reintento no se envía si un destino lo reemplaza antes', async () => {
     const api = new SimServer();
     const subject = new AuthoritativeMovementClient({
