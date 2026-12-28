@@ -548,44 +548,29 @@ async function probeKey(page, key, network, expectedWalls) {
  * y espera al vaciado; si no se libera, falla con diagnóstico en vez de dejar
  * que la siguiente tecla herede un movimiento antiguo.
  */
+const MOVEMENT_KEYS = ['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
 async function ensureMovementKeysReleased(page, releasedKey) {
   const readPressed = () =>
     page.evaluate(() => document.querySelector('canvas')?.dataset['movementPressed'] ?? '');
   if ((await readPressed()) === '') return;
   for (let attempt = 0; attempt < 3; attempt += 1) {
+    // Si el foco quedó en un campo, el juego deja de leer teclas; se retira el
+    // foco y se reenvían keyups reales de todas las direcciones para que
+    // Phaser reciba la liberación aunque el primer keyup se hubiera perdido.
     await page.evaluate(() => {
-      const keys = {
-        KeyW: 'w',
-        KeyA: 'a',
-        KeyS: 's',
-        KeyD: 'd',
-        ArrowUp: 'ArrowUp',
-        ArrowDown: 'ArrowDown',
-        ArrowLeft: 'ArrowLeft',
-        ArrowRight: 'ArrowRight',
-      };
-      for (const [code, key] of Object.entries(keys)) {
-        const keyCode =
-          key === 'ArrowUp'
-            ? 38
-            : key === 'ArrowDown'
-              ? 40
-              : key === 'ArrowLeft'
-                ? 37
-                : key === 'ArrowRight'
-                  ? 39
-                  : key.toUpperCase().charCodeAt(0);
-        window.dispatchEvent(
-          new window.KeyboardEvent('keyup', {
-            code,
-            key,
-            keyCode,
-            which: keyCode,
-            bubbles: true,
-          }),
-        );
+      const active = document.activeElement;
+      if (
+        active instanceof window.HTMLElement &&
+        active.matches('input, textarea, select, [contenteditable]')
+      ) {
+        active.blur();
       }
     });
+    for (const key of MOVEMENT_KEYS) {
+      await page.keyboard.up(key);
+    }
+    await page.keyboard.up(releasedKey);
     try {
       await page.waitForFunction(
         () => (document.querySelector('canvas')?.dataset['movementPressed'] ?? '') === '',

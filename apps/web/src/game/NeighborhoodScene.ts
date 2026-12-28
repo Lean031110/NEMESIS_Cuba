@@ -1120,12 +1120,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (this.#selectedNpcId === npc.npcId) halo.setAlpha(0.35).setPosition(x, y - 8);
   }
 
-  #pressedDirection(): MovementDirection | null {
-    if (
-      typeof document !== 'undefined' &&
-      document.activeElement?.matches('input, textarea, select, [contenteditable]')
-    )
-      return null;
+  #heldDirection(): MovementDirection | null {
     if (this.#keys === undefined) {
       return null;
     }
@@ -1137,14 +1132,27 @@ export class NeighborhoodScene extends Phaser.Scene {
     return null;
   }
 
+  #pressedDirection(): MovementDirection | null {
+    if (
+      typeof document !== 'undefined' &&
+      document.activeElement?.matches('input, textarea, select, [contenteditable]')
+    )
+      return null;
+    return this.#heldDirection();
+  }
+
   override update(time: number, delta = 1000 / 60): void {
+    // Estado real de las teclas de Phaser para el arnés E2E, también cuando la
+    // escena no procesa intenciones (app oculta o foco en un campo). Si una
+    // tecla quedara pulsada, el arnés debe verlo y liberarla antes de seguir.
+    const rawData = this.game?.canvas?.dataset;
+    if (rawData !== undefined) {
+      const held = this.#heldDirection() ?? '';
+      if (rawData['movementPressed'] !== held) rawData['movementPressed'] = held;
+    }
     if (!this.#isActive()) {
       this.#windowStart = 0;
       this.#frames = 0;
-      const inactiveData = this.game?.canvas?.dataset;
-      if (inactiveData !== undefined && inactiveData['movementPressed'] !== '') {
-        inactiveData['movementPressed'] = '';
-      }
       return;
     }
     if (!this.#windowStart) this.#windowStart = time;
@@ -1162,10 +1170,6 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (canvasData !== undefined) {
       const pending = String(this.#client.pending ?? 0);
       if (canvasData['movementPending'] !== pending) canvasData['movementPending'] = pending;
-      // Dirección manual que el juego considera pulsada: el arnés E2E espera a
-      // que quede vacía tras soltar una tecla antes de pulsar la siguiente.
-      const held = this.#pressedDirection() ?? '';
-      if (canvasData['movementPressed'] !== held) canvasData['movementPressed'] = held;
     }
     const camera = this.cameras.main;
     const zoomDelta = this.#zoomTarget - camera.zoom;
