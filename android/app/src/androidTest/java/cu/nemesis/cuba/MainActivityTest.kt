@@ -122,8 +122,11 @@ class MainActivityTest {
     fun laNavegacionAtrasVuelveAlPortal() {
         ProbeServer().use { server ->
             launch(server.baseUrl).use { scenario ->
+                // Sin esperar al fin de la primera carga, Chromium reemplaza la
+                // entrada provisional y no queda historial hacia atrás.
+                assertTrue("la primera página no terminó de cargar", scenarioAwaitLoaded(scenario))
                 waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
-                waitFor { !scenarioCanGoBack(scenario) }
+                assertFalse(scenarioCanGoBack(scenario))
 
                 scenario.onActivity { activity ->
                     activity.webView.evaluateJavascript("location.href='/second'", null)
@@ -164,6 +167,12 @@ class MainActivityTest {
         val url = AtomicReference<String?>(null)
         scenario.onActivity { activity -> url.set(activity.currentUrl()) }
         return url.get()
+    }
+
+    private fun scenarioAwaitLoaded(scenario: ActivityScenario<MainActivity>): Boolean {
+        val loaded = CountDownLatch(1)
+        scenario.onActivity { activity -> activity.setOnPageLoadedListener { loaded.countDown() } }
+        return loaded.await(20, TimeUnit.SECONDS)
     }
 
     private fun scenarioCanGoBack(scenario: ActivityScenario<MainActivity>): Boolean {
