@@ -51,7 +51,7 @@ El mundo debe continuar cuando el jugador está desconectado. La primera versió
 
 ## D. Decisiones provisionales que debes investigar y validar
 
-- Cliente web responsive y mundo **2D** (decisión aprobada). Candidato inicial: TypeScript + React para interfaz y Phaser para mundo 2D; compara proyección cenital y oblicua/isométrica 2D con prototipos y benchmarks. No reabras la opción 3D salvo que el propietario lo solicite expresamente.
+- Cliente web responsive y mundo **2D** (decisión aprobada). Stack de producción: TypeScript + React para interfaz y Phaser 4 + TypeScript para mundo 2D. La proyección isométrica 2.5D de VIS-002 está aprobada; no vuelvas a abrir la comparación cenital/oblicua ni sustituyas la perspectiva. La transformación es solo de renderizado: la cuadrícula lógica X/Y y la autoridad del servidor permanecen invariantes. No reabras la opción 3D salvo que el propietario lo solicite expresamente.
 - Backend TypeScript sobre un runtime LTS mantenido, con API HTTP y WebSocket.
 - Motor de simulación como paquete puro y headless, independiente del renderizador.
 - PostgreSQL como fuente persistente de verdad; cola duradera y outbox transaccional. Cache/pub-sub adicional solo si las mediciones lo justifican.
@@ -217,7 +217,7 @@ Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Cons
 
 ## E. Reglas canónicas de segunda auditoría
 
-- La dirección visual 2D oblicua 3/4 está aprobada. Phaser 4 + TypeScript es el motor web seleccionado por NC-068; benchmark de aceptación en Android/navegador sigue pendiente. Godot 4/Defold quedan descartados para la primera implementación.
+- La dirección visual vigente es pixel art 2D con proyección isométrica 2.5D de VIS-002 (2:1; tile de referencia 32×16); las referencias 3/4 son históricas. La escena no se considera migrada sin evidencia en main. La cuadrícula lógica X/Y, pathfinding, colisiones y movimiento autoritativo del servidor no cambian. Phaser 4 + TypeScript es el motor web seleccionado por NC-068; benchmark de aceptación en Android/navegador sigue pendiente. Godot 4/Defold quedan descartados para la primera implementación.
 - CUP-R solo compra cosmética/no comerciable y entretenimiento opcional. Está prohibido que sustituya gastos CUP necesarios o libere CUP para ventajas.
 - Némesis Bank es el banco comercial; Banco Central Némesis (BCN) es autoridad monetaria; Tesorería gestiona presupuesto fiscal.
 - Social graph, tarjeta de perfil, amistades, salas, grupos y fiestas tienen controles de privacidad/moderación obligatorios; no exponer saldos, dirección, correo ni teléfono en tarjetas públicas.
