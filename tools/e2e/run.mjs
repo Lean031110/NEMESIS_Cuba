@@ -576,7 +576,7 @@ async function ensureMovementKeysReleased(page, releasedKey) {
                   ? 39
                   : key.toUpperCase().charCodeAt(0);
         window.dispatchEvent(
-          new KeyboardEvent('keyup', {
+          new window.KeyboardEvent('keyup', {
             code,
             key,
             keyCode,
