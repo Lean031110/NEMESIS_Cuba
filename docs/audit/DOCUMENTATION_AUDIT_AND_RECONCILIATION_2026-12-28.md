@@ -3,7 +3,7 @@
 **Estado:** AUDITORÍA EJECUTADA · documento normativo para el corte.
 **Repositorio:** `Lean031110/NEMESIS_Cuba` (público; rama predeterminada `main`).
 **SHA base de `main`:** `5231271225940fcfb7a8d44c6303805a67d84cde` (2026-12-28).
-**Rama de esta entrega:** `docs/reconciliation-2026-12-28`, creada desde el SHA base; PR [#156](https://github.com/Lean031110/NEMESIS_Cuba/pull/156).
+**Rama de esta entrega:** `docs/reconciliation-2026-12-28`, creada desde el SHA base; PR [#156](https://github.com/Lean031110/NEMESIS_Cuba/pull/156), HEAD consultable en GitHub.
 **Alcance:** documentación y verificación documental. Se modificaron Markdown, `package.json` (scripts de docs), `.github/workflows/ci.yml` (solo para ejecutar el chequeo documental) y `tools/ci/check-docs-links.*`; no se modificaron código de producto, migraciones, contratos ni ramas/PR funcionales.
 
 > Este informe sustituye como referencia de estado a los cortes del 2026-12-18 y del 2026-12-22. Los informes fechados anteriores se conservan como `HISTORICAL_SNAPSHOT` y no se reescriben. El estado operativo vigente se resume en [CURRENT_STATUS](../status/CURRENT_STATUS.md); el mapa por dominio está en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEMENTATION_MAP.md); las PR y ramas pendientes están en [OPEN_PRS_AND_BRANCHES_2026-12-28](../status/OPEN_PRS_AND_BRANCHES_2026-12-28.md).
@@ -138,6 +138,7 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 | Estado de rama y SHA base | `git rev-parse HEAD` | `5231271` antes de crear la rama |
 | Alcance del diff | `git diff --stat 5231271...HEAD` + revisión de 50 rutas | Markdown + `package.json`, `.github/workflows/ci.yml` y `tools/ci/check-docs-links.*` para validar documentación; sin código de producto ni migraciones funcionales |
 | Enlaces relativos | `npm run docs:check` | PASS en CI: 174 enlaces relativos correctos en 250 archivos Markdown |
+| Pruebas unitarias del verificador | `npm run test:docs` | Se añadió como paso de CI; resultado pendiente de la ejecución que contiene este cambio de workflow |
 | Formato | `npm run format:check` | PASS en el job Node 22 de PR #156 |
 | Diseño y verificación visual | `npm run design:check` y `npm run test:design-system` | PASS en el job Node 22 de PR #156 |
 | Lint y tipos | `npm run lint`, `npm run typecheck` | PASS en el job Node 22 de PR #156 |
@@ -176,7 +177,7 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 3. **Código de producto:** no se revisó cada módulo; el contraste se limitó a rutas, migraciones, pruebas y manifiestos relevantes para las afirmaciones documentales.
 4. **Dispositivo físico:** no hay prueba en teléfono real ni medición de FPS; las afirmaciones de rendimiento siguen siendo locales/CI.
 5. **Staging:** no se dispone de credenciales ni despliegue; el único dato es el fallo del gate de derechos.
-6. **PR #155:** su CI seguía en curso en la última captura; no se declara PASS ni FAIL definitivo.
+6. **PR #155:** la última captura del HEAD `278900f8` tiene 16 checks success, 1 failure en Chromium headless de cinco viewports y 1 skipped; GitHub la mantiene bloqueada. El estado puede cambiar con nuevos pushes o reruns.
 7. **Enlaces externos:** no se validaron URLs de terceros; el verificador cubre enlaces relativos del repositorio.
 8. **Brand assets:** no se copió ni sustituyó ningún binario; la marca aprobada no tiene archivo vigente en `main`.
 
