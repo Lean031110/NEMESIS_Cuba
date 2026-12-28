@@ -1,7 +1,9 @@
-# Sistema de conversaciones NPC escritas y contextuales
+# Propuesta — Sistema de conversaciones NPC escritas y contextuales
 
 **Estado:** CANÓNICO · parte de AI-001 · SPECIFIED; implementación integrada en main pendiente.  
 **Prohibición:** ningún LLM, modelo generativo, embedding, RAG o servicio externo participa en una conversación.
+
+**Estado:** PROPUESTA · SPECIFIED · no implementada en `main`. Documento integrado el 2026-12-28 desde la PR [#140](https://github.com/Lean031110/NEMESIS_Cuba/pull/140), que sigue abierta. El chat entre jugadores existente es un sistema distinto.
 
 ## 1. Objetivo
 

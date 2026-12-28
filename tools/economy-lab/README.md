@@ -4,8 +4,8 @@
 
 Herramienta **local, experimental y determinista** para encontrar problemas económicos antes de que los sufran los jugadores. No es el backend del juego, no se despliega y **ningún valor que contiene está aprobado para producción**.
 
-- Documento de diseño y alcance: [`docs/economy/54_ECONOMIC_SIMULATION_LAB.md`](../../docs/economy/54_ECONOMIC_SIMULATION_LAB.md)
-- Resultados de la campaña inicial: [`docs/economy/55_ECONOMIC_SCENARIO_RESULTS.md`](../../docs/economy/55_ECONOMIC_SCENARIO_RESULTS.md)
+- Resultados y benchmark vigentes: [`docs/economy/81_ECONOMY_SIMULATION_RESULTS.md`](../../docs/economy/81_ECONOMY_SIMULATION_RESULTS.md) y [`docs/economy/88_ECONOMY_WORLD_TEST_AND_BENCHMARK_REPORT.md`](../../docs/economy/88_ECONOMY_WORLD_TEST_AND_BENCHMARK_REPORT.md).
+- Los documentos históricos `54_ECONOMIC_SIMULATION_LAB.md` y `55_ECONOMIC_SCENARIO_RESULTS.md` solo existen en `docs/archive/branch-salvage/`; no son fuente normativa.
 - Autorización y límites: `NC-074` y `NC-075` en [`docs/DECISION_LOG.md`](../../docs/DECISION_LOG.md)
 - Registro de parámetros y gates: [`docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md`](../../docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md)
 
@@ -99,7 +99,7 @@ Los préstamos se fondean con reservas existentes: el crédito **no crea CUP**. 
 1. Añade la definición en `src/scenarios/catalog.ts` con `id`, nombre, días, categoría y `overrides` explícitos.
 2. Si el choque necesita un parámetro nuevo, añádelo a `ShocksConfig` o a la configuración correspondiente y regístralo en `fixtures/test-only/baseline.json` y en el registro 44.
 3. Añade una prueba en `tests/scenarios/stress.test.ts` con la aserción económica esperada, no solo “no falla”.
-4. Ejecuta `suite` y actualiza `docs/economy/55_ECONOMIC_SCENARIO_RESULTS.md` si cambian las conclusiones.
+4. Ejecuta `suite` y actualiza `docs/economy/81_ECONOMY_SIMULATION_RESULTS.md` o el informe de benchmark vigente si cambian las conclusiones.
 
 ## Evidencia de la campaña inicial
 

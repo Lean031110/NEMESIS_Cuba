@@ -1,8 +1,9 @@
 # Índice y organización documental — NÉMESIS CUBA
 
 **Última revisión documental:** 2026-12-28 (America/Havana).
-**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `5231271225940fcfb7a8d44c6303805a67d84cde` (2026-12-28). `main` contiene las migraciones SQL `0001`–`0032`, inclusive. El estado integrado y la evidencia se resumen en [CURRENT_STATUS](status/CURRENT_STATUS.md); PR, ramas, CI y despliegues deben verificarse en GitHub para el SHA consultado.
-**Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
+**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `5231271225940fcfb7a8d44c6303805a67d84cde` (2026-12-28). `main` contiene las migraciones SQL `0001`–`0032`. El estado integrado y la evidencia se resumen en [CURRENT_STATUS](status/CURRENT_STATUS.md); el mapa por dominio está en [DOMAIN_IMPLEMENTATION_MAP](status/DOMAIN_IMPLEMENTATION_MAP.md); PR, ramas, CI y despliegues deben verificarse en GitHub para el SHA consultado.
+**Decisiones visuales:** `VIS-001` (prefabs compartidos y viviendas) es canónica y parcial. `VIS-002` (proyección isométrica 2.5D, rombo 2:1, 32×16) está **aprobada como dirección visual y no implementada**; fuente: [Dirección de arte isométrica](design/ISOMETRIC_PIXEL_ART_DIRECTION.md).
+**Recuento real:** 440 Markdown versionados; 395 bajo `docs/`; 196 activos; 199 en `docs/archive/`. No se declara lectura íntegra de los 196.
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
 
@@ -57,7 +58,13 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | 40 | GitHub, CI y web de pruebas | Staging y previews | CANÓNICO (operations/) |
 | 44 | Registro de parámetros y gates | Valores y configuración | CANÓNICO (status/) |
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
-| VIS-001 | Sistema visual compartido del mundo y niveles de vivienda | Assets territoriales, estructuras comunes y fachadas/interiores residenciales | CANÓNICO (architecture/) |
+| VIS-001 | Sistema visual compartido del mundo y niveles de vivienda | Assets territoriales, estructuras comunes y fachadas/interiores residenciales | CANÓNICO · PARCIAL (architecture/) |
+| VIS-002 | Dirección de arte isométrica pixel art 2.5D | Proyección, tiles 2:1, sprites, profundidad, picking y migración | APROBADO NO IMPLEMENTADO (design/) |
+| UX-001 | Mundo full-screen, HUD persistente y centro de aplicaciones | Shell de juego, HUD, teléfono, responsive, carga y aceptación | SPECIFIED (ux/) |
+| AI-001 | Arquitectura de inteligencias deterministas sin LLM | 12 inteligencias, contenido escrito, límites y fases | APROBADA · SPECIFIED · PARCIAL (architecture/) |
+| — | Prompt de implementación IA nativa sin LLM | Fases, gates y límites de implementación | PROMPT OPERATIVO (implementation/) |
+| — | Conversaciones NPC escritas y contextuales | Intents, contenido, selección y pruebas | PROPUESTA · SPECIFIED (architecture/) |
+| — | Herramientas MCP para agentes | Búsqueda de assets, mapas y pixel art en desarrollo | OPERACIÓN DE DESARROLLO (research/) |
 | — | Integraciones tecnológicas opcionales del mundo 2D | Recast Navigation JS y EffekseerForWeb; gates y límites de uso | OPTIONAL · EVALUATION (architecture/) |
 | 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
 | 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
@@ -132,6 +139,9 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
+| `status/DOMAIN_IMPLEMENTATION_MAP.md` | Mapa por dominio: decisión, contrato, implementación, prueba y pendientes |
+| `status/OPEN_PRS_AND_BRANCHES_2026-12-28.md` | Inventario de las 73 PR abiertas y su clasificación |
+| `audit/DOCUMENTATION_AUDIT_AND_RECONCILIATION_2026-12-28.md` | Auditoría integral, matriz de contradicciones, cobertura y límites |
 | `status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md` | Cierre y evidencia de la experiencia de dos jugadores |
 | `status/87_NOTIFICATION_SYSTEM_CLOSURE.md` | Cierre, auditoría y evidencia verificable del sistema de notificaciones NC-022 |
 | `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md` | Auditoría vigente del repositorio, prototipo, UI y CI |
@@ -203,7 +213,7 @@ Los informes `status/50`, `CONSISTENCY_REPORT_2026-12-03`, los informes de ramas
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El estado de `main` se determina por el código y las pruebas vinculadas a su SHA, no por el número de una PR. Al corte 2026-12-28, `main` tiene HEAD `5231271225940fcfb7a8d44c6303805a67d84cde` y migraciones SQL `0001`–`0032`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). Los incrementos integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones, economía, movimiento por destino y reloj continuo) no equivalen a un mundo nacional completo ni a un release desplegado. La fase 2 de interiores, la geografía nacional ampliada, la dirección visual isométrica completa, Android/APK y otras capacidades continúan en sus PR/ramas y no deben presentarse como integradas. Los pagos reales, la distribución de assets y los parámetros TEST_ONLY permanecen sujetos a sus gates.
+El estado de `main` se determina por el código y las pruebas vinculadas a su SHA, no por el número de una PR. Al corte 2026-12-28, `main` tiene HEAD `5231271` y migraciones SQL `0001`–`0032`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). Los incrementos integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones, economía, movimiento por destino y reloj continuo) no equivalen a un mundo nacional completo ni a un release desplegado. La fase 2 de interiores, la geografía nacional ampliada, la dirección visual isométrica completa, Android/APK y otras capacidades continúan en sus PR/ramas y no deben presentarse como integradas. Los pagos reales, la distribución de assets y los parámetros TEST_ONLY permanecen sujetos a sus gates.
 
 ## 6. Árbol de carpetas
 
@@ -281,7 +291,7 @@ NEMESIS_Cuba/                 # raíz del repositorio público de producción
 ├── apps/                        # React/Vite: web del jugador y admin
 ├── services/                    # API Fastify modular y worker duradero
 ├── packages/                    # config, contratos, dominio y design-system compartido
-├── db/migrations/               # migraciones SQL versionadas 0001–0030 en main (corte auditado)
+├── db/migrations/               # migraciones SQL versionadas 0001–0032 en main (corte 2026-12-28)
 ├── tests/                       # pruebas transversales
 ├── assets/                      # recursos con licencias registradas
 └── docs/
@@ -329,7 +339,7 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `architecture/KERNEL.md` | kernel y contratos |
 | `architecture/SERVICE_CATALOG.md` | servicios implementados/parciales/pendientes |
 | `architecture/DEPENDENCY_GRAPH.md` | dependencias y eventos |
-| `architecture/AI_ARCHITECTURE.md` | diseño de NPC e IA (no implementado) |
+| `architecture/AI_ARCHITECTURE.md` | diseño de NPC e IA; implementación parcial |
 | `architecture/FRONTEND_CONTRACT.md` | contrato para el frontend |
 | `notifications/README.md` | centro de notificaciones, chat, API, preferencias y evidencia NC-022 |
 | `api/NOTIFICATIONS_OPENAPI.yaml` | contrato OpenAPI de la bandeja persistente |
@@ -363,3 +373,11 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 
 - [Repositorios gratuitos de GitHub para el juego](research/GITHUB_RESOURCES_2026-12-27.md): herramientas de mapas y pixel art, packs CC0, iconografía, audio, límites territoriales y utilidades de rendimiento.
 - [Integraciones tecnológicas opcionales](architecture/OPTIONAL_GAME_TECHNOLOGY_INTEGRATIONS.md): contratos y gates para Recast Navigation JS y EffekseerForWeb. Ninguna se carga en producción por defecto.
+
+## 12. Novedades de la reconciliación 2026-12-28
+
+- Corte actualizado a `main@5231271`; migraciones `0001–0032`.
+- Integradas en `main`: #110, #114, #123 y el squash de #122. #155 y #141 siguen abiertas y no integradas.
+- Nuevos documentos: [DOMAIN_IMPLEMENTATION_MAP](status/DOMAIN_IMPLEMENTATION_MAP.md), [OPEN_PRS_AND_BRANCHES_2026-12-28](status/OPEN_PRS_AND_BRANCHES_2026-12-28.md), [auditoría integral](audit/DOCUMENTATION_AUDIT_AND_RECONCILIATION_2026-12-28.md), [VIS-002](design/ISOMETRIC_PIXEL_ART_DIRECTION.md), [UX-001](ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md), [MCP](research/AI_AGENT_MCP_TOOLING_2026-12-27.md), [arquitectura AI-001](architecture/AI_ARCHITECTURE.md), [conversación NPC](architecture/NPC_CONVERSATION_CONTENT_SYSTEM.md) y [prompt de implementación IA](implementation/AI_NATIVE_SYSTEMS_NO_LLM_IMPLEMENTATION_PROMPT.md).
+- La cámara 3/4 de NC-028 queda como referencia histórica; VIS-002 solo cambia el renderizado y no altera coordenadas, pathfinding, colisiones ni movimiento autoritativo.
+- El emblema oficial es una palma centrada con sol detrás, sin letras ni monograma NC. El PNG histórico de `main` no es la marca aprobada; la sustitución sigue pendiente en #144.

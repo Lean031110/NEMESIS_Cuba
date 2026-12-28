@@ -21,7 +21,7 @@ No integrar recursos sin ficha y comprobación. Conservar copia de los términos
 
 ## 4. Coherencia artística
 
-Crear guía de estilo con escala de tiles y proporciones; cámara 2D oblicua 3/4 aprobada por el propietario; el benchmark valida rendimiento, escala y legibilidad; paletas y códigos de color para barrios, zonas y servicios; jerarquía visual de edificios, calles e interiores; animaciones de bajo coste; contraste, tamaño de texto y accesibilidad; reglas de composición para negocios, vivienda, transporte y UI.
+Crear guía de estilo con escala de tiles y proporciones; proyección isométrica 2.5D aprobada por el propietario (VIS-002; la 3/4 de NC-028 es histórica); el benchmark valida rendimiento, escala y legibilidad; paletas y códigos de color para barrios, zonas y servicios; jerarquía visual de edificios, calles e interiores; animaciones de bajo coste; contraste, tamaño de texto y accesibilidad; reglas de composición para negocios, vivienda, transporte y UI.
 
 Los paquetes gratuitos pueden servir para prototipos; no deben mezclarse sin dirección artística. La identidad visual final requiere revisión de consistencia.
 

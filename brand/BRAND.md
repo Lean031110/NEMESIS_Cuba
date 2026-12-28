@@ -1,33 +1,24 @@
 # Identidad visual — NÉMESIS CUBA
 
-**Estado:** primera versión del logotipo, original y generada por código. Aprobación final del propietario pendiente.
-**Fecha:** 2026-12-03.
+**Estado:** identidad verbal aprobada; **emblema oficial decidido y archivo pendiente**.
+**Decisión del propietario:** el emblema oficial es una **palma centrada con el sol detrás, sin letras ni monograma NC**. Las variantes y propuestas anteriores son conceptos históricos, no marca oficial.
+**Fecha de esta revisión:** 2026-12-28. La sustitución del archivo gráfico está pendiente en la PR [#144](https://github.com/Lean031110/NEMESIS_Cuba/pull/144).
 
 ## 1. Archivos
 
-| Archivo | Uso |
-|---|---|
-| `logos/nemesis-cuba-logo.svg` | Logotipo horizontal (marca + palabra). Vectorial, uso principal. |
-| `logos/nemesis-cuba-logo.png` | Exportación PNG a 1600 px de ancho. |
-| `logos/nemesis-cuba-logo-800.png` | Exportación PNG a 800 px. |
-| `logos/nemesis-cuba-icon.svg` | Marca cuadrada sin palabra, para avatares y pantallas. |
-| `logos/nemesis-cuba-icon-512.png` / `-192.png` | Iconos PWA/tienda. |
-| `logos/favicon.svg` | Favicon. |
-| `generate-logo.mjs` | Generador reproducible del logotipo (geometría + tipografía de píxeles propia). |
+| Archivo | Uso | Estado |
+|---|---|---|
+| `logos/nemesis-cuba-logo-800.png` | Único PNG presente en `main` | **Histórico / no autorizado como emblema aprobado** |
+| `apps/web/public/icon.svg` | Icono de la aplicación | Envoltorio de presentación; no es un logotipo alternativo |
+| `apps/web/public/og-image.svg` | Imagen para compartir | Envoltorio de presentación; no es un logotipo alternativo |
 
-Copias servidas por el prototipo: `app/public/logo.svg`, `app/public/icon.svg`, `app/public/favicon.svg`.
+Los archivos `logos/nemesis-cuba-logo.svg`, `logos/nemesis-cuba-logo.png`, `logos/nemesis-cuba-icon.svg`, `logos/favicon.svg` y `generate-logo.mjs` **no existen** en el árbol actual. No se deben citar como recursos disponibles.
 
 ## 2. Concepto
 
-La marca resume la fantasía del juego sin copiar referencias:
+La marca aprobada es una **palma centrada con el sol detrás**, sin letras, palabra ni monograma NC. Comunica identidad cubana, continuidad del tiempo y vida cotidiana. No se usan fuentes, iconos ni sprites de terceros.
 
-- **Sol caribeño** sobre el mar: el mundo y el paso del día.
-- **Arcada colonial**: la ciudad habitable, el portal, el barrio.
-- **Palma**: vegetación tropical y vida cotidiana.
-- **Círculo con aro dorado**: el "mundo que no se detiene", ciclo diario y moneda ficticia como acento, nunca como promesa financiera.
-- **Palabra en tipografía de píxeles 5×7 dibujada con rectángulos**: coherente con el estilo aprobado *Costumbrismo Pixel Caribeño* (NC-028) y legible a tamaño pequeño.
-
-No se usan fuentes, iconos ni sprites de terceros. El logotipo es original y se genera desde `generate-logo.mjs`.
+El concepto anterior (arcada, círculo, palabra en píxeles) queda como **histórico**. No se debe presentar como marca oficial ni reutilizar sus archivos. Cualquier propuesta nueva es un concepto hasta que el propietario la apruebe y actualice todos los puntos de uso.
 
 ### 2.1. Significado verbal de la marca
 
@@ -37,7 +28,7 @@ Dentro de la ficción, NÉMESIS expande como **Núcleo de Experiencias, Memoria,
 
 **Lema principal:** «El mundo no se detiene por ti. Pero nunca será el mismo después de ti».
 
-Los textos de marca, campañas y piezas de comunicación deben seguir la fuente canónica [PRODUCT_IDENTITY_AND_NAME.md](../docs/PRODUCT_IDENTITY_AND_NAME.md). Esta definición no exige rediseñar el logotipo actual ni altera sus proporciones, paleta o archivos existentes.
+Los textos de marca, campañas y piezas de comunicación deben seguir la fuente canónica [PRODUCT_IDENTITY_AND_NAME.md](../docs/PRODUCT_IDENTITY_AND_NAME.md). Esta definición verbal no cambia por sí sola el emblema; el emblema oficial aprobado es la palma centrada con sol detrás, sin letras ni monograma NC.
 
 ## 3. Paleta
 
@@ -62,8 +53,8 @@ La paleta coincide con la dirección artística del documento 24 (turquesa, crem
 
 ## 5. Reglas de uso
 
-- Área de respeto mínima: la altura de la "N" del logotipo alrededor de la marca.
-- Tamaño mínimo del logotipo horizontal: 240 px de ancho en pantalla; por debajo, usar la marca cuadrada.
+- Área de respeto mínima: el 25 % de la altura del emblema alrededor de la palma y el sol.
+- Tamaño mínimo del emblema: 64 px de lado en pantalla; por debajo, usar el icono de aplicación.
 - No deformar, rotar, añadir sombras, degradados ajenos, contornos ni recolorear fuera de la paleta.
 - No colocar el logotipo sobre fondos con poco contraste; usar la versión sobre `deep` o sobre crema.
 - La marca no debe sugerir respaldo oficial del Estado cubano, de un banco real ni de una entidad financiera. El juego es ficción y su moneda no tiene valor externo.
@@ -74,7 +65,7 @@ El repositorio padre usa PolyForm Strict 1.0.0 para software y reserva derechos 
 
 ## 7. Pendiente
 
-- Revisión del propietario sobre concepto y proporciones.
-- Variante monocroma para fondos claros y para impresión.
+- Aprobación del archivo gráfico final (palma centrada con sol detrás) y sustitución del PNG histórico en la PR #144.
+- Variante monocroma para fondos claros y para impresión, si el propietario la aprueba.
 - Animated splash y pantalla de carga con la marca (F2/F3).
-- Verificación de contraste y de legibilidad en pantallas de 320 px.
+- Verificación de contraste y legibilidad en pantallas de 320 px con el archivo aprobado.

@@ -184,9 +184,9 @@ La amistad se representa con dos filas de `game_relationship` creadas en la
 misma transacción al aceptar una solicitud. El perfil público se proyecta desde
 `game_profile` y nunca lee `account`, `account_private_profile` ni saldos.
 
-**Evidencia histórica:** el 2026-12-08 se aplicaron 14 migraciones desde vacío en PostgreSQL 17.12 y se verificó el reinicio de la API. **Estado de main al 2026-12-17:** la cadena contiene 30 migraciones `0001`–`0030`; `/health/ready` verifica la secuencia/identidad que carga el runtime actual. No atribuir el resultado histórico de 14 migraciones al HEAD actual.
+**Evidencia histórica:** el 2026-12-08 se aplicaron 14 migraciones desde vacío en PostgreSQL 17.12 y se verificó el reinicio de la API. **Estado de main al 2026-12-28:** la cadena contiene 32 migraciones `0001`–`0032`; `/health/ready` verifica la secuencia/identidad que carga el runtime actual. No atribuir el resultado histórico de 14 migraciones al HEAD actual.
 
 
 ## 11. Estado temporal aprobado frente al esquema heredado
 
-El esquema de las migraciones 0007/0012 conserva campos de pausa y compensación personal porque reflejan una versión histórica. La decisión vigente está en `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` y `docs/07_REAL_TIME_AND_SCHEDULING.md`: el reloj es continuo a escala 1:1; la siesta no congela al jugador ni al mundo. La migración de retirada requiere una nueva entrega revisada, compatible con bases existentes, y no existe en `main` al corte 2026-12-17. `0031` solo puede tratarse como candidata mientras no aparezca en `main`.
+El esquema de las migraciones 0007/0012 conserva columnas de pausa y compensación personal **solo como historia de compatibilidad**. La decisión vigente está en `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` y `docs/07_REAL_TIME_AND_SCHEDULING.md`: el reloj es continuo a escala 1:1; la siesta no congela al jugador ni al mundo. La migración `0032_continuous_world_clock.sql` está aplicada en `main`: cierra pausas abiertas, fija `time_offset_ms=0`, anula `siesta_world_start_ms` y añade las restricciones `game_world_clock_never_paused` y `game_character_life_no_time_offset`. `0031_player_destination_route.sql` también está en `main`.

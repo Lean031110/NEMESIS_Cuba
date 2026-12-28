@@ -1,6 +1,6 @@
 # Herramientas MCP para agentes de IA — NÉMESIS CUBA
 
-**Revisión:** 2026-12-27  
+**Revisión:** 2026-12-27. **Integración documental:** 2026-12-28, desde la PR [#148](https://github.com/Lean031110/NEMESIS_Cuba/pull/148), que sigue abierta. Las herramientas son de desarrollo: no se cargan en el runtime ni en el bundle de Phaser.  
 **Objetivo:** permitir que OpenHands y otros agentes compatibles busquen recursos, inspeccionen mapas y produzcan pixel art con herramientas especializadas, sin convertir esas herramientas en dependencias del juego.
 
 ## 1. Decisión ejecutiva

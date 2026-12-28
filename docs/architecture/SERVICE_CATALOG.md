@@ -35,8 +35,8 @@ Los estados de esta sección son un inventario funcional, no un snapshot de chec
 | Servicio | Qué existe | Qué falta |
 |---|---|---|
 | Mundo | zona de prueba, posición, reloj, vida y catálogo/escenas territoriales por fases | mapa nacional completamente jugable, calles/escenas completas para todos los municipios y continuidad nacional |
-| Reloj del mundo | epoch/tick persistidos; el esquema heredado conserva pausa y offset de siesta | migración NC-101/102 a un único reloj continuo; calendario y scheduler deben consumir el mismo tiempo |
-| Metabolismo | energía/hambre, siesta de 30 s y catálogos de alimento por migraciones 0027–0028 | regla de reloj continuo NC-101/102; automatización y balance completos según doc 44 |
+| Reloj del mundo | epoch/tick persistidos; reloj continuo 1:1 sin pausa; `0032` prohíbe pausas y offsets; siesta como actividad | calendario y scheduler deben consumir el mismo tiempo; prueba física pendiente |
+| Metabolismo | energía/hambre, siesta de 30 s y catálogos de alimento por migraciones 0027–0028 | automatización y balance completos según doc 44 |
 | Gobierno | instituciones, tesorería, impuestos, administración | presupuesto ejecutado, normativas, políticas públicas |
 | Motor de reglas | regla económica `economy-v0` versionada y política de activación | motor genérico de políticas y gobierno |
 | Auditoría | `game_audit_log` para acciones de jugador, admin y sistema; administración social lee métricas agregadas | detección de anomalías y retención |
@@ -106,4 +106,4 @@ importa Fastify, `pg` ni el worker.
 
 ## Precedencia vigente
 
-Este catálogo no reemplaza los contratos de cada dominio. Para decisiones de reloj, siesta, movimiento, proximidad y cámara consulta `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`; para UI, docs 18/39/47; para parámetros, doc 44. La línea base real de main al 2026-12-17 y las limitaciones conocidas están en `docs/status/CURRENT_STATUS.md`. La secuencia de migraciones SQL en main termina en `0030`; una migración descrita en una PR abierta no forma parte de este catálogo integrado.
+Este catálogo no reemplaza los contratos de cada dominio. Para decisiones de reloj, siesta, movimiento, proximidad y cámara consulta `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`; para UI, docs 18/39/47; para parámetros, doc 44. La línea base real de main al 2026-12-17 y las limitaciones conocidas están en `docs/status/CURRENT_STATUS.md`. La secuencia de migraciones SQL en `main` termina en `0032` (corte 2026-12-28). Una migración descrita en una PR abierta no forma parte de este catálogo integrado.

@@ -43,13 +43,14 @@ La ubicación o visibilidad real del repositorio se verifica en GitHub; no se de
 
 Antes de cada fase:
 
-1. Lee AGENT_GUIDE.md y MASTER_PROMPT.md.
-2. Lee `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` para aplicar precedencia y fuentes oficiales.
-3. Lee `docs/status/CURRENT_STATUS.md` y `docs/README.md` para conocer el corte integrado y localizar la fuente canónica del dominio.
-4. Lee los documentos canónicos, el contrato del módulo y los requisitos afectados.
-5. Revisa `docs/DECISION_LOG.md`, el registro de parámetros y gates, la matriz de requisitos y el roadmap de implementación.
-6. Comprueba issues, PRs, ramas, commits, cambios pendientes y workflows pertinentes.
-7. Distingue entre requisitos aprobados, código existente, hipótesis, decisiones pendientes y funcionalidades ya verificadas.
+1. Lee `AGENTS.md`, que es la puerta canónica y prevalece sobre esta guía.
+2. Lee esta guía como desarrollo de ingeniería subordinado; `MASTER_PROMPT.md` es referencia operativa histórica y no una autoridad paralela.
+3. Lee `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` para aplicar precedencia y fuentes oficiales.
+4. Lee `docs/status/CURRENT_STATUS.md`, `docs/status/DOMAIN_IMPLEMENTATION_MAP.md` y `docs/README.md` para conocer el corte integrado y localizar la fuente canónica del dominio.
+5. Lee los documentos canónicos, el contrato del módulo y los requisitos afectados.
+6. Revisa `docs/DECISION_LOG.md`, el registro de parámetros y gates, la matriz de requisitos y el roadmap de implementación.
+7. Comprueba issues, PRs, ramas, commits, cambios pendientes y workflows pertinentes.
+8. Distingue entre requisitos aprobados, código existente, hipótesis, decisiones pendientes y funcionalidades ya verificadas.
 
 Fuentes generales especialmente importantes:
 
@@ -68,6 +69,8 @@ Fuentes generales especialmente importantes:
 Los documentos 47, 48, 49 y 52 deben consultarse antes de implementar vistas, arquitectura, fases o requisitos nuevos. Para el dominio concreto, prevalece su documento canónico más reciente y el registro de decisiones vigente.
 
 Si un documento contiene instrucciones antiguas que contradicen decisiones posteriores del propietario, identifica la contradicción y aplica la decisión posterior que esté documentada. No conserves como vigentes instrucciones históricas supersedidas. Para tareas de tiempo, movimiento, cámara o interacción espacial, WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md y NC-101–NC-105 son lectura obligatoria y prevalecen sobre la pausa y el movimiento cardinal históricos.
+
+**Estado al 2026-12-28 (`main@5231271`):** el reloj continuo y la siesta como actividad (NC-101/102) están implementados por #114 con la migración `0032`; el movimiento por destino y la cámara (NC-103/105) están implementados por #110 con `0031`. La interacción por proximidad completa (NC-104), la prueba física y la proyección isométrica VIS-002 siguen pendientes.
 
 ## Regla de fuentes documentales
 

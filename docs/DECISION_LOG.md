@@ -3,7 +3,7 @@
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 
 **Reglas de lectura vigentes (actualización 2026-12-17):**
-- Las decisiones NC-101–NC-105 y `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` superseden cualquier regla histórica de congelación del reloj durante la siesta, pausa global o control cardinal como mecánica principal. NC-101/102 aún no están implementadas por completo en `main`.
+- Las decisiones NC-101–NC-105 y `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` superseden cualquier regla histórica de congelación del reloj durante la siesta, pausa global o control cardinal como mecánica principal. Al corte 2026-12-28, NC-101/102 (reloj continuo y siesta) y NC-103/105 (destino y cámara) están **IMPLEMENTED en `main`** por #114 y #110, con las migraciones `0032` y `0031`; NC-104 sigue parcial.
 - NC-068 supersede el ranking preliminar de motores: Phaser 4 + TypeScript es la selección de producción web; Godot/Defold no se mantienen como alternativas activas.
 - NC-072 supersede NC-060: Workers Builds + Static Assets + Worker Previews es la ruta elegida; no usar Pages como recomendación vigente.
 - Las menciones históricas a repositorio privado describen la decisión inicial de migración, no la visibilidad actual. `Lean031110/NEMESIS_Cuba` es público en el corte actual; no cambiar la visibilidad sin autorización específica.
@@ -38,7 +38,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-025 | 2026-12-02 | Avatar personalizable, distintos tipos de vivienda, decoración interior y hogares/familias voluntarios | Requisito de diseño aprobado | Propiedad única, permisos, privacidad; menores/parentalidad quedan bloqueados hasta política de salvaguarda |
 | NC-026 | 2026-12-02 | Rediseñar economía en CUP libre, NEM premium y CUP-R restringido; conversión unidireccional NEM→CUP-R en CADECA | Diseño aprobado; pagos apagados | Catálogo CUP-R endurecido por NC-055: solo cosméticos/no comerciables/entretenimiento opcional; no liberar CUP ni dar ventaja |
 | NC-027 | 2026-12-02 | Tasa NEM→CUP-R variable, con modo automático o manual auditado | Diseño aprobado; fórmula pendiente de simulación | Índice de cesta y poder adquisitivo, promedio móvil, límites, spread, doble aprobación manual y sin retroactividad |
-| NC-028 | 2026-12-02 | Estilo Costumbrismo Pixel Caribeño y cámara top-down oblicua 3/4 | Dirección artística aprobada | Tile lógico 16×16, personajes 16×32 aproximados, pixel-perfect; benchmark valida motor, rendimiento y legibilidad, no reabre 2D/cámara |
+| NC-028 | 2026-12-02 | Estilo Costumbrismo Pixel Caribeño y cámara top-down oblicua 3/4 | **Histórica; proyección supersedida por NC-107/VIS-002** | Se conserva el estilo y el presupuesto ligero. La proyección vigente es isométrica 2.5D, rombo 2:1 y tile de referencia 32×16 (`docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`). El cambio afecta solo al renderizado; no altera coordenadas lógicas, pathfinding, colisiones, contratos ni movimiento autoritativo. |
 | NC-029 | 2026-12-02 | Phaser 4 + TypeScript como candidato principal web; Godot 4 como comparador | **Histórica; supersedida por NC-037 y NC-068** | La recomendación provisional Godot de NC-037 queda también supersedida por NC-068. Ver docs 27 y 48. |
 | NC-030 | 2026-12-02 | NPC nacionales simulados por niveles y motor de IA estatal determinista/event-driven | **IMPLEMENTED + VERIFIED (2026-12-09): detalle visible y lote fuera de cámara; agregado nacional PLANNED** | Seis NPC con rutinas, percepción, cola durable, lease, idempotencia y pathfinding; el agregado nacional y la economía NPC siguen pendientes. Evidencia: migración `0020`, `tools/npc-lab/run.mjs` y E2E de tres viewports |
 | NC-031 | 2026-12-02 | Clima por provincia con fuente oficial, simulación o override manual | Requisito de diseño aprobado | INSMET como fuente primaria a validar; TTL, fallback y no presentar datos obsoletos como actuales |
@@ -336,7 +336,7 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 
 | ID | Decisión de implementación | Regla |
 |---|---|---|
-| NC-103/impl | El movimiento por destino usa un contrato aditivo versionado con `POST /worlds/:worldId/players/me/movement/destination` y `/destination/cancel`, y la migración `0031_player_destination_route.sql`. | El servidor valida y persiste la ruta canónica, el avance y la llegada con su reloj; una sola ruta activa por personaje; sustitución atómica; el cliente solo previsualiza y consulta a ritmo acotado. El contrato cardinal sigue disponible para WASD/flechas y se conserva la idempotencia, secuencia y versión. No está integrado en `main`; base de la rama `092ff9b`. |
+| NC-103/impl | El movimiento por destino usa un contrato aditivo versionado con `POST /worlds/:worldId/players/me/movement/destination` y `/destination/cancel`, y la migración `0031_player_destination_route.sql`. | El servidor valida y persiste la ruta canónica, el avance y la llegada con su reloj; una sola ruta activa por personaje; sustitución atómica; el cliente solo previsualiza y consulta a ritmo acotado. El contrato cardinal sigue disponible para WASD/flechas y se conserva la idempotencia, secuencia y versión. **Integrado en `main`** por #110 (squash `30b87312`). |
 | NC-105/impl | Cámara con seguimiento predeterminado, modo libre por arrastre, vuelta a seguimiento y zoom gradual (rueda, pellizco, botones). | Los gestos distinguen toque, arrastre y pellizco; el arrastre no fija destino ni mueve al personaje; el zoom solo cambia presentación y se acota al mapa. Verificación física en dispositivo táctil modesto pendiente. |
 
 ## 2026-12-19 — Auditoría técnica de NC-103/NC-105 (PR Draft #110)
@@ -360,7 +360,7 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 
 | ID | Hallazgo y corrección | Regla que queda |
 |---|---|---|
-| NC-101 | El reloj admitía pausa y reanudación global (`paused_at_ms`), con endpoints administrativos y una vista `paused` que la UI mostraba como «Pausado». El tiempo del personaje se calculaba con una segunda hora (`characterWorldTimeAt`). | El reloj avanza 1:1 con el tiempo real del servidor y no se pausa. Se retiraron `pause()`/`resume()`, los endpoints `/admin/world-clock/pause` y `/resume` (404), los campos de pausa de la API y de la UI, y la segunda hora por personaje. La migración aditiva `0032` cierra una pausa abierta en `paused_at_ms` sin descontar el intervalo, limpia los marcadores y añade restricciones que impiden nuevas pausas y offsets. |
+| NC-101 | El reloj admitía pausa y reanudación global (`paused_at_ms`), con endpoints administrativos y una vista `paused` que la UI mostraba como «Pausado». El tiempo del personaje se calculaba con una segunda hora (`characterWorldTimeAt`). | El reloj avanza 1:1 con el tiempo real del servidor y no se pausa. Se retiraron `pause()`/`resume()`, los endpoints `/admin/world-clock/pause` y `/resume` (404), los campos de pausa de la API y de la UI, y la segunda hora por personaje. La migración aditiva `0032` cierra una pausa abierta en `paused_at_ms` sin descontar el intervalo, limpia los marcadores y añade restricciones que impiden nuevas pausas y offsets. **IMPLEMENTED en `main` por #114 (`a5062de8`).** |
 | NC-102 | La siesta se trataba como una operación de reloj: congelaba el tiempo del personaje y acumulaba una compensación en `time_offset_ms`/`siesta_world_start_ms`. | La siesta dura 30 s reales y bloquea solo acciones incompatibles. Las necesidades siguen decayendo durante la siesta con el tiempo real y la recuperación se aplica una sola vez al completar, también tras reinicio y en lecturas concurrentes. Los tests de `tools/game-core/run.mjs` y de `packages/game-store` fijan reloj continuo, ausencia de pausa, rechazo de escrituras de pausa, límites 29 999/30 000/31 000 ms, reinicio y concurrencia. |
 
 ## 2026-12-21 — Cierre de la revisión y llegada sin lectura previa (PR #110)
@@ -369,3 +369,19 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 |---|---|---|
 | AUD-08 | Cuando el reloj ya había completado una ruta pero ninguna lectura `GET` la había cerrado, la siguiente operación la cerraba con el estado de la operación: `move()` y `cancelDestination()` la marcaban `cancelled` y `setDestination()` la marcaba `replaced`. El historial registraba como interrumpida una ruta que llegó a su destino. | Antes de cerrar la ruta activa, las tres mutaciones comprueban el progreso derivado. Si `travelled` alcanzó la longitud completa, la ruta queda `arrived` con `arrived_at_ms`, `ended_at_ms` y el progreso completo; solo si sigue avanzando se aplica `cancelled` o `replaced`. La posición persistida es el destino, la versión sube una vez, la secuencia es la del comando y la repetición idempotente devuelve el mismo estado. El evento de la ruta nueva parte de la posición derivada, no de la fila atrasada. Velocidad y límites no cambian. |
 
+
+
+## 2026-12-28 — Reconciliación documental y decisiones de identidad visual
+
+| ID | Fecha | Decisión | Estado | Regla |
+|---|---|---|---|---|
+| NC-107 | 2026-12-25 | Proyección visual isométrica 2.5D en pixel art, tiles rombo 2:1, tile de referencia 32×16 y personaje orientativo 24×32 anclado en los pies. TheoTown solo es benchmark de perspectiva, modularidad y legibilidad. | **Aprobada como dirección visual; NO implementada** | Fuente: `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`. Sustituye la proyección 3/4 de NC-028. Solo pertenece al renderizador: no cambia coordenadas lógicas, pathfinding, colisiones, contratos ni movimiento autoritativo. No se copian recursos de terceros. |
+| BRAND-001 | 2026-12-28 | El emblema oficial es una palma centrada con el sol detrás, sin letras ni monograma NC. | **Aprobada por el propietario; archivo pendiente** | El PNG `brand/logos/nemesis-cuba-logo-800.png` de `main` es histórico y no representa la marca aprobada. La sustitución está pendiente en la PR #144. Variantes y propuestas son conceptos, no marca oficial. |
+| AI-001 | 2026-12-25 | Arquitectura de inteligencias propias deterministas, sin LLM ni modelos generativos en el runtime. | **Aprobada como arquitectura; SPECIFIED; implementación parcial** | Documento: `docs/architecture/AI_ARCHITECTURE.md`. Código: PR #142 (abierta). En `main` solo existe la base NPC determinista; no se declara implementado el sistema completo. |
+
+## 2026-12-28 — Corte de integración
+
+- `main@5231271` incluye #110 (`30b87312`), #114 (`a5062de8`), #123 (`387e84ac`) y el squash de #122 (`52312712`). Las migraciones llegan a `0032`.
+- #155 y #141 siguen abiertas y **no** integradas. #155 es la candidata restack sobre `main`, con `mergeable_state=blocked`; #141 sigue apilada sobre la rama de #122.
+- El único fallo de CI del SHA es el despliegue de staging, bloqueado por el gate de derechos de assets; no es una regresión de producto.
+- Este corte no cambia ninguna decisión de producto distinta de NC-107, BRAND-001 y el registro de AI-001 como arquitectura aprobada con implementación pendiente.

@@ -1,5 +1,71 @@
 # Estado actual de NÉMESIS CUBA
 
+**Corte vigente: 2026-12-28.** Base verificada: `main@5231271225940fcfb7a8d44c6303805a67d84cde`.
+**Migraciones en `main`:** `0001`–`0032` (32 archivos SQL).
+**Estado de las ramas:** se indica por separado; una PR abierta no es `main`. Inventario completo en [OPEN_PRS_AND_BRANCHES_2026-12-28](OPEN_PRS_AND_BRANCHES_2026-12-28.md).
+**Mapa por dominio:** [DOMAIN_IMPLEMENTATION_MAP](DOMAIN_IMPLEMENTATION_MAP.md). **Auditoría:** [DOCUMENTATION_AUDIT_AND_RECONCILIATION_2026-12-28](../audit/DOCUMENTATION_AUDIT_AND_RECONCILIATION_2026-12-28.md).
+
+## 1. Integrado en `main` al corte
+
+| Entrega | Commit | Qué aporta | Estado |
+|---|---|---|---|
+| #110 | `30b87312` | Movimiento por destino (NC-103), cámara/zoom (NC-105), `0031`, AUD-01–AUD-08 | IMPLEMENTED · CI en verde |
+| #114 | `a5062de8` | Reloj continuo y siesta como actividad (NC-101/102), `0032`, conectividad con cartera honesta | IMPLEMENTED · CI en verde |
+| #123 | `387e84ac` | Barrio Phaser, movimiento, descanso y reloj continuo consolidados | IMPLEMENTED · CI en verde |
+| #122 | `52312712` | Base de assets 2D V0.1, galería QA y pipeline de licencias | IMPLEMENTED; **recursos no aprobados** |
+
+El árbol contiene, además, identidad y sesiones, portal público, contenido editorial, administración con MFA/CSRF, teléfono, social, chat, notificaciones, NPC determinista, misiones, eventos, economía/ledger y economía nacional viva. No contiene el mundo nacional jugable de los 168 municipios, el APK, la IA nativa completa ni un staging operativo.
+
+## 2. CI del SHA `5231271`
+
+- **25 `check-runs`:** 24 `success`.
+- `success`: Node 22 (formato, diseño, lint, tipos, pruebas y build), laboratorios PG17/PG18, P1/P2 PG17/PG18, economía PG17/PG18, migraciones `0001→0030` (nombre del job; el árbol llega a `0032`), Chromium headless 5 viewports, CodeQL, escaneo de secretos y contenedor/Compose.
+- **Único `failure`:** «Esperar checks, desplegar y hacer smoke» (run `52381007955`). El gate de distribución bloqueó los packs `buildings-community-v002`, `characters-citizens-v002`, `props-urban-v002`, `terrain-caribbean-v002` y `vehicles-cuban-v001` por `owner-review-required` y `distributionReady=false`. **No se compiló, desplegó ni ejecutó smoke.**
+- Clasificación: **distribución externa bloqueada por aprobación de derechos del titular**, no regresión de producto ni staging operativo.
+
+## 3. Estado por decisión
+
+| Decisión | Estado en `main` | Evidencia | Límite |
+|---|---|---|---|
+| NC-101/NC-102: reloj continuo; siesta como actividad | **IMPLEMENTED** | `0032_continuous_world_clock.sql`; `services/api/src/game.test.ts` exige `404` en pausa/reanudación; `FRONTEND_CONTRACT.md` | Prueba física en dispositivo pendiente |
+| NC-103: movimiento por destino | **IMPLEMENTED** | `0031_player_destination_route.sql`; `services/api/src/movement.ts`; #110; AUD-01–AUD-08 | Prueba física y rendimiento pendientes |
+| NC-104: interacción por proximidad completa | **PARCIAL** | Acciones contextuales y revalidación existen; falta cobertura completa | No declarar cerrada |
+| NC-105: cámara con seguimiento, arrastre y zoom | **IMPLEMENTED** | #110; pruebas de cámara/gestos | Prueba física pendiente |
+| VIS-001: prefabs compartidos y viviendas | **PARCIAL** | `packages/domain`, `packages/territory`; faltan las cinco fachadas finales | Arte no aprobado |
+| VIS-002: proyección isométrica 2.5D | **APROBADO NO IMPLEMENTADO** | `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`; #144 | La escena no está migrada |
+| UX-001: mundo full-screen, HUD y centro de apps | **SPECIFIED** | `docs/ux/UX-001…`; #138 | Sin implementación |
+| AI-001: inteligencias deterministas sin LLM | **APROBADA · SPECIFIED · PARCIAL** | `docs/architecture/AI_ARCHITECTURE.md`; #140/#142 | Solo base NPC en `main` |
+
+## 4. Pendiente en PR o rama (no integrado)
+
+- **Fase 2/interiores:** #155 (`feat/neighborhood-interiors-phase2-main`, HEAD `e9b29856`) abierta y `blocked`; #141 apilada sobre la rama de #122. Ninguna integrada.
+- **Geografía nacional jugable:** #143, #117, #124–#130, #134, #135. En `main` solo existe el catálogo/referencia y los 16 territorios de origen.
+- **APK Android:** #118. No existe `android/` en `main`.
+- **IA nativa completa:** #142. No hay sistema conversacional ni las 12 inteligencias.
+- **Assets procedurales:** #149. Los 12 recursos del manifiesto siguen `draft`/`owner-review-required`.
+- **Economía/scheduler:** #4, #65, #74, #92, #93, #95, #96, #98, #100, #101, #102, #105, #107, #113, #115, #131, #132, #133, #139. Ninguna sustituye la economía integrada.
+
+## 5. Assets y distribución
+
+`tools/assets-gallery/manifest.json`: 12 recursos, todos `status=draft`, `licenseStatus=owner-review-required`, `distributionReady=false`.
+`tools/world-content/content/assets/registry.json`: 32 entradas en el mismo estado (incluye placeholders sin archivo).
+La aceptación visual del titular está registrada en `owner-approvals.json`, pero **no** equivale a derechos aprobados ni a `approved`. El gate de distribución sigue bloqueando el despliegue.
+
+## 6. Verificación y límites
+
+- El CI del SHA se consultó en GitHub; no se extrapolan resultados de otros SHA.
+- No se declara despliegue productivo ni aplicación de migraciones fuera de CI/laboratorios.
+- No se declara verificación física en dispositivo táctil ni medición de FPS.
+- Los informes fechados de staging, CI, navegador y PostgreSQL conservan su SHA y fecha originales; son `HISTORICAL_SNAPSHOT`.
+
+---
+
+## Cortes anteriores (histórico, no vigente)
+
+> El bloque siguiente se conserva como historia. No describe `main@5231271`; se mantiene para trazabilidad de los cortes del 2026-12-12, 2026-12-17 y 2026-12-22.
+
+# Estado actual de NÉMESIS CUBA
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:250e963cee85825c14190514917489b5eb088d3d9b733e47f3f6e9a42e5efe80 -->

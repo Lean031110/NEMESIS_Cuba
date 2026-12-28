@@ -97,7 +97,7 @@ Migraciones actuales:
 | 0009 | misiones: definiciones y reclamos idempotentes con recompensa contabilizada |
 | 0010 | social: relaciones unidireccionales y auditadas |
 | 0011 | políticas: versiones, prioridad, condiciones y traza |
-| 0012 | reloj del personaje: offset de siesta acumulado (legado incompatible con NC-101/102; retirar mediante migración versionada) |
+| 0012 | reloj del personaje: columnas históricas de offset de siesta; `0032` las fija a cero y prohíbe nuevos offsets |
 | 0013 | política aplicada: `effective_to` y traza durable |
 | 0014 | red social: perfiles, solicitudes bilaterales y visitas |
 | 0015–0019 | integridad social, chat, administración, bandeja y retención de notificaciones |
@@ -106,6 +106,8 @@ Migraciones actuales:
 | 0027–0028 | metabolismo y catálogo de alimentos |
 | 0029 | instituciones/cuentas de jugador |
 | 0030 | producción nacional, empresas, empleo, inventario y logística |
+| 0031 | ruta de destino del jugador (NC-103) |
+| 0032 | reloj continuo: cierra pausas, anula offsets y prohíbe nuevas pausas (NC-101/102) |
 
 ## 6. Comunicación
 
@@ -129,7 +131,7 @@ Migraciones actuales:
 ## 8. Límites conocidos
 
 - No existe mapa nacional completo ni producción empresarial completa.
-- **Tiempo heredado:** el código/esquema de main todavía conserva pausa y offset individual de siesta; esto contradice NC-101/102. La regla aprobada exige reloj único continuo. La migración no está en main.
+- **Tiempo:** `0032` está en `main`. El reloj es único y continuo; las columnas históricas `paused_at_ms`, `pause_reason`, `time_offset_ms` y `siesta_world_start_ms` se conservan solo por compatibilidad y están restringidas a valores nulos/cero. No existe ruta ejecutable que pause el mundo.
 - NPC, misiones, eventos, políticas y red social tienen backend funcional; feed,
   grupos, chat, fiestas y dominó siguen pendientes.
 - El kernel arranca y detiene módulos reales, pero los dominios todavía usan

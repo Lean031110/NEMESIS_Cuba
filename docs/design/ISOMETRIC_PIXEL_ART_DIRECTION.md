@@ -1,8 +1,8 @@
 # VIS-002 — Dirección de arte isométrica pixel art
 
-**Estado:** SPECIFIED · dirección aprobada expresamente por el propietario el 2026-12-25 (NC-107).  
+**Estado:** APROBADO NO IMPLEMENTADO · dirección visual aprobada por el propietario el 2026-12-25 (NC-107). Documento integrado en `main` el 2026-12-28 desde la PR [#144](https://github.com/Lean031110/NEMESIS_Cuba/pull/144), que sigue abierta. La escena de juego **no** está migrada a isométrico.  
 **Referencia visual:** TheoTown, exclusivamente como benchmark de composición, perspectiva y legibilidad.  
-**Precedencia:** sustituye la proyección top-down oblicua 3/4 de NC-028. Mantiene el presupuesto gráfico ligero de NC-038 y la biblioteca de prefabs compartidos de VIS-001.
+**Precedencia:** sustituye la proyección top-down oblicua 3/4 de NC-028, que queda como referencia histórica. Solo afecta al renderizado: no cambia coordenadas lógicas, pathfinding, colisiones, contratos ni movimiento autoritativo. Mantiene el presupuesto gráfico ligero de NC-038 y la biblioteca de prefabs compartidos de VIS-001.
 
 ## 1. Objetivo visual
 

@@ -1,12 +1,10 @@
 # UX-001 — Mundo a pantalla completa, HUD persistente y centro de aplicaciones
 
 **Fecha:** 2026-12-25  
-**Estado:** **CANÓNICO · SPECIFIED · PENDIENTE DE IMPLEMENTACIÓN Y VALIDACIÓN VISUAL**  
+**Estado:** **SPECIFIED · PENDIENTE DE IMPLEMENTACIÓN Y VALIDACIÓN VISUAL.** Documento integrado en `main` el 2026-12-28 desde la PR [#138](https://github.com/Lean031110/NEMESIS_Cuba/pull/138), que sigue abierta y en Draft.  
 **Aprobación:** requisitos expresados por el propietario y contrastados con las seis capturas aportadas el 2026-12-25.  
-**Auditoría inicial:** `main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5` (corte 2026-12-25; snapshot histórico).  
+**Base auditada original:** `main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5`. El corte de reconciliación es `main@5231271`; el rediseño sigue sin implementarse.  
 **Ámbito:** shell de juego, mundo Phaser, HUD, teléfono/centro de aplicaciones, inicio, notificaciones, orientación responsive, carga y dirección artística del cliente.
-
-**Actualización de reconciliación — 2026-12-28:** esta especificación conserva los requisitos de producto aprobados; las secciones de auditoría que citan `main@387e84a` son fotografías del código del 2026-12-25, no el estado actual. El corte actual de `main` es `5231271225940fcfb7a8d44c6303805a67d84cde`; consulta `../status/CURRENT_STATUS.md` antes de afirmar implementación. PR #138 sigue abierta como documentación; PR #122 y #123 están integradas. La fase 2 de interiores sigue fuera de `main` en #155/#141. El documento no declara construido el shell full-screen ni el cambio de escenas.
 
 > Este documento define el resultado visual y funcional que deben implementar los agentes. **No declara que la experiencia esté construida.** Un requisito en estado SPECIFIED no equivale a una función implementada, probada ni desplegada.
 
@@ -111,7 +109,7 @@ La referencia a **TheoTown** es una orientación de género y sensación: ciudad
 
 ### 4.2 Precedencia de arte existente
 
-La dirección vigente es **pixel art 2D con proyección isométrica 2.5D**, rombos 2:1 y tile de referencia 32×16, según [VIS-002 — Dirección de arte isométrica](../design/ISOMETRIC_PIXEL_ART_DIRECTION.md). La transformación existe en la capa de renderizado: la cuadrícula lógica X/Y, coordenadas de servidor, pathfinding, colisiones, proximidad y contratos de movimiento permanecen ortogonales y autoritativos en el servidor. La antigua cámara top-down oblicua 3/4 y sus tiles 16×16 quedan como referencia histórica, no como instrucción vigente. La escena actual no se declara migrada hasta que el código y las pruebas en `main` lo demuestren.
+Se conserva la dirección ya aprobada en los documentos canónicos: **Costumbrismo Pixel Caribeño**, cámara oblicua 3/4 top-down sobre cuadrícula ortogonal, tiles de referencia 16×16, personajes aproximados de 16×32, pivote en los pies, escalado entero y nearest-neighbor. No convertirlo silenciosamente en una cuadrícula de diamantes isométricos: cualquier cambio de cámara/geometría requiere una decisión explícita y una revisión de todos los assets y reglas de colisión.
 
 La identidad visual debe ser propia de NÉMESIS CUBA y coherente con VIS-001. Los arquetipos equivalentes comparten prefabs; el entorno costero/interior responde a los datos geográficos, no a una variante arbitraria por provincia.
 
@@ -270,12 +268,12 @@ Base contrastada: `main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5`, código y arc
 
 ### 9.1 Entregas relacionadas
 
-- **PR #123 (integrada el 2026-12-23):** primer vertical slice del mundo Phaser, movimiento, cámara y reloj. Su alcance no significa que existan streaming nacional, interiores completos, vehículos dinámicos, arte final o todas las zonas.
-- **PR #122 (integrada el 2026-12-28):** biblioteca de assets generados, galería QA e integración Phaser con fallback. Su merge no equivale a una experiencia visual final ni a aprobación de distribución: los packs que no superan el gate de derechos siguen en `owner-review-required` y `distributionReady=false`.
+- **PR #123 (integrada):** primer vertical slice del mundo Phaser, movimiento, cámara y reloj; su propio alcance declara un barrio jugable y pendientes de streaming, interiores, vehículos dinámicos, arte final y zonas adicionales.
+- **PR #122 (abierta, Draft al auditar):** biblioteca de assets generados e integración Phaser. Su descripción registra varias familias parcialmente integradas/preparadas y no equivale a una experiencia visual final ni a una aprobación de distribución.
 - **Documento 47:** ya define HUD y teléfono responsive como objetivo, pero está clasificado SPECIFIED y contiene una composición anterior de escritorio/teléfono que debe reinterpretarse de acuerdo con la topología de este UX-001.
 - **Documento 18:** ya pide carpetas, organización, resumen del Inicio y notificaciones; este UX-001 concreta la composición y exige que el catálogo deje de estar limitado por un dock/lista estática.
 
-No extrapolar los checks de las PR #122/#123 como si verificaran la composición completa de UX-001. En el corte actual, CI de `main` acredita format/design/lint/types/tests/build, laboratorios PG17/18 y Chromium en cinco viewports; esos checks no sustituyen la validación visual de la experiencia fullscreen completa ni una prueba en Android físico. PR #138 sigue abierta y el cambio fullscreen permanece especificado, no implementado por el mero hecho de que este documento se integre.
+No extrapolar los checks de PR #123 ni las pruebas de una rama de PR #122 como si fueran pruebas de esta nueva experiencia o del SHA actual. No se encontró un conjunto de status checks utilizable para certificar el diseño solicitado en la base inspeccionada. Tampoco se ha probado esta composición en un Android físico.
 
 ## 10. Orden recomendado de implementación
 

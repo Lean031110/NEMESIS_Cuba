@@ -2,7 +2,7 @@
 
 **Fecha de revisión:** 2026-12-27  
 **Repositorios objetivo:** proyecto `Lean031110/NEMESIS_Cuba`, rama `main` inspeccionada en `387e84aca6fff6a4f9b6764265e5f3fe072abcf5`.  
-**Dirección del juego:** Phaser 4, TypeScript, mundo 2D pixel art 3/4, prioridad móvil y equipos modestos.
+**Dirección del juego:** Phaser 4, TypeScript, mundo 2D pixel art con proyección isométrica 2.5D (VIS-002), prioridad móvil y equipos modestos. La referencia 3/4 es histórica.
 
 Este inventario recoge repositorios públicos encontrados en GitHub que pueden ayudar a crear mapas, sprites, efectos, audio y datos territoriales. La palabra «gratis» no basta: se ha inspeccionado el README y/o el archivo de licencia de los proyectos recomendados. La licencia del código de una herramienta no cubre automáticamente las imágenes, sonidos, fuentes o paquetes que se importen con ella.
 
