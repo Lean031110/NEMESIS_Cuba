@@ -12,7 +12,7 @@
 - **PR #123:** integrada el 2026-12-23. Su vertical slice de barrio no equivale a un mundo nacional completo.
 - **PR #110:** integrada; el movimiento por destino y cámara/zoom descritos allí ya forman parte de `main`. `0031_player_destination_route.sql` está integrada.
 - **Reloj continuo:** NC-101/NC-102 integradas mediante `0032_continuous_world_clock.sql`. La hora del mundo nunca se pausa; la siesta de 30 segundos afecta al personaje, no congela ni compensa el reloj global.
-- **Fase 2 de interiores:** sigue fuera de `main`. #155 es el candidato restack basado en `main`, HEAD `278900f88fe330ced855242621c42aba02114534`; permanece abierto y GitHub lo marca `blocked`, con 16 checks success, 1 failure (`Chromium headless · 5 viewports`) y 1 skipped en la última consulta. #141 permanece abierta en su rama original, apilada sobre la rama de #122; no se ha integrado. No modificar estas PR como parte de la reconciliación documental.
+- **Fase 2 de interiores:** sigue fuera de `main`. #155 es el candidato restack basado en `main`, HEAD `278900f88fe330ced855242621c42aba02114534`; permanece abierto y GitHub lo marca `blocked`, con 16 checks success, 1 failure (`Chromium headless · 5 viewports`) y 1 skipped en la última consulta. El E2E falla en la aserción final de `lugar-caminata (d)`: el log registra pasos `d` anteriores con respuestas HTTP 200 (secuencias 3–6) y una posición posterior del servidor `(3935, 5582)`, pero el último keypress no produjo una petición nueva observable. La causa raíz no está establecida. #141 permanece abierta en su rama original, apilada sobre la rama de #122; no se ha integrado. No modificar estas PR como parte de la reconciliación documental.
 
 ### Estado de los dominios
 
