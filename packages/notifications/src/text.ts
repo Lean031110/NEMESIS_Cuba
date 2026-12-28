@@ -7,13 +7,28 @@
  */
 // eslint-disable-next-line no-control-regex -- se eliminan controles a propósito
 const CONTROL_CHARACTERS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
-const HTML_LIKE = /<[^>]*>/g;
+// `[^<>]` en vez de `[^>]` mantiene el recorrido lineal: con `[^>]`, una cadena
+// de muchos `<` sin `>` obliga a rastrear hasta el final desde cada posición.
+const COMPLETE_TAG = /<[^<>]*>/g;
+
+/**
+ * Una sola pasada deja etiquetas reconstruidas (`<<script>script>` → `script>`)
+ * y aperturas sin cerrar (`<img …` sin `>`). Esas aperturas se cerrarían con un
+ * `>` posterior al incrustar el texto en un correo o una exportación, así que se
+ * repite hasta el punto fijo y se descarta cualquier `<` residual.
+ */
+function stripTags(value: string): string {
+  let clean = value.replace(COMPLETE_TAG, '');
+  for (;;) {
+    const next = clean.replace(COMPLETE_TAG, '');
+    if (next === clean) return clean.replace(/</g, '');
+    clean = next;
+  }
+}
 
 export function sanitizeText(value: string, maxLength: number): string {
-  return value
-    .normalize('NFC')
+  return stripTags(value.normalize('NFC'))
     .replace(CONTROL_CHARACTERS, '')
-    .replace(HTML_LIKE, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLength);
