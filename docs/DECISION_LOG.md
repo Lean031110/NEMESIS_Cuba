@@ -2,7 +2,7 @@
 
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 
-**Reglas de lectura vigentes (actualización 2026-12-17):**
+**Reglas de lectura vigentes (actualización 2026-12-28):**
 - Las decisiones NC-101–NC-105 y `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` superseden cualquier regla histórica de congelación del reloj durante la siesta, pausa global o control cardinal como mecánica principal. Al corte `main@5231271`, NC-101/102 están integradas mediante `0032_continuous_world_clock.sql`; NC-103/NC-105 están integradas mediante #110/`0031_player_destination_route.sql`; NC-104 conserva alcance parcial y requiere evidencias específicas de interacción por proximidad.
 - NC-068 supersede el ranking preliminar de motores: Phaser 4 + TypeScript es la selección de producción web; Godot/Defold no se mantienen como alternativas activas.
 - NC-072 supersede NC-060: Workers Builds + Static Assets + Worker Previews es la ruta elegida; no usar Pages como recomendación vigente.
@@ -12,7 +12,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | ID | Fecha | Decisión / requisito | Estado | Motivo / siguiente paso |
 |---|---|---|---|---|
 | NC-001 | 2026-12-02 | Mantener el expediente documental inicial de NÉMESIS CUBA separado conceptualmente dentro de NEMESIS_MCA durante la documentación | **Histórica; supersedida por NC-066/067** | El corpus y el código de producción se migraron a `Lean031110/NEMESIS_Cuba`; NEMESIS_MCA queda como referencia histórica. |
-| NC-002 | 2026-12-02 | Separar la producción de videojuego de NEMESIS_MCA y conservar avisos/licencia adecuados antes de release | **Repositorio independiente ejecutado; gate legal de distribución pendiente** | `Lean031110/NEMESIS_Cuba` existe y es público al 2026-12-17. La visibilidad privada exigida inicialmente quedó supersedida; la licencia/avisos no equivalen a aprobación legal de distribución. |
+| NC-002 | 2026-12-02 | Separar la producción de videojuego de NEMESIS_MCA y conservar avisos/licencia adecuados antes de release | **Repositorio independiente ejecutado; gate legal de distribución pendiente** | `Lean031110/NEMESIS_Cuba` existe y es público al 2026-12-28. La visibilidad privada exigida inicialmente quedó supersedida; la licencia/avisos no equivalen a aprobación legal de distribución. |
 | NC-003 | 2026-12-02 | Mundo nacional compartido con 15 provincias y municipio especial | Provisional | Verificar lista completa de municipios y datos primarios |
 | NC-004 | 2026-12-02 | Plataforma inicial navegador, mobile-first | Provisional | Comparar stack, coste y rendimiento móvil |
 | NC-005 | 2026-12-02 | Motor propio de reglas/economía; reutilizar bibliotecas maduras de infraestructura | Aprobada como principio | Reduce riesgo sin renunciar a sistemas originales |
@@ -132,7 +132,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 19. Verificar Docker Compose en un host reproducible y comprobar branch protection/checks requeridos de `main`; no afirmar esos gates cerrados sin evidencia actual.
 20. Verificar/autorizar la GitHub App de Cloudflare para `Lean031110/NEMESIS_Cuba`, crear o comprobar Worker Preview y probar push/URL. Mantener `apps/admin` fuera de preview pública hasta que su aislamiento/autorización esté aceptado (NC-081).
 
-NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064–NC-081 conservan las decisiones y entregas técnicas históricas de Fase A; los estados de ramas/PR, permisos de GitHub y staging que allí se describen son snapshots, no instrucciones actuales. `NC-067` se ejecutó como repositorio independiente y su requisito inicial de privacidad quedó supersedido: el repositorio es público al corte 2026-12-17. NC-072 mantiene Workers Builds + Static Assets + Worker Previews como ruta seleccionada. NC-079 registra una limitación inicial de la integración GitHub; los workflows actuales existen y deben revisarse directamente. Los pagos reales, los parámetros TEST_ONLY y los gates legales/económicos siguen condicionados a sus decisiones y evidencias.
+NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064–NC-081 conservan las decisiones y entregas técnicas históricas de Fase A; los estados de ramas/PR, permisos de GitHub y staging que allí se describen son snapshots, no instrucciones actuales. `NC-067` se ejecutó como repositorio independiente y su requisito inicial de privacidad quedó supersedido: el repositorio es público al corte 2026-12-28. NC-072 mantiene Workers Builds + Static Assets + Worker Previews como ruta seleccionada. NC-079 registra una limitación inicial de la integración GitHub; los workflows actuales existen y deben revisarse directamente. Los pagos reales, los parámetros TEST_ONLY y los gates legales/económicos siguen condicionados a sus decisiones y evidencias.
 
 ## Decisiones P2.1 — Identidad propia y experiencia jugable (2026-12-07)
 
