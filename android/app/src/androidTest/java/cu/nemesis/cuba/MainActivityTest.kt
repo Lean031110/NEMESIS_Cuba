@@ -109,11 +109,18 @@ class MainActivityTest {
                 }
 
                 scenario.moveToState(Lifecycle.State.STARTED)
-                val afterPause = CookieManager.getInstance().getCookie(server.baseUrl).orEmpty()
+                val cookies = CookieManager.getInstance()
+                val afterPause = cookies.getCookie(server.baseUrl).orEmpty()
+                // getCookie() no devuelve cookies Secure para una URL http.
+                val secureJar = cookies
+                    .getCookie(server.baseUrl.replaceFirst("http://", "https://"))
+                    .orEmpty()
+                Log.d("ProbeServer", "cookies=$afterPause secure=$secureJar")
                 assertTrue("la cookie no sobrevivió a la pausa", afterPause.contains("shell_probe=1"))
                 assertTrue(
                     "la cookie __Host- de sesión no se guardó en el WebView",
-                    afterPause.contains("__Host-nemesis_session=probe"),
+                    afterPause.contains("__Host-nemesis_session=probe") ||
+                        secureJar.contains("__Host-nemesis_session=probe"),
                 )
                 assertFalse(
                     "una cookie HttpOnly no debe ser legible desde JavaScript",
