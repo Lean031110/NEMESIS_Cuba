@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-18 (America/Havana).
-**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` (2026-12-18). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
+**Última revisión documental:** 2026-12-28 (America/Havana).
+**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `5231271225940fcfb7a8d44c6303805a67d84cde` (2026-12-28). `main` contiene las migraciones SQL `0001`–`0032`, inclusive. El estado integrado y la evidencia se resumen en [CURRENT_STATUS](status/CURRENT_STATUS.md); PR, ramas, CI y despliegues deben verificarse en GitHub para el SHA consultado.
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
@@ -71,7 +71,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | 69 | P1.1: atomicidad, reloj y readiness | Evidencia PG17/18 de la entrega original | HISTORICAL_SNAPSHOT (status/) |
 | 70 | P2: movimiento autoritativo | Evidencia de movimiento cardinal P2 en zona TEST_ONLY | HISTORICAL_SNAPSHOT (status/) |
 | 71 | Contrato de API de movimiento | Rutas, cabeceras y flujo P2 cardinal heredado en zona TEST_ONLY; NC-103 destino pendiente | LEGACY_CONTRACT (architecture/) |
-| — | Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara | Decisiones NC-101–NC-105; reloj, input, rutas, interacciones, cámara y zoom | CANÓNICO · SPECIFIED; main conserva implementación heredada (architecture/) |
+| — | Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara | Decisiones NC-101–NC-105; reloj, input, rutas, interacciones, cámara y zoom | CANÓNICO; decisiones e implementación deben contrastarse con CURRENT_STATUS y pruebas de main (architecture/) |
 | 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados de su corte | HISTORICAL_SNAPSHOT (status/) |
 | 73 | Identidad propia de jugador | Cuenta, personaje, sesiones y correo | IMPLEMENTED / VERIFIED (architecture/) |
 | 74 | Verificación visual en navegador | Evidencia Chromium del SHA indicado | HISTORICAL_SNAPSHOT (status/) |
@@ -203,7 +203,7 @@ Los informes `status/50`, `CONSISTENCY_REPORT_2026-12-03`, los informes de ramas
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El estado de `main` no se determina por este índice. Al corte 2026-12-18, `main` tiene HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` y migraciones SQL `0001`–`0030`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. NC-101–NC-105 están SPECIFIED; el reloj/siesta continuos y el movimiento por destino no están implementados en main. `PR #74` y `0031` siguen candidatos no integrados. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates.
+El estado de `main` se determina por el código y las pruebas vinculadas a su SHA, no por el número de una PR. Al corte 2026-12-28, `main` tiene HEAD `5231271225940fcfb7a8d44c6303805a67d84cde` y migraciones SQL `0001`–`0032`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). Los incrementos integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones, economía, movimiento por destino y reloj continuo) no equivalen a un mundo nacional completo ni a un release desplegado. La fase 2 de interiores, la geografía nacional ampliada, la dirección visual isométrica completa, Android/APK y otras capacidades continúan en sus PR/ramas y no deben presentarse como integradas. Los pagos reales, la distribución de assets y los parámetros TEST_ONLY permanecen sujetos a sus gates.
 
 ## 6. Árbol de carpetas
 
