@@ -200,6 +200,9 @@ class MainActivity : Activity() {
     /** Solo para pruebas instrumentadas: URL actual del WebView. */
     fun currentUrl(): String? = if (this::webView.isInitialized) webView.url else null
 
+    /** Solo para pruebas instrumentadas: hay historial hacia atrás. */
+    fun canNavigateBack(): Boolean = this::webView.isInitialized && webView.canGoBack()
+
     /**
      * Registra un observador de la primera carga. Si la página ya terminó,
      * invoca el observador de inmediato para no perder la carrera.

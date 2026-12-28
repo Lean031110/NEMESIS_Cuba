@@ -111,14 +111,18 @@ class MainActivityTest {
         ProbeServer().use { server ->
             launch(server.baseUrl).use { scenario ->
                 waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
+                waitFor { !scenarioCanGoBack(scenario) }
 
                 scenario.onActivity { activity ->
                     activity.webView.evaluateJavascript("location.href='/second'", null)
                 }
                 waitFor { scenarioUrl(scenario)?.endsWith("/second") == true }
+                // El historial se confirma al terminar la carga, no al iniciarla.
+                waitFor { scenarioCanGoBack(scenario) }
 
                 scenario.onActivity { activity -> activity.onBackPressed() }
                 waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
+                waitFor { !scenarioCanGoBack(scenario) }
             }
         }
     }
@@ -148,6 +152,12 @@ class MainActivityTest {
         val url = AtomicReference<String?>(null)
         scenario.onActivity { activity -> url.set(activity.currentUrl()) }
         return url.get()
+    }
+
+    private fun scenarioCanGoBack(scenario: ActivityScenario<MainActivity>): Boolean {
+        val canGoBack = AtomicBoolean(false)
+        scenario.onActivity { activity -> canGoBack.set(activity.canNavigateBack()) }
+        return canGoBack.get()
     }
 
     private fun scenarioShowingError(scenario: ActivityScenario<MainActivity>): Boolean {
