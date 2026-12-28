@@ -92,6 +92,13 @@ físico verificado; no se debe afirmar lo contrario.
 - La firma release definitiva debe configurarse con una clave del propietario
   antes de distribuir la APK fuera del equipo. Este repositorio solo entrega la
   APK debug instalable y la release sin firma.
+- **Cookies de sesión y tráfico en claro:** el servidor emite
+  `__Host-nemesis_session` y `__Host-nemesis_csrf` con `Secure`. El `WebView`
+  rechaza las cookies `Secure` servidas por `http://`, incluso desde
+  `127.0.0.1` (comprobado en el emulador del CI). Por eso, con una URL `http://`
+  la APK carga el portal pero no conserva la sesión autenticada. Las pruebas de
+  login real en la APK necesitan `https://` (staging o túnel TLS); el modo debug
+  con `http://` solo sirve para contenido público.
 
 ## Sin conexión, notificaciones y enlaces profundos
 

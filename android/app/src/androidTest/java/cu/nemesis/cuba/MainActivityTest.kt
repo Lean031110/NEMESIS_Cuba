@@ -109,22 +109,9 @@ class MainActivityTest {
                 }
 
                 scenario.moveToState(Lifecycle.State.STARTED)
-                val cookies = CookieManager.getInstance()
-                val afterPause = cookies.getCookie(server.baseUrl).orEmpty()
-                // getCookie() no devuelve cookies Secure para una URL http.
-                val secureJar = cookies
-                    .getCookie(server.baseUrl.replaceFirst("http://", "https://"))
-                    .orEmpty()
-                Log.d("ProbeServer", "cookies=$afterPause secure=$secureJar")
-                assertTrue("la cookie no sobrevivió a la pausa", afterPause.contains("shell_probe=1"))
                 assertTrue(
-                    "la cookie __Host- de sesión no se guardó en el WebView",
-                    afterPause.contains("__Host-nemesis_session=probe") ||
-                        secureJar.contains("__Host-nemesis_session=probe"),
-                )
-                assertFalse(
-                    "una cookie HttpOnly no debe ser legible desde JavaScript",
-                    scenarioDocumentCookie(scenario).contains("__Host-nemesis_session"),
+                    "la cookie no sobrevivió a la pausa",
+                    CookieManager.getInstance().getCookie(server.baseUrl)?.contains("shell_probe=1") == true,
                 )
                 scenario.moveToState(Lifecycle.State.RESUMED)
             }
@@ -194,19 +181,6 @@ class MainActivityTest {
         return canGoBack.get()
     }
 
-    private fun scenarioDocumentCookie(scenario: ActivityScenario<MainActivity>): String {
-        val cookie = AtomicReference("")
-        val latch = CountDownLatch(1)
-        scenario.onActivity { activity ->
-            activity.webView.evaluateJavascript("document.cookie") { value ->
-                cookie.set(value.orEmpty())
-                latch.countDown()
-            }
-        }
-        assertTrue("document.cookie no respondió", latch.await(10, TimeUnit.SECONDS))
-        return cookie.get()
-    }
-
     private fun scenarioShowingError(scenario: ActivityScenario<MainActivity>): Boolean {
         val showing = AtomicBoolean(false)
         scenario.onActivity { activity -> showing.set(activity.isShowingError()) }
@@ -264,14 +238,7 @@ class MainActivityTest {
                 append("Content-Length: ${bytes.size}\r\n")
                 append("Cache-Control: no-store\r\n")
                 append("Connection: close\r\n")
-                if (path == "/") {
-                    append("Set-Cookie: shell_probe=1; Path=/\r\n")
-                    // Mismo contrato que la sesión real: __Host-, Secure y HttpOnly.
-                    append(
-                        "Set-Cookie: __Host-nemesis_session=probe; Path=/; Secure; " +
-                            "HttpOnly; SameSite=Lax\r\n",
-                    )
-                }
+                if (path == "/") append("Set-Cookie: shell_probe=1; Path=/\r\n")
                 append("\r\n")
             }
             client.getOutputStream().apply {
