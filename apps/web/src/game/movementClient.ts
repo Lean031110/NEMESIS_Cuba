@@ -143,7 +143,14 @@ export interface MovementClientOptions {
  * `active` con la misma versión: sería una lectura calculada antes del cierre y
  * entregada después, y dejaría el HUD «caminando» sobre una ruta ya cerrada.
  */
-export function isNewerState(next: AuthoritativeState, previous: AuthoritativeState): boolean {
+export type ConfirmedPosition = Pick<
+  AuthoritativeState,
+  'x' | 'y' | 'version' | 'sequence' | 'updatedAtMs'
+> & {
+  readonly route?: Pick<DestinationRoute, 'status' | 'travelled'> | null;
+};
+
+export function isNewerState(next: ConfirmedPosition, previous: ConfirmedPosition): boolean {
   if (next.version !== previous.version) {
     return next.version > previous.version;
   }
@@ -489,6 +496,7 @@ export class AuthoritativeMovementClient {
             }
           }
           if (this.#destinationRequest?.key === request.key) {
+            if (!done && !this.#disposed) this.#onRejected?.('not_synchronized');
             this.#destinationRequest = null;
           }
         }

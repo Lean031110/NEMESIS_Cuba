@@ -84,3 +84,8 @@ restaurante, cafetería, vivienda, parque y transporte.
 Las cinco categorías residenciales tienen perfil visual y reglas de colocación
 en `packages/domain/src/housing-visual.ts`. Sus fachadas todavía no son arte
 aprobado: VIS-001 permanece parcial y ninguna categoría se marca `approved`.
+
+
+## 15. Registro ampliado de recursos gratuitos (2026-12-27)
+
+La investigación de nuevos editores y bibliotecas de assets se mantiene en [GITHUB_RESOURCES_2026-12-27](research/GITHUB_RESOURCES_2026-12-27.md). Incluye Pixelorama, LDtk, packs 2D CC0, Game Icons y recursos con licencias separadas para código y contenido. El inventario es una lista de candidatos: no implica que sus assets estén aprobados para producción. Cada pack debe superar la revisión de autoría, licencia, grid, pivotes, paleta y coherencia con Costumbrismo Pixel Caribeño.

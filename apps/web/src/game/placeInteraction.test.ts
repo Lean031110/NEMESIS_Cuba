@@ -131,6 +131,17 @@ describe('posición confirmada más nueva', () => {
     expect(acceptConfirmedPosition(current, next)).toBe(next);
   });
 
+  it('recalcula proximidad durante la misma ruta sin retroceder ante una lectura tardía', () => {
+    const start = position(5500, 2000, { route: { status: 'active', travelled: 0 } });
+    const near = position(BODEGA.x, BODEGA.y, { route: { status: 'active', travelled: 3700 } });
+    expect(canInteractWithPlace(BODEGA, start)).toBe(false);
+    const confirmed = acceptConfirmedPosition(start, near);
+    expect(canInteractWithPlace(BODEGA, confirmed)).toBe(true);
+    expect(
+      acceptConfirmedPosition(confirmed, { ...start, updatedAtMs: near.updatedAtMs + 1 }),
+    ).toBe(near);
+  });
+
   it('la primera posición confirmada se acepta siempre', () => {
     const first = position(2_000, 2_000);
     expect(acceptConfirmedPosition(null, first)).toBe(first);

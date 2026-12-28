@@ -1,8 +1,16 @@
 # Primer barrio jugable — Barrio Primer Encuentro
 
-**Estado:** contenido `TEST_ONLY` en `main`; el movimiento por destino y la cámara
-libre de la PR Draft #110 están **IN_PROGRESS / IMPLEMENTED en la rama**, no
-integrados en `main`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5ae8d7b5a4acf72fcc4d4cac2ee493620f7fb0b93c6d725a0d1dca48fc56be2a -->
+
+**Estado:** barrio `TEST_ONLY`. El movimiento por destino y la cámara de
+#110 están en `main` desde `30b8731`; #114 incorporó el reloj continuo.
+La revisión del renderizador se valida por separado.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 **Naturaleza:** barrio ficticio de La Habana para el vertical slice. No es un
 mapa real, no usa geometrías oficiales y no representa producción. `GEO-001`
 sigue pendiente y el barrio no se convierte en mapa productivo.
@@ -21,10 +29,17 @@ sigue pendiente y el barrio no se convierte en mapa productivo.
 
 ## Contratos de movimiento
 
-El contrato cardinal P2 sigue disponible para compatibilidad y para WASD/flechas
-como alternativa accesible. El mecanismo principal es el destino (NC-103),
-versionado en la migración aditiva `0031_player_destination_route.sql` (no está
-en `main`; vive en la rama de la PR #110).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7c13d8c45bcfddee478f3803bd0322c89bdf86afff3b123310a3c86313acd0b8 -->
+
+El contrato cardinal P2 sigue disponible para WASD/flechas. El mecanismo
+principal es el destino (NC-103), versionado en
+`0031_player_destination_route.sql`. La referencia temporal sigue
+`0032_continuous_world_clock.sql`.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### `GET /worlds/:worldId/players/me/position`
 
@@ -101,7 +116,34 @@ sobre el desplazamiento permitido. En el contrato de destino, el servidor
 calcula la posición con su propio reloj, incluso tras latencia, pestaña
 suspendida o reinicio.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0cfa010579d14aeb62bb48a65f1f934a03803976c40251796e302f7bb5b575b4 -->
+
+## Descanso y movimiento (NC-102)
+
+`LifeStore.startSiesta` y las dos órdenes de movimiento comparten un bloqueo
+de transacción PostgreSQL por mundo y jugador. Una ruta activa impide iniciar
+el descanso (`409 movement_active`): llegar y consultar la posición, o cancelar
+primero. Durante la ventana de descanso el servidor rechaza nuevas órdenes
+con `422 invalid_move`, motivo `resting`, sin consumir secuencia. La repetición
+de una orden ya aceptada conserva su respuesta idempotente. No cambia el esquema.
+
+La escena mantiene el mapa, consultas y reloj visibles bajo una tarjeta con
+progreso. El contador usa la ventana de la API y el reloj local solo como
+orientación; un desfase del dispositivo puede alterar la cuenta visible.
+Al agotarse, muestra «Confirmando…» hasta recibir la vida actualizada. Solo
+esa respuesta habilita el movimiento y actualiza la energía. Cambiar de
+aplicación sin red conserva la referencia monotónica de la hora mundial.
+
+Reproducir con `npm run test:game` y `npm run test:pg-p2` tras compilar.
+En Mundo, descansar, abrir Chat y regresar sin red. Probar teclado y toque,
+esperar el final y reconectar: la posición debe ser idéntica y debe
+desaparecer el panel al confirmar.
+
 ## Cámara (NC-105)
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - **Seguimiento predeterminado** con `startFollow` y amortiguación 0,14; con
   movimiento reducido el encuadre es inmediato.
@@ -128,8 +170,62 @@ suspendida o reinicio.
 - WASD y flechas siguen disponibles como alternativa de teclado sobre el mismo
   controlador. La lista accesible conserva selección y «Caminar hasta aquí».
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7498c5db11da51b58b76da53ec9ec8e3bc4d6dacaf5c945d4228827e46187ad7 -->
+
+## Cliente Phaser y ciclo de vida
+
+1. `PhoneShell` conserva una instancia de `WorldApp` desde la primera entrada
+   a Mundo. `GameView` se importa en diferido bajo Suspense y el límite de
+   errores compartido. El HUD es DOM; el zoom solo transforma la cámara.
+   Al ocultarse Mundo se omiten las actualizaciones de escena y las entradas.
+   Al desmontar se destruyen juego y cliente. El reloj del servidor no depende
+   del bucle de Phaser.
+2. `territory/playableScenes.ts` verifica formato, hash y escenas del paquete
+   generado. `pilotScene.ts` coteja límites, obstáculos y lugares con el dominio.
+   El paquete incluye únicamente `barrio-primer-encuentro`, de 24 000 × 16 000
+   miliunidades a 0,04 px por unidad. Se carga el paquete completo; no hay
+   streaming entre municipios ni contrato de transferencia de jugador entre zonas.
+3. `drawTerritoryScene.ts` pinta las superficies (0–3). La guía de ruta y
+   los indicadores de suelo van encima. Fachadas, objetos y actores comparten
+   una banda de profundidad por apoyo vertical desde 4 hasta antes de 9. Los
+   marcadores de lugar quedan por encima. La decoración no altera colisiones.
+4. `actor.ts` genera atlas de prueba de 20 × 32 px por celda. Cada camiseta
+   reutiliza una textura con cuatro filas de orientación y tres poses por fila.
+   El pivote es el centro inferior. `presentation.ts` usa reposo y paso
+   alterno sin alterar la posición; con movimiento reducido salta a la
+   confirmación sin alternar pasos. Los NPC reciben posiciones discretas y
+   muestran nombre/actividad al seleccionarlos. Falta arte aprobado para poses
+   de interacción, asiento y sueño, vehículos móviles e interiores.
+5. El servidor devuelve la ruta completa. El cliente dibuja solo el resto,
+   diferencia petición de aceptación e interpola distancia sobre esa misma
+   ruta con `positionAlongRoute`. Un cambio de ruta o corrección sin tramo
+   compartido adopta el snapshot confirmado. El HUD y la proximidad no usan
+   la interpolación. La cámara libre usa los límites nativos de Phaser,
+   relativos al centro con zoom.
+6. `worldClock.ts` proyecta la lectura de la API en el reloj monotónico local
+   para mostrar la hora de La Habana. Al volver a Mundo, recuperar visibilidad
+   o conexión se solicitan lecturas nuevas. El cliente limita la espera HTTP
+   con el tiempo de espera compartido y no persiste posiciones locales.
+
+### Diagnóstico
+
+Ejecutar `npm run test -w @nemesis/web`, `npm run build` y `npm run test:e2e`
+con los requisitos de la guía local. En Mundo, inspeccionar
+`document.querySelector('.game-canvas canvas').dataset`: `sceneFps` mide
+actualizaciones de escena por segundo y `actors` cuenta jugador y vecinos.
+No son fotogramas presentados por la GPU ni consumo de batería.
+En Chromium 158 de escritorio virtual (1280 × 720, canvas 960 × 640), una
+prueba sintética de dibujo en el barrio, tras 1,5 s de calentamiento, midió
+300 intervalos en 5009,3 ms con 50 actores y 299 en 4992,3 ms con 100.
+El p95 de intervalo fue de 17,3 y 17,2 ms respectivamente. No incluye IA,
+red ni simulación de esos actores y no acredita dispositivos físicos.
+
 ## Pruebas
 
+
+<!-- /coderabbit-ai-generated:v1 -->
 - `packages/domain/src/movement.test.ts`: movimiento cardinal y zona.
 - `apps/web/src/game/routePlan.test.ts`: identidad estable, recálculo sin
   reinicio, oscilación, replan tras obstáculo, rechazo, rodeo legítimo, cambio

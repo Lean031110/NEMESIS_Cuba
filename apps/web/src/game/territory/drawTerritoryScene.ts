@@ -5,9 +5,9 @@
  * nombres de archivo dispersos: los edificios se pintan con el prefab de su
  * arquetipo (VIS-001) y las capas siguen la plantilla.
  */
+import { footDepth } from '../presentation';
 import type Phaser from 'phaser';
 import {
-  BUILDING_LABEL_PX,
   BUILDING_VISUAL_PAD_PX,
   DECORATION_FOOTPRINTS_PX,
   INTERACTION_MARKER_PX,
@@ -15,7 +15,6 @@ import {
   PARK_FOOTPRINT_PX,
   SCENE_TEMPLATES,
   blockingFindings,
-  buildingLabelText,
   interactionLabelBox,
   parseSceneConfig,
   validateSceneConfig,
@@ -53,7 +52,7 @@ const DEPTH: Readonly<Record<LayerId, number>> = Object.freeze({
  * consume una configuración sin pasar por el parsing estructural y el
  * validador semántico compartido.
  */
-export function drawTerritoryScene(scene: Phaser.Scene, input: unknown): void {
+export function drawTerritoryScene(scene: Phaser.Scene, input: unknown) {
   const parsed = parseSceneConfig(input);
   if (!parsed.ok) {
     throw new Error(
@@ -74,6 +73,7 @@ export function drawTerritoryScene(scene: Phaser.Scene, input: unknown): void {
   const width = px(config.size.width);
   const height = px(config.size.height);
 
+  const labels: Phaser.GameObjects.Text[] = [];
   for (const layer of template.layers) {
     switch (layer) {
       case 'ground':
@@ -95,10 +95,11 @@ export function drawTerritoryScene(scene: Phaser.Scene, input: unknown): void {
         drawDecorations(scene, config);
         break;
       case 'interaction-points':
-        drawInteractionPoints(scene, config);
+        drawInteractionPoints(scene, config, labels);
         break;
     }
   }
+  return labels;
 }
 
 function drawGround(
@@ -229,39 +230,24 @@ function drawCoastalFeature(
 }
 
 function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void {
-  const g = scene.add.graphics().setDepth(DEPTH.buildings);
-  config.buildings.forEach((building: BuildingSpec, index: number) => {
+  config.buildings.forEach((building: BuildingSpec) => {
     const rect = {
       x: building.x * config.pixelsPerUnit,
       y: building.y * config.pixelsPerUnit,
       width: building.width * config.pixelsPerUnit,
       height: building.height * config.pixelsPerUnit,
     };
+    const g = scene.add.graphics().setDepth(footDepth(rect.y + rect.height));
     drawPrefab(g, building.archetype, rect);
-    scene.add
-      .text(
-        rect.x + rect.width / 2,
-        rect.y + rect.height + BUILDING_LABEL_PX.offsetY,
-        buildingLabelText(building, index),
-        {
-          fontFamily: 'monospace',
-          fontSize: '15px',
-          color: '#f9e7c7',
-          backgroundColor: '#1b1209aa',
-          padding: { x: 2, y: 1 },
-        },
-      )
-      .setOrigin(0.5, 0)
-      .setDepth(DEPTH['street-furniture'])
-      .setAlpha(0.8);
   });
 }
 
 function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): void {
-  const g = scene.add.graphics().setDepth(DEPTH['street-furniture']);
   for (const decoration of config.decorations) {
     const x = decoration.x * config.pixelsPerUnit;
     const y = decoration.y * config.pixelsPerUnit;
+    const footprint = DECORATION_FOOTPRINTS_PX[decoration.kind];
+    const g = scene.add.graphics().setDepth(footDepth(y + footprint.offsetY + footprint.height));
     drawDecoration(g, decoration, x, y);
   }
 }
@@ -351,7 +337,11 @@ function drawDecoration(
   }
 }
 
-function drawInteractionPoints(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+function drawInteractionPoints(
+  scene: Phaser.Scene,
+  config: TerritorySceneConfig,
+  labels: Phaser.GameObjects.Text[],
+): void {
   const sceneWidthPx = config.size.width * config.pixelsPerUnit;
   for (const point of config.interactionPoints) {
     const x = point.x * config.pixelsPerUnit;
@@ -363,14 +353,16 @@ function drawInteractionPoints(scene: Phaser.Scene, config: TerritorySceneConfig
       .circle(x, y, INTERACTION_MARKER_PX.radius, 0x38bdf8, 0.9)
       .setStrokeStyle(INTERACTION_MARKER_PX.stroke, 0xfff1d2)
       .setDepth(DEPTH['interaction-points']);
-    scene.add
-      .text(label.x, label.y, point.label, {
-        fontFamily: 'monospace',
-        fontSize: '15px',
-        color: '#fff1d2',
-        backgroundColor: '#1b1209cc',
-        padding: { x: 3, y: 1 },
-      })
-      .setDepth(DEPTH['interaction-points'] + 1);
+    labels.push(
+      scene.add
+        .text(label.x, label.y, point.label, {
+          fontFamily: 'monospace',
+          fontSize: '15px',
+          color: '#fff1d2',
+          backgroundColor: '#1b1209cc',
+          padding: { x: 3, y: 1 },
+        })
+        .setDepth(DEPTH['interaction-points'] + 1),
+    );
   }
 }

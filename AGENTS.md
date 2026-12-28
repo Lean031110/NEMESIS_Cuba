@@ -125,3 +125,14 @@ antes de probar cambios de UI.
 - `npm run test:edge` valida el Worker sin desplegarlo.
 - `npm run test:e2e:remote` se omite sin `E2E_BASE_URL` y usa
   `E2E_USERNAME`/`E2E_PASSWORD` cuando existen.
+
+
+## Tecnologías opcionales de navegación y efectos
+
+Antes de incorporar o activar Recast Navigation JS, EffekseerForWeb u otra extensión gráfica/de navegación, lee `docs/architecture/OPTIONAL_GAME_TECHNOLOGY_INTEGRATIONS.md` y el inventario `docs/research/GITHUB_RESOURCES_2026-12-27.md`.
+
+- Recast es opcional. No sustituye `findPath()` ni permite al navegador confirmar posición, ruta o llegada. El servidor sigue siendo la autoridad y la geometría debe estar validada.
+- Effekseer es exclusivamente cosmético. Debe integrarse mediante un adaptador compatible con el renderer de Phaser 4, cargarse bajo demanda y tener fallback ligero.
+- Ninguna de estas tecnologías entra en el bundle inicial ni se carga desde un CDN externo en tiempo de partida.
+- No añadas dependencias ni archivos binarios sin fijar versión/commit, licencia, hash, actualización de lockfile, pruebas de navegador y benchmark en hardware modesto.
+- No marques estas capacidades como implementadas hasta superar todos los gates del documento de integración.

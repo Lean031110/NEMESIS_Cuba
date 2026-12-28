@@ -226,6 +226,8 @@ export async function apiRequest<T>(
 export function errorLabel(error: unknown): string {
   if (error instanceof ApiError) {
     switch (error.code) {
+      case 'movement_active':
+        return 'Espera a llegar o cancela el destino antes de descansar.';
       case 'unauthenticated':
         return 'La sesión caducó. Entra de nuevo.';
       case 'forbidden':

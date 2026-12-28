@@ -11,6 +11,16 @@ import {
   type Siesta,
 } from '@nemesis/domain';
 
+export class ActiveRouteError extends Error {}
+
+/** NC-102: serializa descanso y movimiento aun cuando no exista la fila de vida. */
+export async function lockActivity(client: PoolClient, worldId: string, playerId: string) {
+  await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+    worldId,
+    playerId,
+  ]);
+}
+
 export interface LifeView {
   readonly worldId: string;
   readonly characterId: string;
@@ -167,6 +177,7 @@ export class LifeStore {
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
+      await lockActivity(client, worldId, characterId);
       const row = await this.#loadForUpdate(client, worldId, characterId, nowMs);
       const advanced = advanceLife(
         { energy: Number(row.energy), hunger: Number(row.hunger) },
@@ -195,6 +206,11 @@ export class LifeStore {
           version: advanced.changed ? String(Number(row.version) + 1) : row.version,
         });
       }
+      const route = await client.query(
+        `SELECT 1 FROM player_movement_route WHERE world_id = $1 AND player_id = $2 AND status = 'active'`,
+        [worldId, characterId],
+      );
+      if (route.rows.length) throw new ActiveRouteError('movement_active');
       const siesta = createSiesta(advanced.lastAppliedMs);
       const next: AdvancedLife = {
         state: advanced.state,

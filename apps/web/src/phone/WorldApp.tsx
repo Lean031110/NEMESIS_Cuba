@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import { Badge, Button, Card } from '../../../../packages/design-system';
+import { Badge, Button, Card, ErrorBoundary } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
@@ -11,6 +11,8 @@ import type {
   NpcView,
   WorldEventView,
 } from '../api/types';
+import { useWorldClock } from '../game/worldClock';
+import { useConnectivity } from '../connectivity';
 import { HttpMovementApi } from '../game/httpMovementApi';
 import type { AuthoritativeState } from '../game/movementClient';
 import {
@@ -70,6 +72,9 @@ export function WorldApp({
    * confirmada por el servidor. La lectura inicial y cada movimiento pasan por
    * `acceptConfirmedPosition`, que descarta respuestas más antiguas.
    */
+  const { isOnline } = useConnectivity();
+  const clockMs = useWorldClock(clock, active);
+  const request = useRef(0);
   const [confirmedPosition, setConfirmedPosition] = useState<ConfirmedPosition | null>(null);
   const [neighborhood, setNeighborhood] = useState<NeighborhoodView | null>(null);
   const [events, setEvents] = useState<WorldEventView[]>([]);
@@ -87,8 +92,8 @@ export function WorldApp({
   } | null>(null);
   const walkIdRef = useRef(0);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const movement = useMemo(
     () =>
@@ -100,6 +105,7 @@ export function WorldApp({
   );
 
   const load = useCallback(async (): Promise<void> => {
+    const id = ++request.current;
     try {
       const [nextClock, nextLife, nextPosition, nextNeighborhood, nextEvents, nextNpcs] =
         await Promise.all([
@@ -110,8 +116,12 @@ export function WorldApp({
           api.events(12),
           api.npcs(),
         ]);
+      if (id !== request.current) return;
+      setLoadError(null);
       setClock(nextClock);
-      setLife(nextLife);
+      setLife((previous) =>
+        previous && previous.version > nextLife.version ? previous : nextLife,
+      );
       // La lectura inicial también es una posición del servidor; se guarda con
       // la misma regla de versiones que las actualizaciones de movimiento.
       setConfirmedPosition((current) => acceptConfirmedPosition(current, nextPosition));
@@ -124,13 +134,22 @@ export function WorldApp({
           : (nextNpcs.items.find((npc) => npc.npcId === current.npcId) ?? null),
       );
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (id === request.current) setLoadError(errorLabel(caught));
     }
   }, [api]);
 
   useEffect(() => {
-    if (active) void load();
-  }, [active, load]);
+    if (!active) return;
+    const resume = () => {
+      if (!document.hidden) void load();
+    };
+    resume();
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      request.current++;
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [active, load, isOnline]);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -150,14 +169,24 @@ export function WorldApp({
     return () => clearInterval(timer);
   }, [active, api]);
 
-  const siestaActive =
-    life?.siesta !== null && life?.siesta !== undefined && Date.now() < life.siesta.endsAtMs;
+  const gamePanel = useRef<HTMLElement>(null);
+  const siesta = life?.siesta;
+  const siestaActive = !!siesta;
 
   useEffect(() => {
-    if (!siestaActive) return undefined;
-    const timer = setInterval(() => void load(), 1000);
-    return () => clearInterval(timer);
-  }, [siestaActive, load]);
+    if (!active || !siesta || !isOnline) return;
+    // El contador es visual. Hasta que el servidor liquide la ventana seguimos en reposo.
+    let stopped = false;
+    const confirm = async () => {
+      if (!document.hidden) await load();
+      if (!stopped) timer = setTimeout(confirm, 5000);
+    };
+    let timer = setTimeout(confirm, Math.max(0, Math.min(30000, siesta.endsAtMs - Date.now())));
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [active, siesta?.endsAtMs, isOnline, load]);
 
   function walkToPlace(place: NeighborhoodPlaceView): void {
     walkIdRef.current += 1;
@@ -167,11 +196,11 @@ export function WorldApp({
   async function rest(): Promise<void> {
     setBusy(true);
     setError(null);
-    setNotice(null);
+
     try {
       const next = await api.rest();
       setLife(next);
-      setNotice('Siesta iniciada: 30 segundos de recuperación parcial. El mundo sigue su reloj.');
+      gamePanel.current?.scrollIntoView({ block: 'center' });
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -194,13 +223,40 @@ export function WorldApp({
   const canInteract =
     selectedPlace !== null && canInteractWithPlace(selectedPlace, confirmedPosition);
 
-  const siestaSeconds =
-    siestaActive && life?.siesta !== null && life?.siesta !== undefined
-      ? Math.max(0, Math.ceil((life.siesta.endsAtMs - Date.now()) / 1000))
-      : null;
+  const siestaSeconds = siesta
+    ? Math.max(0, Math.ceil((siesta.endsAtMs - Date.now()) / 1000))
+    : null;
 
   return (
     <div className="app-scroll world-app" data-testid="world-app">
+      <section ref={gamePanel} className="game-panel">
+        <ErrorBoundary title="No se pudo cargar el barrio">
+          <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
+            <GameView
+              api={movement}
+              active={active}
+              onUnauthorized={onUnauthorized}
+              npcs={npcs}
+              playerName={session.character.name}
+              clockMs={clockMs}
+              locationName={currentPlace?.name ?? neighborhood?.name ?? 'Barrio Primer Encuentro'}
+              life={life}
+              restSeconds={siestaSeconds}
+              selectedNpc={selectedNpc}
+              onSelectNpc={setSelectedNpc}
+              selectedPlaceId={placeSelection.selectedPlaceId}
+              placeAvailable={canInteract}
+              onSelectPlace={(placeId) =>
+                setPlaceSelection((current) => selectPlace(current, placeId))
+              }
+              walkRequest={walkRequest}
+              onConfirmedPosition={acceptConfirmed}
+              onOpenPhone={() => onNavigate('home')}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      </section>
+
       <section className="page-heading">
         <p className="eyebrow">Zona de prueba · no es el mapa de Cuba</p>
         <h2>El mundo</h2>
@@ -210,14 +266,19 @@ export function WorldApp({
         </p>
       </section>
 
+      {loadError && <p className="inline-error">{loadError}</p>}
       {error !== null && <p className="inline-error">{error}</p>}
-      {notice !== null && <p className="inline-notice">{notice}</p>}
+      <div role="status" className="nc-sr-only">
+        {siestaActive ? 'Siesta en curso' : life ? 'Personaje despierto' : ''}
+      </div>
 
       <section className="world-stats">
         <article>
           <span>Hora del mundo</span>
           <strong>
-            {clock === null ? '—' : new Date(clock.worldTimeMs).toLocaleTimeString('es-CU')}
+            {clockMs === null
+              ? '—'
+              : new Date(clockMs).toLocaleTimeString('es-CU', { timeZone: 'America/Havana' })}
           </strong>
           <small>La Habana {havanaTime()}</small>
         </article>
@@ -351,6 +412,7 @@ export function WorldApp({
                     type="button"
                     variant="secondary"
                     data-testid="place-walk"
+                    disabled={siestaActive || busy}
                     onClick={() => walkToPlace(selectedPlace)}
                   >
                     Caminar hasta aquí
@@ -378,31 +440,6 @@ export function WorldApp({
           )}
         </Card>
       </div>
-
-      <section className="game-panel">
-        <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
-          <GameView
-            api={movement}
-            active={active}
-            onUnauthorized={onUnauthorized}
-            npcs={npcs}
-            playerName={session.character.name}
-            clockMs={clock?.worldTimeMs ?? null}
-            locationName={currentPlace?.name ?? neighborhood?.name ?? 'Barrio Primer Encuentro'}
-            life={life}
-            selectedNpc={selectedNpc}
-            onSelectNpc={setSelectedNpc}
-            selectedPlaceId={placeSelection.selectedPlaceId}
-            placeAvailable={canInteract}
-            onSelectPlace={(placeId) =>
-              setPlaceSelection((current) => selectPlace(current, placeId))
-            }
-            walkRequest={walkRequest}
-            onConfirmedPosition={acceptConfirmed}
-            onOpenPhone={() => onNavigate('home')}
-          />
-        </Suspense>
-      </section>
 
       <section className="panel npc-panel" data-testid="npcs-panel">
         <div className="panel-heading">

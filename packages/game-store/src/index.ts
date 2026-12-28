@@ -87,7 +87,7 @@ export { WorldClockStore, tickAt, worldTimeAt } from './clock.js';
 export type { ClockRow, ClockView } from './clock.js';
 export { InventoryStore } from './inventory.js';
 export type { InventoryItem } from './inventory.js';
-export { LifeStore, advanceLife } from './life.js';
+export { LifeStore, advanceLife, ActiveRouteError, lockActivity } from './life.js';
 export { NpcStore } from './npc.js';
 export { NpcAutonomyStore } from './npc-autonomy.js';
 export { NpcEconomyStore } from './npc-economy.js';
@@ -124,7 +124,7 @@ export type {
 export type { LifeView } from './life.js';
 
 export interface LifeSnapshot extends LifeView {
-  /** Tiempo del mundo visto por este personaje (excluye su siesta). */
+  /** Tiempo del mundo visto por este personaje (continúa durante su siesta). */
   readonly worldTimeMs: number;
 }
 

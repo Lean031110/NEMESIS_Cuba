@@ -23,6 +23,7 @@ import {
 } from '../../packages/game-store/dist/index.js';
 import { EconomyStore } from '../../packages/economy-store/dist/index.js';
 import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
+import { PlayerStateStore } from '../../services/api/dist/player-store.js';
 import { buildApp } from '../../services/api/dist/app.js';
 import { ChatHub } from '../../services/api/dist/chat.js';
 import { createStaticTokenPrincipalResolver } from '../../services/api/dist/identity.js';
@@ -232,6 +233,47 @@ async function main() {
         const repeated = await game.getLife(WORLD, characterId, 4_031_000);
         assert.ok(repeated.hunger < completed.hunger, 'el mundo no se congela tras la siesta');
         assert.equal(repeated.worldTimeMs, 4_031_000);
+      });
+
+      await test('NC-102 excluye pasos y destinos hasta el fin y serializa órdenes concurrentes', async () => {
+        const movement = new PlayerStateStore({ pool });
+        const initial = await movement.getState(WORLD, characterId, 4_000_000);
+        const command = {
+          principal: { playerId: characterId },
+          worldId: WORLD,
+          expectedVersion: initial.version,
+          sequence: initial.sequence + 1,
+          idempotencyKey: 'rest-movement-001',
+          nowMs: 4_129_999,
+          destination: { x: initial.x + 500, y: initial.y },
+        };
+        await game.startSiesta(WORLD, characterId, 4_100_000);
+        const denied = { kind: 'invalid', reason: 'resting' };
+        assert.deepEqual(await movement.move({ ...command, direction: 'east' }), denied);
+        assert.deepEqual(await movement.setDestination(command), denied);
+        const accepted = await movement.setDestination({ ...command, nowMs: 4_130_000 });
+        assert.equal(accepted.kind, 'ok');
+        await assert.rejects(game.startSiesta(WORLD, characterId, 4_130_001), /movement_active/);
+        const arrived = await movement.getState(WORLD, characterId, 4_140_000);
+        assert.equal(arrived.x, command.destination.x);
+        const [route, rest] = await Promise.allSettled([
+          movement.setDestination({
+            ...command,
+            expectedVersion: arrived.version,
+            sequence: arrived.sequence + 1,
+            idempotencyKey: 'rest-movement-002',
+            destination: { x: initial.x, y: initial.y },
+            nowMs: 4_150_000,
+          }),
+          game.startSiesta(WORLD, characterId, 4_150_000),
+        ]);
+        assert.equal(route.status, 'fulfilled');
+        if (rest.status === 'fulfilled') assert.deepEqual(route.value, denied);
+        else {
+          assert.match(rest.reason.message, /movement_active/);
+          assert.equal(route.value.kind, 'ok');
+        }
+        await movement.getState(WORLD, characterId, 4_160_000);
       });
 
       await test('dos inicios concurrentes no duplican la siesta', async () => {
