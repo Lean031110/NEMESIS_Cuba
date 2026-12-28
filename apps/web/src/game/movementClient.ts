@@ -220,6 +220,19 @@ export class AuthoritativeMovementClient {
   #ordinal = 0;
   #destinationRequest: { x: number; y: number; key: string; ordinal: number } | null = null;
   #destinationRunning: Promise<void> | null = null;
+  /**
+   * Destino cuyo resultado quedó desconocido tras agotar reintentos de
+   * transporte: la escritura pudo confirmarse tarde en el servidor. La
+   * barrera de entrada reenvía la misma clave antes de confirmar que no hay
+   * ruta; nunca se descarta sin resolverlo.
+   */
+  #unresolvedDestination: {
+    x: number;
+    y: number;
+    key: string;
+    sequence: number;
+    expectedVersion: number;
+  } | null = null;
   #destinationCounter = 0;
   /** GET de avance en curso; las mutaciones esperan para no chocar con su versión. */
   #refreshPromise: Promise<AuthoritativeState | null> | null = null;
@@ -285,7 +298,10 @@ export class AuthoritativeMovementClient {
       manual: this.pending,
       commandInFlight: this.#command !== null && this.#running !== null,
       commandRetained: this.#command !== null && this.#running === null,
-      destination: this.#destinationRequest !== null || this.#destinationRunning !== null,
+      destination:
+        this.#destinationRequest !== null ||
+        this.#destinationRunning !== null ||
+        this.#unresolvedDestination !== null,
       mutating: this.#mutating > 0,
       refreshing: this.#refreshPromise !== null,
     };
@@ -297,6 +313,7 @@ export class AuthoritativeMovementClient {
       this.pending > 0 ||
       this.#destinationRequest !== null ||
       this.#destinationRunning !== null ||
+      this.#unresolvedDestination !== null ||
       this.#mutating > 0 ||
       this.#refreshPromise !== null
     );
@@ -356,6 +373,38 @@ export class AuthoritativeMovementClient {
         // Al ejecutarse esta tarea ya no hay petición cardinal en vuelo; un
         // comando retenido quedaría para después de entrar.
         this.#command = null;
+        // Un destino cuyo resultado quedó desconocido se reenvía con la misma
+        // clave: el servidor devuelve el resultado guardado si la escritura
+        // original se confirmó, o la aplica una sola vez. Si el reenvío falla,
+        // no se puede garantizar que no haya ruta y la entrada se rechaza.
+        const unresolved = this.#unresolvedDestination;
+        if (unresolved !== null) {
+          const resolved = await this.#callDestination(() =>
+            this.#api.setDestination
+              ? this.#api.setDestination({
+                  destination: { x: unresolved.x, y: unresolved.y },
+                  sequence: unresolved.sequence,
+                  expectedVersion: unresolved.expectedVersion,
+                  idempotencyKey: unresolved.key,
+                  signal: new AbortController().signal,
+                })
+              : Promise.resolve({ kind: 'invalid' as const, reason: 'unavailable' }),
+          );
+          if (resolved.kind === 'ok') {
+            this.#unresolvedDestination = null;
+            this.#accept(resolved.state);
+          } else if (resolved.kind === 'conflict') {
+            this.#unresolvedDestination = null;
+            this.#accept(resolved.state);
+            await this.#syncQuiet();
+          } else if (resolved.kind === 'transport') {
+            this.#onTransportError?.(resolved.message);
+            return false;
+          } else {
+            this.#onRejected?.(resolved.kind === 'invalid' ? resolved.reason : resolved.kind);
+            return false;
+          }
+        }
         const state = this.#state;
         if (state === null) return false;
         if (state.route?.status === 'active') {
@@ -586,6 +635,7 @@ export class AuthoritativeMovementClient {
     this.#queue = [];
     this.#command = null;
     this.#destinationRequest = null;
+    this.#unresolvedDestination = null;
     this.#controller?.abort();
     this.#controller = null;
   }
@@ -616,6 +666,9 @@ export class AuthoritativeMovementClient {
         }
         let retries = 0;
         let done = false;
+        let lastAttempt: { sequence: number; expectedVersion: number } | null = null;
+        let recomputeAttempt = true;
+        let lastWasTransport = false;
         while (!done && !this.#disposed && retries <= 3) {
           if (this.#destinationRequest === null || this.#destinationRequest.key !== request.key) {
             // Un toque más reciente sustituye a este: no se envía el antiguo.
@@ -627,26 +680,37 @@ export class AuthoritativeMovementClient {
             done = true;
             break;
           }
+          if (recomputeAttempt || lastAttempt === null) {
+            lastAttempt = { sequence: current.sequence + 1, expectedVersion: current.version };
+          }
+          recomputeAttempt = false;
           const result = await this.#callDestination(() =>
             this.#api.setDestination!({
               destination: { x: request.x, y: request.y },
-              sequence: current.sequence + 1,
-              expectedVersion: current.version,
+              sequence: lastAttempt!.sequence,
+              expectedVersion: lastAttempt!.expectedVersion,
               idempotencyKey: request.key,
               signal: new AbortController().signal,
             }),
           );
           if (this.#disposed) return;
           if (result.kind === 'ok') {
+            this.#unresolvedDestination = null;
             this.#accept(result.state);
             done = true;
+            lastWasTransport = false;
           } else if (result.kind === 'conflict') {
             this.#accept(result.state);
             retries += 1;
+            lastWasTransport = false;
+            recomputeAttempt = true;
             await this.#syncQuiet();
           } else if (result.kind === 'transport') {
             this.#onTransportError?.(result.message);
             retries += 1;
+            lastWasTransport = true;
+            // Un reintento de transporte conserva la misma clave, secuencia y
+            // versión: si el servidor ya aplicó la escritura, la reproduce.
             await delay(this.#retryDelayMs);
             await this.#syncQuiet();
           } else if (result.kind === 'invalid') {
@@ -658,7 +722,21 @@ export class AuthoritativeMovementClient {
           }
         }
         if (this.#destinationRequest?.key === request.key) {
-          if (!done && !this.#disposed) this.#onRejected?.('not_synchronized');
+          if (!done && !this.#disposed) {
+            if (lastWasTransport && lastAttempt !== null) {
+              // El resultado es desconocido: la escritura pudo quedar en
+              // vuelo o confirmarse tarde. Se conserva para que la barrera la
+              // resuelva antes de permitir entrar en un interior.
+              this.#unresolvedDestination = {
+                x: request.x,
+                y: request.y,
+                key: request.key,
+                sequence: lastAttempt.sequence,
+                expectedVersion: lastAttempt.expectedVersion,
+              };
+            }
+            this.#onRejected?.('not_synchronized');
+          }
           this.#destinationRequest = null;
         }
       }

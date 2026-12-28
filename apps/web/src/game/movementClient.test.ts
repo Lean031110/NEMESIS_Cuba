@@ -39,6 +39,8 @@ class SimServer implements MovementApi {
   records = new Map<string, { hash: string; result: AuthoritativeState }>();
   failures = 0;
   failAfterApply = false;
+  destFailAfterApply = false;
+  destRecords = new Map<string, { hash: string; result: AuthoritativeState }>();
   gate: Promise<void> | null = null;
   destGate: Promise<void> | null = null;
   cancelGate: Promise<void> | null = null;
@@ -145,12 +147,40 @@ class SimServer implements MovementApi {
       this.failures -= 1;
       return { kind: 'transport', message: 'timeout de red' };
     }
+    const hash = JSON.stringify([
+      input.destination.x,
+      input.destination.y,
+      input.sequence,
+      input.expectedVersion,
+    ]);
+    const stored = this.destRecords.get(input.idempotencyKey);
+    if (stored !== undefined) {
+      if (stored.hash === hash) {
+        return { kind: 'ok', state: stored.result, replayed: true };
+      }
+      return { kind: 'idempotency_conflict' };
+    }
     if (input.expectedVersion !== this.state.version) {
       return { kind: 'conflict', reason: 'version', state: this.state };
     }
     if (input.sequence !== this.state.sequence + 1) {
       return { kind: 'conflict', reason: 'sequence', state: this.state };
     }
+    const next = this.#applyDestination(input);
+    this.destRecords.set(input.idempotencyKey, { hash, result: next });
+    if (this.destFailAfterApply) {
+      // La escritura se confirmó, pero la respuesta no llegó al cliente.
+      this.destFailAfterApply = false;
+      return { kind: 'transport', message: 'la respuesta se perdió' };
+    }
+    return { kind: 'ok', state: next, replayed: false };
+  }
+
+  #applyDestination(input: {
+    destination: { x: number; y: number };
+    sequence: number;
+    expectedVersion: number;
+  }): AuthoritativeState {
     this.routeCounter += 1;
     const length =
       Math.abs(input.destination.x - this.state.x) + Math.abs(input.destination.y - this.state.y);
@@ -172,7 +202,24 @@ class SimServer implements MovementApi {
       },
     };
     this.state = next;
-    return { kind: 'ok', state: next, replayed: false };
+    return next;
+  }
+
+  /** Simula una transacción de destino que se confirma tarde en el servidor. */
+  commitDestinationLate(call: {
+    x: number;
+    y: number;
+    sequence: number;
+    expectedVersion: number;
+    key: string;
+  }): void {
+    const hash = JSON.stringify([call.x, call.y, call.sequence, call.expectedVersion]);
+    const next = this.#applyDestination({
+      destination: { x: call.x, y: call.y },
+      sequence: call.sequence,
+      expectedVersion: call.expectedVersion,
+    });
+    this.destRecords.set(call.key, { hash, result: next });
   }
 
   async cancelDestination(input: {
@@ -986,6 +1033,80 @@ describe('web — cliente de movimiento autoritativo', () => {
     await expect(subject.settleForInteriorEntry()).resolves.toBe(false);
     expect(api.state.route?.status).toBe('active');
     expect(subject.state?.route?.status).toBe('active');
+  });
+
+  it('un destino aplicado con la respuesta perdida se resuelve repitiendo la misma clave', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    api.destFailAfterApply = true;
+
+    await subject.travelTo({ x: 3_000, y: 2_000 });
+
+    expect(api.destCalls).toHaveLength(2);
+    expect(api.destCalls[0]?.key).toBe(api.destCalls[1]?.key);
+    expect(api.destCalls[1]).toMatchObject({ sequence: 1, expectedVersion: 1 });
+    expect(api.state.route).toMatchObject({
+      status: 'active',
+      destination: { x: 3_000, y: 2_000 },
+    });
+    expect(subject.state?.route).toMatchObject({
+      status: 'active',
+      destination: { x: 3_000, y: 2_000 },
+    });
+    expect(subject.hasPendingWork).toBe(false);
+  });
+
+  it('la barrera resuelve un destino desconocido con la misma clave y rechaza la entrada si no puede confirmarlo', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    api.failures = 50;
+
+    await subject.travelTo({ x: 3_000, y: 2_000 });
+
+    expect(subject.state?.route ?? null).toBeNull();
+    expect(subject.pendingWork.destination).toBe(true);
+    expect(subject.hasPendingWork).toBe(true);
+    const original = api.destCalls[0]!;
+    const attemptsBeforeBarrier = api.destCalls.length;
+    // Sin conectividad la barrera no puede saber si la escritura se confirmó:
+    // reenvía la misma clave y rechaza la entrada al fallar el reenvío.
+    await expect(subject.settleForInteriorEntry()).resolves.toBe(false);
+    expect(api.destCalls.length).toBeGreaterThan(attemptsBeforeBarrier);
+    expect(api.destCalls.at(-1)).toMatchObject({
+      key: original.key,
+      sequence: original.sequence,
+      expectedVersion: original.expectedVersion,
+    });
+    expect(api.cancelCalls).toHaveLength(0);
+
+    // La transacción original se confirma tarde: la barrera la recupera por
+    // repetición de clave, cancela la ruta en el servidor y recién confirma.
+    api.commitDestinationLate(original);
+    api.failures = 0;
+    await expect(subject.settleForInteriorEntry()).resolves.toBe(true);
+    expect(api.state.route?.status).toBe('cancelled');
+    expect(subject.state?.route?.status).toBe('cancelled');
+    expect(api.cancelCalls.length).toBeGreaterThanOrEqual(1);
+    expect(subject.hasPendingWork).toBe(false);
+  });
+
+  it('la barrera aplica una sola vez el destino desconocido si la escritura original no se confirmó', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    api.failures = 50;
+    await subject.travelTo({ x: 3_000, y: 2_000 });
+    api.failures = 0;
+
+    await expect(subject.settleForInteriorEntry()).resolves.toBe(true);
+
+    expect(api.state.route?.status).toBe('cancelled');
+    expect(api.state.version).toBe(3);
+    expect(api.destCalls.at(-1)?.key).toBe(api.destCalls[0]?.key);
+    expect(api.cancelCalls).toHaveLength(1);
+    expect(subject.hasPendingWork).toBe(false);
   });
 
   it('un comando en espera de reintento no se envía si un destino lo reemplaza antes', async () => {
