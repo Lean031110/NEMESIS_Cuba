@@ -1,6 +1,6 @@
 # Gobernanza documental y fuentes oficiales — NÉMESIS CUBA
 
-**Estado:** CANÓNICO · vigente desde 2026-12-17.  
+**Estado:** CANÓNICO · vigente desde 2026-12-17; corte de estado actualizado el 2026-12-28.  
 **Repositorio:** `Lean031110/NEMESIS_Cuba`.  
 **Ámbito:** precedencia documental, estados de verdad, mantenimiento y reconciliación de especificaciones.
 
@@ -27,6 +27,9 @@ El índice `docs/README.md` es la puerta de entrada y localizador; no duplica to
 | Vivienda y energía | `docs/30_HOUSING_HOME_ENERGY_AND_POWER_GRID_2026-12-02.md` | Balance numérico según doc 44; assets de vivienda según VIS-001. |
 | Carga, conectividad y recuperación | `docs/ux/39_LOADING_CONNECTIVITY_AND_ERROR_FALLBACKS.md` | Estados reales del cliente, no secuencias cosméticas. |
 | Sistema de diseño UI | `docs/design/DESIGN_SYSTEM.md` y `packages/design-system/` | `AGENTS.md` contiene reglas obligatorias de aplicación. |
+| Proyección visual del mundo | `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002/NC-107) | Aprobada como dirección; no implementada. Solo renderizado; no altera reglas ni movimiento. |
+| Inteligencias del juego | `docs/architecture/AI_NATIVE_INTELLIGENCES_PROPOSAL.md` | Propuesta AI-001; no canónica hasta aprobación e integración. En `main` solo la base NPC. |
+| Marca e identidad | `brand/BRAND.md` | Emblema oficial: palma centrada con sol detrás, sin letras ni monograma NC. Archivo pendiente en #144. |
 | Interfaz, HUD, overlays y accesibilidad | `docs/ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md` | Toda composición de jugador debe usar el sistema de diseño compartido. |
 | Activos del mundo y vivienda | `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001) | Assets concretos requieren licencia y estado de aprobación. |
 | Parámetros y gates | `docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md` | Es la única fuente para valores operativos configurables. No promover hipótesis de laboratorio. |
@@ -90,18 +93,19 @@ No borrar evidencias de un fallo, revisión, migración o despliegue. Corregir u
 
 ## 6. Estado del repositorio comprobado en esta revisión
 
-Corte de auditoría: **2026-12-18**.
+Corte de auditoría: **2026-12-28**.
 
 - Repositorio: `Lean031110/NEMESIS_Cuba`; visibilidad **pública**; rama predeterminada `main`.
-- HEAD de `main` inspeccionado: `a3e5bfd620990c62e1eed821e628b66f948f8b6e`.
-- Migraciones SQL presentes en `main`: `0001`–`0030` (30 archivos SQL; secuencia contigua). La migración `0031` es candidata en una PR abierta y **no** forma parte de `main`.
-- Workflows presentes: CI, E2E de navegador, laboratorios PG, P1/P2, economía, deploy Cloudflare y smoke de staging. Su mera presencia no acredita un resultado verde sobre cualquier SHA.
-- PR #97 ya se integró como squash `d16260e`; el commit `9676288` registra después la evidencia de OMEGA II. La PR #106 se integró como squash `7332c8a` (moderación de chat, administración y seguridad). La PR #108 se integró como squash `a3e5bfd` con el archivo histórico de 98 ramas; `docs/archive/` no es fuente normativa.
-- PR #74 es una candidata técnica abierta, con cambios de código y migración candidata; no se integra por esta auditoría documental. Su propio expediente deja NC-101/102 fuera.
-- PR #104 contiene el trabajo documental sobre las referencias visuales de siesta, teléfono, carga y gobernanza; su estado y SHA deben consultarse en GitHub, no inferirse de este documento.
-- NC-101–NC-105 están aprobadas y especificadas en `WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`, pero **no se consideran implementadas por el hecho de estar documentadas**. Main aún conserva lógica heredada de pausa/offset de tiempo y el movimiento P2 cardinal. Véase CURRENT_STATUS.
+- HEAD de `main` inspeccionado: `5231271225940fcfb7a8d44c6303805a67d84cde`.
+- Migraciones SQL presentes en `main`: `0001`–`0032` (32 archivos SQL; secuencia contigua), incluidas `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`.
+- Workflows presentes: CI, E2E de navegador, laboratorios PG, P1/P2, economía, deploy Cloudflare y smoke de staging. Su mera presencia no acredita un resultado verde sobre cualquier SHA. En `main@5231271` hay 25 `check-runs`: 24 `success` y un fallo de despliegue de staging por el gate de derechos de assets.
+- Integradas en `main`: #110 (`30b87312`), #114 (`a5062de8`), #123 (`387e84ac`) y el squash de #122 (`52312712`). #97 (`d16260e`), #106 (`7332c8a`) y #108 (`a3e5bfd`) pertenecen a cortes anteriores.
+- **#155** (`feat/neighborhood-interiors-phase2-main`, HEAD `e9b29856`) sigue abierta y `blocked`; **#141** sigue abierta y apilada sobre la rama de #122. Ninguna está integrada. #122 sí está fusionada.
+- #143 (geografía), #118 (APK), #142 (IA nativa), #149 (assets procedurales), #138 (UX), #144 (arte/marca), #148 (MCP), #140 (IA docs) y el resto del inventario siguen abiertas. Véase [OPEN_PRS_AND_BRANCHES_2026-12-28](status/OPEN_PRS_AND_BRANCHES_2026-12-28.md).
+- NC-101/102 y NC-103/105 están **IMPLEMENTED en `main`** por #114 y #110, con `0032` y `0031`; NC-104 sigue parcial. No se declara verificación física en dispositivo.
+- VIS-002 está **aprobada como dirección visual y no implementada**. La cámara 3/4 de NC-028 es histórica. La proyección solo pertenece al renderizador.
 
-La auditoría de documentación abarcó los **225 documentos Markdown activos** del árbol (184 bajo `docs/`, además de guías raíz y documentos de herramientas); las 199 copias de `docs/archive/` se contabilizan aparte y no son normativas. Este número describe el inventario, no el número de archivos que necesariamente requieren cambios.
+La auditoría de documentación contó **440 archivos Markdown versionados**: 395 bajo `docs/`, de los cuales 196 están activos y 199 son copias de `docs/archive/`; 45 quedan fuera de `docs/` (guías raíz, marca, base de datos y herramientas). El recuento describe el inventario, no la cobertura leída. La auditoría del 2026-12-28 inspeccionó íntegramente 27 documentos y rastreó los 196 activos por búsqueda dirigida; no se declara lectura línea por línea de todo el corpus.
 
 ## 7. Reglas para agentes y colaboradores
 
@@ -112,6 +116,9 @@ La auditoría de documentación abarcó los **225 documentos Markdown activos** 
 - No hacer merge directo ni trabajar en `main` salvo autorización explícita del propietario. Una autorización de documentación no autoriza merges de código ni despliegues.
 - No reescribir snapshots históricos para adaptarlos a hechos posteriores.
 - En cada entrega documental, verificar enlaces relativos, duplicados de secciones, fechas, SHA, estados y diff completo. Si no se ejecuta un verificador, declarar NOT TESTED.
+- No reescribir snapshots para ocultar que una capacidad cambió de estado: actualizar el documento vigente y dejar el snapshot con su fecha.
+- No presentar una propuesta (AI-001, UX-001, VIS-002) como implementación. Diferenciar decisión, especificación, código y prueba.
+- No declarar `approved` un asset por aceptación visual: la aprobación de derechos exige `licenseStatus=rights-cleared`, `distributionReady=true` y evidencia del titular.
 
 ## 8. Mantenimiento y salida esperada
 

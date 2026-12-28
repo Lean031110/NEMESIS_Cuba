@@ -214,6 +214,6 @@ Phaser representa mundo, terreno, edificios, NPC y personaje. React presenta HUD
 
 Se conserva: AuthoritativeMovementClient, servidor autoritativo, versión optimista, idempotencia, persistencia P2; findPath() y geometría compartida; FIRST_NEIGHBORHOOD.places, interactionPoints y renderizador; NPC server-authoritative, inventario, EconomyService, mercado estatal y Revolico.
 
-Aún no se declara implementado: caminar por destino (P2 actual envía direcciones cardinales), retirada de botones táctiles, findPath integrado con jugador, sistema de proximidad completo, dos modos de cámara/zoom y retirada real de pausa/tiempo personal. La zona/velocidad P2 permanecen TEST_ONLY.
+**Estado al 2026-12-28 (`main@5231271`):** implementados el reloj continuo y la siesta como actividad (`0032`, #114), el movimiento por destino (`0031`, #110) y la cámara con seguimiento/zoom (#110). Siguen pendientes: sistema de proximidad completo (NC-104), prueba física en dispositivo táctil, medición de rendimiento y la proyección isométrica VIS-002 (solo renderizado). La zona/velocidad P2 permanecen TEST_ONLY.
 
 **SPECIFIED no equivale a IMPLEMENTED, VERIFIED ni APPROVED_FOR_RELEASE.** Solo cambiar el estado con código localizado, pruebas reproducibles y evidencia del commit/PR.

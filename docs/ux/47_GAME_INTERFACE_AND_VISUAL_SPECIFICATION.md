@@ -2,7 +2,7 @@
 
 **Estado:** SPECIFIED. Documento canónico de experiencia visual y comportamiento del cliente.
 **Alcance:** portal público, entrada, HUD del mundo 2D, teléfono, paneles contextuales, navegación, estados y adaptación móvil/PC.
-**Precedencia:** complementa docs 24, 28, 34 y 39. La dirección visual 2D oblicua 3/4 y el estilo Costumbrismo Pixel Caribeño ya están aprobados. Este documento define cómo debe sentirse y comportarse la interfaz; no afirma que esté implementada.
+**Precedencia:** complementa docs 24, 28, 34 y 39. El estilo Costumbrismo Pixel Caribeño está aprobado. La proyección vigente es isométrica 2.5D (VIS-002/NC-107); la cámara 3/4 de NC-028 es histórica. Este documento define cómo debe sentirse y comportarse la interfaz; no afirma que esté implementada.
 
 ---
 
@@ -28,7 +28,7 @@ Principios obligatorios:
 ### 2.1 Dirección artística
 
 - Nombre: **Costumbrismo Pixel Caribeño**.
-- Cámara: 2D top-down oblicua 3/4, cuadrícula ortogonal; no usar diamantes isométricos.
+- Cámara: 2D con proyección isométrica 2.5D (VIS-002), rombo 2:1; la cuadrícula lógica sigue siendo ortogonal. La proyección solo afecta al renderizado. La antigua indicación «no usar diamantes isométricos» queda supersedida.
 - Tile de referencia: 16×16 px; personaje aproximado 16×32 px; escalado entero y nearest-neighbor.
 - Pivote de personajes en los pies; profundidad por coordenada Y.
 - Arquitectura: portales, balcones, mosaicos hidráulicos, tejas, patios, parques, bodegas, cafeterías, paradas, terminales, guaguas, almendrones, bicicletas y vegetación tropical.

@@ -1,10 +1,18 @@
+# 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
 # 27 — Evaluación comparativa de motores gratuitos para NÉMESIS CUBA
 
 **Fecha de investigación:** 2026-12-02  
 **Estado:** documento de investigación fechado 2026-12-02. La decisión vigente es NC-068: Phaser 4 + TypeScript. Godot/Defold y su ranking se conservan únicamente como comparación histórica; no son candidatos activos. El único benchmark pendiente es de aceptación de Phaser en Android modesto y navegador móvil.  
 **Alcance:** motores y frameworks gratuitos con código disponible y una ruta razonable a 2D, Android y/o navegador. No es un inventario de cada proyecto experimental existente.
 
-## 1. Dictamen ejecutivo
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 1. Dictamen ejecutivo
 
 **Decisión NC-068: Phaser 4 + TypeScript para el mundo 2D web. React + Vite se mantiene para el portal, teléfono, HUD DOM y paneles. Godot 4 y Defold no se usarán como motores paralelos del primer producto.**
 
@@ -25,7 +33,11 @@ No se recomienda escribir un motor gráfico propio. NÉMESIS CUBA sí tendrá su
 
 **No hay benchmark real todavía.** Phaser 4 está seleccionado por NC-068 como objetivo de implementación web; la aceptación de rendimiento no está demostrada por esta investigación documental. No afirmar FPS, memoria, batería ni carga sin ejecutar la escena en dispositivos objetivo.
 
-## 2. Qué estamos intentando optimizar
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 2. Qué estamos intentando optimizar
 
 NÉMESIS CUBA no es solo un juego 2D de caminar por un mapa. Debe combinar:
 - mundo 2D top-down oblicuo 3/4, pixel art y grandes mapas divididos en chunks;
@@ -39,7 +51,11 @@ NÉMESIS CUBA no es solo un juego 2D de caminar por un mapa. Debe combinar:
 
 El motor gráfico no debe simular a toda la población nacional ni ser autoridad de saldos, inventarios, contratos, multas o transacciones. El servidor y el Simulation Core conservan esa responsabilidad.
 
-## 3. Criterios y ponderación
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 3. Criterios y ponderación
 
 Ponderación propuesta para el caso concreto (no pretende ser una clasificación universal):
 
@@ -55,9 +71,17 @@ Ponderación propuesta para el caso concreto (no pretende ser una clasificación
 
 No se asigna una puntuación numérica final a cada motor: hacerlo sin implementar la misma escena en hardware idéntico daría una falsa precisión. La ponderación sirve para organizar el benchmark.
 
-## 4. Motores evaluados
+## 
 
-### 4.1 Godot 4 — mejor equilibrio general
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4. Motores evaluados
+
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.1 Godot 4 — mejor equilibrio general
 
 **Licencia:** MIT, código abierto. Se puede usar comercialmente, modificar y redistribuir; hay que conservar los avisos de copyright/licencia del motor y revisar avisos de terceros.
 
@@ -65,7 +89,11 @@ No se asigna una puntuación numérica final a cada motor: hacerlo sin implement
 - Editor completo, escenas, nodos, tilemaps, animaciones, UI, físicas, audio, profiler y depurador.
 - Flujo 2D maduro y adecuado al arte pixelado.
 - Exportación Android nativa y exportación web.
-- GDScript permite prototipar sin cargar al equipo con C#; C# no debe ser la primera elección si se exige web.
+- GDScript permite prototipar sin cargar al equipo con C#; C# 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# no debe ser la primera elección si se exige web.
 - MIT reduce dependencia contractual y permite modificar el motor.
 - Separa bien escenas/renderizado del código de dominio si imponemos esa arquitectura.
 
@@ -84,7 +112,11 @@ Fuentes oficiales:
 - https://docs.godotengine.org/en/latest/tutorials/export/exporting_for_web.html
 - https://docs.godotengine.org/en/stable/about/complying_with_licenses.html
 
-### 4.2 Phaser 4 + TypeScript — mejor encaje web-first
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.2 Phaser 4 + TypeScript — mejor encaje web-first
 
 **Licencia:** MIT.
 
@@ -110,7 +142,11 @@ Fuentes:
 - https://phaser.io/oss/docs/phaser/getting-started/what-is-phaser
 - https://github.com/phaserjs/phaser/releases
 
-### 4.3 Defold — candidato ligero para móvil/web
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.3 Defold — candidato ligero para móvil/web
 
 **Licencia:** Defold License, derivada de Apache 2.0, no idéntica a MIT/Apache estándar. Es gratuita, permite comercializar juegos y modificar/distribuir el motor, pero impide comercializar versiones originales o derivadas del propio editor/motor como producto. Exige incluir licencia y avisos.
 
@@ -134,7 +170,11 @@ Fuentes:
 - https://defold.com/about/
 - https://defold.com/
 
-### 4.4 GDevelop — excelente para prototipos, menos adecuado como base central
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.4 GDevelop — excelente para prototipos, menos adecuado como base central
 
 **Licencia:** el editor y motor se anuncian como MIT/open source. El producto ofrece funciones gratuitas y otras funciones/servicios de publicación o nube sujetas a planes; hay que distinguir la licencia del motor de los límites de servicios alojados.
 
@@ -157,7 +197,11 @@ Fuentes:
 - https://gdevelop.io/pricing
 - https://gdevelop.io/page/gdevelop-for-game-studios-indies-and-education
 
-### 4.5 libGDX — potente, pero demasiado code-first para nuestra primera opción
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.5 libGDX — potente, pero demasiado code-first para nuestra primera opción
 
 **Licencia:** Apache 2.0.
 
@@ -180,7 +224,11 @@ Fuentes:
 - https://libgdx.com/funding/
 - https://github.com/libgdx/libgdx
 
-### 4.6 Cocos Creator — técnicamente atractivo, condiciones del editor por revisar
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.6 Cocos Creator — técnicamente atractivo, condiciones del editor por revisar
 
 **Licencia:** el repositorio del runtime Cocos Engine v3.8.9 declara MIT. Sin embargo, el acuerdo del editor Cocos Creator distingue el motor abierto de componentes del editor cerrados y contiene condiciones propias.
 
@@ -203,7 +251,11 @@ Fuentes:
 - https://github.com/cocos/cocos-engine/blob/v3.8.9/licenses/EDITOR_license_and_terms_en.txt
 - https://github.com/cocos/cocos-engine/blob/v3.8.9/package.json
 
-### 4.7 Bevy — interesante a largo plazo, prematuro para esta entrega
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.7 Bevy — interesante a largo plazo, prematuro para esta entrega
 
 **Licencia:** MIT o Apache 2.0.  
 **Lenguaje:** Rust.
@@ -226,7 +278,11 @@ Fuentes:
 - https://bevy.org/
 - https://github.com/bevyengine/bevy
 
-### 4.8 MonoGame — framework para equipos C#, no solución lista para el proyecto
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.8 MonoGame — framework para equipos C#, no solución lista para el proyecto
 
 **Licencia:** Microsoft Public License, con algunas partes bajo licencias distintas; el proyecto es gratuito y open source.
 
@@ -246,7 +302,11 @@ Fuentes:
 - https://monogame.net/
 - https://docs.monogame.net/articles/getting_started/platforms.html
 
-### 4.9 LÖVE (Love2D) — excelente minimalismo, demasiadas piezas externas
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.9 LÖVE (Love2D) — excelente minimalismo, demasiadas piezas externas
 
 **Licencia:** zlib.  
 **Lenguaje:** Lua.
@@ -259,7 +319,11 @@ Fuentes:
 
 Fuente: https://love2d.org/
 
-### 4.10 raylib — biblioteca gráfica, no motor completo
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.10 raylib — biblioteca gráfica, no motor completo
 
 **Licencia:** zlib/liberal.  
 **Lenguaje principal:** C, con bindings.
@@ -272,7 +336,11 @@ Fuente: https://love2d.org/
 
 Fuente: https://www.raylib.com/
 
-### 4.11 Unity Personal — no es la opción gratuita/autónoma preferida
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.11 Unity Personal — no es la opción gratuita/autónoma preferida
 
 Unity tiene un plan Personal gratuito sujeto a sus términos, elegibilidad y límites comerciales vigentes. No es software open source y no permite el mismo nivel de autonomía sobre el motor que Godot. Es potente y multiplataforma, pero añade una relación contractual y complejidad innecesaria para este 2D.
 
@@ -280,7 +348,11 @@ Unity tiene un plan Personal gratuito sujeto a sus términos, elegibilidad y lí
 
 Fuente: https://unity.com/products
 
-### 4.12 Unreal Engine — descartado por desajuste de alcance
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 4.12 Unreal Engine — descartado por desajuste de alcance
 
 Unreal es un motor completo y potente, pero orientado especialmente a experiencias 3D de alta fidelidad. Su coste operativo, tamaño, complejidad y requisitos de dispositivo no se justifican para un MMO 2D pixel art mobile-first. Sus condiciones comerciales tampoco son equivalentes a una licencia MIT.
 
@@ -288,7 +360,11 @@ Unreal es un motor completo y potente, pero orientado especialmente a experienci
 
 Fuente: https://www.unrealengine.com/
 
-## 5. Resumen comparativo
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 5. Resumen comparativo
 
 | Motor | 2D/editor integrado | Android | Navegador | Licencia/autonomía | Veredicto |
 |---|---|---|---|---|---|
@@ -305,7 +381,11 @@ Fuente: https://www.unrealengine.com/
 | Unity Personal | Excelente | Sí | Sí | Propietaria, plan condicionado | No preferido |
 | Unreal | Excelente 3D | Sí, exigente | No ruta web general equivalente | Propietaria/royalties | Descartado |
 
-## 6. Arquitectura recomendada, independiente del motor
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 6. Arquitectura recomendada, independiente del motor
 
 El cliente solo presenta el mundo y envía intenciones. El servidor valida y el Simulation Core procesa las reglas.
 
@@ -318,7 +398,11 @@ El cliente solo presenta el mundo y envía intenciones. El servidor valida y el 
 
 No crear microservicios prematuramente. Empezar con un backend modular y procesos separados solo cuando la carga lo justifique.
 
-## 7. Benchmark de aceptación obligatorio para Phaser 4
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 7. Benchmark de aceptación obligatorio para Phaser 4
 
 NC-068 ya seleccionó el motor. No implementar escenas duplicadas en Godot/Defold. Construir una escena de aceptación con assets, lógica y configuración visual representativos en Phaser 4:
 
@@ -345,7 +429,11 @@ NC-068 ya seleccionó el motor. No implementar escenas duplicadas en Godot/Defol
 
 No establecer un límite de MB definitivo hasta tener la primera compilación y conocer la conectividad real de los jugadores.
 
-## 8. Regla de decisión al terminar el benchmark
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 8. Regla de decisión al terminar el benchmark
 
 > **HISTORICAL_SNAPSHOT.** Esta regla pertenece al corte anterior a NC-068. Godot, Phaser y Defold ya no son tres opciones abiertas: la decisión vigente está en `docs/DECISION_LOG.md` y el estado actual en `docs/status/CURRENT_STATUS.md`.
 
@@ -369,11 +457,19 @@ Elegir Defold si:
 
 Si ninguno supera los criterios, revisar el alcance del cliente, no iniciar un motor propio de inmediato. Un motor propio solo se reconsidera si una limitación demostrada de los tres candidatos bloquea el producto y el coste de resolverla supera el coste total de mantener tecnología propia.
 
-## 9. Recomendación histórica — SUPERSEDIDA POR NC-068
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 9. Recomendación histórica — SUPERSEDIDA POR NC-068
 
 Esta sección conserva la recomendación preliminar emitida antes de que el propietario cerrara la decisión. No debe utilizarse como instrucción vigente. NC-068 selecciona Phaser 4 + TypeScript para el mundo 2D web; Godot 4 y Defold no se desarrollarán en paralelo para la primera versión. La aceptación de rendimiento Phaser en Android modesto y navegador móvil sigue pendiente. No construir motor gráfico propio. La separación del repositorio de NEMESIS_MCA se ejecutó; la visibilidad actual de `Lean031110/NEMESIS_Cuba` es pública y no constituye un gate de selección del motor (NC-067).
 
-## 10. Limitaciones de esta investigación
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 10. Limitaciones de esta investigación
 
 - Es una comparación documental de características y licencias, no una auditoría jurídica.
 - No se compilaron proyectos ni se midieron FPS, memoria, temperatura, batería o tamaño.
@@ -381,16 +477,28 @@ Esta sección conserva la recomendación preliminar emitida antes de que el prop
 - Las licencias de plugins, assets, fuentes y herramientas se deben auditar individualmente.
 - Las versiones y condiciones pueden cambiar; fijar versiones exactas y revisar licencias antes de iniciar desarrollo.
 
-## Fuentes principales
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# Fuentes principales
 
 Se priorizaron páginas oficiales de licencia, documentación y repositorios de los motores. Las páginas comparativas de terceros solo sirvieron para descubrir candidatos, no para decidir condiciones legales.
 
 
-## 11. Perfil gráfico y de inmersión aprobado por el propietario
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 11. Perfil gráfico y de inmersión aprobado por el propietario
 
 El propietario confirma que no desea gráficos de alta potencia. El objetivo es **sencillez visual con inmersión**, no fidelidad gráfica ni efectos espectaculares.
 
-### Objetivos visuales
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# Objetivos visuales
 - 2D pixel art de baja resolución lógica, cámara top-down oblicua 3/4.
 - Escenarios limpios, reconocibles y con identidad cubana; pocos colores bien elegidos.
 - Personajes pequeños, expresivos y animaciones cortas reutilizables.
@@ -399,7 +507,11 @@ El propietario confirma que no desea gráficos de alta potencia. El objetivo es 
 - Efectos modestos: lluvia sencilla, charcos opcionales, sombras falsas/sprites, luces estáticas o muy limitadas.
 - No usar 3D, ray tracing, postprocesado pesado, blur global ni simulación física compleja como requisitos.
 
-### La inmersión vendrá del mundo
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# La inmersión vendrá del mundo
 - Ambiente sonoro por zona y hora: calles, parque, cafetería, lluvia, interiores y transporte.
 - Música contextual opcional y controles de volumen.
 - Ciclo día/noche legible y cambios de ambiente.
@@ -409,10 +521,18 @@ El propietario confirma que no desea gráficos de alta potencia. El objetivo es 
 - UI coherente del teléfono virtual, animaciones de estado y notificaciones.
 - Detalles pequeños que refuercen presencia: ventiladores, luces de ventanas, banderas, árboles, carteles y sonidos locales.
 
-### Consecuencia para la elección del motor
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# Consecuencia para la elección del motor
 Este objetivo reduce la importancia de la potencia del renderer y aumenta la importancia de las herramientas 2D, facilidad de producir contenido, compatibilidad web/móvil y bajo coste de mantenimiento. NC-068 elige Phaser por el requisito de navegador/PWA; la decisión se reabre solo si el benchmark de aceptación muestra un incumplimiento objetivo. No asignar ventajas por características 3D que el juego no necesita.
 
-### Benchmark visual reducido
+### 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# Benchmark visual reducido
 La escena de comparación no debe ser una demo espectacular. Debe incluir:
 1. Un distrito pequeño con plaza, una calle, una tienda, una vivienda y un interior.
 2. Personaje con cuatro direcciones y 3–5 animaciones básicas.
@@ -425,14 +545,22 @@ La escena de comparación no debe ser una demo espectacular. Debe incluir:
 La meta es que se sienta vivo y responda con fluidez, no impresionar con efectos. Los criterios cuantitativos de rendimiento del documento siguen vigentes, pero no deben forzar efectos visuales innecesarios.
 
 
-## 12. Revisión de versión de referencia al 2 de diciembre de 2026
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 12. Revisión de versión de referencia al 2 de diciembre de 2026
 
 La página oficial de versiones indica Godot 4.7.2 como stable, publicada el 18 de agosto de 2026; Godot 4.8 estaba en release candidate 1, publicada el 27 de noviembre de 2026. Por reproducibilidad, el primer benchmark formal debe usar 4.7.2 estable y puede añadir 4.8 RC1 como prueba exploratoria separada. No convertir la candidata en dependencia de producción sin release estable y verificación de plugins/exportación. Fuentes y fecha están registradas en research/SOURCES.md.
 
 Esta comprobación de versión pertenece al análisis histórico de Godot y no cambia la decisión vigente. NC-068 selecciona Phaser 4 + TypeScript; Godot y Defold quedan descartados para la primera implementación. Sigue pendiente el benchmark de aceptación del cliente Phaser en Android y navegador real.
 
 
-## 12. Decisión final de selección — NC-068 (2026-12-02)
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# 12. Decisión final de selección — NC-068 (2026-12-02)
 
 La comparación original se conserva como evidencia histórica de alternativas. La decisión que manda a partir de esta sección es Phaser 4 + TypeScript para el mundo 2D del cliente web.
 
@@ -450,6 +578,10 @@ Fuentes oficiales verificadas:
 - https://phaser.io/download/license — licencia del framework.
 
 
-## Nota de vigencia — auditoría documental 2026-12-17
+## 
+
+> **HISTORICAL_SNAPSHOT de evaluación.** Las referencias a cámara top-down oblicua 3/4 describen el corte 2026-12-02 y quedan supersedidas por VIS-002 (isométrico 2.5D). La evaluación de motor (Phaser 4) sigue vigente; la proyección no.
+
+# Nota de vigencia — auditoría documental 2026-12-17
 
 Las comparaciones, puntuaciones cualitativas, versiones y recomendaciones de Godot/Defold que aparecen en las secciones de investigación son registros históricos del proceso de selección. No son instrucciones activas para construir motores paralelos. La decisión vigente es NC-068 y está reflejada en la sección 12 y en `docs/DECISION_LOG.md`. El trabajo pendiente es validar rendimiento/compatibilidad del cliente Phaser en dispositivos reales, no repetir una competición de tres motores.

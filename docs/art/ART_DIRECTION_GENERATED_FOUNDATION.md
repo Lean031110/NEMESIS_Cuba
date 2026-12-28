@@ -1,18 +1,29 @@
+> **SUPERSEDED en proyección por VIS-002 (2026-12-28).** Este documento describe la base generada con cámara top-down 3/4. La dirección vigente es isométrica 2.5D, rombo 2:1 y tile de referencia 32×16 (`docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`). La base generada y sus assets se conservan como evidencia; no se declaran migrados ni aprobados.
+
 # ART_DIRECTION — NÉMESIS CUBA
 
-Dirección aprobada: **Costumbrismo Pixel Caribeño** (documento 24). Proyección 2D
-top-down oblicua 3/4, cuadrícula ortogonal, sin diamante isométrico. Tile fuente
-16×16; personaje 16×24 (compatible con `packages/domain/src/avatarSprite.ts`).
-Nearest-neighbor, escalado entero, pivote en los pies y profundidad por Y.
+Dirección histórica de esta base: **Costumbrismo Pixel Caribeño** (documento 24) con
+proyección 2D top-down 3/4. La dirección vigente es isométrica 2.5D, rombo 2:1 y
+tile de referencia 32×16 (VIS-002). Tile fuente histórico 16×16; personaje 16×24
+(compatible con `packages/domain/src/avatarSprite.ts`). La base generada no se
+considera migrada a la nueva proyección.
 
-## Paleta
+## 
+
+> **SUPERSEDED en proyección por VIS-002 (2026-12-28).** Este documento describe la base generada con cámara top-down 3/4. La dirección vigente es isométrica 2.5D, rombo 2:1 y tile de referencia 32×16 (`docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`). La base generada y sus assets se conservan como evidencia; no se declaran migrados ni aprobados.
+
+# Paleta
 
 Turquesa y azul profundo; verdes tropicales moderados; crema, coral, ocre y
 terracota; añil y rosa colonial; sombras azul petróleo y violeta grisáceo;
 acentos vino y oro envejecido. Sin antialiasing, bloom, blur ni shaders pesados.
 Optimizado para teléfonos modestos.
 
-## Biblioteca producida (2026-12-23)
+## 
+
+> **SUPERSEDED en proyección por VIS-002 (2026-12-28).** Este documento describe la base generada con cámara top-down 3/4. La dirección vigente es isométrica 2.5D, rombo 2:1 y tile de referencia 32×16 (`docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`). La base generada y sus assets se conservan como evidencia; no se declaran migrados ni aprobados.
+
+# Biblioteca producida (2026-12-23)
 
 | Familia | Archivo | Formato | Estado |
 |---|---|---|---|

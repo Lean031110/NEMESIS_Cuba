@@ -1,5 +1,7 @@
 # Arquitectura de IA y NPC
 
+> **Estado del documento:** describe la implementación base de `main`. La propuesta AI-001 (cero LLM, 12 inteligencias) está en [AI_NATIVE_INTELLIGENCES_PROPOSAL](AI_NATIVE_INTELLIGENCES_PROPOSAL.md) y **no está aprobada ni implementada**. El diagrama con «Adaptador LLM opcional» refleja la implementación histórica, no la propuesta vigente.
+
 **Estado:** núcleo determinista implementado en `@nemesis/npc` (decisión,
 memoria, necesidades y validación de acciones) con 7 pruebas. El estado, las
 decisiones y las acciones ya se persisten en `npc_agent`/`npc_decision_log` y se
