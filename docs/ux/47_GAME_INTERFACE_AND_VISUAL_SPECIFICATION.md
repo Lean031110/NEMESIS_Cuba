@@ -2,7 +2,7 @@
 
 **Estado:** SPECIFIED. Documento canónico de experiencia visual y comportamiento del cliente.
 **Alcance:** portal público, entrada, HUD del mundo 2D, teléfono, paneles contextuales, navegación, estados y adaptación móvil/PC.
-**Precedencia:** complementa docs 24, 28, 34 y 39. El estilo Costumbrismo Pixel Caribeño está aprobado. La proyección vigente es isométrica 2.5D (VIS-002/NC-107); la cámara 3/4 de NC-028 es histórica. Este documento define cómo debe sentirse y comportarse la interfaz; no afirma que esté implementada.
+**Precedencia:** complementa docs 24, 28, 34 y 39. La dirección vigente del mundo es el pixel art isométrico 2.5D de VIS-002 (`docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`). Las referencias antiguas a cámara 3/4 son históricas. Este documento define cómo debe sentirse y comportarse la interfaz; no afirma que esté implementada.
 
 ---
 
@@ -28,7 +28,7 @@ Principios obligatorios:
 ### 2.1 Dirección artística
 
 - Nombre: **Costumbrismo Pixel Caribeño**.
-- Cámara: 2D con proyección isométrica 2.5D (VIS-002), rombo 2:1; la cuadrícula lógica sigue siendo ortogonal. La proyección solo afecta al renderizado. La antigua indicación «no usar diamantes isométricos» queda supersedida.
+- Cámara: mundo 2D pixel art con proyección isométrica 2.5D, rombo 2:1 y tile de referencia 32×16 (VIS-002). La cuadrícula lógica sigue siendo X/Y ortogonal; la proyección afecta solo renderizado y picking, nunca la autoridad del servidor ni las colisiones/pathfinding.
 - Tile de referencia: 16×16 px; personaje aproximado 16×32 px; escalado entero y nearest-neighbor.
 - Pivote de personajes en los pies; profundidad por coordenada Y.
 - Arquitectura: portales, balcones, mosaicos hidráulicos, tejas, patios, parques, bodegas, cafeterías, paradas, terminales, guaguas, almendrones, bicicletas y vegetación tropical.
@@ -510,6 +510,8 @@ No se añaden colores o dimensiones arbitrarias en CSS ni estilos inline. Cuando
 
 
 
+> **Actualización 2026-12-28:** la decisión visual cambió mediante NC-107. Los diseños antiguos de cámara top-down 3/4/tiles 16×16 que puedan aparecer en imágenes o descripciones de este documento son snapshots históricos y quedan supersedidos por VIS-002. La composición de interfaz y el estado de implementación se verifican por separado; consulta UX-001 y CURRENT_STATUS.
+
 ## 19. Correspondencia con referencias visuales externas — 2026-12-17
 
 Las tres capturas de Cubita Life aportadas por el propietario se utilizan como **referencia de composición y jerarquía**, no como especificación de reglas de juego ni como permiso para reutilizar su marca, código, textos, iconos, sprites, tipografías o assets. La identidad final debe ser NÉMESIS CUBA y obedecer `packages/design-system/`, `docs/design/DESIGN_SYSTEM.md` y VIS-001 para el arte del mundo.
@@ -532,7 +534,7 @@ Inspección documental de `main` en `9676288f503b60a70a5996f68f050aff404dbf2b` (
 - `HomeApp.tsx` ya presenta saludo, hora, energía, saciedad, cartera CUP, accesos rápidos y un resumen del mundo. Aún no representa la composición completa de la referencia: no se verificó el bloque de clima, misiones destacadas, «Para ti hoy», búsqueda global y cuadrícula completa con dock fijo.
 - `PhoneShell.tsx` ya tiene navegación y catálogo de apps, pero su configuración actual de navegación principal contiene siete entradas. Debe reconciliarse con el objetivo de hasta cinco accesos fijos y el resto del catálogo desplazable; no añadir un segundo dock paralelo.
 - `WorldApp.tsx` muestra una tarjeta de siesta dentro del contenido de la app. No se verificó el overlay sobre la escena con oscurecimiento, cuenta atrás y panel anclado descrito en §6.5.
-- Corregido en la rama de v0.1 (NC-101/NC-102): `HomeApp.tsx` y `WorldApp.tsx` ya no afirman que la siesta detiene el tiempo del personaje, y `packages/domain/src/life.ts` y `packages/game-store/src/life.ts` aplican el tiempo real continuo sin `timeOffsetMs`. La migración `0032` respalda la retirada. No se declara verificado en dispositivo real.
+- Integrado en `main` al corte 2026-12-28: NC-101/NC-102, `0032_continuous_world_clock.sql`, el dominio de vida y el store aplican reloj continuo y siesta como actividad; las columnas históricas se mantienen con valores normalizados y restricciones. La UI completa de esta especificación sigue `SPECIFIED / NOT VERIFIED` en validación visual/dispositivo, por lo que no debe confundirse el reloj backend verificado con el diseño fullscreen terminado.
 - La pantalla de entrada de §5.1 y docs 39 tiene estados técnicos especificados; esta inspección no aporta evidencia de una splash integrada con avatar, pasos visuales y consejo contextual ni de su validación en un navegador real.
 
-Por tanto, la interfaz de referencia queda **SPECIFIED / NOT VERIFIED**. La implementación requiere una entrega posterior que alinee dominio, persistencia, API, UI y pruebas con NC-101/NC-102; no basta con cambiar el texto o dibujar una cuenta atrás.
+Por tanto, la composición visual de referencia queda **SPECIFIED / NOT VERIFIED** hasta validación completa. NC-101/NC-102 ya están implementadas; los pendientes aquí corresponden a la UI/UX de la siesta y al alineamiento visual, no a la ausencia de la migración del reloj continuo.

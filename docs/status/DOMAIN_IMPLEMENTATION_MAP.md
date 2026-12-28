@@ -61,7 +61,7 @@
 
 - **En `main`:** el barrio Phaser, el movimiento, el descanso y el reloj continuo se consolidaron en #123 (`387e84ac`). El catálogo administrativo y los 16 territorios de origen existen en `packages/territory` y `tools/world-content`; la referencia nacional contiene 168 municipios.
 - **No en `main`:** geometría jugable de los 168 municipios, generación procedural de ciudades/barrios, interiores explorables completos, puertas bidireccionales y streaming de sectores. Están en #143, #117, #124–#130, #134, #135 y #155/#141.
-- **Fase 2:** #155 (`feat/neighborhood-interiors-phase2-main`, HEAD `e9b29856`) es la candidata restack sobre `main`; está abierta y `blocked`. #141 es la pila original sobre la rama de #122. **Ninguna está integrada.**
+- **Fase 2:** #155 (`feat/neighborhood-interiors-phase2-main`, HEAD `278900f8`) es la candidata restack sobre `main`; está abierta y `blocked`. #141 es la pila original sobre la rama de #122. **Ninguna está integrada.**
 - **Estado:** barrio base PARCIAL; geografía nacional PILOTO/NO EN MAIN; interiores PENDIENTE EN PR.
 
 ## 7. Economía

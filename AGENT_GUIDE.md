@@ -1,6 +1,6 @@
 # Guía obligatoria de ingeniería y desarrollo — NÉMESIS CUBA
 
-Esta guía define cómo deben trabajar los agentes en el producto NÉMESIS CUBA. **El modo de trabajo vigente es implementar, integrar y validar software real**, no limitarse a investigar, diseñar o redactar propuestas.
+Esta guía complementa `AGENTS.md`, que es la puerta de entrada canónica y tiene precedencia. Define cómo deben trabajar los agentes en NÉMESIS CUBA. **El modo de trabajo vigente es implementar, integrar y validar software real**, no limitarse a investigar, diseñar o redactar propuestas.
 
 Las instrucciones históricas que ordenaban detenerse en investigación/diseño, no escribir código o esperar una aprobación para comenzar la implementación quedan sustituidas por esta guía y por las decisiones posteriores del propietario. La investigación, el diseño y la documentación siguen siendo necesarios, pero son partes del ciclo de ingeniería, no sustitutos de la implementación.
 
@@ -31,7 +31,7 @@ No amplíes arbitrariamente el alcance: completa la fase asignada y sus dependen
 
 - Repositorio de desarrollo de NÉMESIS CUBA: **Lean031110/NEMESIS_Cuba**.
 - Repositorio NÉMESIS MCA: expediente histórico y referencia de origen. No publiques allí nuevas funcionalidades, backend, credenciales ni código de producción de NÉMESIS CUBA.
-- La visibilidad del repositorio debe comprobarse en GitHub al iniciar cada sesión. El corte documental del 2026-12-17 registra `Lean031110/NEMESIS_Cuba` como público, con `main` predeterminada. Trata todo commit, artefacto, log y bundle como información potencialmente pública.
+- La visibilidad del repositorio debe comprobarse en GitHub al iniciar cada sesión. En el corte documental 2026-12-28, `Lean031110/NEMESIS_Cuba` es público y `main` es la rama predeterminada; el HEAD de corte fue `5231271225940fcfb7a8d44c6303805a67d84cde`. Trata todo commit, artefacto, log y bundle como información potencialmente pública. Vuelve a comprobar el estado actual al iniciar cada tarea.
 - No incluyas secretos, tokens, contraseñas, URI reales, datos personales, información de producción ni archivos .env con credenciales.
 - Usa exclusivamente datos sintéticos en pruebas, capturas, demos y artefactos.
 - No conectes entornos de producción desde una PR, un laboratorio o una preview.
@@ -57,6 +57,7 @@ Fuentes generales especialmente importantes:
 - Documento 03: arquitectura técnica.
 - Documento 27: decisión Phaser 4 y benchmark de aceptación.
 - VIS-001: biblioteca visual compartida, perfiles costeros/interiores y categorías de fachada/interior de viviendas.
+- VIS-002: dirección vigente de pixel art 2D con proyección isométrica 2.5D; la proyección solo transforma el renderizado y conserva el grid lógico ortogonal.
 - Documento 42: checklist de preparación.
 - Documento 44: registro de parámetros y gates.
 - Documento 45: contrato de módulos e integración.
@@ -170,7 +171,7 @@ Los mocks y proveedores falsos solo se permiten en tests y demos aisladas. Nunca
 
 ### Mundo visual, estructuras y vivienda
 
-Antes de crear o modificar mapas, ciudades, edificios, instituciones, assets o viviendas, lee `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001) junto con 05, 14, 21, 24, 28 y 30.
+Antes de crear o modificar mapas, ciudades, edificios, instituciones, assets o viviendas, lee `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001) y `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002), junto con 05, 14, 21, 24, 28 y 30. No copies la cámara top-down 3/4 de informes antiguos ni traslades la proyección a coordenadas de dominio.
 
 Reglas que no se pueden reinterpretar:
 - El mismo arquetipo de estructura reutiliza el mismo prefab y assets en todas las provincias; Camagüey y La Habana no tienen versiones gráficas provinciales distintas del mismo banco.

@@ -1,4 +1,6 @@
 # 52 — Matriz de trazabilidad de requisitos (RTM)
+> **Reconciliación 2026-12-28:** REQ-E-007 y REQ-E-008 pasan a VERIFIED en `main@5231271` por la integración de `0032_continuous_world_clock.sql` y las pruebas de reloj/vida de los módulos indicados. No reutilizar los estados `IN_PROGRESS (rama v0.1; no en main)` de snapshots previos.
+
 
 **Estado:** VIGENTE y canónica para el inventario de requisitos.
 **Regla de gobierno:** ninguna historia se implementa sin un ID de requisito existente aquí (o añadido aquí primero). Cada fila se actualiza al cambiar su implementación o su prueba.
@@ -80,8 +82,8 @@
 | REQ-E-004 | Cliente envía solo intenciones; servidor valida identidad, permiso, propiedad, ubicación, estado y límites | todos | comandos | — | — | cliente manipulado, teleport, abuso | SPECIFIED |
 | REQ-E-005 | Fallback HTTP degradado cuando WS cae; sin confirmación de economía offline | apps/web | — | — | — | pérdida de WS simulada | SPECIFIED |
 | REQ-E-006 | Stress test multisesión con desconexiones simultáneas | infra | — | — | SERVER-001 (PENDING) | carga/soak | SPECIFIED |
-| REQ-E-007 | Reloj mundial continuo 1:1 sin pausa; cuenta el tiempo de desconexión, reinicio, mantenimiento y siesta | packages/game-store | `GET /worlds/:id/world-clock` | — | REST-001 (LOCKED, siesta 30 s) | `tools/game-core/run.mjs` (reloj y siesta), `packages/game-store/tests/clock.test.ts`, `db/migrations/0032_continuous_world_clock.sql`, `services/api/src/game.test.ts` | IMPLEMENTED en `main` (#114); VERIFIED en CI del SHA |
-| REQ-E-008 | Siesta como actividad de 30 s reales: no congela necesidades ni reloj y la recuperación se aplica una sola vez | packages/domain + packages/game-store | `POST /worlds/:id/players/me/rest`, `GET .../life` | jugador | REST-001, REST-003 | `packages/domain/src/life.test.ts`, `packages/game-store/tests/life.test.ts`, `tools/game-core/run.mjs`, `services/api/src/game.test.ts` | IMPLEMENTED en `main` (#114); VERIFIED en CI del SHA |
+| REQ-E-007 | Reloj mundial continuo 1:1 sin pausa; cuenta el tiempo de desconexión, reinicio, mantenimiento y siesta | packages/game-store | `GET /worlds/:id/world-clock` | — | REST-001 (LOCKED, siesta 30 s) | `tools/game-core/run.mjs`, `packages/game-store/tests/clock.test.ts`, `db/migrations/0032_continuous_world_clock.sql`; CI main Node22 + PG17/PG18 | VERIFIED (main@5231271) |
+| REQ-E-008 | Siesta como actividad de 30 s reales: no congela necesidades ni reloj y la recuperación se aplica una sola vez | packages/domain + packages/game-store | `POST /worlds/:id/players/me/rest`, `GET .../life` | jugador | REST-001, REST-003 | `packages/domain/src/life.test.ts`, `packages/game-store/tests/life.test.ts`, `tools/game-core/run.mjs`; migración 0032 y CI main | VERIFIED (main@5231271) |
 
 ## 7. Requisitos transversales de seguridad (SEC)
 

@@ -1,6 +1,6 @@
 # Gobernanza documental y fuentes oficiales — NÉMESIS CUBA
 
-**Estado:** CANÓNICO · vigente desde 2026-12-17; corte de estado actualizado el 2026-12-28.  
+**Estado:** CANÓNICO · actualizado 2026-12-28.  
 **Repositorio:** `Lean031110/NEMESIS_Cuba`.  
 **Ámbito:** precedencia documental, estados de verdad, mantenimiento y reconciliación de especificaciones.
 
@@ -18,6 +18,11 @@ El índice `docs/README.md` es la puerta de entrada y localizador; no duplica to
 | Auditorías de diseño/documentación | `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/35_INTEGRATED_DOCS_AUDIT_AND_RELEASE_GATES_2026-12-02.md` | Snapshots de 2026-12-02; no rigen precedencia ni estado operativo actual. |
 | Arquitectura técnica | `docs/03_TECHNICAL_ARCHITECTURE.md`, `docs/implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md` | Contratos de módulo y estado implementado en sus fuentes especializadas. |
 | Reloj, siesta, movimiento, proximidad y cámara | `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` | NC-101–NC-105; prevalece sobre contratos, código y ejemplos históricos incompatibles. |
+| Proyección y dirección de pixel art del mundo | `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002) | Sustituye la cámara top-down 3/4 de NC-028; la transformación se limita al renderer y no modifica coordenadas o contratos lógicos. |
+| HUD, fullscreen y centro de aplicaciones | `docs/ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md` | Especificación aprobada del resultado objetivo; no certifica implementación. |
+| Inteligencias propias sin LLM | `docs/architecture/AI_ARCHITECTURE.md` (AI-001) | Runtime del juego sin LLM; desarrollo con agentes externos no implica inferencia LLM en producción. |
+| Marca e identidad | `brand/BRAND.md` | Emblema oficial: palma centrada con sol detrás, sin letras ni monograma NC. El PNG de `main` es histórico; la sustitución está pendiente en #144. |
+| Herramientas MCP para OpenHands y assets | `docs/research/AI_AGENT_MCP_TOOLING_2026-12-27.md` | Herramientas de desarrollo opcionales, no dependencias del runtime; respetar licencia, coste, sandbox y autorización. |
 | Reglas de tiempo y scheduler | `docs/07_REAL_TIME_AND_SCHEDULING.md` | La especificación espacial/temporal detalla las decisiones NC-101/102. |
 | Vida, vivienda y familia | `docs/14_CHARACTER_LIFE_HOME_FAMILY.md` | Valores numéricos sujetos al registro 44. |
 | Movimiento y transporte | `docs/16_MOVEMENT_TRANSPORT_LOGISTICS.md` | `architecture/71_MOVEMENT_API_CONTRACT.md` describe el protocolo cardinal heredado en zona TEST_ONLY; NC-103 es el objetivo aprobado por destino. |
@@ -27,9 +32,6 @@ El índice `docs/README.md` es la puerta de entrada y localizador; no duplica to
 | Vivienda y energía | `docs/30_HOUSING_HOME_ENERGY_AND_POWER_GRID_2026-12-02.md` | Balance numérico según doc 44; assets de vivienda según VIS-001. |
 | Carga, conectividad y recuperación | `docs/ux/39_LOADING_CONNECTIVITY_AND_ERROR_FALLBACKS.md` | Estados reales del cliente, no secuencias cosméticas. |
 | Sistema de diseño UI | `docs/design/DESIGN_SYSTEM.md` y `packages/design-system/` | `AGENTS.md` contiene reglas obligatorias de aplicación. |
-| Proyección visual del mundo | `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002/NC-107) | Aprobada como dirección; no implementada. Solo renderizado; no altera reglas ni movimiento. |
-| Inteligencias del juego | `docs/architecture/AI_ARCHITECTURE.md` | AI-001 aprobada como arquitectura; implementación parcial. En `main` solo la base NPC. |
-| Marca e identidad | `brand/BRAND.md` | Emblema oficial: palma centrada con sol detrás, sin letras ni monograma NC. Archivo pendiente en #144. |
 | Interfaz, HUD, overlays y accesibilidad | `docs/ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md` | Toda composición de jugador debe usar el sistema de diseño compartido. |
 | Activos del mundo y vivienda | `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001) | Assets concretos requieren licencia y estado de aprobación. |
 | Parámetros y gates | `docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md` | Es la única fuente para valores operativos configurables. No promover hipótesis de laboratorio. |
@@ -50,7 +52,7 @@ Aplicar este orden, siempre respetando la distinción entre norma e implementaci
 6. Informes de auditoría, entregas, revisiones y documentos de apoyo.
 7. Prototipos, propuestas y snapshots históricos.
 
-La precedencia no autoriza a describir como implementada una decisión aprobada que aún no se ha integrado. Cuando la regla de producto y el código difieran, registrar ambos estados: **decisión aprobada / implementación heredada pendiente de migración**. No presentar el código antiguo como la regla futura ni afirmar que la nueva decisión ya funciona.
+La precedencia no autoriza a describir como implementada una decisión aprobada que aún no se ha integrado. Cuando la regla de producto y el código difieran, registrar ambos estados: **decisión aprobada / implementación pendiente**. Si la migración ya está integrada, no mantener el estado «pendiente» por copiar snapshots antiguos: comprobar migración, código y pruebas del SHA actual. No presentar el código antiguo como la regla futura ni afirmar que una decisión visual ya se ha desplegado.
 
 ## 3. Estados oficiales
 
@@ -96,16 +98,14 @@ No borrar evidencias de un fallo, revisión, migración o despliegue. Corregir u
 Corte de auditoría: **2026-12-28**.
 
 - Repositorio: `Lean031110/NEMESIS_Cuba`; visibilidad **pública**; rama predeterminada `main`.
-- HEAD de `main` inspeccionado: `5231271225940fcfb7a8d44c6303805a67d84cde`.
-- Migraciones SQL presentes en `main`: `0001`–`0032` (32 archivos SQL; secuencia contigua), incluidas `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`.
-- Workflows presentes: CI, E2E de navegador, laboratorios PG, P1/P2, economía, deploy Cloudflare y smoke de staging. Su mera presencia no acredita un resultado verde sobre cualquier SHA. En `main@5231271` hay 25 `check-runs`: 24 `success` y un fallo de despliegue de staging por el gate de derechos de assets.
-- Integradas en `main`: #110 (`30b87312`), #114 (`a5062de8`), #123 (`387e84ac`) y el squash de #122 (`52312712`). #97 (`d16260e`), #106 (`7332c8a`) y #108 (`a3e5bfd`) pertenecen a cortes anteriores.
-- **#155** (`feat/neighborhood-interiors-phase2-main`, HEAD `e9b29856`) sigue abierta y `blocked`; **#141** sigue abierta y apilada sobre la rama de #122. Ninguna está integrada. #122 sí está fusionada.
-- #143 (geografía), #118 (APK), #142 (IA nativa), #149 (assets procedurales), #138 (UX), #144 (arte/marca), #148 (MCP), #140 (IA docs) y el resto del inventario siguen abiertas. Véase [OPEN_PRS_AND_BRANCHES_2026-12-28](status/OPEN_PRS_AND_BRANCHES_2026-12-28.md).
-- NC-101/102 y NC-103/105 están **IMPLEMENTED en `main`** por #114 y #110, con `0032` y `0031`; NC-104 sigue parcial. No se declara verificación física en dispositivo.
-- VIS-002 está **aprobada como dirección visual y no implementada**. La cámara 3/4 de NC-028 es histórica. La proyección solo pertenece al renderizador.
+- HEAD base de `main` inspeccionado: `5231271225940fcfb7a8d44c6303805a67d84cde`.
+- Migraciones SQL presentes en `main`: `0001`–`0032`, secuencia contigua. `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql` están integradas; no son candidatas pendientes.
+- Checks de `main` consultados sobre ese SHA: CI Node 22, format/design/lint/types/tests/build, runtime PostgreSQL 17/18, P1/P2, economía PG17/18, Chromium headless en cinco viewports y CodeQL aparecen en PASS. El workflow de staging se detuvo en el gate de derechos: cinco paquetes requieren revisión/aprobación del titular (`owner-review-required`, `distributionReady=false`); no llegó a compilar, desplegar ni ejecutar smoke. Por tanto, no se afirma staging ni producción desplegados.
+- PR #122 se integró el 2026-12-28. PR #123 también está integrada. La fase 2 de interiores continúa fuera de `main`: #155 es la candidata restack y #141 conserva la rama original. No cerrar, rebasear ni fusionar esas ramas desde una reconciliación documental.
+- Siguen abiertas, entre otras, las PR funcionales de geografía nacional (#143 y familia), Android/APK (#118), IA nativa (#142), assets procedurales (#149), scheduler/movimiento y varias escenas. PR documentales #138 (UX), #140 (AI-001), #144 (VIS-002/identidad) y #148 (herramientas MCP) son fuentes de documentación; este proceso incorpora solo Markdown seleccionado y deja intactas las PR de origen. El inventario completo y sus estados se registra en el informe de reconciliación.
+- NC-101/NC-102 están implementadas mediante 0032; NC-103/NC-105 están integradas mediante #110/0031. NC-104 requiere evidencia separada de su alcance de proximidad; la fase 2 de interiores sigue en #155/#141. NC-107 aprueba VIS-002 (proyección isométrica 2.5D) solo en renderizado; la migración de escenas no se da por hecha.
 
-La auditoría de documentación contó **440 archivos Markdown versionados**: 395 bajo `docs/`, de los cuales 196 están activos y 199 son copias de `docs/archive/`; 45 quedan fuera de `docs/` (guías raíz, marca, base de datos y herramientas). El recuento describe el inventario, no la cobertura leída. La auditoría del 2026-12-28 inspeccionó íntegramente 27 documentos y rastreó los 196 activos por búsqueda dirigida; no se declara lectura línea por línea de todo el corpus.
+El árbol de esta rama contiene 448 archivos Markdown: 403 bajo `docs/`, de los cuales 204 están activos y 199 archivados; 45 quedan fuera de `docs/`. En el SHA base `5231271` eran 440/395/196/199. El conteo es inventario de archivos, no certificación de que cada documento activo haya recibido una edición. La cobertura concreta y las limitaciones constan en el informe final.
 
 ## 7. Reglas para agentes y colaboradores
 
@@ -116,9 +116,6 @@ La auditoría de documentación contó **440 archivos Markdown versionados**: 39
 - No hacer merge directo ni trabajar en `main` salvo autorización explícita del propietario. Una autorización de documentación no autoriza merges de código ni despliegues.
 - No reescribir snapshots históricos para adaptarlos a hechos posteriores.
 - En cada entrega documental, verificar enlaces relativos, duplicados de secciones, fechas, SHA, estados y diff completo. Si no se ejecuta un verificador, declarar NOT TESTED.
-- No reescribir snapshots para ocultar que una capacidad cambió de estado: actualizar el documento vigente y dejar el snapshot con su fecha.
-- No presentar una propuesta (AI-001, UX-001, VIS-002) como implementación. Diferenciar decisión, especificación, código y prueba.
-- No declarar `approved` un asset por aceptación visual: la aprobación de derechos exige `licenseStatus=rights-cleared`, `distributionReady=true` y evidencia del titular.
 
 ## 8. Mantenimiento y salida esperada
 

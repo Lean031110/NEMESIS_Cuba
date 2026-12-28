@@ -1,17 +1,6 @@
 # Instrucciones obligatorias para agentes — NÉMESIS CUBA
 
-Este archivo es la **puerta canónica** para cualquier agente. Orden de precedencia:
-
-1. `AGENTS.md` (este archivo): reglas obligatorias y límites.
-2. `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`: precedencia documental y estados.
-3. `docs/status/CURRENT_STATUS.md` y `docs/status/DOMAIN_IMPLEMENTATION_MAP.md`: qué existe en `main`, qué es parcial y qué sigue en PR.
-4. `docs/DECISION_LOG.md` y la fuente canónica del dominio.
-5. `AGENT_GUIDE.md`: guía de ingeniería que desarrolla estas reglas; no puede contradecirlas.
-6. `MASTER_PROMPT.md`: referencia operativa histórica; no es una autoridad paralela.
-
-Si `AGENT_GUIDE.md` o `MASTER_PROMPT.md` contradicen `AGENTS.md` o una decisión posterior del propietario, prevalece `AGENTS.md`/la decisión posterior. No mantengas dos prompts maestros compitiendo: corrige la referencia o marca el texto como histórico.
-
-**Corte de referencia:** `main@5231271225940fcfb7a8d44c6303805a67d84cde` (2026-12-28), migraciones `0001–0032`. El CI de ese SHA tiene 25 checks: 24 en verde y un fallo de despliegue de staging por el gate de derechos de assets. No declares integrada una PR abierta ni implementada una capacidad sin evidencia en `main`.
+`AGENTS.md` es la puerta de entrada y la autoridad canónica de instrucciones del repositorio. Lee después `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`, `docs/status/CURRENT_STATUS.md` y `docs/README.md`; `AGENT_GUIDE.md` desarrolla el método de ingeniería y no puede contradecir este archivo ni las decisiones vigentes. `CLAUDE.md` es solo un redirect a este documento, no una fuente duplicada. Si encuentras conflicto, prevalecen la decisión más reciente del propietario registrada en `docs/DECISION_LOG.md`, la fuente canónica del dominio y el estado demostrado por código/pruebas de `main`.
 
 ## Sistema de diseño: autoridad única
 
@@ -30,7 +19,7 @@ La única fuente de verdad visual del producto es `packages/design-system/`:
 4. Todos los colores, tamaños, radios, sombras, tipografías y espacios de UI deben venir de variables de `tokens.css`. Prohibidos los valores visuales arbitrarios en CSS, atributos `style` y estilos inline.
 5. No crees variantes visuales locales para una misma función. Si un componente no cubre un caso real, extiende el componente compartido de forma compatible y documenta el cambio.
 6. No inventes estilos por página, agente, provincia, municipio, dispositivo o módulo. Las diferencias funcionales se expresan con composición, variantes semánticas aprobadas y datos; no con diseños independientes.
-7. La identidad visual del mundo (sprites, tiles, fachadas y prefabs) se rige por VIS-001 y, para la proyección, por VIS-002 (`docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`): pixel art 2D isométrico 2.5D, rombo 2:1, referencia 32×16. VIS-002 está **aprobada como dirección visual, no implementada**: la proyección pertenece solo al renderizador y no altera coordenadas lógicas, pathfinding, colisiones, contratos ni movimiento autoritativo. No mezcles tokens de UI con colores internos de assets o renderizado del mundo.
+7. La composición de prefabs, fachadas, viviendas y activos compartidos se rige por VIS-001 (`docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md`); la proyección y producción de pixel art del mundo se rige por VIS-002 (`docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`). No mezcles tokens de UI con paletas internas del renderer. VIS-002 reemplaza la cámara 3/4 histórica, pero no cambia coordenadas lógicas, pathfinding, colisiones ni movimiento autoritativo.
 8. No cambies la paleta ni los tokens sin actualizar la documentación, pruebas y todas las superficies consumidoras.
 9. No elimines ni debilites el control automático de consistencia visual para hacer pasar una PR.
 10. Ejecuta `npm run design:check` antes de entregar cualquier cambio de interfaz. CI lo ejecuta obligatoriamente.
@@ -48,13 +37,6 @@ No desarrolles páginas nuevas hasta comprobar que los componentes y patrones co
 - El emblema oficial aprobado es una **palma centrada con el sol detrás, sin letras ni monograma NC**. No lo sustituyas por otro concepto.
 - El PNG `brand/logos/nemesis-cuba-logo-800.png` de `main` es histórico y no representa la marca aprobada; su sustitución está pendiente en la PR #144. No copies binarios nuevos sin procedencia y licencia.
 - Variantes y propuestas son conceptos, no marca oficial. No crees logotipos por provincia, módulo, evento o agente.
-
-## Estado, PR y ramas
-
-- `main` es la única verdad de implementación. Las PR abiertas no son `main`.
-- No integres, cierres, rebases, renombres ni borres PR o ramas ajenas sin autorización explícita y limitada.
-- #155 es la candidata funcional de Fase 2 sobre `main`, pero está abierta y `blocked`; #141 sigue apilada sobre la rama de #122. Ninguna está integrada. #122 sí se integró como squash `52312712`.
-- Geografía nacional jugable, APK Android, IA nativa completa, assets con derechos aprobados y staging operativo **no están listos**. Consulta el mapa por dominio antes de afirmar lo contrario.
 
 ## Comandos de referencia
 
@@ -77,7 +59,6 @@ Los laboratorios usan PostgreSQL 17 embebido. Si falla `libpq.so.5`:
 
 ```bash
 LD_LIBRARY_PATH=$PWD/tools/runtime-hardening-pg17/node_modules/@embedded-postgres/linux-x64/native/lib npm run test:e2e
-npm run docs:check
 ```
 
 El E2E sirve `apps/web/dist`, así que hay que ejecutar `npm run build -w @nemesis/web`

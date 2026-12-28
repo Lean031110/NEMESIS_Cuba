@@ -12,20 +12,20 @@
 
 1. Inventario del árbol con `git ls-tree -r --name-only 5231271`.
 2. Lectura completa de los documentos de gobierno, estado, decisiones, índice, arquitectura, marca, migraciones y contratos de estado.
-3. Búsqueda dirigida en los 196 documentos activos de `docs/` para SHAs caducados, recuentos, «pausa», «3/4», migraciones `0031`/`0032`, PR integradas y afirmaciones de despliegue.
+3. Búsqueda dirigida en los 196 documentos activos de `docs/` del SHA base para SHAs caducados, recuentos, «pausa», «3/4», migraciones `0031`/`0032`, PR integradas y afirmaciones de despliegue.
 4. Contraste con código, migraciones, pruebas, `package.json`, workflows y GitHub Actions del SHA base.
 5. Consulta de PR abiertas y de sus `check-runs` mediante la API de GitHub.
 6. Ejecución local de los verificadores documentales y de formato disponibles (véase §7).
 
-**Cobertura declarada:** se inspeccionaron íntegramente 27 documentos y se rastrearon por búsqueda dirigida los 196 documentos activos. **No se leyó línea por línea la totalidad de los 196 documentos ni las 199 copias de `docs/archive/`.** Las zonas no inspeccionadas se enumeran en §9. No se declara cobertura total del corpus.
+**Cobertura declarada:** se inspeccionaron íntegramente 27 documentos del SHA base y se rastrearon por búsqueda dirigida sus 196 documentos activos. La rama añade 8 Markdown (448 totales, 403 bajo `docs/`, 204 activos, 199 archivados). **No se leyó línea por línea la totalidad de los 196 documentos base ni las 199 copias de `docs/archive/`.** Las zonas no inspeccionadas se enumeran en §9. No se declara cobertura total del corpus.
 
 ### 1.1 Inventario calculado en el SHA base
 
 | Métrica | Valor | Comando |
 |---|---:|---|
 | Entradas versionadas en el árbol | 1 466 | `git ls-tree -r --name-only 5231271 \| wc -l` |
-| Archivos Markdown versionados (todo el repo) | 440 | `git ls-tree -r --name-only 5231271 \| grep -c '\.md$'` |
-| Markdown bajo `docs/` | 395 | `git ls-tree -r --name-only 5231271 docs \| grep -c '\.md$'` |
+| Archivos Markdown versionados en el SHA base | 440 | `git ls-tree -r --name-only 5231271 \| grep -c '\.md$'` |
+| Markdown bajo `docs/` en el SHA base | 395 | `git ls-tree -r --name-only 5231271 docs \| grep -c '\.md$'` |
 | Documentos activos (`docs/` sin `archive/`) | 196 | ídem, excluyendo `docs/archive/` |
 | Copias históricas en `docs/archive/` | 199 | ídem |
 | Markdown fuera de `docs/` | 45 | guías raíz, marca, base de datos y herramientas |
@@ -44,7 +44,7 @@ Los recuentos anteriores sustituyen a `424 / 225 / 199` y a `0001–0030`/`0001�
 | C-05 | La PR #122 se describía como Draft y no fusionada; CURRENT_STATUS §9 la trataba como rama. | #122 está `closed` y `merged=true`; squash `52312712` es el HEAD de `main`. | Se registra la integración de la base de assets V0.1 en `main`. Los 12 recursos siguen `draft`/`owner-review-required`/`distributionReady=false`. |
 | C-06 | La PR #123 no aparecía en el estado vigente. | `387e84ac` («consolida el barrio Phaser, movimiento, descanso y reloj continuo (#123)») está en `main`. | Añadida al historial integrado y al mapa por dominio. |
 | C-07 | La PR #114 se describía como «VERIFIED, no integrada». | `a5062de8` («reloj continuo y conectividad con cartera honesta (#114)») está en `main`. | Estado corregido: integrada; su verificación histórica se conserva como evidencia de su SHA. |
-| C-08 | Recuentos documentales `424/225/199`. | §1.1: 440 Markdown totales, 395 bajo `docs/`, 196 activos, 199 de archivo. | Recuentos recalculados y nota de que el inventario no equivale a cobertura leída. |
+| C-08 | Recuentos documentales `424/225/199`. | §1.1: 440 Markdown en el SHA base (448 en la rama), 395 bajo `docs/` (403 en la rama), 196 activos base (204 en la rama), 199 de archivo. | Recuentos recalculados y nota de que el inventario no equivale a cobertura leída. |
 | C-09 | `db/migrations/README.md` exigía `BEGIN;`/`COMMIT;` en cada archivo. | `packages/runtime/src/migrations.ts` rechaza control transaccional; las migraciones solo lo mencionan en comentarios. | Convención corregida: la transacción la controla `runMigrations()`; nunca incluir `BEGIN/COMMIT`. |
 | C-10 | `SERVICE_CATALOG.md` decía que el esquema conserva pausa y que la migración NC-101/102 estaba pendiente. | `0032` aplicada; restricciones `game_world_clock_never_paused` y `game_character_life_no_time_offset`. | Corregido a estado implementado en `main`; columnas históricas conservadas a cero. |
 | C-11 | `SYSTEM_ARCHITECTURE.md` decía que la migración de reloj «no está en main». | `0032` en `main`. | Corregido y enlazado a la migración. |
@@ -154,9 +154,10 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 
 ### 7.2 PR #155 (candidata funcional, no integrada)
 
-- Abierta, base `main`, HEAD `e9b298564f9496ff8c71f135db25bbf999b4d94e`, `mergeable_state=blocked`.
-- En la captura del 2026-12-28: CI Node 22, CodeQL, migraciones PG17/PG18, P1 PG17, P2 PG17/PG18 y varios laboratorios en `success`; `P1 · PostgreSQL 18` falló por `Request blocked` del registry de Docker (job `162061852475`), sin llegar a ejecutar pruebas; economía PG17/PG18 y Chromium seguían `in_progress`. Un rerun posterior volvió a poner P1 PG18 en `in_progress`.
-- Clasificación: **bloqueo de infraestructura/registry externo**, no regresión de producto. No se integra, modifica ni rebasa en esta misión.
+- Abierta, base `main`, HEAD actual `278900f88fe330ced855242621c42aba02114534`, `mergeable_state=blocked`.
+- Última consulta (2026-12-28, tras el push del propietario): 18 `check-runs`; 14 `success`, 3 `in_progress`, 1 `skipped`; ninguno en `failure`. La PR sigue `blocked` por checks pendientes o reglas de protección.
+- Snapshot anterior, HEAD `e9b298564f9496ff8c71f135db25bbf999b4d94e`: `P1 · PostgreSQL 18` falló por `Request blocked` del registry de Docker (job `162061852475`), sin ejecutar pruebas. Se conserva como evidencia de un bloqueo de infraestructura/registry externo, no de una regresión de producto.
+- Clasificación vigente: **candidata funcional pendiente, no integrada**. No se modifica, rebasa ni cierra en esta misión.
 
 ## 8. Decisiones vigentes reconciliadas
 
@@ -170,7 +171,7 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 
 ## 9. Zonas no inspeccionadas y limitaciones
 
-1. **Lectura íntegra de los 196 documentos activos:** no realizada. Se rastrearon por búsqueda dirigida; los documentos no listados en §4 pueden conservar referencias históricas legítimas o contradicciones menores no detectadas.
+1. **Lectura íntegra de los 196 documentos activos del SHA base:** no realizada. Se rastrearon por búsqueda dirigida; los documentos no listados en §4 pueden conservar referencias históricas legítimas o contradicciones menores no detectadas.
 2. **`docs/archive/` (199 archivos):** no se reescribe ni se audita línea por línea; es archivo histórico no normativo.
 3. **Código de producto:** no se revisó cada módulo; el contraste se limitó a rutas, migraciones, pruebas y manifiestos relevantes para las afirmaciones documentales.
 4. **Dispositivo físico:** no hay prueba en teléfono real ni medición de FPS; las afirmaciones de rendimiento siguen siendo locales/CI.

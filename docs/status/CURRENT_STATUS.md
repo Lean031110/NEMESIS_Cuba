@@ -1,70 +1,54 @@
 # Estado actual de NÉMESIS CUBA
 
-**Corte vigente: 2026-12-28.** Base verificada: `main@5231271225940fcfb7a8d44c6303805a67d84cde`.
-**Migraciones en `main`:** `0001`–`0032` (32 archivos SQL).
-**Estado de las ramas:** se indica por separado; una PR abierta no es `main`. Inventario completo en [OPEN_PRS_AND_BRANCHES_2026-12-28](OPEN_PRS_AND_BRANCHES_2026-12-28.md).
-**Mapa por dominio:** [DOMAIN_IMPLEMENTATION_MAP](DOMAIN_IMPLEMENTATION_MAP.md). **Auditoría:** [DOCUMENTATION_AUDIT_AND_RECONCILIATION_2026-12-28](../audit/DOCUMENTATION_AUDIT_AND_RECONCILIATION_2026-12-28.md).
+## Estado operativo vigente — corte 2026-12-28
 
-## 1. Integrado en `main` al corte
+**Base comprobada:** `main@5231271225940fcfb7a8d44c6303805a67d84cde`.  
+**Repositorio:** `Lean031110/NEMESIS_Cuba`, público; rama predeterminada `main`.  
+**Migraciones:** `db/migrations/0001`–`0032`, secuencia completa en el árbol de `main`.
 
-| Entrega | Commit | Qué aporta | Estado |
-|---|---|---|---|
-| #110 | `30b87312` | Movimiento por destino (NC-103), cámara/zoom (NC-105), `0031`, AUD-01–AUD-08 | IMPLEMENTED · CI en verde |
-| #114 | `a5062de8` | Reloj continuo y siesta como actividad (NC-101/102), `0032`, conectividad con cartera honesta | IMPLEMENTED · CI en verde |
-| #123 | `387e84ac` | Barrio Phaser, movimiento, descanso y reloj continuo consolidados | IMPLEMENTED · CI en verde |
-| #122 | `52312712` | Base de assets 2D V0.1, galería QA y pipeline de licencias | IMPLEMENTED; **recursos no aprobados** |
+### Resumen de integración
 
-El árbol contiene, además, identidad y sesiones, portal público, contenido editorial, administración con MFA/CSRF, teléfono, social, chat, notificaciones, NPC determinista, misiones, eventos, economía/ledger y economía nacional viva. No contiene el mundo nacional jugable de los 168 municipios, el APK, la IA nativa completa ni un staging operativo.
+- **PR #122:** integrada el 2026-12-28. No describirla como abierta ni pendiente.
+- **PR #123:** integrada el 2026-12-23. Su vertical slice de barrio no equivale a un mundo nacional completo.
+- **PR #110:** integrada; el movimiento por destino y cámara/zoom descritos allí ya forman parte de `main`. `0031_player_destination_route.sql` está integrada.
+- **Reloj continuo:** NC-101/NC-102 integradas mediante `0032_continuous_world_clock.sql`. La hora del mundo nunca se pausa; la siesta de 30 segundos afecta al personaje, no congela ni compensa el reloj global.
+- **Fase 2 de interiores:** sigue fuera de `main`. #155 es el candidato restack basado en `main`, HEAD `278900f88fe330ced855242621c42aba02114534`; permanece abierto y GitHub lo marca `blocked`, con 14 checks success, 3 in progress y 1 skipped en la última consulta. #141 permanece abierta en su rama original, apilada sobre la rama de #122; no se ha integrado. No modificar estas PR como parte de la reconciliación documental.
 
-## 2. CI del SHA `5231271`
+### Estado de los dominios
 
-- **25 `check-runs`:** 24 `success`.
-- `success`: Node 22 (formato, diseño, lint, tipos, pruebas y build), laboratorios PG17/PG18, P1/P2 PG17/PG18, economía PG17/PG18, migraciones `0001→0030` (nombre del job; el árbol llega a `0032`), Chromium headless 5 viewports, CodeQL, escaneo de secretos y contenedor/Compose.
-- **Único `failure`:** «Esperar checks, desplegar y hacer smoke» (run `52381007955`). El gate de distribución bloqueó los packs `buildings-community-v002`, `characters-citizens-v002`, `props-urban-v002`, `terrain-caribbean-v002` y `vehicles-cuban-v001` por `owner-review-required` y `distributionReady=false`. **No se compiló, desplegó ni ejecutó smoke.**
-- Clasificación: **distribución externa bloqueada por aprobación de derechos del titular**, no regresión de producto ni staging operativo.
+| Dominio | Estado comprobado al corte | Lo que no debe afirmarse |
+|---|---|---|
+| Reloj mundial y siesta (NC-101/102) | **IMPLEMENTED + VERIFIED en main**; migración 0032 y pruebas de reloj/vida en CI y laboratorios PostgreSQL | No describir pausa global ni offset de siesta como comportamiento actual |
+| Movimiento por destino (NC-103) | **IMPLEMENTED en main**; ruta autoritativa persistida por migración 0031; lectura/avance/serialización con evidencias de #110 | El renderer no es autoridad de posición; el movimiento no depende de coordenadas de pantalla |
+| Interacciones por proximidad (NC-104) | **PARCIAL / requiere evidencia por tipo de interacción**; las acciones siempre deben revalidarse en servidor | No declarar toda interacción de interiores/objetos finalizada |
+| Cámara y zoom (NC-105) | Seguimiento, modo libre, arrastre, rueda/pellizco y límites integrados con #110 | La cámara no cambia las reglas ni la cuadrícula lógica |
+| Arte isométrico (NC-107 / VIS-002) | **SPECIFIED y aprobado**: pixel art 2D, proyección 2.5D, rombo 2:1 y referencia 32×16; definición en `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` | No afirmar que todas las escenas/assets de main ya migraron; los documentos 3/4 son históricos |
+| Mundo fullscreen, HUD y teléfono (UX-001) | **SPECIFIED**; UX-001 expresa el objetivo y está incorporado en docs; el shell actual se debe contrastar con el código | No declarar construida la composición fullscreen completa ni que todas las apps del teléfono funcionen |
+| Inteligencias nativas sin LLM (AI-001) | **SPECIFIED; implementación parcial por subsistemas**. Hay comportamiento NPC/economía determinista en main; conversación NPC contextual y otras capacidades siguen pendientes | No declarar IA autónoma nacional completa ni confundir agentes de desarrollo externos con inferencia LLM del runtime |
+| Geografía nacional | Catálogos/verticales parciales y trabajo ampliado fuera de main; PR #143 sigue abierta/dirty en la consulta | No declarar 168 municipios como mundo jugable conectado ni viajes nacionales completos |
+| Android/APK | PR #118 y trabajo de empaquetado siguen fuera de main | No afirmar que exista APK final publicada y validada |
+| Herramientas MCP de assets/mapas | Investigación documental incorporada; PR #148 permanece como origen abierto | Son herramientas opcionales de desarrollo, no dependencias ni autoridad del juego |
+| Assets y publicación | La biblioteca/galería base de #122 está integrada; los packs sujetos a derechos no están aprobados para distribución | No marcar assets como autorizados por ser generados, gratuitos o técnicamente integrados |
 
-## 3. Estado por decisión
+### CI y publicación
 
-| Decisión | Estado en `main` | Evidencia | Límite |
-|---|---|---|---|
-| NC-101/NC-102: reloj continuo; siesta como actividad | **IMPLEMENTED** | `0032_continuous_world_clock.sql`; `services/api/src/game.test.ts` exige `404` en pausa/reanudación; `FRONTEND_CONTRACT.md` | Prueba física en dispositivo pendiente |
-| NC-103: movimiento por destino | **IMPLEMENTED** | `0031_player_destination_route.sql`; `services/api/src/movement.ts`; #110; AUD-01–AUD-08 | Prueba física y rendimiento pendientes |
-| NC-104: interacción por proximidad completa | **PARCIAL** | Acciones contextuales y revalidación existen; falta cobertura completa | No declarar cerrada |
-| NC-105: cámara con seguimiento, arrastre y zoom | **IMPLEMENTED** | #110; pruebas de cámara/gestos | Prueba física pendiente |
-| VIS-001: prefabs compartidos y viviendas | **PARCIAL** | `packages/domain`, `packages/territory`; faltan las cinco fachadas finales | Arte no aprobado |
-| VIS-002: proyección isométrica 2.5D | **APROBADO NO IMPLEMENTADO** | `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`; #144 | La escena no está migrada |
-| UX-001: mundo full-screen, HUD y centro de apps | **SPECIFIED** | `docs/ux/UX-001…`; #138 | Sin implementación |
-| AI-001: inteligencias deterministas sin LLM | **APROBADA · SPECIFIED · PARCIAL** | `docs/architecture/AI_ARCHITECTURE.md`; #140/#142 | Solo base NPC en `main` |
+Sobre el SHA de `main` indicado arriba, la consulta de check-runs devolvió **25 checks: 24 success y 1 failure**. Las verificaciones de Node 22 (format/design/lint/types/tests/build), PostgreSQL 17/18, P1/P2, economía, Chromium headless de cinco viewports y CodeQL aparecen aprobadas en ese corte.
 
-## 4. Pendiente en PR o rama (no integrado)
+El único fallo corresponde al workflow de staging, job [Gate de derechos de assets](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/52381007955/job/162021340232). El gate detuvo correctamente la publicación porque los paquetes `buildings-community-v002`, `characters-citizens-v002`, `props-urban-v002`, `terrain-caribbean-v002` y `vehicles-cuban-v001` siguen en `owner-review-required` y `distributionReady=false`. No se llegó a compilar, desplegar ni ejecutar smoke. **Staging y producción no se consideran desplegados por este resultado.**
 
-- **Fase 2/interiores:** #155 (`feat/neighborhood-interiors-phase2-main`, HEAD `e9b29856`) abierta y `blocked`; #141 apilada sobre la rama de #122. Ninguna integrada.
-- **Geografía nacional jugable:** #143, #117, #124–#130, #134, #135. En `main` solo existe el catálogo/referencia y los 16 territorios de origen.
-- **APK Android:** #118. No existe `android/` en `main`.
-- **IA nativa completa:** #142. No hay sistema conversacional ni las 12 inteligencias.
-- **Assets procedurales:** #149. Los 12 recursos del manifiesto siguen `draft`/`owner-review-required`.
-- **Economía/scheduler:** #4, #65, #74, #92, #93, #95, #96, #98, #100, #101, #102, #105, #107, #113, #115, #131, #132, #133, #139. Ninguna sustituye la economía integrada.
+### PR y ramas que permanecen fuera de main
 
-## 5. Assets y distribución
+En la consulta del 2026-12-28 había 73 PR abiertas. Entre las que deben seguir separadas están: #155/#141 (fase 2 de interiores), #143 (geografía nacional), #144 (dirección de arte/identidad), #148 (herramientas MCP), #138 (UX fullscreen), #140 (documentación AI-001), #142 (implementación IA nativa), #118 (Android/APK), #149 (assets procedurales), #131 (scheduler), #132 (cola de movimiento), #154 (build/dependencias) y las demás PR de geografía (#117, #124–#130, #134 y relacionadas). Verifica siempre el inventario, HEAD y checks en GitHub antes de citar un estado posterior; esta lista no sustituye la consulta en vivo.
 
-`tools/assets-gallery/manifest.json`: 12 recursos, todos `status=draft`, `licenseStatus=owner-review-required`, `distributionReady=false`.
-`tools/world-content/content/assets/registry.json`: 32 entradas en el mismo estado (incluye placeholders sin archivo).
-La aceptación visual del titular está registrada en `owner-approvals.json`, pero **no** equivale a derechos aprobados ni a `approved`. El gate de distribución sigue bloqueando el despliegue.
+### Invariantes vigentes
 
-## 6. Verificación y límites
+- CUP ficticio es la moneda principal; NEM/diamantes tienen usos restringidos.
+- CADECA convierte NEM → CUP-R de forma unidireccional; no convierte NEM → CUP. CUP-R y CUP son saldos distintos.
+- Username y email son requeridos; nombre completo y teléfono se mantienen privados/minimizados. Username público e ID ficticio in-game son conceptos distintos.
+- La transformación isométrica vive en renderizado. X/Y lógico, rutas, colisiones, pathfinding, proximidad y estado del jugador siguen siendo contratos del dominio/servidor.
+- Los assets conservan procedencia/licencia y requieren aprobación del titular para distribución; los gates no se omiten.
 
-- El CI del SHA se consultó en GitHub; no se extrapolan resultados de otros SHA.
-- No se declara despliegue productivo ni aplicación de migraciones fuera de CI/laboratorios.
-- No se declara verificación física en dispositivo táctil ni medición de FPS.
-- Los informes fechados de staging, CI, navegador y PostgreSQL conservan su SHA y fecha originales; son `HISTORICAL_SNAPSHOT`.
-
----
-
-## Cortes anteriores (histórico, no vigente)
-
-> El bloque siguiente se conserva como historia. No describe `main@5231271`; se mantiene para trazabilidad de los cortes del 2026-12-12, 2026-12-17 y 2026-12-22.
-
-# Estado actual de NÉMESIS CUBA
+> **Historial:** las secciones posteriores que conservan cortes 2026-12-22, 2026-12-18, 2026-12-17 y anteriores son `HISTORICAL_SNAPSHOT`. Sus SHA, estados de PR, números de migraciones y resultados siguen siendo válidos únicamente para las fechas/SHAs que indican. No sustituyen este bloque vigente.
 
 <!-- coderabbit-ai-generated:v1 -->
 
