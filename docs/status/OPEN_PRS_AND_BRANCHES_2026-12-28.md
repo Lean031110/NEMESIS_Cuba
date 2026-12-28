@@ -9,7 +9,7 @@
 
 | PR | Rama | HEAD | Base | Estado | Qué es | Decisión de esta auditoría |
 |---|---|---|---|---|---|---|
-| [#155](https://github.com/Lean031110/NEMESIS_Cuba/pull/155) | `feat/neighborhood-interiors-phase2-main` | `278900f88fe330ced855242621c42aba02114534` | `main` | Abierta · `blocked` | Fase 2 rebasada sobre `main` + corrección de la carrera de destino | **No integrar.** Candidata funcional pendiente. Última consulta para HEAD `278900f8`: 16 checks `success`, 1 `failure` (`Chromium headless · 5 viewports`) y 1 `skipped`; GitHub sigue `blocked`. El fallo PG18 por registry Docker pertenece al HEAD anterior `e9b29856`, no a este. |
+| [#155](https://github.com/Lean031110/NEMESIS_Cuba/pull/155) | `feat/neighborhood-interiors-phase2-main` | `278900f88fe330ced855242621c42aba02114534` | `main` | Abierta · `blocked` | Fase 2 rebasada sobre `main` + corrección de la carrera de destino | **No integrar.** Candidata funcional pendiente. Última consulta para HEAD `278900f8`: 16 checks `success`, 1 `failure` (`Chromium headless · 5 viewports`) y 1 `skipped`; GitHub sigue `blocked`. El log del E2E falla en la aserción final del escenario `lugar-caminata (d)`: tras varios pasos `d` con HTTP 200 y secuencias 3–6, no observa una petición nueva en el último keypress; el HUD posterior muestra posición del servidor `(3935, 5582)`, dirección `east`, secuencia 7. La causa raíz no está establecida. El fallo Docker/PG18 pertenece al HEAD anterior `e9b29856`, no a este. |
 | [#141](https://github.com/Lean031110/NEMESIS_Cuba/pull/141) | `feat/neighborhood-interiors-phase2` | `bd9ecad96b38497304e96ffe86ea59d25d814768` | `feat/assets-gallery-generated-foundation` | Abierta · `clean` | Fase 2 apilada sobre la rama de #122 | **No integrar.** Queda como pila histórica; #155 es la candidata restack. |
 | [#122](https://github.com/Lean031110/NEMESIS_Cuba/pull/122) | `feat/assets-gallery-generated-foundation` | `e1087d66d3c536d04ac6de059da3ec74b73ba0b5` | `main` | **Cerrada y fusionada** | Base de assets 2D V0.1 | Integrada como squash `52312712`. No está abierta. |
 | [#143](https://github.com/Lean031110/NEMESIS_Cuba/pull/143) | `feat/national-geography-complete` | `92bd794a633629c302afde05f84b0d76a13b02e3` | `main` | Abierta · `dirty` | Geografía nacional jugable de 168 municipios | **No integrar.** Conflictos; fuera de `main`. |
@@ -135,7 +135,7 @@
 
 ## 6. Reglas de lectura
 
-1. `mergeable_state=blocked` en #155 no significa que el código sea incorrecto; GitHub lo marca por checks pendientes o reglas de protección. En la captura, el único fallo de CI era de infraestructura (registry Docker) y había pruebas en curso.
+1. `mergeable_state=blocked` en #155 es consecuencia de checks no superados. En el HEAD `278900f8`, el fallo actual es el E2E Chromium del escenario `lugar-caminata (d)`; el log muestra movimientos previos aceptados por el servidor y una aserción final sin nueva petición observada. La causa raíz queda sin diagnosticar. El error de Docker registry afectó a un HEAD anterior `e9b29856` y no explica el fallo actual.
 2. Una PR `Draft` no es una decisión aprobada ni código integrado.
 3. Una PR con `mergeable_state=dirty` tiene conflictos con su base; no se rebasa en esta misión.
 4. `main` no contiene ninguna de estas ramas salvo el squash de #122 (`52312712`).
