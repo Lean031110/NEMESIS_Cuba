@@ -172,7 +172,7 @@ class MainActivityTest {
      */
     private class ProbeServer : Closeable {
         private val socket = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
-        private val executor = Executors.newSingleThreadExecutor()
+        private val executor = Executors.newCachedThreadPool()
         private val running = AtomicBoolean(true)
 
         val baseUrl: String
@@ -181,16 +181,26 @@ class MainActivityTest {
         init {
             executor.execute {
                 while (running.get()) {
-                    try {
-                        socket.accept().use(::respond)
+                    val client = try {
+                        socket.accept()
                     } catch (_: Exception) {
-                        if (!running.get()) break
+                        if (!running.get()) break else continue
+                    }
+                    // Chromium abre conexiones especulativas; cada una se atiende
+                    // aparte para no bloquear la siguiente petición.
+                    executor.execute {
+                        try {
+                            client.use(::respond)
+                        } catch (_: Exception) {
+                            runCatching { client.close() }
+                        }
                     }
                 }
             }
         }
 
         private fun respond(client: Socket) {
+            client.soTimeout = 5_000
             val reader = client.getInputStream().bufferedReader()
             val requestLine = reader.readLine() ?: return
             while (true) {
