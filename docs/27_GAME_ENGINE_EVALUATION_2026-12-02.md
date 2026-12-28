@@ -1,5 +1,7 @@
 # 27 — Evaluación comparativa de motores gratuitos para NÉMESIS CUBA
 
+> **Actualización visual 2026-12-28:** las referencias antiguas a cámara top-down oblicua 3/4 que permanezcan en capturas, rankings o secciones fechadas son históricas. La dirección de arte vigente es VIS-002: proyección isométrica 2.5D definida en `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`. La transformación se aplica solo en renderizado y no altera la cuadrícula lógica X/Y, pathfinding, colisiones ni movimiento autoritativo del servidor. Este documento de evaluación no certifica que las escenas de `main` estén migradas.
+
 **Fecha de investigación:** 2026-12-02  
 **Estado:** documento de investigación fechado 2026-12-02. La decisión vigente es NC-068: Phaser 4 + TypeScript. Godot/Defold y su ranking se conservan únicamente como comparación histórica; no son candidatos activos. El único benchmark pendiente es de aceptación de Phaser en Android modesto y navegador móvil.  
 **Alcance:** motores y frameworks gratuitos con código disponible y una ruta razonable a 2D, Android y/o navegador. No es un inventario de cada proyecto experimental existente.
@@ -28,7 +30,7 @@ No se recomienda escribir un motor gráfico propio. NÉMESIS CUBA sí tendrá su
 ## 2. Qué estamos intentando optimizar
 
 NÉMESIS CUBA no es solo un juego 2D de caminar por un mapa. Debe combinar:
-- mundo 2D top-down oblicuo 3/4, pixel art y grandes mapas divididos en chunks;
+- mundo 2D pixel art con proyección isométrica 2.5D (VIS-002), grandes mapas divididos en chunks y cuadrícula lógica ortogonal;
 - Android de gama baja y media como plataforma real;
 - navegador móvil/desktop y PWA como vía de acceso prioritaria;
 - interfaz compleja de teléfono virtual, inventario, mercado, bancos, negocios, mapas y paneles;
@@ -322,7 +324,7 @@ No crear microservicios prematuramente. Empezar con un backend modular y proceso
 
 NC-068 ya seleccionó el motor. No implementar escenas duplicadas en Godot/Defold. Construir una escena de aceptación con assets, lógica y configuración visual representativos en Phaser 4:
 
-1. Distrito cubano 2D de referencia, cámara oblicua 3/4, pixel-perfect.
+1. Distrito cubano 2D de referencia con la proyección isométrica 2.5D de VIS-002, pixel-perfect; conservar lógica de mundo en coordenadas X/Y ortogonales.
 2. Mapa con al menos 4 chunks visibles y carga/descarga de chunks.
 3. 50 NPC visibles con animación y movimiento; prueba adicional de 100.
 4. 500 NPC simulados fuera de pantalla por scheduler/eventos, no como sprites activos.
@@ -391,7 +393,7 @@ Se priorizaron páginas oficiales de licencia, documentación y repositorios de 
 El propietario confirma que no desea gráficos de alta potencia. El objetivo es **sencillez visual con inmersión**, no fidelidad gráfica ni efectos espectaculares.
 
 ### Objetivos visuales
-- 2D pixel art de baja resolución lógica, cámara top-down oblicua 3/4.
+- 2D pixel art de baja resolución lógica, proyección isométrica 2.5D según VIS-002; no alterar el grid lógico.
 - Escenarios limpios, reconocibles y con identidad cubana; pocos colores bien elegidos.
 - Personajes pequeños, expresivos y animaciones cortas reutilizables.
 - Tilemaps, atlas, chunks y oclusión simple; escalado nítido.
