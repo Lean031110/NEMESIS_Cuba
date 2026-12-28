@@ -149,7 +149,7 @@ Detalle, rutas y líneas en [DOMAIN_IMPLEMENTATION_MAP](../status/DOMAIN_IMPLEME
 ### 7.1 CI observada en `main@5231271`
 
 - 25 `check-runs` sobre el SHA: 24 `success`.
-- `success`: Node 22 (formato, diseño, lint, tipos, pruebas y build), laboratorios PG17/PG18, P1/P2 PG17/PG18, economía PG17/PG18, migraciones 0001→0030 (nombre del job), Chromium headless 5 viewports, CodeQL, escaneo de secretos, contenedor/Compose.
+- `success`: Node 22 (formato, diseño, lint, tipos, pruebas y build), laboratorios PG17/PG18, P1/P2 PG17/PG18, economía PG17/PG18, migraciones PG17/PG18, Chromium headless 5 viewports, CodeQL, escaneo de secretos, contenedor/Compose. Aunque el nombre visible del job de actualización conserva la etiqueta histórica `0001 → 0030`, `tools/migrations/run.mjs` carga, valida y ejecuta las migraciones `0031` y `0032`, y sus assertions verifican ruta persistida, restricciones del reloj y normalización de pausas.
 - `failure`: «Esperar checks, desplegar y hacer smoke» (run `52381007955`). El gate de distribución bloqueó los packs `buildings-community-v002`, `characters-citizens-v002`, `props-urban-v002`, `terrain-caribbean-v002` y `vehicles-cuban-v001` por `owner-review-required` y `distributionReady=false`. No se compiló, desplegó ni ejecutó smoke.
 - Clasificación: **distribución externa bloqueada por aprobación de derechos del titular**, no regresión de producto ni fallo de staging operativo.
 
