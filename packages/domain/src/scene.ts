@@ -309,39 +309,49 @@ export const PARK_FOOTPRINT_PX: PixelFootprint = Object.freeze({
   offsetY: -24,
 });
 
-/** Huellas de las decoraciones, en píxeles relativas al ancla. */
+/**
+ * Huellas de las decoraciones, en píxeles relativas al ancla, a la escala real
+ * de dibujo (`TILE_SCALE = 2`).
+ *
+ * Cada huella es la unión de los límites opacos reales de todos los frames que
+ * puede dibujar el `kind` (variantes de props y los 32 frames de vehículos) en
+ * los atlas PNG, con el pivote en los pies: el borde inferior queda en `y`.
+ * Así el validador rechaza cualquier sprite recortado y la profundidad de
+ * respaldo coincide con la del sprite (`footDepth(y)`). `assetConsumers.test.ts`
+ * recalcula esta tabla desde los PNG reales y falla si hay deriva.
+ */
 export const DECORATION_FOOTPRINTS_PX: Readonly<Record<Decoration['kind'], PixelFootprint>> =
   Object.freeze({
-    palm: Object.freeze({ width: 22, height: 30, offsetX: -10, offsetY: -26 }),
-    lamp: Object.freeze({ width: 24, height: 28, offsetX: -11, offsetY: -12 }),
-    car: Object.freeze({ width: 24, height: 12, offsetX: -1, offsetY: -1 }),
-    clothesline: Object.freeze({ width: 100, height: 14, offsetX: 0, offsetY: -2 }),
-    crates: Object.freeze({ width: 92, height: 10, offsetX: 0, offsetY: -5 }),
-    cart: Object.freeze({ width: 20, height: 15, offsetX: 0, offsetY: -4 }),
-    domino: Object.freeze({ width: 18, height: 10, offsetX: 0, offsetY: 0 }),
-    bench: Object.freeze({ width: 26, height: 12, offsetX: -13, offsetY: -8 }),
-    trash: Object.freeze({ width: 10, height: 12, offsetX: -5, offsetY: -10 }),
-    busstop: Object.freeze({ width: 24, height: 24, offsetX: -12, offsetY: -20 }),
-    sign: Object.freeze({ width: 8, height: 18, offsetX: -4, offsetY: -16 }),
-    hydrant: Object.freeze({ width: 8, height: 10, offsetX: -4, offsetY: -9 }),
-    tree: Object.freeze({ width: 22, height: 34, offsetX: -10, offsetY: -30 }),
-    bush: Object.freeze({ width: 16, height: 14, offsetX: -8, offsetY: -10 }),
-    planter: Object.freeze({ width: 14, height: 14, offsetX: -7, offsetY: -10 }),
-    pottedplant: Object.freeze({ width: 12, height: 16, offsetX: -6, offsetY: -14 }),
-    clothesbasket: Object.freeze({ width: 12, height: 10, offsetX: -6, offsetY: -6 }),
-    grass: Object.freeze({ width: 10, height: 8, offsetX: -5, offsetY: -5 }),
-    rock: Object.freeze({ width: 14, height: 10, offsetX: -7, offsetY: -8 }),
-    urn: Object.freeze({ width: 12, height: 16, offsetX: -6, offsetY: -14 }),
-    table: Object.freeze({ width: 20, height: 14, offsetX: -10, offsetY: -8 }),
-    kiosk: Object.freeze({ width: 24, height: 26, offsetX: -12, offsetY: -22 }),
-    fountain: Object.freeze({ width: 24, height: 22, offsetX: -12, offsetY: -18 }),
-    newsstand: Object.freeze({ width: 20, height: 22, offsetX: -10, offsetY: -18 }),
-    swing: Object.freeze({ width: 26, height: 22, offsetX: -13, offsetY: -18 }),
-    slide: Object.freeze({ width: 24, height: 26, offsetX: -12, offsetY: -22 }),
-    picnic: Object.freeze({ width: 24, height: 16, offsetX: -12, offsetY: -10 }),
-    bikerack: Object.freeze({ width: 18, height: 12, offsetX: -9, offsetY: -8 }),
-    mailbox: Object.freeze({ width: 10, height: 14, offsetX: -5, offsetY: -12 }),
-    fence: Object.freeze({ width: 28, height: 12, offsetX: -14, offsetY: -8 }),
+    palm: Object.freeze({ width: 50, height: 84, offsetX: -24, offsetY: -84 }),
+    lamp: Object.freeze({ width: 18, height: 84, offsetX: -26, offsetY: -84 }),
+    car: Object.freeze({ width: 60, height: 62, offsetX: -30, offsetY: -54 }),
+    clothesline: Object.freeze({ width: 60, height: 40, offsetX: -30, offsetY: -40 }),
+    crates: Object.freeze({ width: 28, height: 26, offsetX: -30, offsetY: -26 }),
+    cart: Object.freeze({ width: 64, height: 52, offsetX: -32, offsetY: -52 }),
+    domino: Object.freeze({ width: 48, height: 30, offsetX: -30, offsetY: -30 }),
+    bench: Object.freeze({ width: 52, height: 26, offsetX: -30, offsetY: -26 }),
+    trash: Object.freeze({ width: 16, height: 26, offsetX: -26, offsetY: -26 }),
+    busstop: Object.freeze({ width: 48, height: 52, offsetX: -24, offsetY: -52 }),
+    sign: Object.freeze({ width: 20, height: 54, offsetX: -28, offsetY: -54 }),
+    hydrant: Object.freeze({ width: 16, height: 30, offsetX: -28, offsetY: -30 }),
+    tree: Object.freeze({ width: 54, height: 76, offsetX: -26, offsetY: -76 }),
+    bush: Object.freeze({ width: 42, height: 30, offsetX: -30, offsetY: -30 }),
+    planter: Object.freeze({ width: 44, height: 22, offsetX: -30, offsetY: -22 }),
+    pottedplant: Object.freeze({ width: 42, height: 60, offsetX: -30, offsetY: -60 }),
+    clothesbasket: Object.freeze({ width: 32, height: 26, offsetX: -30, offsetY: -26 }),
+    grass: Object.freeze({ width: 20, height: 14, offsetX: -30, offsetY: -14 }),
+    rock: Object.freeze({ width: 34, height: 20, offsetX: -30, offsetY: -20 }),
+    urn: Object.freeze({ width: 16, height: 24, offsetX: -28, offsetY: -24 }),
+    table: Object.freeze({ width: 36, height: 28, offsetX: -28, offsetY: -28 }),
+    kiosk: Object.freeze({ width: 54, height: 58, offsetX: -26, offsetY: -58 }),
+    fountain: Object.freeze({ width: 62, height: 58, offsetX: -30, offsetY: -58 }),
+    newsstand: Object.freeze({ width: 40, height: 56, offsetX: -28, offsetY: -56 }),
+    swing: Object.freeze({ width: 52, height: 70, offsetX: -28, offsetY: -70 }),
+    slide: Object.freeze({ width: 44, height: 62, offsetX: -24, offsetY: -62 }),
+    picnic: Object.freeze({ width: 56, height: 36, offsetX: -30, offsetY: -36 }),
+    bikerack: Object.freeze({ width: 52, height: 28, offsetX: -30, offsetY: -28 }),
+    mailbox: Object.freeze({ width: 20, height: 36, offsetX: -28, offsetY: -36 }),
+    fence: Object.freeze({ width: 60, height: 24, offsetX: -32, offsetY: -24 }),
   });
 
 /** El muelle dibuja 6 px de tablón más 2 px de borde. */

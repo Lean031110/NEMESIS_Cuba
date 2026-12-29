@@ -1,7 +1,7 @@
 {
   "format": "nemesis.playable-scenes/1",
   "contentVersion": "1.1.0",
-  "contentHash": "281536e32b53408c3f906a707764ac62495b0ff4856fd9414d1388c7ab7075f7",
+  "contentHash": "b39997f9d7d68c6d1a6a3293bc207300c42f90da737ad40c3faf20f30406cbb9",
   "notice": "Contenido jugable validado. Las escenas sintéticas no representan cartografía oficial. Estar registrado en el catálogo administrativo no implica tener escena.",
   "templateIds": [
     "coastal-base",
@@ -522,13 +522,13 @@
       "decorations": [
         {
           "kind": "palm",
-          "x": 20,
+          "x": 24,
           "y": 110,
           "variant": 0
         },
         {
           "kind": "palm",
-          "x": 400,
+          "x": 394,
           "y": 120,
           "variant": 1
         },
@@ -560,12 +560,12 @@
         },
         {
           "kind": "bush",
-          "x": 10,
+          "x": 30,
           "y": 150
         },
         {
           "kind": "tree",
-          "x": 20,
+          "x": 26,
           "y": 200
         },
         {
@@ -620,7 +620,7 @@
         },
         {
           "kind": "fence",
-          "x": 20,
+          "x": 32,
           "y": 160
         },
         {

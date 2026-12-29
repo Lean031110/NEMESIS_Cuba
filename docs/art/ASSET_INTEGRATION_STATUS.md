@@ -56,6 +56,22 @@ renderizador decide el frame. Variantes deterministas: `palm` → `palm-small` /
 `outdoor-table` / `chair`. Si falta el atlas, el frame o la decoración es
 desconocida, se dibuja el fallback geométrico.
 
+Las huellas `DECORATION_FOOTPRINTS_PX` se calcularon de nuevo desde los límites
+opacos reales de los PNG (`props-urban-v002` y `vehicles-v001`) a la escala de
+dibujo (`TILE_SCALE = 2`), con el pivote en los pies: la unión de variantes de
+cada `kind` y de los 32 frames de vehículos queda dentro de la huella y su borde
+inferior coincide con el ancla. La profundidad de respaldo es `footDepth(y)`,
+igual que la del sprite. El validador rechaza cualquier decoración cuyo sprite
+escalado salga de la escena. En `costa-sintetica` se recolocaron cinco
+decoraciones que ya dibujaban fuera (palmeras en x=24 y x=394, arbusto en x=30,
+árbol en x=26, valla en x=32); son posiciones de contenido solo de cliente y no
+cambian la geometría del servidor ni las colisiones. Los vehículos conservan su
+origen `(0.5, 28/32)` y pueden dibujar hasta 8 px por debajo del ancla. Regresión
+en `assetConsumers.test.ts`: recalcula la tabla desde los PNG reales y falla si
+hay deriva; en `scene-content.test.mjs`, una decoración fuera de escena se
+rechaza con `DECORATION_OUTSIDE_SCENE`. Evidencia visual generada desde los PNG
+reales: `docs/art/evidence/decoration-footprints.svg`.
+
 ### Edificios (`buildings-community-v002`) — `partially-integrated`
 
 `buildings.ts` elige el prefab de forma determinista: las casas reparten su id
