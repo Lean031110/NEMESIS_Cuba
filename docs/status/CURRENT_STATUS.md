@@ -610,11 +610,14 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
 ## 10. Fase 2 del barrio: interiores y motor visual (2026-12-25)
 
 - Rama original: `feat/neighborhood-interiors-phase2` (PR #141), apilada sobre
-  la fundación de #122. #122 ya se integró en `main` mediante squash
+  la fundación de #122. #122 se integró en `main` mediante squash
   (`52312712`); la fase 2 se reaplicó sobre ese `main` en la rama
   `feat/neighborhood-interiors-phase2-main` (PR #155), cuyo diff contiene solo
-  los 65 archivos de fase 2. La rama y la PR originales no se modificaron ni se
-  cerraron. No se aprobó ningún asset, no se abrió el gate y no hubo despliegue.
+  los 65 archivos de fase 2. **#155 se integró en `main` por squash el
+  2026-12-29** (commit `d1a0ccd544dacbda7a48448fe2db0c02d40f7abc`, árbol
+  idéntico al HEAD validado `2c8058d9`); **#141 se cerró como sustituida** por
+  #155 sin fusionar. Las ramas históricas se conservan sin borrar. No se aprobó
+  ningún asset, no se abrió el gate y no hubo despliegue.
 - Terreno: las 15 familias tienen consumidor real derivado de la geometría
   autoritativa (`integrated`): calles con bordillo (`curb`), zócalos por
   arquetipo (`patio`, `commercial-tile`, `cobblestone`), senderos (`path`),
@@ -893,6 +896,34 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   50/50 y 555/555 en `apps/web`; ESLint, Prettier, `design:check`, typecheck y
   build web PASS. La verificación completa (CI, PostgreSQL, P1/P2, Economía, E2E
   y artefacto) se registra sobre el HEAD de la PR #155.
+
+## Integración de la fase 2 en `main` y cierre de SonarQube (29/12)
+
+- **SonarQube** sobre la PR #155 (`0c834bea`): Quality Gate `FAILED` por
+  `Reliability Rating on New Code = D` (1 bug crítico `typescript:S2871` en
+  `apps/web/src/game/territory/ambientEffects.ts` y 2 code smells menores
+  `javascript:S7773` en `tools/e2e/run.mjs`). Corregido en `a8b3b167` sin
+  silenciar reglas ni excluir archivos: `sort()` con `localeCompare`, `NaN` →
+  `Number.NaN`. SonarQube Cloud del PR #155 quedó en `OK`, Reliability A
+  (`new_reliability_rating 1.0`, `new_bugs 0`, `new_code_smells 0`) y los 3
+  issues `CLOSED / FIXED`.
+- **Órdenes cardinales sin confirmar**: `#unresolvedCommand` (ranura única) se
+  sustituyó por `#unresolvedCommands`; la barrera reenvía todas con su misma
+  dirección, clave, secuencia y versión antes de abrir un interior. Prueba nueva
+  de dos órdenes cardinales pendientes; la mutación a ranura única la hace
+  fallar, igual que las mutaciones de destinos múltiples, guardas `#disposed` y
+  guarda `resting`.
+- **Verificación**: `2c8058d9` con 18 checks en `success` (Node 22, Chromium
+  5 viewports, PG17/18, migraciones, P1/P2, Economía, contenedor, CodeQL y
+  SonarCloud) y CodeRabbit `skipped`; 61 archivos / 559 pruebas web locales;
+  ESLint, Prettier, `design:check` y build OK. Artefacto E2E
+  `e2e-browser-52604797713`: 5 viewports, 265 PNG, 30 trazas, 0
+  `failure.json`; posición exterior `(5500, 5700)` sin cambios antes de entrar,
+  tras salir y al volver al barrio; `app-oculta` conserva `before == after`.
+- **Integración**: squash `d1a0ccd5` en `main`; el árbol de `main` es igual al
+  de `2c8058d9`. #141 cerrada con comentario que enlaza #155. Los tres
+  seguimientos menores de revisión (fachadas por categoría de vivienda, huellas
+  de decoraciones e inventario real de vehículos) pasan a las PR siguientes.
 
 ### E2E de `4671ef51`: liberación de teclas en el arnés
 
