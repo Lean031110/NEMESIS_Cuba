@@ -7,9 +7,12 @@ import {
   ACTOR_IDLE_COLUMNS,
   ACTOR_IDLE_FRAMES,
   ACTOR_PREPARED_STATES,
+  ACTOR_STATE_FRAMES,
   actorFrameColumn,
   actorIdleColumn,
   actorVisualState,
+  actorVisualStateFor,
+  npcVisualState,
 } from './actorState';
 
 interface PngImage {
@@ -98,10 +101,46 @@ describe('máquina de estados visual del actor', () => {
     }
   });
 
-  it('deriva el estado visual del movimiento real y no activa estados preparados', () => {
+  it('deriva el estado visual de acciones reales con prioridad determinista', () => {
     expect(actorVisualState(true)).toBe('walk');
     expect(actorVisualState(false)).toBe('idle');
     expect([...ACTOR_PREPARED_STATES]).toEqual(['interact', 'sit', 'phone']);
+    expect(actorVisualStateFor({ walking: false })).toBe('idle');
+    expect(actorVisualStateFor({ walking: true })).toBe('walk');
+    expect(actorVisualStateFor({ walking: false, interacting: true })).toBe('interact');
+    expect(actorVisualStateFor({ walking: true, interacting: true })).toBe('interact');
+    expect(actorVisualStateFor({ walking: true, resting: true })).toBe('sit');
+    expect(actorVisualStateFor({ walking: false, phone: true })).toBe('phone');
+    expect(actorVisualStateFor({ walking: false, phone: true, interacting: true })).toBe(
+      'interact',
+    );
+  });
+
+  it('cada estado con frames propios usa las columnas reales del atlas y respeta movimiento reducido', () => {
+    expect(ACTOR_STATE_FRAMES).toEqual({ interact: [18, 19], sit: [20], phone: [21, 22] });
+    for (const state of ['interact', 'sit', 'phone'] as const) {
+      const frames = ACTOR_STATE_FRAMES[state];
+      const sampled = new Set<number>();
+      for (let time = 0; time < 4 * 420; time += 420) {
+        sampled.add(actorFrameColumn({ state, facing: 'south', time, animate: true }));
+      }
+      expect([...sampled].sort()).toEqual([...frames].sort());
+      expect(actorFrameColumn({ state, facing: 'south', time: 100, animate: false })).toBe(
+        frames[0],
+      );
+    }
+    // Los estados no cambian la columna por orientación (somos la misma pose).
+    for (const facing of ['south', 'north', 'east', 'west'] as const) {
+      expect(actorFrameColumn({ state: 'sit', facing, time: 0 })).toBe(20);
+    }
+  });
+
+  it('los NPC se sientan solo con actividades confirmadas de descanso o comida', () => {
+    expect(npcVisualState('Descansando')).toBe('sit');
+    expect(npcVisualState('Descansando en casa')).toBe('sit');
+    expect(npcVisualState('Comiendo por necesidad')).toBe('sit');
+    expect(npcVisualState('Trabajando')).toBe('idle');
+    expect(npcVisualState('Caminando')).toBe('idle');
   });
 
   it('coincide con las columnas declaradas en el atlas characters-citizens-v002', () => {

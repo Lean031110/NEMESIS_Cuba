@@ -20,6 +20,24 @@
       "jsonGzipBytes": 1182
     },
     {
+      "id": "effects-ambient-v001",
+      "path": "assets/generated/effects/ambient-fx-v001.png",
+      "metadataPath": "assets/generated/effects/ambient-fx-v001.json",
+      "pngBytes": 1563,
+      "pngGzipBytes": 1537,
+      "jsonBytes": 1606,
+      "jsonGzipBytes": 563
+    },
+    {
+      "id": "interiors-furniture-v001",
+      "path": "assets/generated/interiors/furniture-atlas-v001.png",
+      "metadataPath": "assets/generated/interiors/furniture-atlas-v001.json",
+      "pngBytes": 2484,
+      "pngGzipBytes": 2393,
+      "jsonBytes": 6858,
+      "jsonGzipBytes": 1064
+    },
+    {
       "id": "props-urban-v002",
       "path": "assets/generated/props/urban-props-v002.png",
       "metadataPath": "assets/generated/props/urban-props-v002.json",
@@ -34,8 +52,17 @@
       "metadataPath": "assets/generated/tilesets/caribbean-terrain-v002.json",
       "pngBytes": 91452,
       "pngGzipBytes": 56014,
-      "jsonBytes": 9399,
-      "jsonGzipBytes": 1185
+      "jsonBytes": 9417,
+      "jsonGzipBytes": 1175
+    },
+    {
+      "id": "ui-icons-v001",
+      "path": "assets/generated/ui/icons-v001.png",
+      "metadataPath": "assets/generated/ui/icons-v001.json",
+      "pngBytes": 3129,
+      "pngGzipBytes": 2843,
+      "jsonBytes": 2487,
+      "jsonGzipBytes": 672
     },
     {
       "id": "vehicles-cuban-v001",
@@ -48,26 +75,26 @@
     }
   ],
   "runtimeTotals": {
-    "pngBytes": 166591,
-    "pngGzipBytes": 100505,
-    "jsonBytes": 35058,
-    "jsonGzipBytes": 5566
+    "pngBytes": 173767,
+    "pngGzipBytes": 107278,
+    "jsonBytes": 46027,
+    "jsonGzipBytes": 7855
   },
   "dist": {
     "total": {
-      "files": 46,
-      "bytes": 2736853,
-      "gzipBytes": 790613
+      "files": 47,
+      "bytes": 2603917,
+      "gzipBytes": 752629
     },
     "js": {
       "files": 28,
-      "bytes": 2404075,
-      "gzipBytes": 662135
+      "bytes": 2263692,
+      "gzipBytes": 623026
     },
     "css": {
       "files": 5,
-      "bytes": 128615,
-      "gzipBytes": 21121
+      "bytes": 129186,
+      "gzipBytes": 21195
     },
     "png": {
       "files": 5,
@@ -75,40 +102,40 @@
       "gzipBytes": 100505
     },
     "json": {
-      "files": 5,
-      "bytes": 35058,
-      "gzipBytes": 5566
+      "files": 6,
+      "bytes": 41934,
+      "gzipBytes": 6620
     }
   },
   "browser": {
     "normal": {
-      "loaded": 5,
+      "loaded": 8,
       "failed": [],
-      "loadMs": 63.4,
-      "decodeMs": 0,
-      "cellsMs": 8.2,
+      "loadMs": 93.9,
+      "decodeMs": 0.1,
+      "cellsMs": 10,
       "memoryBytes": 10000000,
-      "totalBytes": 201649
+      "totalBytes": 219794
     },
     "slow3g": {
-      "loaded": 5,
+      "loaded": 8,
       "failed": [],
-      "loadMs": 6197.5,
-      "decodeMs": 0,
-      "cellsMs": 7.8,
+      "loadMs": 7824.7,
+      "decodeMs": 0.1,
+      "cellsMs": 8.8,
       "memoryBytes": 10000000,
-      "totalBytes": 201649
+      "totalBytes": 219794
     },
     "missingPropsPng": {
-      "loaded": 4,
+      "loaded": 7,
       "failed": [
         "assets/generated/props/urban-props-v002.png -> TypeError: Failed to fetch"
       ],
-      "loadMs": 84.1,
-      "decodeMs": 0,
-      "cellsMs": 7.4,
+      "loadMs": 85.2,
+      "decodeMs": 0.1,
+      "cellsMs": 9.2,
       "memoryBytes": 10000000,
-      "totalBytes": 201649
+      "totalBytes": 219794
     }
   }
 }

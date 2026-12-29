@@ -272,6 +272,8 @@ export function WorldApp({
               walkRequest={walkRequest}
               onConfirmedPosition={acceptConfirmed}
               onOpenPhone={() => onNavigate('home')}
+              onOpenApp={(app) => onNavigate(app)}
+              onRest={() => void rest()}
               appearance={appearance ?? undefined}
             />
           </Suspense>
