@@ -1,0 +1,43 @@
+# Responsable inicial y rutas transversales
+* @Lean031110
+
+# Seguridad e infraestructura
+/.github/ @Lean031110
+/SECURITY.md @Lean031110
+/tools/security/ @Lean031110
+/infrastructure/ @Lean031110
+/render.yaml @Lean031110
+
+# Base de datos y migraciones
+/db/ @Lean031110
+/tools/migrations/ @Lean031110
+/packages/runtime/src/migrat* @Lean031110
+
+# Kernel y runtime
+/packages/kernel/ @Lean031110
+/packages/runtime/ @Lean031110
+/services/worker/ @Lean031110
+
+# Economía y sistema financiero
+/packages/economy*/ @Lean031110
+/tools/economy*/ @Lean031110
+/services/worker/src/economy* @Lean031110
+
+# Identidad, instituciones y permisos
+/packages/game-store/ @Lean031110
+/packages/policy/ @Lean031110
+/packages/domain/ @Lean031110
+/services/api/ @Lean031110
+
+# Mundo, geografía y contenido
+/packages/territory/ @Lean031110
+/packages/npc/ @Lean031110
+/tools/content/ @Lean031110
+/tools/world-content/ @Lean031110
+/docs/world/ @Lean031110
+/docs/world-content/ @Lean031110
+/apps/web/src/content/ @Lean031110
+
+# Frontend y experiencia de usuario
+/apps/ @Lean031110
+/packages/design-system/ @Lean031110
