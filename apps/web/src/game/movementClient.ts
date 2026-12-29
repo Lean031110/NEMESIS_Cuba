@@ -1053,11 +1053,7 @@ export class AuthoritativeMovementClient {
   }
 
   #retainUnresolvedCommand(command: Command): void {
-    if (
-      this.#unresolvedCommands.some(
-        (entry) => entry.idempotencyKey === command.idempotencyKey,
-      )
-    ) {
+    if (this.#unresolvedCommands.some((entry) => entry.idempotencyKey === command.idempotencyKey)) {
       return;
     }
     this.#unresolvedCommands.push({
