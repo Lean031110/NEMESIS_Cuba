@@ -260,7 +260,9 @@ export class InteriorScene extends Phaser.Scene {
       this.#path = [];
       this.#lastEmittedNearby = undefined;
       releaseInteriorAssets(this);
-      perfProbe.setScene('neighborhood');
+      // Al volver al barrio se abre una ventana nueva: no se mezclan los
+      // tiempos de fotograma del interior con los del barrio.
+      perfProbe.enter('neighborhood');
       const data = this.game?.canvas?.dataset;
       if (data !== undefined) {
         delete data['interior'];

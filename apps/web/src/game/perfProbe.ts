@@ -53,6 +53,10 @@ interface PerformanceWithMemory {
   };
 }
 
+interface GlobalWithPerformance {
+  readonly performance?: PerformanceWithMemory;
+}
+
 function percentile(sorted: readonly number[], fraction: number): number {
   if (sorted.length === 0) return 0;
   const index = Math.min(sorted.length - 1, Math.ceil(fraction * sorted.length) - 1);
@@ -84,10 +88,16 @@ export class FrameTimeWindow {
   record(timeMs: number): boolean {
     if (!Number.isFinite(timeMs)) return false;
     const last = this.#last;
-    this.#last = timeMs;
-    if (last === null) return false;
+    if (last === null) {
+      this.#last = timeMs;
+      return false;
+    }
     const delta = timeMs - last;
-    if (delta <= 0 || delta > FRAME_GAP_MS) return false;
+    // Un retroceso no toca la referencia válida: el siguiente frame correcto
+    // se mide desde el último timestamp aceptado.
+    if (delta <= 0) return false;
+    this.#last = timeMs;
+    if (delta > FRAME_GAP_MS) return false;
     if (this.#samples.length < this.#capacity) {
       this.#samples.push(delta);
     } else {
@@ -120,13 +130,17 @@ export class FrameTimeWindow {
 }
 
 /**
- * Lee `performance.memory` cuando el navegador lo ofrece (Chromium). En
- * navegadores sin esa API devuelve `null`: no se estima ni se rellena con un
- * valor ficticio.
+ * Lee `globalThis.performance.memory` cuando el navegador lo ofrece (Chromium).
+ * En navegadores sin esa API devuelve `null`: no se estima ni se rellena con
+ * un valor ficticio.
  */
 export function readHeapSnapshot(source: unknown = globalThis): HeapSnapshot | null {
   if (source === null || typeof source !== 'object') return null;
-  const memory = (source as PerformanceWithMemory).memory;
+  const performance = (source as GlobalWithPerformance).performance;
+  if (performance === null || performance === undefined || typeof performance !== 'object') {
+    return null;
+  }
+  const memory = performance.memory;
   if (memory === undefined || memory === null) return null;
   const used = memory.usedJSHeapSize;
   const total = memory.totalJSHeapSize;

@@ -18,6 +18,7 @@ import {
   type InteriorTemplateId,
 } from './interiorTemplates';
 import type { InteriorUiState } from './InteriorScene';
+import { perfProbe } from '../perfProbe';
 
 const phaserState = vi.hoisted(() => ({
   keyState: new Map<number, boolean>(),
@@ -335,6 +336,7 @@ function createHarness(): Harness {
 beforeEach(() => {
   phaserState.keyState.clear();
   phaserState.justPressed.clear();
+  perfProbe.reset();
 });
 
 describe('InteriorScene: entrada, HUD y plantillas', () => {
@@ -521,6 +523,20 @@ describe('InteriorScene: movimiento y salidas', () => {
 });
 
 describe('InteriorScene: reentrada, liberación y apagado', () => {
+  it('al salir del interior la sonda abre una ventana nueva para el barrio', () => {
+    const harness = createHarness();
+    harness.enter('bodega');
+    harness.step(4);
+    expect(perfProbe.snapshot()).toMatchObject({ scene: 'interior' });
+    expect(perfProbe.frameStats()?.samples).toBe(3);
+    harness.shutdown();
+    // No quedan tiempos del interior ni se mezclan con el primer frame del barrio.
+    expect(perfProbe.snapshot()).toMatchObject({ scene: 'neighborhood', frames: null });
+    expect(perfProbe.recordFrame(10_000)).toBe(false);
+    expect(perfProbe.recordFrame(10_020)).toBe(true);
+    expect(perfProbe.frameStats()).toMatchObject({ samples: 1, frameMsP50: 20 });
+  });
+
   it('libera el atlas interior al salir, lo recarga con frames y no duplica listeners', () => {
     const harness = createHarness();
     // Diez ciclos cubren la medición de fugas pedida para dispositivo físico.

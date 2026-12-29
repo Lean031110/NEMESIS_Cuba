@@ -39,13 +39,23 @@ describe('FrameTimeWindow', () => {
     expect(window.record(50)).toBe(false);
     expect(window.record(Number.NaN)).toBe(false);
     expect(window.record(Number.POSITIVE_INFINITY)).toBe(false);
-    // Tras el hueco, el siguiente delta se mide desde el timestamp del hueco.
-    window.record(134 + FRAME_GAP_MS);
-    // El último timestamp válido fue 116 + FRAME_GAP_MS + 1; 134 + ... está
-    // antes, así que no cuenta.
-    expect(window.stats()?.samples).toBe(1);
+    // Tras el hueco (último timestamp válido 367), el 50 regresivo no cambia la
+    // referencia: el siguiente 384 llega 17 ms después y sí cuenta.
+    expect(window.record(134 + FRAME_GAP_MS)).toBe(true);
+    expect(window.stats()).toMatchObject({ samples: 2, frameMsMax: 17 });
     window.reset();
     expect(window.stats()).toBeNull();
+  });
+
+  it('un timestamp regresivo no invalida la referencia ni descarta el siguiente frame correcto', () => {
+    const window = new FrameTimeWindow();
+    window.record(1000);
+    expect(window.record(1016)).toBe(true);
+    // Retroceso a un valor muy anterior seguido del frame correcto: el delta
+    // se mide desde 1016, no desde el retroceso, y no supera el hueco.
+    expect(window.record(10)).toBe(false);
+    expect(window.record(1032)).toBe(true);
+    expect(window.stats()).toMatchObject({ samples: 2, frameMsP50: 16, frameMsMax: 16 });
   });
 
   it('rechaza una capacidad inválida', () => {
@@ -59,24 +69,70 @@ describe('readHeapSnapshot', () => {
   it('devuelve null si el navegador no expone performance.memory o los valores no son válidos', () => {
     expect(readHeapSnapshot(undefined)).toBeNull();
     expect(readHeapSnapshot({})).toBeNull();
-    expect(readHeapSnapshot({ memory: { usedJSHeapSize: '10' } })).toBeNull();
-    expect(readHeapSnapshot({ memory: { usedJSHeapSize: 10, totalJSHeapSize: -1 } })).toBeNull();
+    expect(readHeapSnapshot({ performance: {} })).toBeNull();
+    expect(readHeapSnapshot({ performance: { memory: { usedJSHeapSize: '10' } } })).toBeNull();
     expect(
-      readHeapSnapshot({ memory: { usedJSHeapSize: Number.NaN, totalJSHeapSize: 5 } }),
+      readHeapSnapshot({ performance: { memory: { usedJSHeapSize: 10, totalJSHeapSize: -1 } } }),
+    ).toBeNull();
+    expect(
+      readHeapSnapshot({
+        performance: { memory: { usedJSHeapSize: Number.NaN, totalJSHeapSize: 5 } },
+      }),
     ).toBeNull();
   });
 
   it('lee used/total/límite reales cuando existen', () => {
     expect(
       readHeapSnapshot({
-        memory: { usedJSHeapSize: 1234, totalJSHeapSize: 5678, jsHeapSizeLimit: 9999 },
+        performance: {
+          memory: { usedJSHeapSize: 1234, totalJSHeapSize: 5678, jsHeapSizeLimit: 9999 },
+        },
       }),
     ).toEqual({ usedBytes: 1234, totalBytes: 5678, limitBytes: 9999 });
     expect(
       readHeapSnapshot({
-        memory: { usedJSHeapSize: 1, totalJSHeapSize: 2, jsHeapSizeLimit: null },
+        performance: {
+          memory: { usedJSHeapSize: 1, totalJSHeapSize: 2, jsHeapSizeLimit: null },
+        },
       }),
     ).toEqual({ usedBytes: 1, totalBytes: 2, limitBytes: null });
+  });
+
+  it('lee globalThis.performance.memory en Chromium y devuelve null sin esa API', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis.performance, 'memory');
+    const cleanup = () => {
+      if (descriptor !== undefined)
+        Object.defineProperty(globalThis.performance, 'memory', descriptor);
+      else Reflect.deleteProperty(globalThis.performance, 'memory');
+    };
+    try {
+      // Navegador sin la API (Firefox/Safari): no hay memory en performance
+      // ni en globalThis.memory; la sonda debe devolver null.
+      Reflect.deleteProperty(globalThis.performance, 'memory');
+      expect((globalThis as { memory?: unknown }).memory).toBeUndefined();
+      expect(readHeapSnapshot()).toBeNull();
+
+      // Chromium expone performance.memory con las tres magnitudes.
+      Object.defineProperty(globalThis.performance, 'memory', {
+        configurable: true,
+        value: { usedJSHeapSize: 1234, totalJSHeapSize: 5678, jsHeapSizeLimit: 9999 },
+      });
+      expect(readHeapSnapshot()).toEqual({
+        usedBytes: 1234,
+        totalBytes: 5678,
+        limitBytes: 9999,
+      });
+
+      // Si el navegador omite el límite, se representa como null.
+      Object.defineProperty(globalThis.performance, 'memory', {
+        configurable: true,
+        value: { usedJSHeapSize: 10, totalJSHeapSize: 20 },
+      });
+      expect(readHeapSnapshot()).toEqual({ usedBytes: 10, totalBytes: 20, limitBytes: null });
+    } finally {
+      cleanup();
+    }
+    expect(readHeapSnapshot()).toBeNull();
   });
 });
 
@@ -105,8 +161,12 @@ describe('PerfProbe', () => {
     // Cambiar de escena no arrastra los frames del barrio.
     probe.enter('interior', { template: 'bodega' });
     expect(probe.snapshot().frames).toBeNull();
-    probe.setScene('neighborhood');
+    probe.recordFrame(0);
+    probe.recordFrame(50);
+    // Al salir del interior y volver al barrio se abre una ventana nueva.
+    probe.enter('neighborhood');
     expect(probe.snapshot().scene).toBe('neighborhood');
+    expect(probe.snapshot().frames).toBeNull();
     probe.recordFrame(0);
     probe.recordFrame(20);
     expect(probe.frameStats()).toMatchObject({ samples: 1, frameMsP50: 20 });
