@@ -21,6 +21,7 @@ import {
   releaseInteriorAssets,
 } from '../sceneAssets';
 import { ensureAtlasFrames, readAtlas } from '../textureAtlas';
+import { perfProbe } from '../perfProbe';
 import {
   INTERIOR_TEMPLATES,
   INTERIOR_ZOOM,
@@ -237,6 +238,11 @@ export class InteriorScene extends Phaser.Scene {
       canvasData['interiorAssetsLoaded'] = String(loadedAssetCount(this, INTERIOR_ASSET_LIST));
       canvasData['interiorAssetsFailed'] = assetLoadFailures(this).join(',') || 'none';
     }
+    perfProbe.enter('interior', {
+      template: template.id,
+      interiorAssetsLoaded: loadedAssetCount(this, INTERIOR_ASSET_LIST),
+      interiorAssetsFailed: assetLoadFailures(this).length,
+    });
     this.#writeDatasetPosition();
 
     this.#bindInput();
@@ -254,6 +260,7 @@ export class InteriorScene extends Phaser.Scene {
       this.#path = [];
       this.#lastEmittedNearby = undefined;
       releaseInteriorAssets(this);
+      perfProbe.setScene('neighborhood');
       const data = this.game?.canvas?.dataset;
       if (data !== undefined) {
         delete data['interior'];
@@ -463,6 +470,7 @@ export class InteriorScene extends Phaser.Scene {
       this.#resetKeys();
       return;
     }
+    perfProbe.recordFrame(time);
     const keys = this.#keys;
     if (keys !== undefined) {
       if (Phaser.Input.Keyboard.JustDown(keys.interact)) this.interact();

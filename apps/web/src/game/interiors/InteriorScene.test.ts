@@ -523,7 +523,8 @@ describe('InteriorScene: movimiento y salidas', () => {
 describe('InteriorScene: reentrada, liberación y apagado', () => {
   it('libera el atlas interior al salir, lo recarga con frames y no duplica listeners', () => {
     const harness = createHarness();
-    for (let cycle = 1; cycle <= 3; cycle += 1) {
+    // Diez ciclos cubren la medición de fugas pedida para dispositivo físico.
+    for (let cycle = 1; cycle <= 10; cycle += 1) {
       harness.enter('bodega');
       expect(harness.callbacks.onState).toHaveBeenCalledTimes(cycle * 2 - 1);
       expect(harness.callbacks.onState.mock.calls.at(-1)?.[0]).toEqual({
@@ -565,8 +566,13 @@ describe('InteriorScene: reentrada, liberación y apagado', () => {
     }
     // Un solo estado inicial y un solo null por ciclo: ni escenas ni
     // listeners duplicados tras varias entradas y salidas.
-    expect(harness.callbacks.onState.mock.calls).toHaveLength(6);
-    expect(harness.callbacks.onState.mock.calls.filter((call) => call[0] === null)).toHaveLength(3);
+    expect(harness.callbacks.onState.mock.calls).toHaveLength(20);
+    expect(harness.callbacks.onState.mock.calls.filter((call) => call[0] === null)).toHaveLength(
+      10,
+    );
+    expect(harness.textures.has(GAME_ASSETS.interiors.key)).toBe(false);
+    expect(harness.metadata.has(metadataKey(GAME_ASSETS.interiors.key))).toBe(false);
+    expect(harness.textures.has(GAME_ASSETS.terrain.key)).toBe(true);
     expect(harness.pointerListeners()).toBe(0);
   });
 });

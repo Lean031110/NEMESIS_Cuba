@@ -1,0 +1,94 @@
+# Medición en dispositivo Android físico
+
+**Estado:** procedimiento e instrumentación listos. **No hay mediciones reales
+de hardware todavía**; este documento no contiene resultados inventados ni
+valores de emulador presentados como teléfono. El único resultado local
+existente sigue siendo `docs/art/evidence/performance-local.json` (Chromium
+headless en VM, escritorio), que no sustituye esta prueba.
+
+## 1. Qué se mide
+
+La sonda `apps/web/src/game/perfProbe.ts` agrega datos reales de la sesión en
+curso y los publica en `window.__NEMESIS_PERF__` (consola de depuración remota)
+y, para el barrio, en `canvas.dataset`:
+
+| Dato | Origen | Lectura |
+|---|---|---|
+| FPS medios, frame time p50/p95/máximo, frames > 33,4 ms | Tiempos reales de `update(time)` de Phaser | `snapshot.frames` |
+| Heap JS usado/total/límite | `performance.memory` (solo Chromium) | `snapshot.heap`; `null` si el navegador no lo expone |
+| Escena activa y contadores | `NeighborhoodScene` / `InteriorScene` | `snapshot.scene`, `snapshot.details` |
+| Diagnóstico del barrio | `canvas.dataset`: `sceneFps`, `frameMsP50`, `frameMsP95`, `frameMsMax`, `longFrames`, `frameSamples`, `jsHeapUsedBytes`, `actors`, `assetsLoaded`, `assetsFailed`, `doors` | DOM |
+| Diagnóstico del interior | `interior`, `interiorAssetsLoaded`, `interiorAssetsFailed`, `interiorX`, `interiorY` | DOM |
+
+Los huecos mayores que 250 ms (pausa, pestaña oculta, cambio de escena) no
+cuentan como frames lentos. Al entrar en un interior la ventana se reinicia;
+al salir, la escena vuelve a `neighborhood`.
+
+Lectura desde la consola remota:
+
+```js
+JSON.stringify(window.__NEMESIS_PERF__.snapshot())
+// Antes de cada escenario, para empezar la ventana limpia:
+window.__NEMESIS_PERF__.reset()
+```
+
+## 2. Preparación
+
+1. Build y backend funcional: usar una URL de staging/preview con API y
+   PostgreSQL reales, o el entorno local completo que usa `npm run test:e2e`.
+   Una página sin backend no permite medir la entrada real a interiores.
+2. En el teléfono: Chrome Android actualizado, Opciones de desarrollador y
+   depuración USB activadas. Conectar por USB y verificar `adb devices`.
+3. Abrir la URL de juego (`/juego`) en el teléfono e iniciar sesión.
+4. En el PC: abrir `chrome://inspect/#devices`, inspeccionar la pestaña del
+   teléfono y dejar abierta la consola.
+5. Anotar el build exacto (SHA de `main` o de la rama), modelo del teléfono,
+   versión de Android, versión de Chrome, red (Wi-Fi o datos) y si hay ahorro
+   de batería activo.
+
+## 3. Escenarios (repetir en al menos un Android modesto y uno medio)
+
+Para cada escenario esperar a que el barrio esté sincronizado y ejecutar
+`window.__NEMESIS_PERF__.reset()` justo antes de empezar. Anotar el JSON
+completo al terminar y el valor estable de `canvas.dataset.sceneFps`.
+
+| # | Escenario | Duración / repeticiones | Qué registrar |
+|---|---|---|---|
+| S1 | Carga inicial de `/juego` | Hasta primera pantalla jugable | `performance.getEntriesByType('navigation')[0]` (`domContentLoadedEventEnd`, `loadEventEnd`), tiempo percibido hasta barrio visible, `assetsLoaded`, `assetsFailed`, `performance.getEntriesByType('resource')` del grupo `game:*` |
+| S2 | Barrio en reposo y caminando | 60 s caminando y cambiando zoom | `snapshot.frames` (p50/p95/máximo, `longFrames`), `sceneFps`, `actors`, `heap`, uso de batería si el sistema lo muestra |
+| S3 | Entrar y salir de un interior | 10 ciclos: entrar, caminar 3 s, salir | Tras cada ciclo: `snapshot.heap.usedBytes` y `jsHeapUsedBytes`; tras el ciclo 1 y el 10: texturas/atlas visibles (`interiorAssetsLoaded` debe ser 1 dentro y `interiorAssetsLoaded` ausente fuera), que no crezcan `frameSamples` de forma anómala ni aparezcan errores en consola |
+| S4 | Interiores distintos | Bodega, cafetería, hospital, correo, casa (los que existan en la escena) | `interior`, `interiorAssetsLoaded`, `interiorAssetsFailed`, heap antes/después de cada salida |
+| S5 | Escena densa (muchos objetos/NPC) | Usar una sesión con la lista de NPC ampliada (según datos reales del servidor; no inventar NPC en consola) o permanecer en la zona con más edificios y props | `actors`, `snapshot.frames`, `sceneFps`, `heap`; comparar con S2 |
+| S6 | Pantalla pequeña y rotación | 360 px de ancho y orientación vertical/horizontal | Sin scroll horizontal, HUD y controles táctiles utilizables, sin recortes; anotar resolución CSS y `devicePixelRatio` |
+| S7 | Red lenta y fallo de atlas | Chrome DevTools remoto: throttling lento y bloqueo de `urban-props-v002.png` | Tiempo de carga, `assetsFailed`, que la escena siga jugable con fallback |
+
+`screenshots` o capturas del teléfono son evidencia útil, pero no sustituyen
+los valores de la sonda.
+
+## 4. Criterios y cierre
+
+- Este documento **no fija umbrales de aprobación** nuevos: los criterios de
+  aceptación de rendimiento (FPS/frame time, memoria, carga, batería) siguen
+  pendientes de decisión del propietario y de la primera medición real.
+- Los resultados reales se registrarán en un documento nuevo (o en una tabla
+  fechada) con dispositivo, navegador, build y valores; no se mezclarán con
+  `performance-local.json`.
+- Un resultado de escritorio, emulador o CI no se presentará como medición de
+  hardware Android.
+
+## 5. Comprobaciones automatizables ya cubiertas
+
+- `apps/web/src/game/perfProbe.test.ts`: ventana de frames, percentiles,
+  frames lentos, huecos, heap ausente/válido, publicación y limpieza global.
+- `apps/web/src/game/interiors/InteriorScene.test.ts`: 10 ciclos de entrada y
+  salida, liberación del atlas interior y recarga de frames sin duplicar
+  listeners.
+- `apps/web/src/game/sceneAssets.test.ts`: 10 ciclos de precarga/liberación del
+  grupo interior sin tocar el mundo.
+- `apps/web/src/game/territory/stressPlanning.test.ts`: planificación
+  determinista de 1800 decoraciones, 600 edificios y 600 celdas de terreno.
+- E2E `Chromium headless · 5 viewports`: 360×640, 390×844, 768×1024, 1280×720
+  y 1366×768, sin scroll horizontal.
+
+Estas pruebas no miden GPU, batería ni memoria del dispositivo real; para eso
+está el procedimiento de las secciones 1–4.
