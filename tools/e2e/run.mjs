@@ -1791,8 +1791,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
             interior: element.dataset.interior ?? '',
             loaded: Number(element.dataset.interiorAssetsLoaded ?? 0),
             failed: element.dataset.interiorAssetsFailed ?? '',
-            x: Number(element.dataset.interiorX ?? NaN),
-            y: Number(element.dataset.interiorY ?? NaN),
+            x: Number(element.dataset.interiorX ?? Number.NaN),
+            y: Number(element.dataset.interiorY ?? Number.NaN),
           }));
         const readDoor = async () => ({
           position: await readConfirmedPosition(page),

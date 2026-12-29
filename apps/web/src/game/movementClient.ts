@@ -251,18 +251,18 @@ export class AuthoritativeMovementClient {
     expectedVersion: number;
   }> = [];
   /**
-   * Orden cardinal ya enviada cuyo resultado quedó desconocido: la petición
-   * pudo confirmarse tarde en el servidor aunque el cliente sufriera timeout o
-   * su época fuera invalidada. Se conserva su identidad (dirección, clave,
-   * secuencia y versión) para resolverla con el servidor antes de entrar en un
-   * interior; nunca se descarta en silencio.
+   * Órdenes cardinales ya enviadas cuyo resultado quedó desconocido: la
+   * petición pudo confirmarse tarde en el servidor aunque el cliente sufriera
+   * timeout o su época fuera invalidada. Se conserva la identidad de cada una
+   * (dirección, clave, secuencia y versión) para resolverlas con el servidor
+   * antes de entrar en un interior; ninguna se descarta en silencio.
    */
-  #unresolvedCommand: {
+  #unresolvedCommands: Array<{
     direction: MovementDirection;
     idempotencyKey: string;
     sequence: number;
     expectedVersion: number;
-  } | null = null;
+  }> = [];
   #destinationCounter = 0;
   /** GET de avance en curso; las mutaciones esperan para no chocar con su versión. */
   #refreshPromise: Promise<AuthoritativeState | null> | null = null;
@@ -328,7 +328,7 @@ export class AuthoritativeMovementClient {
       manual: this.pending,
       commandInFlight: this.#command !== null && this.#running !== null,
       commandRetained: this.#command !== null && this.#running === null,
-      commandUnresolved: this.#unresolvedCommand !== null,
+      commandUnresolved: this.#unresolvedCommands.length > 0,
       destination:
         this.#destinationRequest !== null ||
         this.#destinationRunning !== null ||
@@ -345,7 +345,7 @@ export class AuthoritativeMovementClient {
       this.#destinationRequest !== null ||
       this.#destinationRunning !== null ||
       this.#unresolvedDestinations.length > 0 ||
-      this.#unresolvedCommand !== null ||
+      this.#unresolvedCommands.length > 0 ||
       this.#mutating > 0 ||
       this.#refreshPromise !== null
     );
@@ -421,13 +421,17 @@ export class AuthoritativeMovementClient {
           this.#retainUnresolvedCommand(this.#command);
           this.#command = null;
         }
-        // Una orden cardinal ya enviada cuyo resultado quedó desconocido se
+        // Cada orden cardinal ya enviada cuyo resultado quedó desconocido se
         // reenvía con la misma dirección, clave, secuencia y versión: el
         // servidor reproduce la escritura si ya se aplicó, o la aplica una
-        // sola vez. Si el reenvío no confirma el resultado, la entrada se
-        // rechaza para no mover la posición exterior después de entrar.
-        const unresolvedCommand = this.#unresolvedCommand;
-        if (unresolvedCommand !== null) {
+        // sola vez. Se resuelven todas, no solo la última. Si algún reenvío no
+        // confirma el resultado, la entrada se rechaza para no mover la
+        // posición exterior después de entrar.
+        for (
+          let unresolvedCommand = this.#unresolvedCommands[0];
+          unresolvedCommand !== undefined;
+          unresolvedCommand = this.#unresolvedCommands[0]
+        ) {
           const resolved = await this.#callDestination(() =>
             this.#api.move({
               direction: unresolvedCommand.direction,
@@ -439,11 +443,11 @@ export class AuthoritativeMovementClient {
           );
           if (this.#disposed) return false;
           if (resolved.kind === 'ok') {
-            this.#unresolvedCommand = null;
+            this.#resolveUnresolvedCommand(unresolvedCommand.idempotencyKey);
             this.#accept(resolved.state);
           } else if (resolved.kind === 'conflict') {
             // El servidor no aplicó este paso: su estado es el autoritativo.
-            this.#unresolvedCommand = null;
+            this.#resolveUnresolvedCommand(unresolvedCommand.idempotencyKey);
             this.#accept(resolved.state);
             await this.#syncQuiet();
           } else if (resolved.kind === 'transport') {
@@ -536,7 +540,7 @@ export class AuthoritativeMovementClient {
         if (
           this.#queue.length === 0 &&
           this.#command === null &&
-          this.#unresolvedCommand === null &&
+          this.#unresolvedCommands.length === 0 &&
           this.#destinationRequest === null &&
           this.#destinationRunning === null &&
           this.#unresolvedDestinations.length === 0
@@ -724,7 +728,7 @@ export class AuthoritativeMovementClient {
     this.#disposed = true;
     this.#queue = [];
     this.#command = null;
-    this.#unresolvedCommand = null;
+    this.#unresolvedCommands = [];
     this.#destinationRequest = null;
     this.#destinationInFlight = null;
     this.#unresolvedDestinations = [];
@@ -1049,14 +1053,25 @@ export class AuthoritativeMovementClient {
   }
 
   #retainUnresolvedCommand(command: Command): void {
-    if (this.#unresolvedCommand === null) {
-      this.#unresolvedCommand = {
-        direction: command.direction,
-        idempotencyKey: command.idempotencyKey,
-        sequence: command.sequence,
-        expectedVersion: command.expectedVersion,
-      };
+    if (
+      this.#unresolvedCommands.some(
+        (entry) => entry.idempotencyKey === command.idempotencyKey,
+      )
+    ) {
+      return;
     }
+    this.#unresolvedCommands.push({
+      direction: command.direction,
+      idempotencyKey: command.idempotencyKey,
+      sequence: command.sequence,
+      expectedVersion: command.expectedVersion,
+    });
+  }
+
+  #resolveUnresolvedCommand(idempotencyKey: string): void {
+    this.#unresolvedCommands = this.#unresolvedCommands.filter(
+      (entry) => entry.idempotencyKey !== idempotencyKey,
+    );
   }
 
   #intentOf(command: Command): PendingIntent {

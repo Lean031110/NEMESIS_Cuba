@@ -237,6 +237,12 @@ describe('efectos ambientales con effects-ambient-v001', () => {
     ).toBe(false);
   });
 
+  it('ambientFramesUsed devuelve los frames en orden alfabético estable y sin duplicados', () => {
+    const used = ambientFramesUsed(ambientEffectPlan(scene('costa-sintetica'), false));
+    expect(used).toEqual([...used].sort((a, b) => a.localeCompare(b)));
+    expect(new Set(used).size).toBe(used.length);
+  });
+
   it('cada ID de efecto se resuelve al frame numérico que Phaser registra de verdad', () => {
     const key = GAME_ASSETS.effects.key;
     const frames = new Set<string>();

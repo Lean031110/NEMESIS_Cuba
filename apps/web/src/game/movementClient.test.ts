@@ -1647,4 +1647,80 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(after?.route?.status).toBe('cancelled');
     expect(subject.state?.version).toBe(confirmed);
   });
+
+  it('la barrera conserva y resuelve varias órdenes cardinales sin confirmar, no solo la primera', async () => {
+    const api = new SimServer();
+    const subject = new AuthoritativeMovementClient({
+      api,
+      keyFactory: (value) => `multi-${value}`,
+      retryDelayMs: 0,
+      retryLimit: 0,
+    });
+    await subject.sync();
+
+    // Orden A: se envió con la red caída y su resultado quedó desconocido.
+    api.failures = 100;
+    await subject.intend('east');
+    const a = api.calls[0]!;
+    await expect(subject.settleForInteriorEntry()).resolves.toBe(false);
+    expect(subject.pendingWork.commandUnresolved).toBe(true);
+
+    // A se confirma tarde en el servidor y una lectura la acepta. Su identidad
+    // sigue pendiente de resolver antes de entrar.
+    api.failures = 0;
+    const lateA = await api.move({
+      direction: a.direction,
+      sequence: a.sequence,
+      expectedVersion: a.expectedVersion,
+      idempotencyKey: a.key,
+      signal: new AbortController().signal,
+    });
+    expect(lateA.kind).toBe('ok');
+    expect((await subject.sync())?.sequence).toBe(1);
+    expect(subject.pendingWork.commandUnresolved).toBe(true);
+
+    // Orden B: se envía después con la red caída y también queda desconocida.
+    api.failures = 100;
+    await subject.intend('east');
+    const b = api.calls.at(-1)!;
+    expect(b.key).not.toBe(a.key);
+    expect(b).toMatchObject({ sequence: 2, expectedVersion: 2 });
+
+    // Sin conectividad la barrera no puede confirmar A ni B: conserva ambas
+    // identidades en vez de descartar la segunda.
+    await expect(subject.settleForInteriorEntry()).resolves.toBe(false);
+    expect(api.calls.at(-1)).toMatchObject({
+      direction: a.direction,
+      key: a.key,
+      sequence: a.sequence,
+      expectedVersion: a.expectedVersion,
+    });
+    expect(subject.pendingWork.commandUnresolved).toBe(true);
+
+    // Al volver la red, la barrera resuelve A y B con su misma identidad, una
+    // sola vez cada una, y solo entonces permite entrar.
+    api.failures = 0;
+    const replaysStart = api.calls.length;
+    await expect(subject.settleForInteriorEntry()).resolves.toBe(true);
+    const replays = api.calls.slice(replaysStart);
+    expect(replays.map((call) => call.key)).toEqual([a.key, b.key]);
+    expect(replays[0]).toMatchObject({
+      direction: a.direction,
+      sequence: a.sequence,
+      expectedVersion: a.expectedVersion,
+    });
+    expect(replays[1]).toMatchObject({
+      direction: b.direction,
+      sequence: b.sequence,
+      expectedVersion: b.expectedVersion,
+    });
+    expect(api.state).toMatchObject({ x: 2_200, version: 3, sequence: 2 });
+    expect(subject.state).toMatchObject({ x: 2_200, version: 3, sequence: 2 });
+    expect(subject.pendingWork).toMatchObject({
+      commandUnresolved: false,
+      commandRetained: false,
+      commandInFlight: false,
+    });
+    expect(subject.hasPendingWork).toBe(false);
+  });
 });

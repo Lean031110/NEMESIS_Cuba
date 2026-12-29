@@ -67,7 +67,7 @@ export function ambientFramesUsed(plan: AmbientEffectPlan): readonly string[] {
   if (plan.dust) for (const frame of AMBIENT_EFFECT_FRAMES.dust) frames.add(frame);
   if (plan.sparkle) for (const frame of AMBIENT_EFFECT_FRAMES.sparkle) frames.add(frame);
   if (plan.vehicleShadow) for (const frame of AMBIENT_EFFECT_FRAMES.shadow) frames.add(frame);
-  return [...frames].sort();
+  return [...frames].sort((a, b) => a.localeCompare(b));
 }
 
 /** Posiciones deterministas de hojas cerca de la vegetación real. */
