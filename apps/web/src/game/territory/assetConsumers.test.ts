@@ -34,6 +34,7 @@ import {
 } from './drawTerritoryScene';
 import { HOUSING_PREFAB_IDS, buildingPrefabId } from './buildings';
 import { pilotNeighborhoodScene } from './pilotScene';
+import { listPlayableSceneIds, loadPlayableScene } from './playableScenes';
 import type { TerritorySceneConfig } from './sceneModel';
 import { buildTerrainGrid, TERRAIN_DRAW_ORDER, TERRAIN_FAMILY_STATUS } from './terrainAutotile';
 
@@ -601,6 +602,35 @@ describe('consumidor real: vehículos', () => {
       { ...lookup, vehicleHasFrame: () => false },
     );
     expect(missingFrame.kind).toBe('fallback');
+  });
+
+  it('el inventario consumido y la simetría del arte coinciden con la documentación', () => {
+    const used = new Set<string>();
+    for (const sceneId of listPlayableSceneIds()) {
+      const sceneConfig = loadPlayableScene(sceneId);
+      const placements = planDecorationPlacements(sceneConfig, lookup);
+      for (const placement of placements) {
+        if (placement.plan.kind !== 'vehicle') continue;
+        used.add(placement.plan.frame);
+      }
+    }
+    expect([...used].sort()).toEqual(['0:1', '1:3', '2:3', '3:1', '4:1', '4:2', '6:1', '7:3']);
+    expect(32 - used.size).toBe(24);
+    const cellPixels = (row: number, column: number) => {
+      const pixels: number[] = [];
+      for (let y = 0; y < metadata.cell.height; y += 1) {
+        for (let x = 0; x < metadata.cell.width; x += 1) {
+          const index =
+            ((row * metadata.cell.height + y) * png.width + column * metadata.cell.width + x) * 4;
+          pixels.push(...png.data.slice(index, index + 4));
+        }
+      }
+      return pixels;
+    };
+    for (let row = 0; row < metadata.grid.rows; row += 1) {
+      expect(cellPixels(row, 0), `vertical ${row}`).toEqual(cellPixels(row, 2));
+      expect(cellPixels(row, 1), `horizontal ${row}`).toEqual(cellPixels(row, 3));
+    }
   });
 });
 
