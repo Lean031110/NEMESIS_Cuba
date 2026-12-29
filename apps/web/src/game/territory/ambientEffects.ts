@@ -62,11 +62,21 @@ export function ambientLoopFrame(kind: 'leaf' | 'ripple', time: number): string 
 /** Todos los frames del atlas que el plan consume. */
 export function ambientFramesUsed(plan: AmbientEffectPlan): readonly string[] {
   const frames = new Set<string>();
-  if (plan.leaf) for (const frame of AMBIENT_EFFECT_FRAMES.leaf) frames.add(frame);
-  if (plan.ripple) for (const frame of AMBIENT_EFFECT_FRAMES.ripple) frames.add(frame);
-  if (plan.dust) for (const frame of AMBIENT_EFFECT_FRAMES.dust) frames.add(frame);
-  if (plan.sparkle) for (const frame of AMBIENT_EFFECT_FRAMES.sparkle) frames.add(frame);
-  if (plan.vehicleShadow) for (const frame of AMBIENT_EFFECT_FRAMES.shadow) frames.add(frame);
+  if (plan.leaf) {
+    for (const frame of AMBIENT_EFFECT_FRAMES.leaf) frames.add(frame);
+  }
+  if (plan.ripple) {
+    for (const frame of AMBIENT_EFFECT_FRAMES.ripple) frames.add(frame);
+  }
+  if (plan.dust) {
+    for (const frame of AMBIENT_EFFECT_FRAMES.dust) frames.add(frame);
+  }
+  if (plan.sparkle) {
+    for (const frame of AMBIENT_EFFECT_FRAMES.sparkle) frames.add(frame);
+  }
+  if (plan.vehicleShadow) {
+    for (const frame of AMBIENT_EFFECT_FRAMES.shadow) frames.add(frame);
+  }
   return [...frames].sort();
 }
 
