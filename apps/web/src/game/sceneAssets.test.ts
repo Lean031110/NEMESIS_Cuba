@@ -85,6 +85,25 @@ describe('precarga, diagnóstico y liberación de assets de Phaser', () => {
     expect(json.has(metadataKey(GAME_ASSETS.terrain.key))).toBe(true);
   });
 
+  it('libera y vuelve a pedir el atlas interior en diez ciclos sin retener textura ni metadatos', () => {
+    const { scene, load, textures, json } = fakeScene();
+    preloadGameAssets(scene);
+    const imagesBefore = load.image.mock.calls.length;
+    const jsonBefore = load.json.mock.calls.length;
+    for (let cycle = 1; cycle <= 10; cycle += 1) {
+      preloadInteriorAssets(scene);
+      expect(textures.has(GAME_ASSETS.interiors.key)).toBe(true);
+      expect(json.has(metadataKey(GAME_ASSETS.interiors.key))).toBe(true);
+      releaseInteriorAssets(scene);
+      expect(textures.has(GAME_ASSETS.interiors.key)).toBe(false);
+      expect(json.has(metadataKey(GAME_ASSETS.interiors.key))).toBe(false);
+    }
+    // Cada entrada pide de nuevo solo el recurso interior; el mundo no se toca.
+    expect(load.image.mock.calls.length - imagesBefore).toBe(10);
+    expect(load.json.mock.calls.length - jsonBefore).toBe(10);
+    expect(loadedAssetCount(scene)).toBe(GAME_ASSET_LIST.length);
+  });
+
   it('registra fallos de carga sin lanzar y mantiene el fallback disponible', () => {
     const { scene, triggerError } = fakeScene();
     preloadGameAssets(scene);
