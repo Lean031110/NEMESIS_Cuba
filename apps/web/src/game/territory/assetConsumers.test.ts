@@ -25,16 +25,26 @@ import {
   readAtlas,
   type AtlasMetadata,
 } from '../textureAtlas';
-import { decorationSpritePlan, type DecorationSpriteLookup } from './decorationSprites';
+import {
+  PROP_ALPHA_BOTTOM_ROW,
+  decorationSpritePlan,
+  propIdForDecoration,
+  type DecorationSpriteLookup,
+} from './decorationSprites';
 import {
   planBuildingPlacements,
   planDecorationPlacements,
   planTerrainStamps,
   TERRAIN_CELL_PX,
+  TILE_SCALE,
 } from './drawTerritoryScene';
 import { HOUSING_PREFAB_IDS, buildingPrefabId, housingFacadeForCategory } from './buildings';
 import { pilotNeighborhoodScene } from './pilotScene';
-import { HOUSING_VISUAL_TIERS, type TerritorySceneConfig } from './sceneModel';
+import {
+  DECORATION_FOOTPRINTS_PX,
+  HOUSING_VISUAL_TIERS,
+  type TerritorySceneConfig,
+} from './sceneModel';
 import { buildTerrainGrid, TERRAIN_DRAW_ORDER, TERRAIN_FAMILY_STATUS } from './terrainAutotile';
 
 interface PngImage {
@@ -364,6 +374,98 @@ describe('consumidor real: props', () => {
     );
     expect(missingFrame.kind).toBe('fallback');
     expect(decorationSpritePlan({ kind: 'car', color: 1 }, lookup).kind).toBe('fallback');
+  });
+
+  it('las huellas cubren exactamente los sprites escalados reales de props y vehículos', () => {
+    const vehiclesMetadata = metadataFor(vehiclesPath);
+    const vehiclesPng = readPng(`${vehiclesPath}.png`);
+    const boundsFor = (
+      sourcePng: PngImage,
+      source: { cell: { width: number; height: number } },
+      column: number,
+      row: number,
+    ) => {
+      let minX = Number.POSITIVE_INFINITY;
+      let maxX = -1;
+      let minY = Number.POSITIVE_INFINITY;
+      let maxY = -1;
+      for (let y = 0; y < source.cell.height; y += 1) {
+        for (let x = 0; x < source.cell.width; x += 1) {
+          const index =
+            ((row * source.cell.height + y) * sourcePng.width + column * source.cell.width + x) *
+              4 +
+            3;
+          if (sourcePng.data[index] === 0) continue;
+          minX = Math.min(minX, x);
+          maxX = Math.max(maxX, x);
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+        }
+      }
+      return { minX, maxX, minY, maxY };
+    };
+    const unionRect = (rects: { left: number; top: number; right: number; bottom: number }[]) => {
+      const left = Math.min(...rects.map((rect) => rect.left));
+      const right = Math.max(...rects.map((rect) => rect.right));
+      const top = Math.min(...rects.map((rect) => rect.top));
+      const bottom = Math.max(...rects.map((rect) => rect.bottom));
+      return { offsetX: left, offsetY: top, width: right - left, height: bottom - top };
+    };
+    const kinds = Object.keys(
+      DECORATION_FOOTPRINTS_PX,
+    ) as (keyof typeof DECORATION_FOOTPRINTS_PX)[];
+    expect(kinds).toHaveLength(30);
+    for (const kind of kinds) {
+      if (kind === 'car') continue;
+      const ids = new Set<string>();
+      for (let variant = 0; variant < 6; variant += 1) {
+        const id = propIdForDecoration({ kind, variant });
+        if (id !== null) ids.add(id);
+      }
+      expect(ids.size, `sin props para ${kind}`).toBeGreaterThan(0);
+      const rects = [...ids].map((id) => {
+        const frame = frameIndexFor(metadata, id);
+        expect(frame, `frame ausente: ${id}`).not.toBeNull();
+        const bounds = boundsFor(
+          png,
+          metadata,
+          frame! % metadata.grid.columns,
+          Math.floor(frame! / metadata.grid.columns),
+        );
+        const pivotRow = PROP_ALPHA_BOTTOM_ROW[id] ?? 46;
+        return {
+          left: (bounds.minX - metadata.cell.width / 2) * TILE_SCALE,
+          right: (bounds.maxX + 1 - metadata.cell.width / 2) * TILE_SCALE,
+          top: (bounds.minY - (pivotRow + 1)) * TILE_SCALE,
+          bottom: (bounds.maxY + 1 - (pivotRow + 1)) * TILE_SCALE,
+        };
+      });
+      expect(DECORATION_FOOTPRINTS_PX[kind], `huella de ${kind}`).toEqual(unionRect(rects));
+    }
+    // Vehículos: unión de los 32 frames (8 modelos × 4 orientaciones), origen
+    // (0.5, 28/32) y escala 2, igual que en `drawDecorations`.
+    const vehicleRects: { left: number; top: number; right: number; bottom: number }[] = [];
+    for (let row = 0; row < vehiclesMetadata.grid.rows; row += 1) {
+      for (let column = 0; column < vehiclesMetadata.grid.columns; column += 1) {
+        const bounds = boundsFor(vehiclesPng, vehiclesMetadata, column, row);
+        vehicleRects.push({
+          left: (bounds.minX - vehiclesMetadata.cell.width / 2) * TILE_SCALE,
+          right: (bounds.maxX + 1 - vehiclesMetadata.cell.width / 2) * TILE_SCALE,
+          top: (bounds.minY - 28) * TILE_SCALE,
+          bottom: (bounds.maxY + 1 - 28) * TILE_SCALE,
+        });
+      }
+    }
+    expect(DECORATION_FOOTPRINTS_PX.car).toEqual(unionRect(vehicleRects));
+    // En los props el pivote deja el borde inferior en el ancla: la profundidad
+    // de respaldo coincide con la del sprite. Los vehículos conservan su origen
+    // (0.5, 28/32) y pueden tener píxeles hasta 8 px por debajo del ancla.
+    for (const kind of kinds) {
+      if (kind === 'car') continue;
+      const footprint = DECORATION_FOOTPRINTS_PX[kind];
+      expect(footprint.offsetY + footprint.height, `borde inferior de ${kind}`).toBe(0);
+    }
+    expect(DECORATION_FOOTPRINTS_PX.car.offsetY + DECORATION_FOOTPRINTS_PX.car.height).toBe(8);
   });
 });
 

@@ -244,3 +244,16 @@ test('la categoría de vivienda exige una categoría VIS-001 conocida y arquetip
   wrongType.buildings.find((building) => building.id === house.id).housingCategory = 3;
   assert.equal(parseSceneConfig(wrongType).ok, false);
 });
+
+test('rechaza una decoración cuyo sprite escalado sale de la escena', async () => {
+  const coast = structuredClone(
+    (await bundle()).scenes.find((scene) => scene.sceneId === 'costa-sintetica'),
+  );
+  const tree = coast.decorations.find((decoration) => decoration.kind === 'tree');
+  tree.x = 5;
+  assert.ok(
+    validateSceneConfig(coast)
+      .map((finding) => finding.code)
+      .includes('DECORATION_OUTSIDE_SCENE'),
+  );
+});
