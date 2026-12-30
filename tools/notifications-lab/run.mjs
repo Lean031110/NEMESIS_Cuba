@@ -738,11 +738,20 @@ async function main() {
       );
       await shortDispatcher.dispatchOnce();
       const visible = await store.list(WORLD, bob, { limit: 100 });
-      assert.ok(
-        visible.items.some((item) => item.origin.id === requestId),
-        'visible antes de expirar',
+      const created = visible.items.find((item) => item.origin.id === requestId);
+      assert.ok(created, 'visible antes de expirar');
+      assert.equal(
+        Date.parse(created.expiresAt) - Date.parse(created.createdAt),
+        60,
+        'el despachador aplica el TTL configurado',
       );
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      // La caducidad se fuerza en la fila: una espera real de 60 ms depende de
+      // que la consulta termine antes del plazo y falla en runners lentos.
+      await pool.query(
+        `UPDATE notification SET expires_at = now() - interval '1 second'
+          WHERE world_id = $1 AND origin_id = $2 AND character_id = $3::uuid`,
+        [WORLD, requestId, bob],
+      );
       const expired = await store.list(WORLD, bob, { limit: 100 });
       assert.equal(
         expired.items.some((item) => item.origin.id === requestId),
