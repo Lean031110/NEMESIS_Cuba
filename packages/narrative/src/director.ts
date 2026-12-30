@@ -150,7 +150,7 @@ function chooseRanked(
   );
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   const draw =
-    parseInt(
+    Number.parseInt(
       sha256Hex(`${state.worldId}:${state.turn}:${contentVersion}:${best.storyletId}`).slice(0, 8),
       16,
     ) % total;
@@ -167,7 +167,7 @@ export function contentVersionOf(storylets: readonly Storylet[]): string {
   return sha256Hex(
     storylets
       .map((storylet) => storylet.storyletId)
-      .sort()
+      .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
       .join('|'),
   ).slice(0, 16);
 }

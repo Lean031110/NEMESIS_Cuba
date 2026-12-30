@@ -42,8 +42,9 @@ function connectionString(server, database) {
 }
 
 async function fixtureFiles() {
-  const names = (await readdir(FIXTURE_DIR)).filter((name) => name.endsWith('.sql')).sort();
-  assert.deepEqual(names, Object.keys(MANIFEST.files).sort(), 'fixtures #139 incompletas');
+  const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+  const names = (await readdir(FIXTURE_DIR)).filter((name) => name.endsWith('.sql')).sort(compare);
+  assert.deepEqual(names, Object.keys(MANIFEST.files).sort(compare), 'fixtures #139 incompletas');
   return Promise.all(
     names.map(async (name) => {
       const sql = await readFile(path.join(FIXTURE_DIR, name), 'utf8');

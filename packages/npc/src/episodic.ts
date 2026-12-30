@@ -102,7 +102,9 @@ export function consolidateEpisodes(
             ...existing,
             occurredAtMs: Math.max(existing.occurredAtMs, episode.occurredAtMs),
             salience: round(Math.min(1, Math.max(existing.salience, episode.salience) + 0.05)),
-            participants: [...new Set([...existing.participants, ...episode.participants])].sort(),
+            participants: [...new Set([...existing.participants, ...episode.participants])].sort(
+              (left, right) => (left < right ? -1 : left > right ? 1 : 0),
+            ),
           };
           continue;
         }
@@ -112,7 +114,9 @@ export function consolidateEpisodes(
     kept.push({
       ...episode,
       salience: effectiveEpisodeSalience(episode, nowMs, policy),
-      participants: [...new Set(episode.participants)].sort(),
+      participants: [...new Set(episode.participants)].sort((left, right) =>
+        left < right ? -1 : left > right ? 1 : 0,
+      ),
     });
   }
   kept.sort(

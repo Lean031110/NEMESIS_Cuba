@@ -122,7 +122,7 @@ export function buildCatalog(packs: readonly DialoguePack[]): CompiledCatalog {
   const contentVersion = sha256Hex(
     packs
       .map((pack) => `${pack.packId}@${pack.version}`)
-      .sort()
+      .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
       .join('|'),
   ).slice(0, 16);
 

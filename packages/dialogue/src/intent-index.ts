@@ -90,7 +90,9 @@ export function buildIntentIndex(intents: readonly DialogueIntentDefinition[]): 
     if (bucket === undefined) fuzzyBuckets.set(key, [token]);
     else bucket.push(token);
   }
-  for (const bucket of fuzzyBuckets.values()) bucket.sort();
+  for (const bucket of fuzzyBuckets.values()) {
+    bucket.sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
+  }
 
   return { intents: compiled, byToken, byFirstToken, fuzzyBuckets };
 }
