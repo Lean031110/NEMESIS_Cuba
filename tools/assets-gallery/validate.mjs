@@ -929,7 +929,9 @@ export function validateRepository(root = defaultRoot) {
     if (rightsRecord === null) {
       errors.push(`owner-rights: falta el registro canónico ${OWNER_RIGHTS_FILE}`);
     } else {
-      for (const message of validateOwnerRightsAuthorizationsShape(rightsRecord)) errors.push(message);
+      for (const message of validateOwnerRightsAuthorizationsShape(rightsRecord)) {
+        errors.push(message);
+      }
       if (!rightsRecordDeclared) {
         errors.push('owner-rights: manifiesto sin rightsAuthorizationRecord canónico');
       }
@@ -952,7 +954,9 @@ export function validateRepository(root = defaultRoot) {
           continue;
         }
         const resolved = resolveOwnerRightsAuthorization(rightsRecord, asset, entry, root);
-        if (resolved.reason !== null) errors.push(`Autorización de derechos invalidada: ${resolved.reason}`);
+        if (resolved.reason !== null) {
+          errors.push(`Autorización de derechos invalidada: ${resolved.reason}`);
+        }
         const evidence = resolved.evidence;
         if (asset.licenseStatus !== 'rights-cleared' || entry.licenseStatus !== 'rights-cleared') {
           errors.push(`owner-rights: ${id} no conserva licenseStatus=rights-cleared`);
