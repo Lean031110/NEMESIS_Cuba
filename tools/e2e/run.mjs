@@ -974,10 +974,18 @@ async function stopDestination(page) {
 /** Espera un final de destino real: llegada, bloqueo o tiempo agotado. */
 async function waitForDestinationOutcome(page, timeoutMs) {
   const start = Date.now();
+  const initial = await destinationStatusText(page);
+  let progressed =
+    !initial.includes('Llegaste') &&
+    !initial.includes('No se puede caminar') &&
+    !initial.includes('Destino cancelado');
   while (Date.now() - start < timeoutMs) {
     const text = await destinationStatusText(page);
-    if (text.includes('Llegaste')) return { outcome: 'arrived', text };
-    if (text.includes('No se puede caminar')) return { outcome: 'unreachable', text };
+    if (text.includes('Solicitando') || text.includes('Caminando')) progressed = true;
+    if (progressed) {
+      if (text.includes('Llegaste')) return { outcome: 'arrived', text };
+      if (text.includes('No se puede caminar')) return { outcome: 'unreachable', text };
+    }
     await sleep(100);
   }
   return { outcome: 'timeout', text: await destinationStatusText(page) };
@@ -1889,7 +1897,23 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           // exacto sin depender del tamaño de paso del teclado.
           const walk = page.getByTestId('place-walk');
           if (!(await walk.isVisible())) {
-            await holdKeyUntil('s', () => walk.isVisible(), 8_000);
+            // Un solo paso confirmado hacia el sur basta para salir del radio
+            // sin llegar al mercado: mantener la tecla hasta que el botón
+            // aparezca podía atravesar media escena y dejar un paso residual
+            // bloqueado que marcaba la ruta como inalcanzable.
+            await pressConfirmedStep(
+              page,
+              's',
+              network,
+              trace.steps,
+              {
+                label: 'salir del radio para caminar al centro',
+                target: { x: bodega.x, y: bodega.y },
+                radius: bodega.radius,
+                actionTestId: 'place-action',
+              },
+              expectedWalls,
+            );
           }
           assert.ok(await walk.isVisible(), 'el botón Caminar hasta aquí debe estar disponible');
           await walk.click();
