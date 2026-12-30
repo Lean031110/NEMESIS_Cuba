@@ -3,7 +3,7 @@
 **Rama:** `feat/ai-native-intelligences-2026-12-25`
 **Base de código:** `31798b3` (motor de diálogo), `886353b` (NPC), `83d6e04` (prioridades y comercio), `4e8cf74` (narrativa y Estado), `2d06340` (API de diálogo).
 **Base de main actualizada:** `d1a0ccd544dacbda7a48448fe2db0c02d40f7abc`, fusionada en `be0b91b4955c96ad03ccfe54b3222eef75c02ca6`. Main avanzó con assets, interiores y web; **no añadió migraciones** después de 0032.
-**Último commit de código verificado:** `fcca64bc3d7bdfa2e2e0144b8b2cd2a17785fcb5` (merge de main, aislamiento de Chromium por viewport y evidencia local sobre el código `fec075fefaa89e540b7ccc87ad6c8d734f18c390`).
+**Último commit de código verificado:** `75a384e53642a89fe2ccf475fb22006a7e3d9e25` (merge de main, aislamiento de Chromium por viewport, vitest 4 alineado, comparadores deterministas y alcance de duplicación de Sonar). CI remoto: **18/18 checks en success** sobre ese SHA.
 **Regla:** cero LLM, modelos generativos, embeddings, RAG, servicios externos de inferencia y dependencias de inferencia. Todo el contenido es escrito, versionado y validado.
 
 Requiere la PR #140 para las fuentes AI-001 que se citan (`docs/architecture/AI_ARCHITECTURE.md` y el prompt operativo); el código de esta rama no depende de esos archivos.
@@ -213,7 +213,7 @@ agente:
 | Saldo o transferencias compartidas en hogares | Deliberadamente fuera de alcance | El ledger pertenece a cuentas individuales. Un fondo familiar exige una regla económica/legal nueva; no se implementa un ledger doméstico paralelo. |
 | Superficie de ayuda y UI de diálogo en `/juego` | Contrato cerrado; ubicación pendiente | El catálogo/motor y la API existen. `docs/architecture/NPC_DIALOGUE_UI_CONTRACT.md` fija endpoints, estados, errores y accesibilidad; falta coordinar archivos/rutas y prueba E2E antes de anunciarlo. No se tocaron `apps/web/src/game/**` ni Phaser. |
 | Ampliación de empleo a más NPC | Pendiente de contenido | Solo se ocupan cuatro puestos escritos. Crear puestos nuevos sin catálogo aprobado inventaría economía; no se hace. |
-| Evidencia PostgreSQL 18, CodeQL y escaneo de secretos | Verificado en CI remoto para `fec075f`; pendiente de CI el merge de main | 17/17 sobre `9a05cbaff60a6a766d5fa2edb4b8065519fd5af7`, que contiene `fec075fefaa89e540b7ccc87ad6c8d734f18c390`. Sobre `fcca64bc3d7bdfa2e2e0144b8b2cd2a17785fcb5` se repitieron localmente reconciliación PG17/PG18, ledger, economía, migraciones, mundo, diálogo y E2E completo; el CI de ese HEAD queda pendiente al registrar esta fila. |
+| Evidencia PostgreSQL 18, CodeQL, Sonar y escaneo de secretos | Verificado en CI remoto | **18/18 checks en success** sobre `75a384e53642a89fe2ccf475fb22006a7e3d9e25`: Node 22, migraciones y laboratorios PG17/PG18, economía PG17/PG18, Chromium en cinco viewports, CodeQL, SonarCloud, escaneo de secretos, imagen y Compose. La evidencia local de `fcca64b` se repitió tras los arreglos de CI: reconciliación PG17/PG18, migraciones, mundo, diálogo y E2E completo. |
 
 No se modificó `main`, no se fusionó ninguna PR, no se cerraron ramas de
 terceros y no se habilitó ningún proveedor de inferencia.
