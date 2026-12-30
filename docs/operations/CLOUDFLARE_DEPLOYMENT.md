@@ -123,15 +123,52 @@ Resultados esperados:
 - Render directo `/health` → `200`.
 - Cualquier `503 backend_not_configured` no es un despliegue correcto.
 
-## 7. Bloqueos actuales
+## 7. Observabilidad del Worker
+
+`[observability] enabled = true` solo declara la observabilidad; en Wrangler 4
+los logs y las trazas tienen su propio bloque. Sin ellos el panel muestra ambas
+pestañas desactivadas aunque `enabled` sea `true`, que es lo que pasa con la
+versión desplegada el 2026-12-11:
+
+```toml
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+persist = true
+```
+
+La configuración se comprueba antes de desplegar:
+
+```bash
+npm run test:edge                      # incluye wrangler-config.test.mjs
+npx -y wrangler@4 deploy --dry-run     # valida el esquema sin publicar
+```
+
+`--dry-run` no habla con la cuenta ni aplica la configuración. Los logs y las
+trazas empiezan a verse en el panel después del siguiente despliegue
+autorizado; hasta entonces siguen desactivados y no se anuncia lo contrario.
+
+## 8. Bloqueos actuales
+
+Estado verificado el 2026-12-30 en
+[`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md):
 
 | Bloqueo | Consecuencia |
 |---|---|
-| Environment `staging` sin `CLOUDFLARE_API_TOKEN` visible | el workflow omite el despliegue; el Worker conserva el bundle anterior |
+| Gate de derechos de assets con 8 packs en `draft` | el job se detiene antes del build; no hay publicación ni smoke |
 | Bundle anterior en el Worker | el smoke remoto de portada falla; no se anuncia como release actualizado |
-| `CLOUDFLARE_ACCOUNT_ID` ausente | se resuelve con la API; si el token no tiene permiso, el despliegue falla de forma explícita |
-| Sin `E2E_USERNAME`/`E2E_PASSWORD` | el smoke remoto valida el portal público, no la sesión autenticada |
+| Historial de migraciones de staging sin reconciliar | el backend no puede desplegarse desde `main` |
+| `render.yaml` apunta a una rama que no existe | Blueprint y servicio real desincronizados; no sincronizar |
 
-El backend, la base de datos, el secreto del borde y el correo de staging sí
-responden. Estos bloqueos son externos y verificables. No se sustituyen por una
-URL inventada ni por un despliegue simulado.
+El Environment `staging` sí tiene `CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID`, `STAGING_SITE_ORIGIN`, `E2E_USERNAME` y
+`E2E_PASSWORD`. El backend, la base de datos, el secreto del borde y el correo
+de staging responden. Estos bloqueos son externos y verificables. No se
+sustituyen por una URL inventada ni por un despliegue simulado.
