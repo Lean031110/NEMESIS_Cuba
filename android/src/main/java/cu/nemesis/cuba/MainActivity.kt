@@ -88,6 +88,9 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         buildContentView()
         configureWebView()
+        if (BuildConfig.DEBUG) {
+            Log.i(TAG, "APK ${BuildConfig.VERSION_NAME} commit=${BuildConfig.BUILD_COMMIT}")
+        }
 
         intent?.getStringExtra(EXTRA_SERVER_URL)?.let(::saveServerUrl)
 

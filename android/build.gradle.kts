@@ -32,6 +32,11 @@ android {
             "SERVER_URL",
             quotedBuildConfig(providers.gradleProperty("serverUrl").orElse("").get()),
         )
+        buildConfigField(
+            "String",
+            "BUILD_COMMIT",
+            quotedBuildConfig(providers.gradleProperty("buildCommit").orElse("local").get()),
+        )
     }
 
     buildFeatures {

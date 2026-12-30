@@ -30,6 +30,7 @@ concurrency:
 
 env:
   ORG_GRADLE_PROJECT_serverUrl: ${{ inputs.server_url || '' }}
+  ORG_GRADLE_PROJECT_buildCommit: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   web:

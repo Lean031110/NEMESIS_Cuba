@@ -78,6 +78,14 @@ cd android
 
 APK resultante: `build/outputs/apk/debug/NemesisCuba-debug.apk`.
 
+Cada compilación guarda el commit en `BuildConfig.BUILD_COMMIT` (el workflow
+pasa el SHA de la cabeza de la PR con `-PbuildCommit`). La APK debug lo escribe
+en logcat al arrancar, así se sabe qué APK está instalada:
+
+```bash
+adb logcat -s NemesisWeb | grep 'commit='
+```
+
 Para fijar el servidor inicial en la compilación:
 
 ```bash
