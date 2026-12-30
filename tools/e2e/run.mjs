@@ -594,109 +594,123 @@ async function ensureMovementKeysReleased(page, releasedKey) {
 }
 
 async function pressConfirmedStep(page, key, network, trace, context, expectedWalls) {
-  const before = await settleMovement(page);
-  assert.ok(before !== null, `${context.label}: sin posición confirmada antes del paso`);
-  await sleep(INTENT_INTERVAL_MS);
-  const from = network.length;
-  await page.keyboard.down(key);
-  try {
-    // Se suelta en cuanto llega la primera respuesta de movimiento (o cambia
-    // el HUD) para no encadenar otra intención mientras la tecla sigue
-    // pulsada. Un segundo intento puede chocar con una pared si el primer
-    // paso ya dejó al personaje junto a ella.
-    const hudChanged = page
-      .waitForFunction(
-        (previous) => {
-          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-          return (
-            match !== null && (Number(match[1]) !== previous.x || Number(match[2]) !== previous.y)
-          );
-        },
-        before,
-        { timeout: 8_000, polling: 10 },
-      )
-      .then(() => true)
-      .catch(() => false);
-    const firstResponse = waitForMovement(network, from, 8_000)
-      .then(() => true)
-      .catch(() => false);
-    await Promise.race([hudChanged, firstResponse]);
-  } finally {
-    await page.keyboard.up(key);
-  }
-  await ensureMovementKeysReleased(page, key);
-  const releasedAt = Date.now();
-  const after = await settleMovement(page);
-  const moves = await inspectMovements(network, from);
-  const lastConfirmed = moves.map((move) => move.status).lastIndexOf(200);
-  const productive = lastConfirmed === -1 ? moves : moves.slice(0, lastConfirmed + 1);
-  const trailing = lastConfirmed === -1 ? [] : moves.slice(lastConfirmed + 1);
-  if (moves.length === 0) {
-    // Diagnóstico del navegador cuando una tecla no llega a producir ninguna
-    // petición real: foco, estado del HUD, escena y dataset del lienzo.
-    const diag = await page.evaluate(() => {
-      const text = (id) =>
-        document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
-      const canvas = document.querySelector('canvas');
-      const active = document.activeElement;
-      return {
-        activeElement:
-          active instanceof Element
-            ? `${active.tagName.toLowerCase()}${active.getAttribute('data-testid') ? `[${active.getAttribute('data-testid')}]` : ''}`
-            : null,
-        hud: text('hud-metrics'),
-        movement: text('movement-status'),
-        destination: text('destination-status'),
-        dataset: canvas ? { ...canvas.dataset } : null,
-      };
-    });
-    throw new Error(
-      `${context.label} (${key}): la tecla no generó ninguna petición de movimiento: ${JSON.stringify(diag)}`,
-    );
-  }
-  validateMovements(productive, `${context.label} (${key})`, { expectedWalls });
-  if (trailing.length > 0) {
-    // Solo se admite un choque posterior a la confirmación, sin mover la
-    // posición: es la tecla aún pulsada contra la pared. Un lote que empiece
-    // con 422 sigue siendo un fallo.
-    validateMovements(trailing, `${context.label} (${key}) tras confirmar`, {
-      allowWall: true,
-      expectedWalls,
-    });
-    const confirmed = JSON.parse(productive.at(-1).body ?? '{}');
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const before = await settleMovement(page);
+    assert.ok(before !== null, `${context.label}: sin posición confirmada antes del paso`);
+    await sleep(INTENT_INTERVAL_MS);
+    const from = network.length;
+    await page.keyboard.down(key);
+    try {
+      // Se suelta en cuanto llega la primera respuesta de movimiento (o cambia
+      // el HUD) para no encadenar otra intención mientras la tecla sigue
+      // pulsada. Un segundo intento puede chocar con una pared si el primer
+      // paso ya dejó al personaje junto a ella.
+      const hudChanged = page
+        .waitForFunction(
+          (previous) => {
+            const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+            const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+            return (
+              match !== null && (Number(match[1]) !== previous.x || Number(match[2]) !== previous.y)
+            );
+          },
+          before,
+          { timeout: 8_000, polling: 10 },
+        )
+        .then(() => true)
+        .catch(() => false);
+      const firstResponse = waitForMovement(network, from, 8_000)
+        .then(() => true)
+        .catch(() => false);
+      await Promise.race([hudChanged, firstResponse]);
+    } finally {
+      await page.keyboard.up(key);
+    }
+    await ensureMovementKeysReleased(page, key);
+    const releasedAt = Date.now();
+    const after = await settleMovement(page);
+    const moves = await inspectMovements(network, from);
+    const lastConfirmed = moves.map((move) => move.status).lastIndexOf(200);
+    const productive = lastConfirmed === -1 ? moves : moves.slice(0, lastConfirmed + 1);
+    const trailing = lastConfirmed === -1 ? [] : moves.slice(lastConfirmed + 1);
+    if (moves.length === 0) {
+      if (attempt < 2) {
+        await sleep(250);
+        continue;
+      }
+      // Diagnóstico del navegador cuando una tecla no llega a producir ninguna
+      // petición real: foco, estado del HUD, escena y dataset del lienzo.
+      const diag = await page.evaluate(() => {
+        const text = (id) =>
+          document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
+        const canvas = document.querySelector('canvas');
+        const active = document.activeElement;
+        return {
+          activeElement:
+            active instanceof Element
+              ? `${active.tagName.toLowerCase()}${active.getAttribute('data-testid') ? `[${active.getAttribute('data-testid')}]` : ''}`
+              : null,
+          hud: text('hud-metrics'),
+          movement: text('movement-status'),
+          destination: text('destination-status'),
+          dataset: canvas ? { ...canvas.dataset } : null,
+        };
+      });
+      throw new Error(
+        `${context.label} (${key}): la tecla no generó ninguna petición de movimiento: ${JSON.stringify(diag)}`,
+      );
+    }
+    validateMovements(productive, `${context.label} (${key})`, { expectedWalls });
+    if (trailing.length > 0) {
+      // Solo se admite un choque posterior a la confirmación, sin mover la
+      // posición: es la tecla aún pulsada contra la pared. Un lote que empiece
+      // con 422 sigue siendo un fallo.
+      validateMovements(trailing, `${context.label} (${key}) tras confirmar`, {
+        allowWall: true,
+        expectedWalls,
+      });
+      const confirmed = JSON.parse(productive.at(-1).body ?? '{}');
+      assert.ok(
+        after !== null && after.x === confirmed.x && after.y === confirmed.y,
+        `${context.label}: un rechazo posterior no debe mover la posición (${JSON.stringify(
+          trailing.map((move) => ({ status: move.status, body: move.body ?? null })),
+        )})`,
+      );
+    }
+    // Una respuesta tardía del paso anterior puede confirmar la posición que
+    // ya tenía el HUD. Se reintenta una vez con una base limpia; si el paso
+    // sigue sin avanzar, el fallo es real.
+    if (after !== null && after.x === before.x && after.y === before.y && attempt < 2) {
+      await sleep(250);
+      continue;
+    }
     assert.ok(
-      after !== null && after.x === confirmed.x && after.y === confirmed.y,
-      `${context.label}: un rechazo posterior no debe mover la posición (${JSON.stringify(
-        trailing.map((move) => ({ status: move.status, body: move.body ?? null })),
+      after !== null && (after.x !== before.x || after.y !== before.y),
+      `${context.label}: la tecla ${key} no produjo una posición confirmada nueva (${JSON.stringify(
+        moves.map((move) => ({ status: move.status, body: move.body ?? null })),
       )})`,
     );
+    const record = {
+      key,
+      from: before,
+      to: after,
+      distanceToTarget:
+        context.target === undefined
+          ? null
+          : Math.round(Math.hypot(after.x - context.target.x, after.y - context.target.y)),
+      interactionRadius: context.radius ?? null,
+      actionEnabled:
+        context.actionTestId === undefined
+          ? null
+          : await page.getByTestId(context.actionTestId).isEnabled(),
+      http: moves.map((move) => ({ status: move.status, body: move.body ?? null })),
+      confirmationsAfterRelease: moves.filter((move) => move.at > releasedAt).length,
+    };
+    trace.push(record);
+    process.stdout.write(`    paso ${context.label}: ${JSON.stringify(record)}\n`);
+    return { before, after, moves };
   }
-  assert.ok(
-    after !== null && (after.x !== before.x || after.y !== before.y),
-    `${context.label}: la tecla ${key} no produjo una posición confirmada nueva (${JSON.stringify(
-      moves.map((move) => ({ status: move.status, body: move.body ?? null })),
-    )})`,
-  );
-  const record = {
-    key,
-    from: before,
-    to: after,
-    distanceToTarget:
-      context.target === undefined
-        ? null
-        : Math.round(Math.hypot(after.x - context.target.x, after.y - context.target.y)),
-    interactionRadius: context.radius ?? null,
-    actionEnabled:
-      context.actionTestId === undefined
-        ? null
-        : await page.getByTestId(context.actionTestId).isEnabled(),
-    http: moves.map((move) => ({ status: move.status, body: move.body ?? null })),
-    confirmationsAfterRelease: moves.filter((move) => move.at > releasedAt).length,
-  };
-  trace.push(record);
-  process.stdout.write(`    paso ${context.label}: ${JSON.stringify(record)}\n`);
-  return { before, after, moves };
+  throw new Error(`${context.label}: la tecla ${key} no produjo un paso confirmado`);
 }
 
 /**
@@ -705,6 +719,7 @@ async function pressConfirmedStep(page, key, network, trace, context, expectedWa
  * con la nueva posición del servidor. No se escribe ninguna coordenada.
  */
 async function walkToPlace(page, place, network, tracePath, expectedWalls) {
+  await cancelActiveDestination(page);
   const target = { x: place.x, y: place.y };
   const trace = [];
   const writeTrace = () =>
@@ -954,6 +969,14 @@ async function pressCancel(page) {
   else await button.click({ timeout: 3000, force: true });
 }
 
+/** Cancela una ruta activa antes de medir un paso de teclado. */
+async function cancelActiveDestination(page) {
+  const cancel = page.getByTestId('destination-cancel');
+  if (!(await cancel.isEnabled())) return;
+  await stopDestination(page);
+  await settleMovement(page);
+}
+
 async function stopDestination(page) {
   const cancel = page.getByTestId('destination-cancel');
   if (await cancel.isEnabled()) {
@@ -1094,7 +1117,10 @@ async function selectPlaceInScene(page, canvas, place) {
     for (let poll = 0; poll < 40; poll += 1) {
       const selected = await page.getByTestId('place-selected-name').allTextContents();
       const state = { selected: selected.includes(place.name) };
-      if (state.selected) return;
+      if (state.selected) {
+        await cancelActiveDestination(page);
+        return;
+      }
       if (await page.getByTestId('destination-cancel').isEnabled()) {
         await stopDestination(page);
         break;
