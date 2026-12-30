@@ -45,7 +45,7 @@
     "test:admin": "node tools/admin-lab/run.mjs",
     "test:portal": "node tools/portal-lab/run.mjs",
     "content:seed": "node --experimental-strip-types tools/content/seed-editorial.ts",
-    "test:edge": "node --test infrastructure/cloudflare/src/proxy.test.mjs",
+    "test:edge": "node --test infrastructure/cloudflare/src/*.test.mjs",
     "test:release": "node --test tools/release/verify-deployed-bundle.test.mjs",
     "verify:release": "node tools/release/verify-deployed-bundle.mjs",
     "predeploy:edge": "node tools/assets-gallery/distribution-gate.mjs",
