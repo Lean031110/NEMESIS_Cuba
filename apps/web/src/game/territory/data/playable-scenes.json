@@ -1,7 +1,7 @@
 {
   "format": "nemesis.playable-scenes/1",
   "contentVersion": "1.1.0",
-  "contentHash": "b39997f9d7d68c6d1a6a3293bc207300c42f90da737ad40c3faf20f30406cbb9",
+  "contentHash": "3f03004575c6b0efcce845ed1fa691a0b1695385c7dc7b9e1b82849ab80fdf39",
   "notice": "Contenido jugable validado. Las escenas sintéticas no representan cartografía oficial. Estar registrado en el catálogo administrativo no implica tener escena.",
   "templateIds": [
     "coastal-base",
@@ -84,6 +84,7 @@
         {
           "id": "edificio-casa-de-barrio",
           "archetype": "casa",
+          "housingCategory": "STANDARD",
           "x": 13000,
           "y": 10000,
           "width": 3000,

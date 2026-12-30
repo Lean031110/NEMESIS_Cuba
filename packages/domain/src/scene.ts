@@ -14,6 +14,7 @@
  * acera, etiqueta, marcas viales, mar, playa y muelle. Si una configuración
  * pasa la validación, no puede dibujar fuera de la escena.
  */
+import { HOUSING_VISUAL_TIERS, type HousingVisualTier } from './housing-visual.js';
 import { isContentTerritoryId, type ContentTerritoryId } from './territory-content.js';
 
 export type EnvironmentProfile = 'INLAND' | 'COASTAL';
@@ -115,6 +116,14 @@ export interface BuildingSpec {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  /**
+   * Categoría visual de vivienda (VIS-001) para `archetype: 'casa'`.
+   *
+   * Es solo presentación: no cambia la posición, la huella, la colisión ni la
+   * profundidad. Todas las casas de una misma categoría comparten fachada; sin
+   * categoría se conserva la fachada determinista derivada del id.
+   */
+  readonly housingCategory?: HousingVisualTier;
 }
 
 /**
@@ -552,6 +561,7 @@ export function parseSceneConfig(
     requireString('id', building);
     requireString('archetype', building);
     for (const key of ['x', 'y', 'width', 'height']) requireNumber(key, building);
+    if (building['housingCategory'] !== undefined) requireString('housingCategory', building);
   }
   for (const [index, decoration] of requireArray('decorations').entries()) {
     if (!record(decoration)) {
@@ -860,6 +870,21 @@ export function validateSceneConfig(config: TerritorySceneConfig): readonly Scen
         severity: 'error',
         message: `${building.id} usa un arquetipo desconocido: ${String(building.archetype)}`,
       });
+    }
+    if (building.housingCategory !== undefined) {
+      if (building.archetype !== 'casa') {
+        findings.push({
+          code: 'HOUSING_CATEGORY_WRONG_ARCHETYPE',
+          severity: 'error',
+          message: `${building.id} declara categoría de vivienda con arquetipo ${String(building.archetype)}`,
+        });
+      } else if (!HOUSING_VISUAL_TIERS.includes(building.housingCategory)) {
+        findings.push({
+          code: 'UNKNOWN_HOUSING_CATEGORY',
+          severity: 'error',
+          message: `${building.id} usa una categoría de vivienda desconocida: ${String(building.housingCategory)}`,
+        });
+      }
     }
     if (
       !finite(building.x) ||

@@ -212,3 +212,48 @@ test('rechaza una decoración cuyo sprite escalado sale de la escena', async () 
       .includes('DECORATION_OUTSIDE_SCENE'),
   );
 });
+
+test('la casa del piloto declara categoría de vivienda sin cambiar la geometría del dominio', async () => {
+  const pilot = (await bundle()).scenes.find((scene) => scene.sceneId === FIRST_NEIGHBORHOOD.id);
+  const house = pilot.buildings.find((building) => building.id === 'edificio-casa-de-barrio');
+  assert.equal(house.housingCategory, 'STANDARD');
+  const obstacle = FIRST_NEIGHBORHOOD.obstacles.find((entry) => entry.visualId === house.id);
+  assert.equal(house.x, obstacle.x);
+  assert.equal(house.y, obstacle.y);
+  assert.equal(house.width, obstacle.width);
+  assert.equal(house.height, obstacle.height);
+});
+
+test('la categoría de vivienda exige una categoría VIS-001 conocida y arquetipo casa', async () => {
+  const pilot = (await bundle()).scenes.find((scene) => scene.sceneId === FIRST_NEIGHBORHOOD.id);
+  const house = pilot.buildings.find((building) => building.archetype === 'casa');
+  const unknown = {
+    ...pilot,
+    buildings: pilot.buildings.map((building) =>
+      building.id === house.id ? { ...building, housingCategory: 'PALACE' } : building,
+    ),
+  };
+  assert.ok(
+    validateSceneConfig(unknown)
+      .map((finding) => finding.code)
+      .includes('UNKNOWN_HOUSING_CATEGORY'),
+  );
+  const wrongArchetype = {
+    ...pilot,
+    buildings: [
+      ...pilot.buildings.map((building) =>
+        building.id === house.id
+          ? { ...building, archetype: 'bodega', housingCategory: 'STANDARD' }
+          : building,
+      ),
+    ],
+  };
+  assert.ok(
+    validateSceneConfig(wrongArchetype)
+      .map((finding) => finding.code)
+      .includes('HOUSING_CATEGORY_WRONG_ARCHETYPE'),
+  );
+  const wrongType = structuredClone(pilot);
+  wrongType.buildings.find((building) => building.id === house.id).housingCategory = 3;
+  assert.equal(parseSceneConfig(wrongType).ok, false);
+});

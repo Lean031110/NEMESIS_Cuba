@@ -78,6 +78,7 @@
         {
           "id": "edificio-casa-de-barrio",
           "archetype": "casa",
+          "housingCategory": "STANDARD",
           "x": 13000,
           "y": 10000,
           "width": 3000,

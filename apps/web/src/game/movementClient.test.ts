@@ -39,6 +39,8 @@ class SimServer implements MovementApi {
   records = new Map<string, { hash: string; result: AuthoritativeState }>();
   failures = 0;
   failAfterApply = false;
+  rejectMove: string | null = null;
+  rejectDestination: string | null = null;
   destFailAfterApply = false;
   destRecords = new Map<string, { hash: string; result: AuthoritativeState }>();
   gate: Promise<void> | null = null;
@@ -90,6 +92,9 @@ class SimServer implements MovementApi {
     if (this.failures > 0) {
       this.failures -= 1;
       return { kind: 'transport', message: 'timeout de red' };
+    }
+    if (this.rejectMove !== null) {
+      return { kind: 'invalid', reason: this.rejectMove };
     }
 
     const hash = JSON.stringify([input.direction, input.sequence, input.expectedVersion]);
@@ -146,6 +151,9 @@ class SimServer implements MovementApi {
     if (this.failures > 0) {
       this.failures -= 1;
       return { kind: 'transport', message: 'timeout de red' };
+    }
+    if (this.rejectDestination !== null) {
+      return { kind: 'invalid', reason: this.rejectDestination };
     }
     const hash = JSON.stringify([
       input.destination.x,
@@ -273,11 +281,32 @@ function client(api: SimServer, events: string[] = [], prefix = 'key') {
     onState: (next) => events.push(`state:v${next.version}`),
     onConflict: (reason, next) => events.push(`conflict:${reason}:v${next.version}`),
     onRejected: (reason) => events.push(`rejected:${reason}`),
+    onDestinationRejected: (reason) => events.push(`destinationRejected:${reason}`),
     onTransportError: (message) => events.push(`transport:${message}`),
   });
 }
 
 describe('web — cliente de movimiento autoritativo', () => {
+  it('un paso cardinal rechazado no invalida el destino recién fijado', async () => {
+    const api = new SimServer();
+    const events: string[] = [];
+    const subject = client(api, events);
+    await subject.sync();
+
+    api.rejectMove = 'blocked';
+    await subject.intend('north');
+    expect(events).toContain('rejected:blocked');
+    expect(events.some((event) => event.startsWith('destinationRejected:'))).toBe(false);
+
+    api.rejectMove = null;
+    await subject.travelTo({ x: 2_600, y: 2_000 });
+    expect(subject.state?.route?.status).toBe('active');
+    expect(events).not.toContain('destinationRejected:blocked');
+
+    api.rejectDestination = 'blocked';
+    await subject.travelTo({ x: 2_900, y: 2_900 });
+    expect(events).toContain('destinationRejected:blocked');
+  });
   it('solo muestra el estado que confirma el servidor', async () => {
     const api = new SimServer();
     const subject = client(api);

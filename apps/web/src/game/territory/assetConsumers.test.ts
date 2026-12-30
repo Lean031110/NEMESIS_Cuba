@@ -38,9 +38,13 @@ import {
   TERRAIN_CELL_PX,
   TILE_SCALE,
 } from './drawTerritoryScene';
-import { HOUSING_PREFAB_IDS, buildingPrefabId } from './buildings';
+import { HOUSING_PREFAB_IDS, buildingPrefabId, housingFacadeForCategory } from './buildings';
 import { pilotNeighborhoodScene } from './pilotScene';
-import { DECORATION_FOOTPRINTS_PX, type TerritorySceneConfig } from './sceneModel';
+import {
+  DECORATION_FOOTPRINTS_PX,
+  HOUSING_VISUAL_TIERS,
+  type TerritorySceneConfig,
+} from './sceneModel';
 import { buildTerrainGrid, TERRAIN_DRAW_ORDER, TERRAIN_FAMILY_STATUS } from './terrainAutotile';
 
 interface PngImage {
@@ -554,6 +558,51 @@ describe('consumidor real: edificios', () => {
       ).toBe(true);
     }
     expect(chosen.size).toBe(HOUSING_PREFAB_IDS.length);
+  });
+
+  it('la categoría de vivienda fija una fachada compartida sin cambiar rect ni profundidad', () => {
+    const categories = new Map<string, string>();
+    for (const tier of HOUSING_VISUAL_TIERS) {
+      const facade = housingFacadeForCategory(tier);
+      expect(facade, `sin fachada para ${tier}`).not.toBeNull();
+      expect(HOUSING_PREFAB_IDS).toContain(facade!);
+      categories.set(tier, facade!);
+      // Dos casas de la misma categoría con id distinto comparten fachada.
+      expect(
+        buildingPrefabId({ id: `casa-${tier}-a`, archetype: 'casa', housingCategory: tier }),
+      ).toBe(facade);
+      expect(
+        buildingPrefabId({ id: `casa-${tier}-b`, archetype: 'casa', housingCategory: tier }),
+      ).toBe(facade);
+      const frame = frameIndexFor(metadata, facade!);
+      expect(frame).not.toBeNull();
+      expect(frames.has(String(frame))).toBe(true);
+      expect(
+        cellHasOpaquePixels(
+          png,
+          metadata,
+          frame! % metadata.grid.columns,
+          Math.floor(frame! / metadata.grid.columns),
+        ),
+      ).toBe(true);
+    }
+    // Cinco categorías, cinco fachadas distintas del atlas real.
+    expect(new Set(categories.values()).size).toBe(HOUSING_VISUAL_TIERS.length);
+    // La categoría no altera rect, colisión ni profundidad: solo el frame.
+    const house = config.buildings.find((building) => building.archetype === 'casa')!;
+    const plain = planBuildingPlacements(config).find(
+      (placement) => placement.building.id === house.id,
+    )!;
+    const classified = planBuildingPlacements({
+      ...config,
+      buildings: config.buildings.map((building) =>
+        building.id === house.id ? { ...building, housingCategory: 'LUXURY' as const } : building,
+      ),
+    }).find((placement) => placement.building.id === house.id)!;
+    expect(classified.rect).toEqual(plain.rect);
+    expect(classified.depth).toBe(plain.depth);
+    // Un arquetipo no residencial ignora cualquier categoría y conserva su frame.
+    expect(buildingPrefabId({ id: 'bodega-x', archetype: 'bodega' })).toBe('bodega');
   });
 
   it('si falta el atlas o el frame no hay sprite y se conserva el fallback geométrico', () => {
