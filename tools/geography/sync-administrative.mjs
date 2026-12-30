@@ -14,6 +14,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '../..');
+
+const compareStrings = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 const sourcePath = resolve(
   root,
   'tools/world-content/reference/cuba-administrative/cuba-administrative.json',
@@ -26,7 +28,7 @@ const EXPECTED_MUNICIPALITIES = 168;
 function canonical(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  const keys = Object.keys(value).sort();
+  const keys = Object.keys(value).sort(compareStrings);
   return `{${keys.map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;
 }
 

@@ -11,7 +11,8 @@ ALTER TABLE world_player_state
 
 UPDATE world_player_state
    SET municipality_code = COALESCE(municipality_code, '2301'),
-       scene_id = COALESCE(scene_id, 'barrio-primer-encuentro');
+       scene_id = COALESCE(scene_id, 'barrio-primer-encuentro')
+ WHERE municipality_code IS NULL OR scene_id IS NULL;
 
 ALTER TABLE world_player_state
   ALTER COLUMN municipality_code SET DEFAULT '2301',

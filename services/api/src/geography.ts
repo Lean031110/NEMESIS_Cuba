@@ -30,6 +30,9 @@ import {
   zoneViewFor,
 } from './geography-zone.js';
 
+const compareStrings = (left: string, right: string): number =>
+  left < right ? -1 : left > right ? 1 : 0;
+
 const NOTICE =
   'Geografía del mundo de NÉMESIS CUBA. La silueta, las calles y los edificios son ' +
   'GAME_GENERATED; no son cartografía oficial.';
@@ -46,7 +49,7 @@ export function parseRouteBody(
 ): { readonly from: string; readonly to: string; readonly mode: AccessMode } | null {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
   const record = body as Record<string, unknown>;
-  const keys = Object.keys(record).sort();
+  const keys = Object.keys(record).sort(compareStrings);
   if (keys.length !== 3 || keys[0] !== 'from' || keys[1] !== 'mode' || keys[2] !== 'to') {
     return null;
   }

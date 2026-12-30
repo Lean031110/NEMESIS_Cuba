@@ -16,6 +16,9 @@ import type { AccessMode } from '@nemesis/geography';
 import type { GeographyZoneView } from './geography-zone.js';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
 
+const compareStrings = (left: string, right: string): number =>
+  left < right ? -1 : left > right ? 1 : 0;
+
 export type DestinationRouteStatus = 'active' | 'arrived' | 'cancelled' | 'replaced';
 
 /** Ruta canónica que calcula, persiste y avanza el servidor. */
@@ -211,7 +214,7 @@ export function parseDestinationBody(body: unknown): {
 } | null {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
   const record = body as Record<string, unknown>;
-  const keys = Object.keys(record).sort();
+  const keys = Object.keys(record).sort(compareStrings);
   if (keys.length !== 2 || keys[0] !== 'destination' || keys[1] !== 'sequence') return null;
   const destination = record['destination'];
   const sequence = record['sequence'];
@@ -258,7 +261,7 @@ export function parseTravelBody(body: unknown): {
 } | null {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
   const record = body as Record<string, unknown>;
-  const keys = Object.keys(record).sort();
+  const keys = Object.keys(record).sort(compareStrings);
   if (
     keys.length !== 3 ||
     keys[0] !== 'destination' ||

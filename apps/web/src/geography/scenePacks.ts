@@ -8,6 +8,9 @@ import { verifySceneBundle, type SettlementSceneBundle } from '@nemesis/geograph
 
 type JsonModule = { readonly default: unknown };
 
+const compareStrings = (left: string, right: string): number =>
+  left < right ? -1 : left > right ? 1 : 0;
+
 const LOADERS: Readonly<Record<string, () => Promise<JsonModule>>> = Object.freeze({
   '21': () => import('@nemesis/geography/data/scenes/21.json'),
   '22': () => import('@nemesis/geography/data/scenes/22.json'),
@@ -43,5 +46,5 @@ export async function loadProvinceScenePack(provinceCode: string): Promise<Settl
 }
 
 export function scenePackCodes(): readonly string[] {
-  return Object.keys(LOADERS).sort();
+  return Object.keys(LOADERS).sort(compareStrings);
 }

@@ -15,6 +15,9 @@ export type CanonicalValue =
   | readonly CanonicalValue[]
   | { readonly [key: string]: CanonicalValue | undefined };
 
+const compareStrings = (left: string, right: string): number =>
+  left < right ? -1 : left > right ? 1 : 0;
+
 function canonicalNumber(value: number): string {
   if (!Number.isFinite(value)) {
     throw new TypeError('canonical: los números no finitos no tienen representación estable');
@@ -53,7 +56,7 @@ function write(value: CanonicalValue | undefined, parts: string[]): void {
   const record = value as { readonly [key: string]: CanonicalValue | undefined };
   const keys = Object.keys(record)
     .filter((key) => record[key] !== undefined)
-    .sort();
+    .sort(compareStrings);
   parts.push('{');
   keys.forEach((key, index) => {
     if (index > 0) parts.push(',');
