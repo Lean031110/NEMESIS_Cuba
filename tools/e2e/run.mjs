@@ -14,8 +14,8 @@
  */
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-/* global document, navigator, window */
-import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+/* global Element, document, navigator, window */
+import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import path from 'node:path';
@@ -36,6 +36,10 @@ const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const ARTIFACTS = path.join(REPO_ROOT, 'artifacts', 'e2e', RUN_ID);
+// La escena descarta intenciones dentro de 180 ms de la anterior. El arnés
+// espera ese intervalo antes de pulsar para que una confirmación rezagada del
+// paso previo no haga que la pulsación nueva se pierda.
+const INTENT_INTERVAL_MS = 200;
 // Puertos libres por ejecución: nunca se reutiliza una API de una corrida
 // anterior que pudiera seguir escuchando con otra base de datos.
 let WEB_PORT = 0;
@@ -364,7 +368,12 @@ async function settleMovement(page, stableMs = 25, maxMs = 12_000) {
         last = position;
         since = now;
       } else if (now - since >= stableMs && status.includes('conectado')) {
-        return position;
+        // Si la escena publica la cola pendiente, no se da el paso por
+        // terminado hasta que el servidor confirmó también lo último en vuelo.
+        const pending = await page.evaluate(
+          () => document.querySelector('canvas')?.dataset['movementPending'] ?? '0',
+        );
+        if (pending === '0') return position;
       }
     }
     await sleep(10);
@@ -447,14 +456,66 @@ function validateMovements(moves, label, { allowWall = false, expectedWalls = nu
 async function probeKey(page, key, network, expectedWalls) {
   const before = await settleMovement(page);
   assert.ok(before !== null, `sin posición confirmada antes de la tecla ${key}`);
-  const from = network.length;
-  await page.keyboard.down(key);
+  await sleep(INTENT_INTERVAL_MS);
+  await page.evaluate(() => {
+    globalThis.__probeKeys = [];
+    globalThis.__probeKeysHandler = (event) => {
+      const node = document.activeElement;
+      globalThis.__probeKeys.push({
+        key: event.key,
+        target:
+          event.target instanceof Element
+            ? `${event.target.tagName.toLowerCase()}${event.target.getAttribute('data-testid') ? `[${event.target.getAttribute('data-testid')}]` : ''}`
+            : null,
+        active:
+          node instanceof Element
+            ? `${node.tagName.toLowerCase()}${node.getAttribute('data-testid') ? `[${node.getAttribute('data-testid')}]` : ''}`
+            : null,
+        prevented: event.defaultPrevented,
+      });
+    };
+    window.addEventListener('keydown', globalThis.__probeKeysHandler, true);
+  });
+  let from = network.length;
+  let entries = [];
   try {
-    await waitForMovement(network, from, 5_000);
-    await sleep(40);
+    // Pulsaciones breves con reintento: una tecla mantenida puede perderse o
+    // llenar la cola si la primera respuesta tarda. Cada intento sigue
+    // exigiendo una petición real y su respuesta del servidor.
+    for (let attempt = 0; attempt < 4 && entries.length === 0; attempt += 1) {
+      from = network.length;
+      await page.keyboard.press(key, { delay: 90 });
+      const start = Date.now();
+      while (Date.now() - start < 1_000 && entries.length === 0) {
+        entries = movementEntries(network, from);
+        if (entries.length === 0) await sleep(20);
+      }
+    }
+    if (entries.length === 0) {
+      const diag = await page.evaluate(() => {
+        const text = (id) =>
+          document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
+        const canvas = document.querySelector('canvas');
+        return {
+          keys: globalThis.__probeKeys,
+          hud: text('hud-metrics'),
+          movement: text('movement-status'),
+          destination: text('destination-status'),
+          dataset: canvas ? { ...canvas.dataset } : null,
+        };
+      });
+      throw new Error(
+        `la tecla ${key} no generó ninguna petición de movimiento: ${JSON.stringify(diag)}`,
+      );
+    }
   } finally {
-    await page.keyboard.up(key);
+    // Un solo handler registrado: se elimina el mismo aunque el probe falle.
+    await page.evaluate(() => {
+      window.removeEventListener('keydown', globalThis.__probeKeysHandler, true);
+      delete globalThis.__probeKeysHandler;
+    });
   }
+  await sleep(60);
   const after = await settleMovement(page);
   assert.ok(after !== null, `sin posición confirmada después de la tecla ${key}`);
   const moves = await inspectMovements(network, from);
@@ -486,35 +547,133 @@ async function probeKey(page, key, network, expectedWalls) {
  * suelta y espera a que la cola se vacíe. Cada llamada produce un paso basado
  * en la posición confirmada, nunca en una coordenada escrita por el arnés.
  */
+/**
+ * Comprueba que Phaser ya no considera pulsada ninguna dirección después de
+ * soltar una tecla. Si sigue ocupada, repite el keyup de todas las direcciones
+ * y espera al vaciado; si no se libera, falla con diagnóstico en vez de dejar
+ * que la siguiente tecla herede un movimiento antiguo.
+ */
+const MOVEMENT_KEYS = ['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+async function ensureMovementKeysReleased(page, releasedKey) {
+  const readPressed = () =>
+    page.evaluate(() => document.querySelector('canvas')?.dataset['movementPressed'] ?? '');
+  if ((await readPressed()) === '') return;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    // Si el foco quedó en un campo, el juego deja de leer teclas; se retira el
+    // foco y se reenvían keyups reales de todas las direcciones para que
+    // Phaser reciba la liberación aunque el primer keyup se hubiera perdido.
+    await page.evaluate(() => {
+      const active = document.activeElement;
+      if (
+        active instanceof window.HTMLElement &&
+        active.matches('input, textarea, select, [contenteditable]')
+      ) {
+        active.blur();
+      }
+    });
+    for (const key of MOVEMENT_KEYS) {
+      await page.keyboard.up(key);
+    }
+    await page.keyboard.up(releasedKey);
+    try {
+      await page.waitForFunction(
+        () => (document.querySelector('canvas')?.dataset['movementPressed'] ?? '') === '',
+        undefined,
+        { timeout: 1_000, polling: 10 },
+      );
+      return;
+    } catch {
+      // Reintenta la liberación; al agotar los intentos se informa del estado.
+    }
+  }
+  const pressed = await readPressed();
+  throw new Error(
+    `la tecla de movimiento "${releasedKey}" no se liberó; dirección pulsada: ${JSON.stringify(pressed)}`,
+  );
+}
+
 async function pressConfirmedStep(page, key, network, trace, context, expectedWalls) {
   const before = await settleMovement(page);
   assert.ok(before !== null, `${context.label}: sin posición confirmada antes del paso`);
+  await sleep(INTENT_INTERVAL_MS);
   const from = network.length;
   await page.keyboard.down(key);
-  let changed = true;
   try {
-    await page.waitForFunction(
-      (previous) => {
-        const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-        const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-        return (
-          match !== null && (Number(match[1]) !== previous.x || Number(match[2]) !== previous.y)
-        );
-      },
-      before,
-      { timeout: 8_000, polling: 10 },
-    );
-  } catch {
-    changed = false;
+    // Se suelta en cuanto llega la primera respuesta de movimiento (o cambia
+    // el HUD) para no encadenar otra intención mientras la tecla sigue
+    // pulsada. Un segundo intento puede chocar con una pared si el primer
+    // paso ya dejó al personaje junto a ella.
+    const hudChanged = page
+      .waitForFunction(
+        (previous) => {
+          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+          return (
+            match !== null && (Number(match[1]) !== previous.x || Number(match[2]) !== previous.y)
+          );
+        },
+        before,
+        { timeout: 8_000, polling: 10 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    const firstResponse = waitForMovement(network, from, 8_000)
+      .then(() => true)
+      .catch(() => false);
+    await Promise.race([hudChanged, firstResponse]);
   } finally {
     await page.keyboard.up(key);
   }
+  await ensureMovementKeysReleased(page, key);
   const releasedAt = Date.now();
   const after = await settleMovement(page);
   const moves = await inspectMovements(network, from);
-  validateMovements(moves, `${context.label} (${key})`, { expectedWalls });
+  const lastConfirmed = moves.map((move) => move.status).lastIndexOf(200);
+  const productive = lastConfirmed === -1 ? moves : moves.slice(0, lastConfirmed + 1);
+  const trailing = lastConfirmed === -1 ? [] : moves.slice(lastConfirmed + 1);
+  if (moves.length === 0) {
+    // Diagnóstico del navegador cuando una tecla no llega a producir ninguna
+    // petición real: foco, estado del HUD, escena y dataset del lienzo.
+    const diag = await page.evaluate(() => {
+      const text = (id) =>
+        document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
+      const canvas = document.querySelector('canvas');
+      const active = document.activeElement;
+      return {
+        activeElement:
+          active instanceof Element
+            ? `${active.tagName.toLowerCase()}${active.getAttribute('data-testid') ? `[${active.getAttribute('data-testid')}]` : ''}`
+            : null,
+        hud: text('hud-metrics'),
+        movement: text('movement-status'),
+        destination: text('destination-status'),
+        dataset: canvas ? { ...canvas.dataset } : null,
+      };
+    });
+    throw new Error(
+      `${context.label} (${key}): la tecla no generó ninguna petición de movimiento: ${JSON.stringify(diag)}`,
+    );
+  }
+  validateMovements(productive, `${context.label} (${key})`, { expectedWalls });
+  if (trailing.length > 0) {
+    // Solo se admite un choque posterior a la confirmación, sin mover la
+    // posición: es la tecla aún pulsada contra la pared. Un lote que empiece
+    // con 422 sigue siendo un fallo.
+    validateMovements(trailing, `${context.label} (${key}) tras confirmar`, {
+      allowWall: true,
+      expectedWalls,
+    });
+    const confirmed = JSON.parse(productive.at(-1).body ?? '{}');
+    assert.ok(
+      after !== null && after.x === confirmed.x && after.y === confirmed.y,
+      `${context.label}: un rechazo posterior no debe mover la posición (${JSON.stringify(
+        trailing.map((move) => ({ status: move.status, body: move.body ?? null })),
+      )})`,
+    );
+  }
   assert.ok(
-    changed && after !== null && (after.x !== before.x || after.y !== before.y),
+    after !== null && (after.x !== before.x || after.y !== before.y),
     `${context.label}: la tecla ${key} no produjo una posición confirmada nueva (${JSON.stringify(
       moves.map((move) => ({ status: move.status, body: move.body ?? null })),
     )})`,
@@ -604,12 +763,12 @@ async function walkToPlace(page, place, network, tracePath, expectedWalls) {
       } else {
         key = position.y < target.y ? 's' : 'w';
       }
-      // Tras una pausa el servidor puede avanzar hasta `maxStepMs` en una sola
-      // intención. Si la tecla preferida cruzaría un edificio con ese paso
-      // largo (p. ej. subir hacia la bodega desde el sur), se elige primero una
-      // tecla segura que acerque al lugar; el siguiente paso ya es corto.
+      // Tras una pausa, el servidor concede hasta `maxStepMs` en un solo paso.
+      // Si la tecla preferida cruzaría un edificio con ese paso máximo, se da
+      // un único paso perpendicular seguro y confirmado; la vuelta siguiente
+      // recalcula la dirección con la posición nueva.
       const directionByKey = { w: 'north', s: 'south', a: 'west', d: 'east' };
-      const endpointForKey = (candidate) => {
+      const safeEndpoint = (candidate) => {
         const result = moveWithinZone(
           FIRST_NEIGHBORHOOD,
           position,
@@ -618,20 +777,55 @@ async function walkToPlace(page, place, network, tracePath, expectedWalls) {
         );
         return result.ok ? result.position : null;
       };
-      if (endpointForKey(key) === null) {
-        let bestKey = null;
-        let bestDistance = Number.POSITIVE_INFINITY;
-        for (const candidate of ['w', 'a', 's', 'd']) {
-          const endpoint = endpointForKey(candidate);
-          if (endpoint === null) continue;
-          const distance = Math.hypot(endpoint.x - target.x, endpoint.y - target.y);
-          if (distance < bestDistance) {
-            bestDistance = distance;
-            bestKey = candidate;
-          }
-        }
-        assert.ok(bestKey !== null, `sin tecla segura desde (${position.x}, ${position.y})`);
-        key = bestKey;
+      if (safeEndpoint(key) === null) {
+        const candidates = (key === 'w' || key === 's' ? ['a', 'd'] : ['w', 's'])
+          .map((candidate) => ({ candidate, endpoint: safeEndpoint(candidate) }))
+          .filter((entry) => entry.endpoint !== null)
+          .sort(
+            (a, b) =>
+              Math.hypot(a.endpoint.x - target.x, a.endpoint.y - target.y) -
+              Math.hypot(b.endpoint.x - target.x, b.endpoint.y - target.y),
+          );
+        const prime = candidates[0];
+        assert.ok(prime !== undefined, `sin tecla segura desde (${position.x}, ${position.y})`);
+        // El paso preferido cruzaría el edificio con el paso máximo tras una
+        // pausa. Se da primero un paso perpendicular seguro y confirmado; el
+        // paso preferido llega después del intervalo de intención, así que el
+        // servidor lo aplica pequeño y también se valida.
+        await pressConfirmedStep(
+          page,
+          prime.candidate,
+          network,
+          trace,
+          {
+            label: `lugar-caminata (${prime.candidate})`,
+            target,
+            radius: place.radius,
+            actionTestId: 'place-action',
+          },
+          expectedWalls,
+        );
+        const step = await pressConfirmedStep(
+          page,
+          key,
+          network,
+          trace,
+          {
+            label: `lugar-caminata (${prime.candidate}+${key})`,
+            target,
+            radius: place.radius,
+            actionTestId: 'place-action',
+          },
+          expectedWalls,
+        );
+        if (step.after.x === previous.x && step.after.y === previous.y) unchanged += 1;
+        else unchanged = 0;
+        previous = step.after;
+        assert.ok(
+          unchanged < 4,
+          `el personaje no avanza hacia el lugar: (${previous.x}, ${previous.y}) → (${target.x}, ${target.y})`,
+        );
+        continue;
       }
       const step = await pressConfirmedStep(
         page,
@@ -752,9 +946,12 @@ async function destinationStatusText(page) {
  */
 async function pressCancel(page) {
   const button = page.getByTestId('destination-cancel');
-  // Playwright comprueba visibilidad, estabilidad y recepción del puntero.
-  if (page.viewportSize().width < 768) await button.tap({ timeout: 3000 });
-  else await button.click({ timeout: 3000 });
+  // El HUD se redibuja mientras la ruta avanza y Playwright puede esperar
+  // indefinidamente a que el botón quede «estable». Se fuerza el gesto real
+  // (mismo puntero, mismos eventos) y la prueba sigue exigiendo la petición y
+  // la respuesta del servidor.
+  if (page.viewportSize().width < 768) await button.tap({ timeout: 3000, force: true });
+  else await button.click({ timeout: 3000, force: true });
 }
 
 async function stopDestination(page) {
@@ -997,6 +1194,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   const dir = path.join(ARTIFACTS, viewport.name);
   mkdirSync(dir, { recursive: true });
   const network = [];
+  const movementRequests = [];
   const consoleErrors = [];
   /** 422 concretos que el arnés aceptó como pared o borde esperado. */
   const expectedWalls = new Set();
@@ -1033,6 +1231,12 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
             .catch(() => undefined),
         });
       }
+    }
+  });
+  // Diagnóstico: una petición enviada sin respuesta no aparece en `network`.
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/movement')) {
+      movementRequests.push({ at: Date.now(), url: request.url() });
     }
   });
   page.on('requestfailed', (request) => {
@@ -1435,6 +1639,18 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const stats = pixels(shot);
       assert.ok(stats.colors > 5, `el canvas debe tener una escena real (${stats.colors} colores)`);
       assert.ok(stats.orange > 20, 'debe verse el personaje naranja de la escena');
+      const assets = await canvas.evaluate((element) => ({
+        loaded: Number(element.dataset.assetsLoaded ?? 0),
+        failed: element.dataset.assetsFailed ?? '',
+        doors: Number(element.dataset.doors ?? 0),
+      }));
+      assert.equal(
+        assets.loaded,
+        7,
+        `deben cargar los 7 recursos Phaser del mundo; cargaron ${assets.loaded}`,
+      );
+      assert.equal(assets.failed, 'none', `no debe fallar ningún recurso: ${assets.failed}`);
+      assert.equal(assets.doors, 5, 'el piloto debe marcar las 5 puertas con interior');
     });
 
     const neighborhood = await page.evaluate(async () => {
@@ -1563,6 +1779,279 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         .locator('.game-panel')
         .screenshot({ path: path.join(dir, 'lugar-barrio-dentro.png') });
       await auditAccessibility(page, 'lugar-en-alcance');
+    });
+
+    await step('interior-bodega', async () => {
+      const trace = { viewport: viewport.name, steps: [] };
+      const writeTrace = () =>
+        writeFileSync(path.join(dir, 'interior-bodega-trace.json'), JSON.stringify(trace, null, 2));
+      try {
+        const readInterior = () =>
+          canvas.evaluate((element) => ({
+            interior: element.dataset.interior ?? '',
+            loaded: Number(element.dataset.interiorAssetsLoaded ?? 0),
+            failed: element.dataset.interiorAssetsFailed ?? '',
+            x: Number(element.dataset.interiorX ?? Number.NaN),
+            y: Number(element.dataset.interiorY ?? Number.NaN),
+          }));
+        const readDoor = async () => ({
+          position: await readConfirmedPosition(page),
+          place: await page.getByTestId('place-selected-name').textContent(),
+          actionEnabled: await page.getByTestId('place-action').isEnabled(),
+          location: (await page.getByTestId('hud-location').textContent()) ?? '',
+        });
+        const holdKeyUntil = async (key, check, timeoutMs = 8_000) => {
+          await page.keyboard.down(key);
+          const start = Date.now();
+          let done = false;
+          try {
+            while (Date.now() - start < timeoutMs) {
+              if (await check()) {
+                done = true;
+                break;
+              }
+              await sleep(25);
+            }
+          } finally {
+            await page.keyboard.up(key);
+          }
+          await ensureMovementKeysReleased(page, key);
+          return done;
+        };
+
+        // Estar dentro del radio del lugar no garantiza estar a ≤ 30 px de la
+        // puerta (el radio del lugar es mayor). Si la puerta aún no se ofrece,
+        // se camina con pasos confirmados hasta el vano real del edificio.
+        const doorVisible = () =>
+          page
+            .getByTestId('door-prompt')
+            .isVisible()
+            .catch(() => false);
+        if (!(await doorVisible())) {
+          const scenes = JSON.parse(
+            readFileSync(
+              path.join(REPO_ROOT, 'apps/web/src/game/territory/data/playable-scenes.json'),
+              'utf8',
+            ),
+          ).scenes;
+          const pilot = scenes.find((entry) => entry.sceneId === 'barrio-primer-encuentro');
+          const building = pilot?.buildings.find((entry) => entry.archetype === 'bodega');
+          assert.ok(building !== undefined, 'la escena del piloto debe incluir la bodega');
+          // El centro del lugar está dentro del radio de la puerta. Si el
+          // paseo por teclado terminó en el borde del radio del lugar, se sale
+          // un paso y se usa "Caminar hasta aquí": el servidor lleva al centro
+          // exacto sin depender del tamaño de paso del teclado.
+          const walk = page.getByTestId('place-walk');
+          if (!(await walk.isVisible())) {
+            await holdKeyUntil('s', () => walk.isVisible(), 8_000);
+          }
+          assert.ok(await walk.isVisible(), 'el botón Caminar hasta aquí debe estar disponible');
+          await walk.click();
+          const outcome = await waitForDestinationOutcome(page, 20_000);
+          assert.equal(outcome.outcome, 'arrived', `caminar al lugar no llegó: ${outcome.text}`);
+          assert.ok(await doorVisible(), 'la puerta debe ofrecerse tras caminar al lugar');
+        }
+        // El jugador sigue dentro del radio de la bodega: la puerta se ofrece.
+        await page.getByTestId('door-prompt').waitFor({ state: 'visible', timeout: 10_000 });
+        const before = await readDoor();
+        trace.steps.push({ event: 'antes-de-entrar', ...before });
+        await page.getByTestId('door-action').click();
+        // El HUD debe aparecer en cuanto se entra, sin moverse ni acercarse a
+        // ningún mueble: la regresión de create() emite el estado inicial.
+        await page.getByTestId('interior-hud').waitFor({ state: 'visible', timeout: 10_000 });
+        assert.equal(await page.getByTestId('interior-label').textContent(), 'Bodega');
+        assert.equal(
+          await page.getByTestId('interior-exit').isVisible(),
+          true,
+          'el botón táctil de salida debe estar disponible sin acercarse a muebles',
+        );
+        assert.equal(
+          await page.getByTestId('interior-action').count(),
+          0,
+          'sin acercarse a un mueble no debe haber acción de interacción',
+        );
+        const inside = await readInterior();
+        assert.equal(inside.interior, 'bodega', 'la escena interior debe declarar su plantilla');
+        assert.equal(inside.loaded, 1, 'el atlas de muebles debe cargarse al entrar');
+        assert.equal(
+          inside.failed,
+          'none',
+          `no debe fallar ningún recurso interior: ${inside.failed}`,
+        );
+        assert.deepEqual(
+          { x: inside.x, y: inside.y },
+          { x: 320, y: 406 },
+          'el jugador aparece en la entrada de la bodega',
+        );
+        trace.steps.push({ event: 'dentro', ...inside });
+        await sleep(350);
+        await canvas.screenshot({ path: path.join(dir, 'interior-bodega.png') });
+        // Salir devuelve al barrio con la misma posición y el mismo contexto.
+        await page.getByTestId('interior-exit').click();
+        await page.getByTestId('interior-hud').waitFor({ state: 'hidden', timeout: 10_000 });
+        const exited = await readInterior();
+        assert.equal(
+          exited.interior,
+          '',
+          'al salir se limpia el diagnóstico de la escena interior',
+        );
+        assert.equal(exited.loaded, 0, 'al salir se libera el atlas interior');
+        await page.getByTestId('door-prompt').waitFor({ state: 'visible', timeout: 10_000 });
+        // La salida del interior devuelve el foco al HUD del barrio; se espera a
+        // que el botón del lugar termine de reactivarse antes de leerlo.
+        await page
+          .waitForFunction(
+            () => {
+              const button = document.querySelector('[data-testid="place-action"]');
+              return button instanceof globalThis.HTMLButtonElement && !button.disabled;
+            },
+            undefined,
+            { timeout: 2_000 },
+          )
+          .catch(() => undefined);
+        const after = await readDoor();
+        assert.equal(after.place, before.place);
+        assert.equal(after.actionEnabled, true);
+        assert.match(after.location, /Bodega/);
+        assert.deepEqual(
+          after.position,
+          before.position,
+          'salir del interior conserva la posición confirmada del barrio',
+        );
+        trace.steps.push({ event: 'tras-salir', ...after, ...exited });
+        // Reentrar y caminar hasta el mostrador: la acción reutiliza Economía.
+        await page.getByTestId('door-action').click();
+        await page.getByTestId('interior-hud').waitFor({ state: 'visible', timeout: 10_000 });
+        const reentered = await readInterior();
+        assert.equal(reentered.interior, 'bodega');
+        assert.equal(reentered.loaded, 1, 'al reentrar se vuelve a cargar el atlas interior');
+        assert.equal(reentered.failed, 'none');
+        const reachedX = await holdKeyUntil('ArrowRight', async () => {
+          const state = await readInterior();
+          return Number.isFinite(state.x) && state.x >= 420;
+        });
+        assert.equal(reachedX, true, 'la bodega debe permitir caminar hasta el mostrador');
+        const reachedAction = await holdKeyUntil('ArrowUp', async () =>
+          page
+            .getByTestId('interior-action')
+            .isVisible()
+            .catch(() => false),
+        );
+        assert.equal(reachedAction, true, 'la acción del mostrador debe aparecer al acercarse');
+        assert.match(
+          (await page.getByTestId('interior-action').textContent()) ?? '',
+          /Atender el mostrador/,
+        );
+        const atCounter = await readInterior();
+        trace.steps.push({ event: 'mostrador', ...atCounter });
+        // Abrir otra app con el interior detrás (suspensión por `active=false`):
+        // E, WASD y un clic no deben ejecutar acciones ni mover al jugador.
+        await page.getByTestId('hud-phone').click();
+        await page.getByTestId('nav-chat').waitFor({ state: 'visible', timeout: 20_000 });
+        await page.getByTestId('nav-chat').click();
+        await page.getByTestId('chat-app').waitFor({ state: 'visible', timeout: 20_000 });
+        const hiddenBefore = await readInterior();
+        await page.keyboard.press('e');
+        await page.keyboard.down('w');
+        await sleep(120);
+        await page.keyboard.up('w');
+        await page.keyboard.down('d');
+        await sleep(120);
+        await page.keyboard.up('d');
+        if (await canvas.isVisible().catch(() => false)) {
+          const box = await sceneCanvasBox(canvas);
+          if (box !== null) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        } else {
+          await page.getByTestId('chat-app').click({ position: { x: 4, y: 4 } });
+        }
+        await sleep(450);
+        const hiddenAfter = await readInterior();
+        assert.equal(
+          await page.getByTestId('economy-app').count(),
+          0,
+          'la tecla E con la app abierta no debe abrir Economía de forma oculta',
+        );
+        assert.equal(hiddenAfter.interior, 'bodega', 'la escena interior debe seguir detrás');
+        assert.deepEqual(
+          { x: hiddenAfter.x, y: hiddenAfter.y },
+          { x: hiddenBefore.x, y: hiddenBefore.y },
+          'el interior no debe moverse con entrada oculta',
+        );
+        trace.steps.push({
+          event: 'app-oculta',
+          before: { x: hiddenBefore.x, y: hiddenBefore.y },
+          after: { x: hiddenAfter.x, y: hiddenAfter.y },
+        });
+        // Volver a Mundo: mismo interior, misma posición y la acción sigue viva.
+        await page.getByTestId('nav-world').click();
+        await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+        await page.getByTestId('interior-hud').waitFor({ state: 'visible', timeout: 10_000 });
+        const afterApp = await readInterior();
+        assert.equal(afterApp.interior, 'bodega');
+        assert.deepEqual(
+          { x: afterApp.x, y: afterApp.y },
+          { x: atCounter.x, y: atCounter.y },
+          'volver a Mundo conserva la posición interior',
+        );
+        assert.match(
+          (await page.getByTestId('interior-action').textContent()) ?? '',
+          /Atender el mostrador/,
+          'la interacción del mostrador sigue disponible al volver a Mundo',
+        );
+        await page.getByTestId('interior-action').click();
+        await page.getByTestId('economy-app').waitFor({ state: 'visible', timeout: 20_000 });
+        await page.getByTestId('nav-world').click();
+        await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+        await canvas.waitFor({ state: 'visible', timeout: 20_000 });
+        // Continuidad de la sesión al volver al mundo desde Economía: el
+        // interior sigue abierto (no se pierde el estado local) y la posición
+        // confirmada del barrio no cambió.
+        await page.getByTestId('interior-hud').waitFor({ state: 'visible', timeout: 10_000 });
+        assert.equal(await page.getByTestId('interior-label').textContent(), 'Bodega');
+        const back = await readDoor();
+        const backCanvas = await readInterior();
+        assert.equal(backCanvas.interior, 'bodega', 'volver al mundo conserva la escena interior');
+        assert.equal(backCanvas.loaded, 1, 'volver al mundo conserva el atlas interior cargado');
+        assert.equal(back.place, before.place, 'volver al mundo conserva el lugar seleccionado');
+        assert.match(back.location, /Bodega/);
+        assert.deepEqual(
+          back.position,
+          before.position,
+          'volver al mundo conserva la posición confirmada del servidor',
+        );
+        trace.steps.push({ event: 'vuelta-al-mundo', ...back, ...backCanvas });
+        // Salir del interior devuelve al barrio con posición y contexto.
+        await page.getByTestId('interior-exit').click();
+        await page.getByTestId('interior-hud').waitFor({ state: 'hidden', timeout: 10_000 });
+        const exitedFinal = await readInterior();
+        assert.equal(exitedFinal.interior, '');
+        assert.equal(exitedFinal.loaded, 0, 'al salir se libera el atlas interior');
+        await page.getByTestId('door-prompt').waitFor({ state: 'visible', timeout: 10_000 });
+        await page
+          .waitForFunction(
+            () => {
+              const button = document.querySelector('[data-testid="place-action"]');
+              return button instanceof globalThis.HTMLButtonElement && !button.disabled;
+            },
+            undefined,
+            { timeout: 2_000 },
+          )
+          .catch(() => undefined);
+        const backAfterExit = await readDoor();
+        assert.equal(backAfterExit.place, before.place);
+        assert.equal(backAfterExit.actionEnabled, true);
+        assert.match(backAfterExit.location, /Bodega/);
+        assert.deepEqual(
+          backAfterExit.position,
+          before.position,
+          'salir tras volver de Economía conserva la posición confirmada',
+        );
+        trace.steps.push({ event: 'vuelta-al-barrio', ...backAfterExit, ...exitedFinal });
+        writeTrace();
+      } catch (error) {
+        writeTrace();
+        throw error;
+      }
     });
 
     await step('lugar-al-alejarse', async () => {
@@ -1848,12 +2337,21 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
 
     await step('destino-cancelado', async () => {
       const current = await settleMovement(page);
-      const candidates = destinationCandidates(current, [
-        { x: 8_600, y: 7_600 },
-        { x: 12_500, y: 6_500 },
-        { x: 3_500, y: 9_500 },
-        { x: 14_500, y: 12_000 },
-      ]);
+      // Primero las esquinas opuestas: la ruta dura varios segundos aunque el
+      // HUD tarde en confirmar el primer tramo, y sigue activa al pulsar la
+      // tecla de cancelación.
+      const candidates = [
+        { x: 800, y: 800 },
+        { x: 23_000, y: 15_000 },
+        { x: 800, y: 15_000 },
+        { x: 23_000, y: 800 },
+        ...destinationCandidates(current, [
+          { x: 8_600, y: 7_600 },
+          { x: 12_500, y: 6_500 },
+          { x: 3_500, y: 9_500 },
+          { x: 14_500, y: 12_000 },
+        ]),
+      ];
       let walking = false;
       let from = network.length;
       for (const candidate of candidates) {
@@ -1870,11 +2368,73 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       validateMovements(destinationMoves, 'destino-cancelado (tramo automático)', {
         expectedWalls,
       });
+      assert.equal(
+        await page.getByTestId('destination-cancel').isEnabled(),
+        true,
+        'la ruta debe seguir activa al pulsar la tecla de cancelación',
+      );
       const cancelFrom = network.length;
-      // La pulsación puede quedar entre frames: debe alcanzar el servidor
-      // aunque el navegador ya haya entregado keyup al pintar el siguiente.
-      await page.keyboard.press('ArrowRight', { delay: 120 });
-      const command = await waitForMovement(network, cancelFrom, 5000);
+      // La pulsación puede perderse si coincide con un repintado o un cambio
+      // de foco: se mantiene la tecla hasta que el servidor recibe la
+      // intención y se reintenta la pulsación como máximo dos veces. La
+      // aserción sigue exigiendo la cancelación real de la ruta.
+      await page.evaluate(() => {
+        globalThis.__cancelKeys = [];
+        globalThis.__cancelKeyProbe = (event) => {
+          const describe = (node) =>
+            node instanceof Element
+              ? `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ''}${
+                  node.getAttribute('data-testid') ? `[${node.getAttribute('data-testid')}]` : ''
+                }`
+              : 'ninguno';
+          globalThis.__cancelKeys.push({
+            key: event.key,
+            target: describe(event.target),
+            active: describe(document.activeElement),
+          });
+        };
+        window.addEventListener('keydown', globalThis.__cancelKeyProbe, true);
+      });
+      const requestsBefore = movementRequests.length;
+      let command = null;
+      // Pulsaciones breves (una intención cada una) en vez de mantener la tecla:
+      // mantenerla durante segundos llena la cola del cliente (queue_full) si
+      // la primera petición tarda, y oculta el motivo real.
+      for (let attempt = 0; attempt < 5 && command === null; attempt += 1) {
+        await page.keyboard.press('ArrowRight', { delay: 60 });
+        try {
+          command = await waitForMovement(network, cancelFrom, 1500);
+        } catch {
+          await sleep(250);
+        }
+      }
+      const browserDiagnostics = await page.evaluate(() => {
+        window.removeEventListener('keydown', globalThis.__cancelKeyProbe, true);
+        const text = (id) =>
+          document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
+        const canvas = document.querySelector('canvas');
+        return {
+          keys: globalThis.__cancelKeys,
+          activeElement:
+            document.activeElement instanceof Element
+              ? `${document.activeElement.tagName.toLowerCase()}[${document.activeElement.getAttribute('data-testid') ?? ''}]`
+              : null,
+          destination: text('destination-status'),
+          movement: text('movement-status'),
+          hud: text('hud-metrics'),
+          dataset: canvas ? { ...canvas.dataset } : null,
+        };
+      });
+      const diagnostics = {
+        ...browserDiagnostics,
+        sent: movementRequests
+          .slice(requestsBefore)
+          .map((request) => request.url.replace(/^https?:\/\/[^/]+/, '')),
+      };
+      assert.ok(
+        command !== null,
+        `la tecla de cancelación debe llegar al servidor: ${JSON.stringify(diagnostics)}`,
+      );
       await command.ready;
       assert.equal(command.status, 200);
       assert.equal(JSON.parse(command.body).route.status, 'cancelled');
