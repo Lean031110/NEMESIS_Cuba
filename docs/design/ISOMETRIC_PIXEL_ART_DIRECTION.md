@@ -93,3 +93,42 @@ Flujo: brief → boceto → sprite original → limpieza pixel-perfect → revis
 7. Capturas reales, tamaño de atlas, memoria, rendimiento y accesibilidad móvil.
 
 **Estado honesto:** VIS-002 y la marca están especificadas. La escena de juego existente aún no se considera convertida a isométrico; requiere implementación y pruebas antes de marcarla IMPLEMENTED o VERIFIED.
+
+## 13. Instrucción de implementación para el renderizador Phaser (renderer-only)
+
+Esta sección es normativa para cualquier agente que implemente la proyección en el cliente. La proyección es **exclusivamente de renderizado**: el servidor y sus coordenadas lógicas siguen siendo canónicos.
+
+### 13.1 Adaptador aislado y reversible
+
+- La transformación vive en un único módulo puro del cliente, propuesto como `apps/web/src/game/render/projection.ts`, sin dependencias de Phaser ni del DOM, para poder probarla sin abrir la escena.
+- Expone como mínimo:
+  - `worldToScreen(worldX, worldY, z = 0): { x, y }`
+  - `screenToWorld(screenX, screenY, z = 0): { x, y }`
+  - `tileWidth` / `tileHeight` (32 × 16 fuente) y el origen de cámara.
+- Debe cumplir, con `W = tileWidth` y `H = tileHeight`:
+  - `screenX = originX + (worldX - worldY) * W / 2`
+  - `screenY = originY + (worldX + worldY) * H / 2 - z`
+  - La inversa resuelve `worldX`, `worldY` a partir de `screenX`, `screenY`, `z` y `origin`.
+- `screenToWorld(worldToScreen(p)) == p` para todo punto dentro de tolerancia de coma flotante. Incluir una prueba de ida y vuelta (round-trip) en el cliente.
+
+### 13.2 Frontera con el dominio
+
+- El adaptador **solo** convierte para dibujar y para hacer picking. No escribe posición, ruta, velocidad, colisión ni interacción.
+- Prohibido reemplazar, escalar o reinterpretar las coordenadas lógicas del servidor por coordenadas de pantalla en payloads, estado persistido, contratos de API, migraciones o el ledger.
+- El picking convierte el punto de pantalla a celda lógica con `screenToWorld` y valida el rombo real del tile; nunca envía coordenadas de pantalla al servidor como si fueran lógicas.
+- Cámara, zoom y modo libre solo cambian la presentación. No alteran distancias, colisiones, permisos ni reglas de simulación (coherente con NC-105).
+
+### 13.3 Criterios de aceptación para no romper el movimiento
+
+Un cambio de proyección no se considera correcto hasta cumplir todo esto:
+
+1. `worldToScreen`/`screenToWorld` son una función pura, probada con round-trip y con casos de los cuatro cuadrantes.
+2. El movimiento autoritativo existente sigue pasando sus pruebas sin cambios en contratos, payloads, secuencias, versiones ni migraciones.
+3. El picking de destino usa la inversa y respeta el rombo; tocar una esquina fuera del rombo no fija un destino válido.
+4. La profundidad y la oclusión no bloquean interacciones autorizadas ni permiten atravesar paredes.
+5. Las pruebas de colisión, pathfinding y proximidad del dominio siguen verdes sin depender del renderizador.
+6. Ninguna prueba del cliente exige coordenadas de pantalla para validar reglas del servidor; las reglas se prueban sobre coordenadas lógicas.
+7. La UI (HUD, teléfono, paneles) permanece en coordenadas de pantalla y usa tokens compartidos.
+8. Se documenta explícitamente qué archivos del renderizador cambian y se confirma que ninguno pertenece a `services/`, `packages/domain`, migraciones ni API.
+
+Si alguna de estas condiciones no se cumple, la tarea queda en SPECIFIED/PARCIAL, nunca IMPLEMENTED ni VERIFIED.

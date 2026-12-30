@@ -217,7 +217,7 @@ Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Cons
 
 ## E. Reglas canónicas de segunda auditoría
 
-- La dirección visual 2D oblicua 3/4 está aprobada. Phaser 4 + TypeScript es el motor web seleccionado por NC-068; benchmark de aceptación en Android/navegador sigue pendiente. Godot 4/Defold quedan descartados para la primera implementación.
+- La dirección visual vigente es pixel art 2D con proyección isométrica 2.5D 2:1 (NC-107, VIS-002). La antigua cámara top-down oblicua 3/4 de NC-028 queda histórica y supersedida; no reintroducirla. La proyección es exclusivamente de renderizado y no altera coordenadas lógicas, colisiones, pathfinding ni autoridad del servidor. Phaser 4 + TypeScript es el motor web seleccionado por NC-068; benchmark de aceptación en Android/navegador sigue pendiente. Godot 4/Defold quedan descartados para la primera implementación.
 - CUP-R solo compra cosmética/no comerciable y entretenimiento opcional. Está prohibido que sustituya gastos CUP necesarios o libere CUP para ventajas.
 - Némesis Bank es el banco comercial; Banco Central Némesis (BCN) es autoridad monetaria; Tesorería gestiona presupuesto fiscal.
 - Social graph, tarjeta de perfil, amistades, salas, grupos y fiestas tienen controles de privacidad/moderación obligatorios; no exponer saldos, dirección, correo ni teléfono en tarjetas públicas.
