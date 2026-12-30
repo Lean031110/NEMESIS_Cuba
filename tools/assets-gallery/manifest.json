@@ -31,7 +31,7 @@
       "format": "SVG",
       "status": "draft",
       "integrationStatus": "not-integrated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "provider": "procedural-svg",
       "sha256": "17b9f64eecce21d0093685e0b56a84ee1a27594adb26f07bbfcad4384a92680b",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
@@ -40,9 +40,34 @@
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "generated-ground-tileset-v001",
+        "file": "assets/generated/tilesets/caribbean-ground-v001.svg",
+        "sha256": "17b9f64eecce21d0093685e0b56a84ee1a27594adb26f07bbfcad4384a92680b",
+        "provenanceBasis": "Manifest identifies provider=procedural-svg; source SVG was inspected and contains vector primitives without embedded image elements or external href resources."
+      }
     },
     {
       "id": "generated-urban-props-v001",
@@ -62,7 +87,7 @@
       "format": "SVG",
       "status": "draft",
       "integrationStatus": "not-integrated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "provider": "procedural-svg",
       "sha256": "f79a00fe0418fc58fb2b69edd1b36f1d7816ee3ed89ab9d403f1865042499313",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
@@ -71,9 +96,34 @@
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "generated-urban-props-v001",
+        "file": "assets/generated/props/urban-props-v001.svg",
+        "sha256": "f79a00fe0418fc58fb2b69edd1b36f1d7816ee3ed89ab9d403f1865042499313",
+        "provenanceBasis": "Manifest identifies provider=procedural-svg; source SVG was inspected and contains vector primitives without embedded image elements or external href resources."
+      }
     },
     {
       "id": "generated-cuban-buildings-v001",
@@ -93,7 +143,7 @@
       "format": "SVG",
       "status": "draft",
       "integrationStatus": "not-integrated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "provider": "procedural-svg",
       "sha256": "1973ad899b78ca1e4437c46f1308f3ba5033ec360d3d6c29d27fc511d5b582f6",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
@@ -102,9 +152,34 @@
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "generated-cuban-buildings-v001",
+        "file": "assets/generated/buildings/community-buildings-v001.svg",
+        "sha256": "1973ad899b78ca1e4437c46f1308f3ba5033ec360d3d6c29d27fc511d5b582f6",
+        "provenanceBasis": "Manifest identifies provider=procedural-svg; source SVG was inspected and contains vector primitives without embedded image elements or external href resources."
+      }
     },
     {
       "id": "generated-citizens-v001",
@@ -124,7 +199,7 @@
       "format": "SVG",
       "status": "draft",
       "integrationStatus": "not-integrated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "provider": "procedural-svg",
       "sha256": "f56ebcb69855b04513ff629a8f3778d9079d45da5e1dc94ec4a1008c9b37086d",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
@@ -133,16 +208,47 @@
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "generated-citizens-v001",
+        "file": "assets/generated/characters/citizens-front-v001.svg",
+        "sha256": "f56ebcb69855b04513ff629a8f3778d9079d45da5e1dc94ec4a1008c9b37086d",
+        "provenanceBasis": "Manifest identifies provider=procedural-svg; source SVG was inspected and contains vector primitives without embedded image elements or external href resources."
+      }
     },
     {
       "id": "terrain-caribbean-v002",
       "name": "Terrenos caribeños con transiciones",
       "category": "tilesets",
       "description": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL.",
-      "tags": ["ground", "autotile", "inland", "coastal", "16x16"],
+      "tags": [
+        "ground",
+        "autotile",
+        "inland",
+        "coastal",
+        "16x16"
+      ],
       "version": "v002",
       "width": 320,
       "height": 240,
@@ -157,15 +263,40 @@
         "apps/web/src/game/territory/assetConsumers.test.ts"
       ],
       "validationStatus": "validated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
       "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null,
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "terrain-caribbean-v002",
+        "file": "assets/generated/tilesets/caribbean-terrain-v002.png",
+        "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1",
+        "provenanceBasis": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      },
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -194,7 +325,12 @@
       "name": "Mobiliario, vegetación y ambiente urbano",
       "category": "props",
       "description": "32 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente).",
-      "tags": ["props", "vegetation", "street-furniture", "pixel-art"],
+      "tags": [
+        "props",
+        "vegetation",
+        "street-furniture",
+        "pixel-art"
+      ],
       "version": "v002",
       "width": 256,
       "height": 192,
@@ -209,15 +345,40 @@
         "apps/web/src/game/territory/assetConsumers.test.ts"
       ],
       "validationStatus": "validated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
       "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null,
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "props-urban-v002",
+        "file": "assets/generated/props/urban-props-v002.png",
+        "sha256": "1e210921d39dcbc2697c7bdf919ccb1bf63f52edf2c3d7497e0c22f7df7f7b03",
+        "provenanceBasis": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      },
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -245,7 +406,12 @@
       "name": "Prefabs compartidos de servicios y vivienda VIS-001",
       "category": "buildings",
       "description": "23 prefabs originales de 64x64: 15 arquetipos compartidos y 8 diseños de vivienda (cinco categorías VIS-001 ECONOMY, STANDARD, FAMILY, UPPER, LUXURY y tres tipologías adicionales: repartida, portal y escalonada).",
-      "tags": ["prefabs", "VIS-001", "housing", "buildings"],
+      "tags": [
+        "prefabs",
+        "VIS-001",
+        "housing",
+        "buildings"
+      ],
       "version": "v002",
       "width": 256,
       "height": 384,
@@ -260,15 +426,40 @@
         "apps/web/src/game/assets.test.ts"
       ],
       "validationStatus": "validated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
       "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null,
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "buildings-community-v002",
+        "file": "assets/generated/buildings/community-prefabs-v002.png",
+        "sha256": "a48418379519526cbaad6faf5e608708092745607482ea698236c136d380efc6",
+        "provenanceBasis": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      },
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -296,7 +487,13 @@
       "name": "Atlas de ciudadanos con animaciones",
       "category": "characters",
       "description": "8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono.",
-      "tags": ["characters", "npcs", "animations", "16x24", "appearance-catalog"],
+      "tags": [
+        "characters",
+        "npcs",
+        "animations",
+        "16x24",
+        "appearance-catalog"
+      ],
       "version": "v002",
       "width": 464,
       "height": 192,
@@ -311,15 +508,40 @@
         "apps/web/src/game/territory/assetConsumers.test.ts"
       ],
       "validationStatus": "validated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
       "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null,
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "characters-citizens-v002",
+        "file": "assets/generated/characters/citizens-atlas-v002.png",
+        "sha256": "d50a5fb13c1512f3404c0a688665ddcbe74622f4712dbcd6fcab5c38fe62aa39",
+        "provenanceBasis": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      },
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -349,7 +571,12 @@
       "name": "Vehículos cubanos originales",
       "category": "vehicles",
       "description": "8 vehículos (almendrón, auto moderno, moto, bicicleta, triciclo, guagua, furgoneta, servicio) en 4 orientaciones, 32x32 por celda.",
-      "tags": ["vehicles", "almendron", "guagua", "direction"],
+      "tags": [
+        "vehicles",
+        "almendron",
+        "guagua",
+        "direction"
+      ],
       "version": "v001",
       "width": 128,
       "height": 256,
@@ -364,15 +591,40 @@
         "apps/web/src/game/territory/assetConsumers.test.ts"
       ],
       "validationStatus": "validated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
       "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null,
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "vehicles-cuban-v001",
+        "file": "assets/generated/vehicles/vehicles-v001.png",
+        "sha256": "aa756a09d2dc17c05458b9e405c1f80b3b9f4a3092abb111640d1b5658423d95",
+        "provenanceBasis": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      },
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -400,7 +652,13 @@
       "name": "Muebles reutilizables de vivienda, comercio e institución",
       "category": "interiors",
       "description": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución).",
-      "tags": ["interiors", "furniture", "home", "commerce", "institution"],
+      "tags": [
+        "interiors",
+        "furniture",
+        "home",
+        "commerce",
+        "institution"
+      ],
       "version": "v001",
       "width": 192,
       "height": 128,
@@ -415,15 +673,40 @@
         "apps/web/src/game/interiors/assetInteriors.test.ts"
       ],
       "validationStatus": "validated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
       "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null,
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "interiors-furniture-v001",
+        "file": "assets/generated/interiors/furniture-atlas-v001.png",
+        "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
+        "provenanceBasis": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      },
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -452,7 +735,12 @@
       "name": "Efectos ambientales ligeros",
       "category": "effects",
       "description": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave.",
-      "tags": ["effects", "weather", "low-cost", "accessibility"],
+      "tags": [
+        "effects",
+        "weather",
+        "low-cost",
+        "accessibility"
+      ],
       "version": "v001",
       "width": 128,
       "height": 32,
@@ -467,15 +755,40 @@
         "apps/web/src/game/territory/assetConsumers.test.ts"
       ],
       "validationStatus": "validated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
       "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null,
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "effects-ambient-v001",
+        "file": "assets/generated/effects/ambient-fx-v001.png",
+        "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
+        "provenanceBasis": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      },
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
       "sceneUsage": [
@@ -504,7 +817,13 @@
       "name": "Iconografía de teléfono, HUD y economía",
       "category": "ui",
       "description": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos.",
-      "tags": ["icons", "ui", "phone", "hud", "economy"],
+      "tags": [
+        "icons",
+        "ui",
+        "phone",
+        "hud",
+        "economy"
+      ],
       "version": "v001",
       "width": 128,
       "height": 64,
@@ -514,20 +833,50 @@
       "status": "draft",
       "integrationStatus": "partially-integrated",
       "integrationNotes": "1 de 32 iconos tiene consumidor real: el icono door marca las puertas de los edificios con interior en la escena Phaser, con fallback geométrico. La UI React sigue usando packages/design-system/Icon.tsx; sustituir el resto de iconos PNG no es necesario para esta fase.",
-      "consumerChecks": ["apps/web/src/game/territory/assetConsumers.test.ts"],
+      "consumerChecks": [
+        "apps/web/src/game/territory/assetConsumers.test.ts"
+      ],
       "validationStatus": "validated",
-      "licenseStatus": "owner-review-required",
+      "licenseStatus": "rights-cleared",
       "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
       "licenseFile": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
       "embeddedDistribution": true,
       "standaloneRedistribution": false,
       "distributionReady": false,
-      "reviewedBy": null,
-      "reviewedAt": null,
-      "licenseEvidence": null,
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-30",
+      "licenseEvidence": {
+        "schema": "nemesis.asset-rights-evidence/1",
+        "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+        "source": {
+          "kind": "explicit-owner-authorization",
+          "repository": "Lean031110/NEMESIS_Cuba",
+          "pullRequest": 122,
+          "commentId": 8236350541,
+          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+        },
+        "grantor": "Lean031110",
+        "grantDate": "2026-12-30",
+        "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+        "scope": "nemesis-cuba-game-only",
+        "allowedUse": "Development, modification and distribution only when embedded in the official NÉMESIS CUBA game, its web/mobile/APK clients, test builds, updates, necessary servers/services and official promotional materials; commercial use is permitted only as part of the official game.",
+        "restrictions": [
+          "No standalone sale, publication, extraction, sharing or redistribution of source asset files or packs.",
+          "No reuse in other projects or products.",
+          "No AI training, fine-tuning or evaluation dataset use.",
+          "Third-party material, rights not controlled by the grantor, and unverified future contributions are excluded."
+        ],
+        "assetId": "ui-icons-v001",
+        "file": "assets/generated/ui/icons-v001.png",
+        "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
+        "provenanceBasis": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+      },
       "provider": "procedural-png",
       "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
-      "sceneUsage": ["apps/web/src/game/NeighborhoodScene.ts", "apps/web/src/game/assets.ts"],
+      "sceneUsage": [
+        "apps/web/src/game/NeighborhoodScene.ts",
+        "apps/web/src/game/assets.ts"
+      ],
       "prompt": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos.",
       "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
       "bytes": 3129,
