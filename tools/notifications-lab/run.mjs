@@ -748,7 +748,9 @@ async function main() {
       // La caducidad se fuerza en la fila: una espera real de 60 ms depende de
       // que la consulta termine antes del plazo y falla en runners lentos.
       await pool.query(
-        `UPDATE notification SET expires_at = now() - interval '1 second'
+        `UPDATE notification
+            SET created_at = now() - interval '1 hour',
+                expires_at = now() - interval '1 second'
           WHERE world_id = $1 AND origin_id = $2 AND character_id = $3::uuid`,
         [WORLD, requestId, bob],
       );
