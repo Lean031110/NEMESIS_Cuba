@@ -1,9 +1,9 @@
 # UX-001 — Mundo a pantalla completa, HUD persistente y centro de aplicaciones
 
-**Fecha:** 2026-12-25  
-**Estado:** **SPECIFIED · PENDIENTE DE IMPLEMENTACIÓN Y VALIDACIÓN VISUAL.** Documento integrado en `main` el 2026-12-28 desde la PR [#138](https://github.com/Lean031110/NEMESIS_Cuba/pull/138), que sigue abierta y en Draft.  
-**Aprobación:** requisitos expresados por el propietario y contrastados con las seis capturas aportadas el 2026-12-25.  
-**Base auditada original:** `main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5`. El corte de reconciliación es `main@5231271`; el rediseño sigue sin implementarse.  
+**Fecha:** 2026-12-25
+**Estado:** **SPECIFIED · PENDIENTE DE IMPLEMENTACIÓN Y VALIDACIÓN VISUAL.** Documento integrado en `main` el 2026-12-28 desde la PR [#138](https://github.com/Lean031110/NEMESIS_Cuba/pull/138), que sigue abierta y en Draft.
+**Aprobación:** requisitos expresados por el propietario y contrastados con las seis capturas aportadas el 2026-12-25.
+**Base auditada original:** `main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5`. El corte de reconciliación es `main@d1a0ccd5`; el rediseño sigue sin implementarse.
 **Ámbito:** shell de juego, mundo Phaser, HUD, teléfono/centro de aplicaciones, inicio, notificaciones, orientación responsive, carga y dirección artística del cliente.
 
 > Este documento define el resultado visual y funcional que deben implementar los agentes. **No declara que la experiencia esté construida.** Un requisito en estado SPECIFIED no equivale a una función implementada, probada ni desplegada.
@@ -273,7 +273,7 @@ Base contrastada: `main@387e84aca6fff6a4f9b6764265e5f3fe072abcf5`, código y arc
 - **Documento 47:** ya define HUD y teléfono responsive como objetivo, pero está clasificado SPECIFIED y contiene una composición anterior de escritorio/teléfono que debe reinterpretarse de acuerdo con la topología de este UX-001.
 - **Documento 18:** ya pide carpetas, organización, resumen del Inicio y notificaciones; este UX-001 concreta la composición y exige que el catálogo deje de estar limitado por un dock/lista estática.
 
-No extrapolar los checks de PR #123/#122 como si verificaran esta nueva composición UX o un SHA posterior. El corte actual `main@5231271` tiene CI de Node 22, PostgreSQL 17/18, P1/P2, economía y Chromium en cinco viewports aprobados; estos checks no sustituyen validación visual de la composición fullscreen completa ni una prueba Android física. PR #138 aporta la especificación y sigue abierta en su rama de origen; este documento no afirma que la experiencia esté implementada.
+No extrapolar los checks de PR #123/#122 como si verificaran esta nueva composición UX o un SHA posterior. El corte actual `main@d1a0ccd5` tiene CI de Node 22, PostgreSQL 17/18, P1/P2, economía y Chromium en cinco viewports aprobados; estos checks no sustituyen validación visual de la composición fullscreen completa ni una prueba Android física. PR #138 aporta la especificación y sigue abierta en su rama de origen; este documento no afirma que la experiencia esté implementada.
 
 ## 10. Orden recomendado de implementación
 

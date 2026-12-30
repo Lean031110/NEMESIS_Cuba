@@ -2,7 +2,7 @@
 
 > **HISTORICAL_SNAPSHOT — estado de las fases al corte 2026-12-07.** Los criterios de aceptación siguen siendo útiles, pero la tabla de estados, números de migraciones, ramas y PR no refleja el `main` actual. Para estado integrado consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y el [mapa por dominio](../status/DOMAIN_IMPLEMENTATION_MAP.md); para precedencia de requisitos consulta `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`.
 >
-> **No usar la tabla siguiente como estado vigente.** Al 2026-12-28, `main` está en `5231271`, tiene migraciones `0001–0032`, el reloj continuo y el movimiento por destino están implementados, y la fase 6 (NPC/IA) tiene base determinista implementada pero no el sistema completo. La propuesta AI-001 no está aprobada.
+> **No usar la tabla siguiente como estado vigente.** Al 2026-12-29, `main` está en `d1a0ccd5`, tiene migraciones `0001–0032`; el reloj continuo, el movimiento por destino y la fase 2 de interiores están implementados, y la fase 6 (NPC/IA) tiene base determinista implementada pero no el sistema completo. AI-001 está aprobada como arquitectura, con implementación parcial.
 
 **Fecha:** 2026-12-07.
 **Regla:** una fase no se cierra porque exista un documento o una rama; se cierra
@@ -23,7 +23,7 @@ cuando el código está integrado, probado y `main` sigue compilando.
 | 7 | Eventos, misiones, social, chat, integración global | PARCIAL | outbox, misiones, recompensas, eventos, relaciones, chat y políticas; faltan emisión de dominio, reputación y bus WS multi-instancia |
 | 8 | Cloudflare, Neon, CI/CD, despliegue | PARCIAL | CI verde; Neon hasta 0006; Cloudflare assets/gateway y backend temporal |
 | 9 | Versión ejecutable y demo | COMPLETA | `npm run demo`, `npm run test:all` |
-| 10 | Integración en `main` y cierre de ramas | PARCIAL (histórico) | `main` histórico = `5c16356`; al 2026-12-28 = `5231271`; las PR abiertas no se cierran sin autorización |
+| 10 | Integración en `main` y cierre de ramas | PARCIAL (histórico) | `main` histórico = `5c16356`; al 2026-12-29 = `d1a0ccd5`; las PR abiertas no se cierran sin autorización |
 
 ## 2. Criterios de aceptación por fase
 

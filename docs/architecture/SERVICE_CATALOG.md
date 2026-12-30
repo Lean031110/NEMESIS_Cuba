@@ -5,7 +5,7 @@
 
 ## 1. Servicios implementados en la línea de código
 
-> **Actualización de integración 2026-12-28:** este inventario mantiene los recuentos históricos fechados en sus tablas; el estado actual del reloj continuo y el movimiento por destino se contrasta con `CURRENT_STATUS.md`, `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`. No inferir que los conteos de pruebas antiguos se ejecutaron en `main@5231271`.
+> **Actualización de integración 2026-12-28:** este inventario mantiene los recuentos históricos fechados en sus tablas; el estado actual del reloj continuo y el movimiento por destino se contrasta con `CURRENT_STATUS.md`, `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`. No inferir que los conteos de pruebas antiguos se ejecutaron en `main@d1a0ccd5`.
 
 Los recuentos de pruebas de esta tabla son resultados del corte 2026-12-08 y no se atribuyen automáticamente al HEAD actual. La fila de economía nacional viva incorpora pruebas posteriores (2026-12-13); no comparte el mismo corte que las demás. La cadena de migraciones de `main` contiene `0001`–`0032` al corte 2026-12-28; los recuentos individuales de esta tabla no se recalculan en este documento.
 

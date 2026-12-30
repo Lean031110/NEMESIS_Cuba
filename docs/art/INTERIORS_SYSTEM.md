@@ -1,7 +1,8 @@
 # Sistema de interiores
 
-Actualizado: 2026-12-25. Documenta el sistema reutilizable de interiores
-explorables de NÉMESIS CUBA (fase 2 del barrio).
+Actualizado: 2026-12-29. Documenta el sistema reutilizable de interiores
+explorables de NÉMESIS CUBA (fase 2 del barrio), integrado en `main` mediante
+#155 (squash `d1a0ccd5`). El alcance es el barrio, no los 168 municipios.
 
 ## Visión general
 

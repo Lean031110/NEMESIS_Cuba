@@ -1,7 +1,8 @@
-# Plan de la siguiente fase (fuera de la PR #141)
+# Plan de la siguiente fase (posterior a la fase 2 integrada)
 
 **Estado:** planificación. Nada de este documento está implementado ni medido
-en dispositivo físico. La PR #141 no incluye estos trabajos.
+en dispositivo físico. La fase 2 de #155 ya está en `main` (squash `d1a0ccd5`);
+este plan cubre el trabajo posterior y no forma parte de esa entrega.
 
 ## 1. Rendimiento y dispositivos
 

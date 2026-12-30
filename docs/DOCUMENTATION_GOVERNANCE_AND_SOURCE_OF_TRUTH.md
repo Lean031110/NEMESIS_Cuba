@@ -99,13 +99,14 @@ Corte de auditoría: **2026-12-28**.
 
 - Repositorio: `Lean031110/NEMESIS_Cuba`; visibilidad **pública**; rama predeterminada `main`.
 - HEAD base de `main` inspeccionado: `5231271225940fcfb7a8d44c6303805a67d84cde`.
+- HEAD actual de `main` al 2026-12-29: `d1a0ccd544dacbda7a48448fe2db0c02d40f7abc`, con el squash de #155.
 - Migraciones SQL presentes en `main`: `0001`–`0032`, secuencia contigua. `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql` están integradas; no son candidatas pendientes.
 - Checks de `main` consultados sobre ese SHA: CI Node 22, format/design/lint/types/tests/build, runtime PostgreSQL 17/18, P1/P2, economía PG17/18, Chromium headless en cinco viewports y CodeQL aparecen en PASS. El workflow de staging se detuvo en el gate de derechos: cinco paquetes requieren revisión/aprobación del titular (`owner-review-required`, `distributionReady=false`); no llegó a compilar, desplegar ni ejecutar smoke. Por tanto, no se afirma staging ni producción desplegados.
-- PR #122 se integró el 2026-12-28. PR #123 también está integrada. La fase 2 de interiores continúa fuera de `main`: #155 es la candidata restack y #141 conserva la rama original. No cerrar, rebasear ni fusionar esas ramas desde una reconciliación documental.
+- PR #122 se integró el 2026-12-28. PR #123 también está integrada. La fase 2 de interiores se integró el 2026-12-29 mediante el squash `d1a0ccd5` de #155; #141 quedó cerrada sin fusión y sustituida. La fase 2 añade interiores explorables del barrio, no un mundo nacional completo.
 - Siguen abiertas, entre otras, las PR funcionales de geografía nacional (#143 y familia), Android/APK (#118), IA nativa (#142), assets procedurales (#149), scheduler/movimiento y varias escenas. PR documentales #138 (UX), #140 (AI-001), #144 (VIS-002/identidad) y #148 (herramientas MCP) son fuentes de documentación; este proceso incorpora solo Markdown seleccionado y deja intactas las PR de origen. El inventario completo y sus estados se registra en el informe de reconciliación.
-- NC-101/NC-102 están implementadas mediante 0032; NC-103/NC-105 están integradas mediante #110/0031. NC-104 requiere evidencia separada de su alcance de proximidad; la fase 2 de interiores sigue en #155/#141. NC-107 aprueba VIS-002 (proyección isométrica 2.5D) solo en renderizado; la migración de escenas no se da por hecha.
+- NC-101/NC-102 están implementadas mediante 0032; NC-103/NC-105 están integradas mediante #110/0031. NC-104 requiere evidencia separada de su alcance de proximidad; la fase 2 de interiores ya está en `main` mediante #155. NC-107 aprueba VIS-002 (proyección isométrica 2.5D) solo en renderizado; la migración de escenas no se da por hecha.
 
-El árbol de esta rama contiene 449 archivos Markdown: 404 bajo `docs/`, de los cuales 205 están activos y 199 archivados; 45 quedan fuera de `docs/`. En el SHA base `5231271` eran 440/395/196/199. El conteo es inventario de archivos, no certificación de que cada documento activo haya recibido una edición. La cobertura concreta y las limitaciones constan en el informe final.
+El árbol de esta rama contiene 452 archivos Markdown: 407 bajo `docs/`, de los cuales 208 están activos y 199 archivados; 45 quedan fuera de `docs/`. En el SHA base `5231271` eran 440/395/196/199. El conteo es inventario de archivos, no certificación de que cada documento activo haya recibido una edición. La cobertura concreta y las limitaciones constan en el informe final.
 
 ## 7. Reglas para agentes y colaboradores
 

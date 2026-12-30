@@ -1,6 +1,6 @@
-# Mapa de implementación por dominio — corte 2026-12-28
+# Mapa de implementación por dominio — corte 2026-12-29
 
-**Base:** `main@5231271225940fcfb7a8d44c6303805a67d84cde`.
+**Base:** `main@d1a0ccd544dacbda7a48448fe2db0c02d40f7abc`.
 **Regla:** `main` es la verdad de implementación. Una decisión aprobada no prueba código; una PR abierta no es `main`; un test de otro SHA no prueba este SHA.
 **Estados:** `IMPLEMENTED` (código en `main`), `VERIFIED` (pruebas PASS con evidencia), `PARCIAL`, `PILOTO`, `SPECIFIED`, `APROBADO NO IMPLEMENTADO`, `PENDIENTE EN PR`, `BLOQUEADO`, `HISTÓRICO/SUPERSEDED`.
 **Detalle de PR:** [OPEN_PRS_AND_BRANCHES_2026-12-28](OPEN_PRS_AND_BRANCHES_2026-12-28.md). **Auditoría:** [DOCUMENTATION_AUDIT_AND_RECONCILIATION_2026-12-28](../audit/DOCUMENTATION_AUDIT_AND_RECONCILIATION_2026-12-28.md).
@@ -9,15 +9,15 @@
 
 | # | Dominio | Estado en `main` | Decisión | Contrato | Implementación | Prueba |
 |---|---|---|---|---|---|---|
-| 1 | Monorepo, build y CI | IMPLEMENTED · VERIFIED | — | `package.json` | `apps/`, `services/`, `packages/` | CI 25 checks |
+| 1 | Monorepo, build y CI | IMPLEMENTED · VERIFIED | — | `package.json` | `apps/`, `services/`, `packages/` | CI 19 checks |
 | 2 | Identidad, cuentas y privacidad | IMPLEMENTED · VERIFIED | NC-012/015/082–088 | `docs/architecture/73`, `75` | `0004`, `services/api/src/auth.ts` | `auth.test.ts`, `tools/auth-lab` |
 | 3 | Portal público y contenido editorial | IMPLEMENTED · VERIFIED | NC-023/024 | `docs/architecture/74` | `apps/web/src/public`, `portal.ts`, `0025` | `portal.test.ts`, `tools/portal-lab` |
 | 4 | Administración, MFA y moderación | IMPLEMENTED · VERIFIED | NC-024/051 | `docs/architecture/ADMIN_OPERATIONS.md` | `apps/admin`, `admin*.ts`, `0026` | `tools/admin-lab`, `test:admin-ui` |
 | 5 | Reloj continuo y siesta | IMPLEMENTED · VERIFIED en CI | NC-101/102 | `WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` | `0032`, `packages/game-store`, #114 | `game.test.ts` (404 pausa), `tools/game-core` |
 | 6 | Movimiento por destino y cámara | IMPLEMENTED · VERIFIED en CI | NC-103/105 | `docs/architecture/71` + WORLD… | `0031`, `movement.ts`, #110 | `tools/p2-movement`, AUD-01–08 |
-| 7 | Barrio Phaser e interiores | PARCIAL | NC-100 | `docs/world/FIRST_NEIGHBORHOOD.md` | #123 en `main`; Fase 2 en #155/#141 | E2E 5 viewports |
+| 7 | Barrio Phaser e interiores | IMPLEMENTADO · PARCIAL (fase 2) | NC-100 | `docs/world/FIRST_NEIGHBORHOOD.md`, `docs/art/INTERIORS_SYSTEM.md` | #123 y #155 en `main` | E2E 5 viewports; `interior*.test.ts` |
 | 8 | Geografía nacional jugable | PILOTO / NO EN MAIN | NC-003 | `docs/05` | Catálogo y 16 orígenes; sin geometría jugable | `tools/world-content/tests` |
-| 9 | Interiores, puertas y streaming | PENDIENTE EN PR | NC-104 | — | #126/#127/#130/#135 | — |
+| 9 | Interiores, puertas y streaming | PARCIAL EN MAIN · STREAMING EN PR | NC-104 | `docs/art/INTERIORS_SYSTEM.md` | #155: 5 plantillas y puertas; streaming en #126/#127/#130/#135 | `InteriorScene.test.ts`, `interiorSession.test.ts` |
 | 10 | Economía, ledger y CADECA | IMPLEMENTED · VERIFIED | NC-026/090–096 | `docs/25`, `economy/ECONOMY_MODEL.md` | `0005/0006`, `packages/economy*` | `tools/economy-core`, `ledger-hardening` |
 | 11 | Economía nacional viva | IMPLEMENTED · VERIFIED | ECON-110–130 | `docs/economy/85` | `0030`, `packages/economy-world`, worker | `tools/economy-world` (20/20) |
 | 12 | NPC determinista | IMPLEMENTED base · PARCIAL | NC-030/097–100 | `docs/world/NPC_AUTONOMY.md` | `0008/0020–0022`, `packages/npc` | `tools/npc-lab`, E2E |
@@ -28,13 +28,13 @@
 | 17 | UX full-screen, HUD y teléfono | SPECIFIED | UX-001 (PR #138) | `docs/ux/UX-001…` | Composición heredada | — |
 | 18 | Arte isométrico 2.5D | APROBADO NO IMPLEMENTADO | VIS-002 / NC-107 | `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` | Escena actual no migrada | #144 |
 | 19 | APK Android | PENDIENTE EN PR | — | — | Sin `android/` en `main` | #118 |
-| 20 | Staging y despliegue | BLOQUEADO | NC-072 | `docs/operations/CLOUDFLARE_DEPLOYMENT.md` | Worker/gate; sin despliegue | Run 52381007955 |
+| 20 | Staging y despliegue | BLOQUEADO | NC-072 | `docs/operations/CLOUDFLARE_DEPLOYMENT.md` | Worker/gate; sin despliegue | Run 52608970590 |
 
 ## 2. Plataforma y CI
 
 - **Monorepo:** workspaces `apps/*`, `services/*`, `packages/*` (`package.json` líneas 8–12). Apps: `apps/web` (React 19 + Vite + Phaser `^4.2.1`) y `apps/admin`. Servicios: `services/api` (Fastify 5) y `services/worker`. Paquetes: `config`, `contracts`, `design-system`, `domain`, `economy`, `economy-store`, `economy-world`, `game-store`, `kernel`, `notifications`, `npc`, `policy`, `runtime`, `territory`.
 - **Migraciones:** 32 archivos `0001`–`0032` en `db/migrations/`. La transacción la controla `packages/runtime/src/migrations.ts`; las migraciones no incluyen `BEGIN/COMMIT`.
-- **CI en `main@5231271`:** 25 `check-runs`; 24 `success`. El único `failure` es el despliegue de staging, bloqueado por el gate de derechos de assets (run `52381007955`). Los jobs de migración se llaman «Actualización 0001 → 0030» aunque el árbol llega a `0032`: deuda de nomenclatura, no fallo funcional.
+- **CI en `main@d1a0ccd5`:** 19 `check-runs`; 18 `success`. El único `failure` es el despliegue de staging, bloqueado por el gate de derechos de assets (run `52608970590`). Chromium headless de 5 viewports y SonarCloud están en `success`. Los jobs de migración se llaman «Actualización 0001 → 0030» aunque el árbol llega a `0032`: deuda de nomenclatura, no fallo funcional.
 
 ## 3. Identidad, cuentas y privacidad
 
@@ -59,10 +59,10 @@
 
 ## 6. Barrio, interiores y geografía
 
-- **En `main`:** el barrio Phaser, el movimiento, el descanso y el reloj continuo se consolidaron en #123 (`387e84ac`). El catálogo administrativo y los 16 territorios de origen existen en `packages/territory` y `tools/world-content`; la referencia nacional contiene 168 municipios.
-- **No en `main`:** geometría jugable de los 168 municipios, generación procedural de ciudades/barrios, interiores explorables completos, puertas bidireccionales y streaming de sectores. Están en #143, #117, #124–#130, #134, #135 y #155/#141.
-- **Fase 2:** #155 (`feat/neighborhood-interiors-phase2-main`, HEAD `278900f8`) es la candidata restack sobre `main`; está abierta y `blocked`. #141 es la pila original sobre la rama de #122. **Ninguna está integrada.**
-- **Estado:** barrio base PARCIAL; geografía nacional PILOTO/NO EN MAIN; interiores PENDIENTE EN PR.
+- **En `main`:** el barrio Phaser, el movimiento, el descanso y el reloj continuo se consolidaron en #123 (`387e84ac`). La fase 2 de #155 (squash `d1a0ccd5`) añade interiores explorables con 5 plantillas, puertas derivadas de la geometría, HUD y acciones sobre contratos existentes (`apps/web/src/game/interiors/`, `docs/art/INTERIORS_SYSTEM.md`). El catálogo administrativo y los 16 territorios de origen existen en `packages/territory` y `tools/world-content`; la referencia nacional contiene 168 municipios.
+- **No en `main`:** geometría jugable de los 168 municipios, generación procedural de ciudades/barrios, interiores de todos los municipios, puertas geográficas persistentes y streaming de sectores. Están en #143, #117, #124–#130, #134 y #135.
+- **Fase 2:** #155 (`feat/neighborhood-interiors-phase2-main`, HEAD final `2c8058d9`) se integró como squash `d1a0ccd5` el 2026-12-29. #141 quedó cerrada sin fusión, sustituida por #155. El alcance es el barrio y sus interiores, no el mundo nacional.
+- **Estado:** barrio e interiores `IMPLEMENTADO · PARCIAL`; geografía nacional `PILOTO / NO EN MAIN`; streaming `PENDIENTE EN PR`.
 
 ## 7. Economía
 

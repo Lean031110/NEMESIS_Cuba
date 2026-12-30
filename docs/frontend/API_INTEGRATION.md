@@ -4,7 +4,7 @@
 **Cliente compartido:** `apps/web/src/api/client.ts`.
 **Regla:** no se inventan endpoints ni respuestas. Lo no disponible se documenta como bloqueo.
 
-**Corte reconciliado 2026-12-28:** `main@5231271` integra las migraciones `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`. Los pendientes de overlay o composición visual se refieren a UI, no al reloj backend.
+**Corte reconciliado 2026-12-29:** `main@d1a0ccd5` integra las migraciones `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`. #155 no cambia el contrato del servidor: los interiores son una capa local de exploración. Los pendientes de overlay o composición visual se refieren a UI, no al reloj backend.
 
 ---
 

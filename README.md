@@ -12,9 +12,9 @@
 
 <!-- coderabbit-ai-generated-section:v1:855e2d6341be2459fb205d47102990e2a14e25a5d0b32d92e8e7fa88ccbc9d34 -->
 
-**Corte de documentación: 2026-12-28.** El HEAD de `main` verificado es `5231271225940fcfb7a8d44c6303805a67d84cde`; el repositorio es público y usa `main` como rama predeterminada. La secuencia integrada contiene las migraciones `0001`–`0032`, incluidas `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`. NC-101/NC-102 y el movimiento por destino están implementados en `main`; la fase 2 de interiores y otras capacidades siguen en PR. La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).
+**Corte de documentación: 2026-12-29.** El HEAD de `main` verificado es `d1a0ccd544dacbda7a48448fe2db0c02d40f7abc`; el repositorio es público y usa `main` como rama predeterminada. La secuencia integrada contiene las migraciones `0001`–`0032`, incluidas `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`. NC-101/NC-102, el movimiento por destino y la fase 2 de interiores (#155) están implementados en `main`; otras capacidades siguen en PR. La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).
 
-**Estado real en una frase:** existe un vertical slice web/API con identidad, portal, administración, teléfono, barrio Phaser, reloj continuo, movimiento por destino, social, chat, notificaciones, NPC, misiones y economía; **no** existe todavía el mundo nacional jugable de los 168 municipios, el APK, la IA nativa completa, los assets con derechos aprobados ni un staging operativo. El estado por dominio está en [DOMAIN_IMPLEMENTATION_MAP](docs/status/DOMAIN_IMPLEMENTATION_MAP.md).
+**Estado real en una frase:** existe un vertical slice web/API con identidad, portal, administración, teléfono, barrio Phaser, interiores explorables, reloj continuo, movimiento por destino, social, chat, notificaciones, NPC, misiones y economía; **no** existe todavía el mundo nacional jugable de los 168 municipios, el APK, la IA nativa completa, los assets con derechos aprobados ni un staging operativo. El estado por dominio está en [DOMAIN_IMPLEMENTATION_MAP](docs/status/DOMAIN_IMPLEMENTATION_MAP.md).
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -141,13 +141,13 @@ Un usuario puede crear una cuenta, escoger provincia de origen, personalizar su 
 
 ## Base jugable histórica (2026-12-03) — no describe el estado actual
 
-> **HISTORICAL_SNAPSHOT.** Describe el prototipo importado en 2026-12-03. El monorepo actual ya contiene `apps/web`, `apps/admin`, `services/api`, `services/worker` y `packages/*`; no debe confundirse este párrafo con el estado de `main@5231271`.
+> **HISTORICAL_SNAPSHOT.** Describe el prototipo importado en 2026-12-03. El monorepo actual ya contiene `apps/web`, `apps/admin`, `services/api`, `services/worker` y `packages/*`; no debe confundirse este párrafo con el estado actual de `main`.
 
 En la rama de origen `game/nemesis-cuba-foundation-2026-12-02` existe un prototipo web local de referencia (TypeScript + React + Canvas 2D) documentado en el documento 46. **El código de `app/` no forma parte de esta migración documental**, por lo que no debe asumirse que existe en este repositorio. El agente puede recuperarlo desde [la rama de origen](https://github.com/Lean031110/NEMESIS_MCA/tree/game/nemesis-cuba-foundation-2026-12-02/games/nemesis-cuba/app) cuando vaya a realizar la auditoría KEEP / REFACTOR / REWRITE / DISCARD. Sus límites están documentados: una sola sesión local, sin servidor autoritativo, sin cuentas reales y con importes de prueba.
 
 ## Estado del trabajo
 
-El repositorio contiene backend, frontend, migraciones y laboratorios integrados en `main`. Al corte 2026-12-28, el CI de `main@5231271` tiene 25 checks: 24 en verde y un único fallo en el despliegue de staging, bloqueado por el gate de derechos de assets. Esto no significa que exista un servicio público de juego, que todas las funciones estén terminadas ni que pagos o producción estén habilitados. El documento 46 conserva el prototipo local histórico; 48–49 y las decisiones posteriores gobiernan la implementación actual.
+El repositorio contiene backend, frontend, migraciones y laboratorios integrados en `main`. Al corte 2026-12-29, el CI de `main@d1a0ccd5` tiene 19 checks: 18 en verde y un único fallo en el despliegue de staging, bloqueado por el gate de derechos de assets. Chromium headless (5 viewports) y SonarCloud están en verde. Esto no significa que exista un servicio público de juego, que todas las funciones estén terminadas ni que pagos o producción estén habilitados. El documento 46 conserva el prototipo local histórico; 48–49 y las decisiones posteriores gobiernan la implementación actual.
 
 
 ## Documentación ampliada 28–49
