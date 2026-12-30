@@ -8,13 +8,14 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { relative, resolve, isAbsolute } from 'node:path';
+import { isAbsolute, relative, resolve } from 'node:path';
 
 export const OWNER_RIGHTS_FILE = 'tools/assets-gallery/owner-rights-authorizations.json';
 export const OWNER_RIGHTS_SCHEMA = 'nemesis.owner-rights-authorizations/1';
 export const OWNER_RIGHTS_STATUS = 'rights-cleared';
+
 const SHA256 = /^[a-f0-9]{64}$/;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
 
 function nonEmptyString(value) {
   return typeof value === 'string' && value.trim() !== '';
@@ -26,35 +27,57 @@ function sha256File(file) {
 
 function safePath(root, file) {
   if (!nonEmptyString(file) || isAbsolute(file)) return null;
+
   const fullPath = resolve(root, file);
   const relativePath = relative(resolve(root), fullPath);
   if (relativePath === '' || relativePath.startsWith('..')) return null;
+
   return fullPath;
 }
 
+/** Lee el registro canónico de autorizaciones; devuelve null si no existe. */
 export function readOwnerRightsAuthorizations(root) {
   const file = resolve(root, OWNER_RIGHTS_FILE);
   if (!existsSync(file)) return null;
+
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
+/** Comprueba la estructura formal del registro de autorizaciones. */
 export function validateOwnerRightsAuthorizationsShape(record) {
   const errors = [];
+
   if (record === null || typeof record !== 'object' || Array.isArray(record)) {
     return ['owner-rights: el registro debe ser un objeto'];
   }
-  if (record.schema !== OWNER_RIGHTS_SCHEMA) errors.push(`owner-rights: schema debe ser ${OWNER_RIGHTS_SCHEMA}`);
-  if (!nonEmptyString(record.authorizationId)) errors.push('owner-rights: falta authorizationId');
-  if (!ISO_DATE.test(String(record.authorizedAt))) errors.push('owner-rights: authorizedAt debe ser YYYY-MM-DD');
+
+  if (record.schema !== OWNER_RIGHTS_SCHEMA) {
+    errors.push(`owner-rights: schema debe ser ${OWNER_RIGHTS_SCHEMA}`);
+  }
+  if (!nonEmptyString(record.authorizationId)) {
+    errors.push('owner-rights: falta authorizationId');
+  }
+  if (!ISO_DATE.test(String(record.authorizedAt))) {
+    errors.push('owner-rights: authorizedAt debe ser YYYY-MM-DD');
+  }
   if (record.authorizationType !== 'express-owner-rights-grant') {
     errors.push('owner-rights: authorizationType debe ser express-owner-rights-grant');
   }
   if (record.licenseId !== 'LicenseRef-Nemesis-Cuba-Assets-1.0') {
     errors.push('owner-rights: licencia distinta de LicenseRef-Nemesis-Cuba-Assets-1.0');
   }
-  if (!nonEmptyString(record.holder?.githubLogin)) errors.push('owner-rights: falta titular autenticado');
-  if (record.holder?.repositoryOwner !== true) errors.push('owner-rights: el titular no está identificado como propietario del repositorio');
+  if (!nonEmptyString(record.holder?.githubLogin)) {
+    errors.push('owner-rights: falta titular autenticado');
+  }
+  if (record.holder?.repositoryOwner !== true) {
+    errors.push('owner-rights: el titular no está identificado como propietario del repositorio');
+  }
+
   const source = record.authorizationSource;
+  const expectedUrl =
+    source && typeof source === 'object'
+      ? `https://github.com/${source.repository}/pull/${source.pullRequest}#issuecomment-${source.commentId}`
+      : '';
   if (
     source === null ||
     typeof source !== 'object' ||
@@ -62,31 +85,50 @@ export function validateOwnerRightsAuthorizationsShape(record) {
     source.repository !== 'Lean031110/NEMESIS_Cuba' ||
     !Number.isInteger(source.pullRequest) ||
     !Number.isInteger(source.commentId) ||
-    source.url !== `https://github.com/${source.repository}/pull/${source.pullRequest}#issuecomment-${source.commentId}`
-  ) errors.push('owner-rights: fuente de autorización GitHub inválida');
+    source.url !== expectedUrl
+  ) {
+    errors.push('owner-rights: fuente de autorización GitHub inválida');
+  }
+
   if (!nonEmptyString(record.scope)) errors.push('owner-rights: falta scope');
-  if (!Array.isArray(record.permissions) || record.permissions.length === 0) errors.push('owner-rights: faltan permisos concedidos');
-  if (!Array.isArray(record.restrictions) || record.restrictions.length === 0) errors.push('owner-rights: faltan restricciones');
+  if (!Array.isArray(record.permissions) || record.permissions.length === 0) {
+    errors.push('owner-rights: faltan permisos concedidos');
+  }
+  if (!Array.isArray(record.restrictions) || record.restrictions.length === 0) {
+    errors.push('owner-rights: faltan restricciones');
+  }
   if (!Array.isArray(record.assets)) {
     errors.push('owner-rights: assets debe ser una lista');
     return errors;
   }
+
   const seen = new Set();
   for (const item of record.assets) {
     const id = item?.assetId ?? '(sin id)';
+
     if (!nonEmptyString(item?.assetId)) errors.push('owner-rights: asset sin assetId');
     if (seen.has(item?.assetId)) errors.push(`owner-rights: assetId duplicado: ${id}`);
     seen.add(item?.assetId);
+
     if (!nonEmptyString(item?.file)) errors.push(`owner-rights: ${id} sin ruta`);
-    if (!['PNG', 'SVG'].includes(item?.format)) errors.push(`owner-rights: ${id} con formato no autorizado`);
-    if (!SHA256.test(String(item?.sha256))) errors.push(`owner-rights: ${id} con SHA-256 inválido`);
+    if (!['PNG', 'SVG'].includes(item?.format)) {
+      errors.push(`owner-rights: ${id} con formato no autorizado`);
+    }
+    if (!SHA256.test(String(item?.sha256))) {
+      errors.push(`owner-rights: ${id} con SHA-256 inválido`);
+    }
     if (!nonEmptyString(item?.provider)) errors.push(`owner-rights: ${id} sin proveedor`);
     if (item?.provenance !== null && !nonEmptyString(item?.provenance)) {
       errors.push(`owner-rights: ${id} con procedencia inválida`);
     }
-    if (item?.rightsStatus !== OWNER_RIGHTS_STATUS) errors.push(`owner-rights: ${id} sin rights-cleared`);
-    if (item?.distributionReady !== false) errors.push(`owner-rights: ${id} no debe habilitar distribución`);
+    if (item?.rightsStatus !== OWNER_RIGHTS_STATUS) {
+      errors.push(`owner-rights: ${id} sin rights-cleared`);
+    }
+    if (item?.distributionReady !== false) {
+      errors.push(`owner-rights: ${id} no debe habilitar distribución`);
+    }
   }
+
   return errors;
 }
 
@@ -122,29 +164,64 @@ function evidenceFor(record, authorization) {
 
 export function resolveOwnerRightsAuthorization(record, asset, registryEntry, root) {
   const authorization = findOwnerRightsAuthorization(record, asset?.id ?? asset?.assetId);
-  if (authorization === null) return { authorization: null, evidence: null, reason: null };
-  const fullPath = safePath(root, authorization.file);
-  if (fullPath === null) return { authorization, evidence: null, reason: `${authorization.assetId}: ruta de autorización inválida` };
-  if (
-    asset?.path !== authorization.file ||
-    asset?.format !== authorization.format ||
-    asset?.sha256 !== authorization.sha256 ||
-    asset?.provider !== authorization.provider ||
-    (asset?.provenance ?? null) !== authorization.provenance
-  ) {
-    return { authorization, evidence: null, reason: `${authorization.assetId}: ruta, formato, hash, proveedor o procedencia cambiaron; requiere nueva autorización` };
+  if (authorization === null) {
+    return { authorization: null, evidence: null, reason: null };
   }
-  if (!existsSync(fullPath)) return { authorization, evidence: null, reason: `${authorization.assetId}: archivo autorizado ausente` };
+
+  const fullPath = safePath(root, authorization.file);
+  if (fullPath === null) {
+    return {
+      authorization,
+      evidence: null,
+      reason: `${authorization.assetId}: ruta de autorización inválida`,
+    };
+  }
+
+  const identityMatches =
+    asset?.path === authorization.file &&
+    asset?.format === authorization.format &&
+    asset?.sha256 === authorization.sha256 &&
+    asset?.provider === authorization.provider &&
+    (asset?.provenance ?? null) === authorization.provenance;
+  if (!identityMatches) {
+    return {
+      authorization,
+      evidence: null,
+      reason:
+        `${authorization.assetId}: ruta, formato, hash, proveedor o procedencia cambiaron; ` +
+        'requiere nueva autorización',
+    };
+  }
+
+  if (!existsSync(fullPath)) {
+    return {
+      authorization,
+      evidence: null,
+      reason: `${authorization.assetId}: archivo autorizado ausente`,
+    };
+  }
+
   const currentHash = sha256File(fullPath);
   if (currentHash !== authorization.sha256) {
-    return { authorization, evidence: null, reason: `${authorization.assetId}: SHA-256 real cambió; requiere nueva autorización` };
+    return {
+      authorization,
+      evidence: null,
+      reason: `${authorization.assetId}: SHA-256 real cambió; requiere nueva autorización`,
+    };
   }
+
   if (
     registryEntry !== undefined &&
     (registryEntry.file !== authorization.file || registryEntry.sha256 !== currentHash)
   ) {
-    return { authorization, evidence: null, reason: `${authorization.assetId}: registro canónico no coincide con el archivo autorizado` };
+    return {
+      authorization,
+      evidence: null,
+      reason:
+        `${authorization.assetId}: registro canónico no coincide con el archivo autorizado`,
+    };
   }
+
   return { authorization, evidence: evidenceFor(record, authorization), reason: null };
 }
 
@@ -152,18 +229,26 @@ export function resolveOwnerRightsAuthorization(record, asset, registryEntry, ro
  * Sincroniza el grant en manifiesto y registro. Si un asset autorizado deja
  * de coincidir, revoca su marca local y lo devuelve a owner-review-required.
  */
-export function syncOwnerRightsAuthorization({ manifest, registry, root, record = readOwnerRightsAuthorizations(root) }) {
+export function syncOwnerRightsAuthorization({
+  manifest,
+  registry,
+  root,
+  record = readOwnerRightsAuthorizations(root),
+}) {
   const warnings = [];
   if (record === null) return ['owner-rights: registro de autorización ausente'];
+
   const registryAssets = registry.assets ?? [];
   const manifestAssets = manifest.assets ?? [];
   for (const authorization of record.assets ?? []) {
     const asset = manifestAssets.find((item) => item.id === authorization.assetId);
     const entry = registryAssets.find((item) => item.assetId === authorization.assetId);
+
     if (asset === undefined) {
       warnings.push(`${authorization.assetId}: no aparece en manifiesto`);
       continue;
     }
+
     const resolved = resolveOwnerRightsAuthorization(record, asset, entry, root);
     if (resolved.reason !== null) warnings.push(resolved.reason);
     const granted = resolved.reason === null && entry !== undefined;
@@ -184,8 +269,10 @@ export function syncOwnerRightsAuthorization({ manifest, registry, root, record 
           licenseEvidence: null,
           distributionReady: false,
         };
+
     Object.assign(asset, values);
     if (entry !== undefined) Object.assign(entry, values);
   }
+
   return warnings;
 }
