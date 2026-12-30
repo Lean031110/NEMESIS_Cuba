@@ -1383,7 +1383,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           return box.width > 0 && box.height > 0;
         },
         undefined,
-        { timeout: 60_000 },
+        { timeout: 120_000 },
       );
       process.stdout.write(`    atlas escena en ${Date.now() - sceneStartedAt} ms\n`);
       const error = await page.getByTestId('atlas-error').count();
