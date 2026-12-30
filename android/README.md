@@ -59,6 +59,17 @@ Para fijar el servidor inicial en la compilación:
 El valor queda como `BuildConfig.SERVER_URL`; el usuario puede cambiarlo desde
 la APK. La compilación release no está firmada con una clave de producción.
 
+Las versiones de dependencias están bloqueadas con *dependency locking* de
+Gradle (`app/gradle.lockfile`), así que una resolución con artefactos distintos
+falla en vez de cambiar en silencio. Para actualizar dependencias hay que
+regenerar el bloqueo a propósito:
+
+```bash
+cd android
+./gradlew --write-locks :app:assembleDebug :app:assembleRelease \
+  :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest
+```
+
 ## Pruebas
 
 - `:app:testDebugUnitTest`: normalización y rechazo de URL y comprobación de
