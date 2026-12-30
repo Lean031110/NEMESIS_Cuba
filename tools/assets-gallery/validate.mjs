@@ -21,6 +21,12 @@ import {
   sameReview,
   validateOwnerApprovalsShape,
 } from './owner-approvals.mjs';
+import {
+  OWNER_RIGHTS_FILE,
+  readOwnerRightsAuthorizations,
+  resolveOwnerRightsAuthorization,
+  validateOwnerRightsAuthorizationsShape,
+} from './owner-rights-authorizations.mjs';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 export const defaultRoot = resolve(scriptDir, '../..');
@@ -821,7 +827,10 @@ export function validateRepository(root = defaultRoot) {
       if ((registered.reviewedAt ?? null) !== (asset.reviewedAt ?? null)) {
         errors.push(`Fecha de revisión del registro no coincide: ${asset.id}`);
       }
-      if ((registered.licenseEvidence ?? null) !== (asset.licenseEvidence ?? null)) {
+      if (
+        JSON.stringify(registered.licenseEvidence ?? null) !==
+        JSON.stringify(asset.licenseEvidence ?? null)
+      ) {
         errors.push(`Evidencia de derechos del registro no coincide: ${asset.id}`);
       }
       if (registered.integrationStatus !== asset.integrationStatus) {
@@ -905,6 +914,72 @@ export function validateRepository(root = defaultRoot) {
         !approvedIds.has(entry.assetId)
       ) {
         errors.push(`Registro con ownerVisualReview sin aprobación válida: ${entry.assetId}`);
+      }
+    }
+  }
+
+  // Autorización expresa del titular: se valida de forma independiente
+  // de la aceptación visual y del gate de distribución.
+  const rightsRecord = readOwnerRightsAuthorizations(root);
+  const manifestRightsAssets = manifestAssets.filter(
+    (asset) => asset.licenseEvidence?.schema === 'nemesis.asset-rights-evidence/1',
+  );
+  const rightsRecordDeclared = manifest.policy?.rightsAuthorizationRecord === OWNER_RIGHTS_FILE;
+  if (rightsRecordDeclared || manifestRightsAssets.length > 0) {
+    if (rightsRecord === null) {
+      errors.push(`owner-rights: falta el registro canónico ${OWNER_RIGHTS_FILE}`);
+    } else {
+      for (const message of validateOwnerRightsAuthorizationsShape(rightsRecord)) errors.push(message);
+      if (!rightsRecordDeclared) {
+        errors.push('owner-rights: manifiesto sin rightsAuthorizationRecord canónico');
+      }
+      if (manifest.policy?.rightsAuthorizationId !== rightsRecord.authorizationId) {
+        errors.push('owner-rights: rightsAuthorizationId no coincide con el registro canónico');
+      }
+      const authorizedIds = new Set();
+      for (const authorization of rightsRecord.assets ?? []) {
+        const id = authorization?.assetId;
+        if (typeof id !== 'string') continue;
+        authorizedIds.add(id);
+        const asset = manifestAssets.find((item) => item.id === id);
+        const entry = registryAssets.find((item) => item.assetId === id);
+        if (asset === undefined) {
+          errors.push(`owner-rights: recurso autorizado ausente del manifiesto: ${id}`);
+          continue;
+        }
+        if (entry === undefined) {
+          errors.push(`owner-rights: recurso autorizado ausente del registro: ${id}`);
+          continue;
+        }
+        const resolved = resolveOwnerRightsAuthorization(rightsRecord, asset, entry, root);
+        if (resolved.reason !== null) errors.push(`Autorización de derechos invalidada: ${resolved.reason}`);
+        const evidence = resolved.evidence;
+        if (asset.licenseStatus !== 'rights-cleared' || entry.licenseStatus !== 'rights-cleared') {
+          errors.push(`owner-rights: ${id} no conserva licenseStatus=rights-cleared`);
+        }
+        if (
+          asset.reviewedBy !== rightsRecord.holder?.githubLogin ||
+          entry.reviewedBy !== rightsRecord.holder?.githubLogin
+        ) errors.push(`owner-rights: ${id} tiene titular/revisor incorrecto`);
+        if (
+          asset.reviewedAt !== rightsRecord.authorizedAt ||
+          entry.reviewedAt !== rightsRecord.authorizedAt
+        ) errors.push(`owner-rights: ${id} tiene fecha de autorización incorrecta`);
+        if (
+          JSON.stringify(asset.licenseEvidence ?? null) !== JSON.stringify(evidence) ||
+          JSON.stringify(entry.licenseEvidence ?? null) !== JSON.stringify(evidence)
+        ) errors.push(`owner-rights: ${id} tiene evidencia desincronizada o ausente`);
+        if (
+          asset.status !== 'draft' ||
+          entry.status !== 'draft' ||
+          asset.distributionReady !== false ||
+          entry.distributionReady !== false
+        ) errors.push(`owner-rights: ${id} no separa derechos de autorización de distribución`);
+      }
+      for (const asset of manifestAssets) {
+        if (asset.licenseStatus === 'rights-cleared' && !authorizedIds.has(asset.id)) {
+          errors.push(`owner-rights: ${asset.id} tiene rights-cleared sin grant registrado`);
+        }
       }
     }
   }
