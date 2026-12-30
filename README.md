@@ -12,13 +12,17 @@
 
 <!-- coderabbit-ai-generated-section:v1:855e2d6341be2459fb205d47102990e2a14e25a5d0b32d92e8e7fa88ccbc9d34 -->
 
-**Corte de documentación: 2026-12-18.** El HEAD de `main` inspeccionado es `a3e5bfd620990c62e1eed821e628b66f948f8b6e`; el repositorio es público y usa `main` como rama predeterminada. El estado integrado vigente, las funciones parciales y los límites pendientes están en [CURRENT_STATUS](docs/status/CURRENT_STATUS.md). La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). NC-101–NC-105 siguen especificadas, pero la implementación heredada de pausa/offset temporal y movimiento cardinal aún no ha sido sustituida.
+**Corte de documentación: 2026-12-29.** El HEAD de `main` verificado es `d1a0ccd544dacbda7a48448fe2db0c02d40f7abc`; el repositorio es público y usa `main` como rama predeterminada. La secuencia integrada contiene las migraciones `0001`–`0032`, incluidas `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`. NC-101/NC-102, el movimiento por destino y la fase 2 de interiores (#155) están implementados en `main`; otras capacidades siguen en PR. La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).
+
+**Estado real en una frase:** existe un vertical slice web/API con identidad, portal, administración, teléfono, barrio Phaser, interiores explorables, reloj continuo, movimiento por destino, social, chat, notificaciones, NPC, misiones y economía; **no** existe todavía el mundo nacional jugable de los 168 municipios, el APK, la IA nativa completa, los assets con derechos aprobados ni un staging operativo. El estado por dominio está en [DOMAIN_IMPLEMENTATION_MAP](docs/status/DOMAIN_IMPLEMENTATION_MAP.md).
 
 <!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-![Logotipo de NÉMESIS CUBA](brand/logos/nemesis-cuba-logo-800.png)
+![Emblema histórico de NÉMESIS CUBA](brand/logos/nemesis-cuba-logo-800.png)
+
+> El emblema oficial aprobado es una **palma centrada con el sol detrás, sin letras ni monograma NC**. El PNG enlazado es el archivo histórico que sigue en `main`; no representa la marca aprobada y su sustitución está pendiente en la PR [#144](https://github.com/Lean031110/NEMESIS_Cuba/pull/144). Véase [brand/BRAND.md](brand/BRAND.md).
 
 
 ## Inicio rápido del backend
@@ -66,74 +70,34 @@ La explicación canónica del nombre, el acrónimo ficticio y su trasfondo se de
 
 ## Repositorio de trabajo
 
-Repositorio de trabajo: `https://github.com/Lean031110/NEMESIS_Cuba` (público; estado comprobado el 2026-12-17).
+Repositorio de trabajo: `https://github.com/Lean031110/NEMESIS_Cuba` (público; estado comprobado el 2026-12-28).
 
 El corpus se migró desde `Lean031110/NEMESIS_MCA` en la rama `game/nemesis-cuba-foundation-2026-12-02` (commit `d0486920221bd44cf864a234fe33b253f5509dbd`). El registro de la migración y su alcance está en [`MIGRATION.md`](MIGRATION.md).
 
 ## Lectura obligatoria
 
-La puerta de entrada es **`docs/README.md`**. Para precedencia, fuentes oficiales y tratamiento de contradicciones, consulta primero [`docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). El estado integrado vigente está en [`docs/status/CURRENT_STATUS.md`](docs/status/CURRENT_STATUS.md). La lista siguiente conserva el inventario inicial como referencia; consultar siempre el índice para documentos nuevos y rutas actualizadas.
+La puerta de entrada es **[docs/README.md](docs/README.md)**. Para precedencia, fuentes oficiales y tratamiento de contradicciones, consulta primero **[DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md)**. El estado integrado está en **[CURRENT_STATUS](docs/status/CURRENT_STATUS.md)** y el mapa por dominio en **[DOMAIN_IMPLEMENTATION_MAP](docs/status/DOMAIN_IMPLEMENTATION_MAP.md)**.
 
-1. AGENT_GUIDE.md
-2. MASTER_PROMPT.md
-3. docs/01_GAME_VISION_AND_GDD.md
-4. docs/02_SYSTEMS_AND_GAMEPLAY.md
-5. docs/03_TECHNICAL_ARCHITECTURE.md
-6. docs/04_ECONOMY_AND_STATE_AI.md
-7. docs/05_WORLD_MAP_AND_PROVINCES.md
-8. docs/06_ACCOUNTS_SECURITY_PRIVACY.md
-9. docs/07_REAL_TIME_AND_SCHEDULING.md
-10. docs/08_MODULES_AND_ZERO_DOWNTIME.md
-11. docs/09_ROADMAP_AND_ACCEPTANCE.md
-12. docs/10_LEGAL_RESEARCH_AND_GOVERNANCE.md
-13. docs/11_QA_METRICS_AND_ANTIEXPLOIT.md
-14. docs/12_DOMAIN_MODEL.md
-15. docs/13_EXPANSION_MASTER_BLUEPRINT.md
-16. docs/14_CHARACTER_LIFE_HOME_FAMILY.md
-17. docs/15_CURRENCY_CUP_NEM_GAMBLING.md
-18. docs/16_MOVEMENT_TRANSPORT_LOGISTICS.md
-19. docs/17_SOCIAL_NETWORK_TEXTUAL_CREATOR_ECONOMY.md
-20. docs/18_PHONE_PWA_NOTIFICATIONS_ANNOUNCEMENTS.md
-21. docs/19_ADMIN_SECURITY_ANTICHEAT_ANALYTICS.md
-22. docs/20_LA_CALLE_CASINO_LOTTERY_DOMINO.md
-23. docs/21_ASSETS_CONTENT_AND_FUTURE_EXPANSION.md
-24. docs/22_LIVING_BACKLOG_RISK_REGISTER.md
-25. docs/DECISION_LOG.md
-26. docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md
-27. docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md
-28. docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md
-29. docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md
-30. docs/27_GAME_ENGINE_EVALUATION_2026-12-02.md
-31. docs/28_PRODUCT_EXPERIENCE_AND_APPLICATION_CATALOG_2026-12-02.md
-32. docs/29_MISSIONS_EVENTS_SURVEYS_AND_ELECTIONS_2026-12-02.md
-33. docs/30_HOUSING_HOME_ENERGY_AND_POWER_GRID_2026-12-02.md
-34. docs/31_ECONOMY_MARKETS_SUPPLY_CHAINS_AND_REMITTANCES_2026-12-02.md
-35. docs/32_SERVER_AI_NPC_AND_PERFORMANCE_MODEL_2026-12-02.md
-36. docs/33_ADMIN_DASHBOARD_MONETIZATION_AND_DONATIONS_2026-12-02.md
-37. docs/34_PLAYER_GUIDES_TUTORIALS_AND_HELP_SYSTEM_2026-12-02.md
-38. docs/35_INTEGRATED_DOCS_AUDIT_AND_RELEASE_GATES_2026-12-02.md
-39. docs/social/36_SOCIAL_GRAPH_FRIENDS_GROUPS_CHAT_PARTIES_AND_PROFILES.md
-40. docs/economy/37_NEMESIS_BANK_SAVINGS_AND_PLAYER_LOANS.md
-41. docs/audio/38_RADIO_AUDIO_ASSETS_AND_MUSIC_RIGHTS.md
-42. docs/ux/39_LOADING_CONNECTIVITY_AND_ERROR_FALLBACKS.md
-43. docs/operations/40_GITHUB_PREVIEW_DEPLOYMENT_AND_STAGING.md
-44. docs/economy/41_MONETIZATION_AND_REVENUE_WITHOUT_PAY_TO_WIN.md
-45. docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md
-46. docs/operations/43_DAILY_REVIEW_AND_DOCUMENT_GOVERNANCE.md
-47. docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md
-48. docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md
-49. docs/README.md — índice y estructura por dominios
-50. docs/status/CURRENT_STATUS.md
-51. docs/status/DAILY_REVIEW_LOG.md
-52. docs/research/SOURCES.md
-53. docs/research/EXPANSION_RESEARCH_2026-12-02.md
-54. docs/implementation/54_PHASE_A_OWNER_AUDIT_2026-12-03.md
+Orden mínimo:
 
-**Regla visual transversal añadida:** [VIS-001 — Assets compartidos del mundo y niveles de vivienda](docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
+1. `AGENTS.md` — puerta canónica para agentes.
+2. `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` — precedencia y estados.
+3. `docs/status/CURRENT_STATUS.md` — corte operativo.
+4. `docs/status/DOMAIN_IMPLEMENTATION_MAP.md` — qué existe, qué es parcial y qué sigue en PR.
+5. `docs/DECISION_LOG.md` — decisiones aprobadas, supersesiones y gates.
+6. `docs/README.md` — índice y fuente canónica de cada dominio.
+7. `AGENT_GUIDE.md` — guía de ingeniería subordinada a `AGENTS.md`.
+8. `MASTER_PROMPT.md` — referencia operativa histórica; no prevalece sobre `AGENTS.md`.
+
+El inventario documental completo, con estados, está en el índice. No se mantiene aquí una segunda lista de 54 documentos que se desactualiza.
 
 ## Regla visual territorial y residencial
 
 La apariencia del mundo sigue VIS-001: las estructuras equivalentes (por ejemplo, bancos) comparten el mismo prefab entre Camagüey, La Habana y todas las provincias; las zonas costeras incorporan mar, playas y elementos litorales donde la geografía lo justifique; las viviendas tienen fachadas comunes por categoría económica y cada jugador personaliza el interior dentro de los límites de su casa. La fuente canónica es [docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md](docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
+
+## Experiencia visual principal
+
+La jerarquía aprobada para la experiencia jugable es mundo 2D a pantalla completa, HUD compacto y centro de aplicaciones que sustituye temporalmente el HUD: [UX-001 — Mundo a pantalla completa, HUD persistente y centro de aplicaciones](docs/ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md). La organización del teléfono, catálogo y notificaciones complementa esa especificación en [documento 18](docs/18_PHONE_PWA_NOTIFICATIONS_ANNOUNCEMENTS.md). Es una especificación de producto; no declara la composición fullscreen ya implementada.
 
 ## Motor de juego: estado de la decisión
 
@@ -175,13 +139,15 @@ El repositorio de origen `NEMESIS_MCA` usa PolyForm Strict 1.0.0 y contiene avis
 
 Un usuario puede crear una cuenta, escoger provincia de origen, personalizar su avatar, entrar en un mundo persistente, consultar el teléfono de juego, desplazarse por un primer distrito, visitar un lugar, viajar entre provincias, abrir una cuenta bancaria ficticia, conseguir un empleo básico y observar movimientos contables verificables. Las 15 provincias y el municipio especial deben existir desde el comienzo como territorios seleccionables y conectados, aunque la densidad de edificios y el detalle gráfico se amplíen por etapas.
 
-## Base jugable (2026-12-03)
+## Base jugable histórica (2026-12-03) — no describe el estado actual
+
+> **HISTORICAL_SNAPSHOT.** Describe el prototipo importado en 2026-12-03. El monorepo actual ya contiene `apps/web`, `apps/admin`, `services/api`, `services/worker` y `packages/*`; no debe confundirse este párrafo con el estado actual de `main`.
 
 En la rama de origen `game/nemesis-cuba-foundation-2026-12-02` existe un prototipo web local de referencia (TypeScript + React + Canvas 2D) documentado en el documento 46. **El código de `app/` no forma parte de esta migración documental**, por lo que no debe asumirse que existe en este repositorio. El agente puede recuperarlo desde [la rama de origen](https://github.com/Lean031110/NEMESIS_MCA/tree/game/nemesis-cuba-foundation-2026-12-02/games/nemesis-cuba/app) cuando vaya a realizar la auditoría KEEP / REFACTOR / REWRITE / DISCARD. Sus límites están documentados: una sola sesión local, sin servidor autoritativo, sin cuentas reales y con importes de prueba.
 
 ## Estado del trabajo
 
-El repositorio ya contiene código de backend y módulos integrados en `main`, además de documentación y laboratorios de validación; consulta `docs/status/CURRENT_STATUS.md` y las auditorías para distinguir qué está IMPLEMENTED, VERIFIED o pendiente. Esto no significa que exista un servicio público de juego, que todas las funciones estén terminadas ni que pagos o producción estén habilitados. El documento 46 conserva el prototipo local histórico; 48–49 y las decisiones posteriores gobiernan la implementación actual.
+El repositorio contiene backend, frontend, migraciones y laboratorios integrados en `main`. Al corte 2026-12-29, el CI de `main@d1a0ccd5` tiene 19 checks: 18 en verde y un único fallo en el despliegue de staging, bloqueado por el gate de derechos de assets. Chromium headless (5 viewports) y SonarCloud están en verde. Esto no significa que exista un servicio público de juego, que todas las funciones estén terminadas ni que pagos o producción estén habilitados. El documento 46 conserva el prototipo local histórico; 48–49 y las decisiones posteriores gobiernan la implementación actual.
 
 
 ## Documentación ampliada 28–49
@@ -200,7 +166,7 @@ NC-068 selecciona Phaser 4 + TypeScript para el mundo web; React + Vite gestiona
 
 ## Repositorio de producción
 
-Este repositorio independiente y público es la fuente de trabajo de NÉMESIS CUBA (comprobado el 2026-12-09). El expediente original se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La fundación de producción está en PR #1 Draft y no se considera integrada hasta cerrar CI y pruebas de la auditoría 54. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
+Este repositorio independiente y público es la fuente de trabajo de NÉMESIS CUBA (comprobado el 2026-12-28). El expediente original se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La afirmación histórica de que «la fundación de producción está en PR #1 Draft» pertenece a 2026-12-03 y **no** describe el estado actual: el monorepo ya está integrado en `main`. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
 
 
 La auditoría histórica del prototipo está en el documento 50. La entrega de Fase A se describe en el doc 53 y la revisión vigente del titular está en doc 54. Los informes anteriores conservan valor histórico; DECISION_LOG, checklist 42 y las fuentes canónicas del dominio gobiernan el estado actual.

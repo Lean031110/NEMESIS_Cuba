@@ -1,5 +1,7 @@
 # Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara
 
+> **Estado de implementación al 2026-12-28:** NC-101/NC-102 están integradas en `main` mediante `0032_continuous_world_clock.sql`; NC-103/NC-105 están integradas mediante `0031_player_destination_route.sql` y la entrega #110. Estos contratos ya no deben etiquetarse como pendientes de implementación en `main`. NC-104 conserva su propio estado de implementación/validación en [CURRENT_STATUS](../status/CURRENT_STATUS.md). La proyección isométrica 2.5D se define en VIS-002 y es exclusivamente de renderizado: no cambia las coordenadas lógicas ortogonales ni los contratos de este documento.
+
 **Estado:** CANÓNICO · DECISIONES APROBADAS · IMPLEMENTACIÓN PENDIENTE  
 **Aprobación:** propietario, 2026-12-12  
 **Ámbito:** reloj mundial, vida/siesta, movimiento del jugador, interacción espacial y cámara Phaser 4.
@@ -214,6 +216,6 @@ Phaser representa mundo, terreno, edificios, NPC y personaje. React presenta HUD
 
 Se conserva: AuthoritativeMovementClient, servidor autoritativo, versión optimista, idempotencia, persistencia P2; findPath() y geometría compartida; FIRST_NEIGHBORHOOD.places, interactionPoints y renderizador; NPC server-authoritative, inventario, EconomyService, mercado estatal y Revolico.
 
-Aún no se declara implementado: caminar por destino (P2 actual envía direcciones cardinales), retirada de botones táctiles, findPath integrado con jugador, sistema de proximidad completo, dos modos de cámara/zoom y retirada real de pausa/tiempo personal. La zona/velocidad P2 permanecen TEST_ONLY.
+**Estado al 2026-12-29 (`main@d1a0ccd5`):** implementados el reloj continuo y la siesta como actividad (`0032`, #114), el movimiento por destino (`0031`, #110), la cámara con seguimiento/zoom (#110) y la barrera de entrada a interiores corregida (#155). Siguen pendientes: sistema de proximidad completo (NC-104), prueba física en dispositivo táctil, medición de rendimiento y la proyección isométrica VIS-002 (solo renderizado). La zona/velocidad P2 permanecen TEST_ONLY.
 
 **SPECIFIED no equivale a IMPLEMENTED, VERIFIED ni APPROVED_FOR_RELEASE.** Solo cambiar el estado con código localizado, pruebas reproducibles y evidencia del commit/PR.

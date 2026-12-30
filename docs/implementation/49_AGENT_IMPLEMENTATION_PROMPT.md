@@ -38,7 +38,7 @@ No vuelvas a preguntar al propietario decisiones ya cerradas. No inventes decisi
 ### 3. Decisiones técnicas obligatorias
 
 - Cliente web: React + TypeScript + Vite para portal, teléfono, HUD DOM, formularios y paneles.
-- Mundo 2D: Phaser 4 + TypeScript. Pixel art sencillo, top-down oblicuo 3/4, Costumbrismo Pixel Caribeño. Nada de 3D ni efectos gráficos pesados.
+- Mundo 2D: Phaser 4 + TypeScript. Pixel art sencillo, proyección isométrica 2.5D (VIS-002; la 3/4 de NC-028 es histórica), Costumbrismo Pixel Caribeño. La proyección solo afecta al renderizador. Nada de 3D ni efectos gráficos pesados.
 - Backend: Node.js LTS + TypeScript + Fastify como monolito modular.
 - Persistencia: PostgreSQL; migraciones versionadas SQL; transacciones ACID para operaciones críticas.
 - Tiempo real: HTTP para comandos/consultas y WebSocket autenticado para eventos, presencia y snapshots; fallback HTTP en modo degradado.

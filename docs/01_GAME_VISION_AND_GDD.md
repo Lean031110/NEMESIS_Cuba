@@ -12,7 +12,7 @@ El objetivo es generar historias emergentes: una persona puede empezar buscando 
 - Género: simulador de vida persistente + economía social + mundo abierto multijugador.
 - Modelo: un mundo nacional compartido, con regiones/provincias lógicas.
 - Plataforma inicial: navegador web, móvil primero; PC también.
-- Cámara/renderizado: **2D top-down oblicuo 3/4**, cuadrícula ortogonal y pixel art ligero, dirección aprobada por el propietario. No implementar 3D. El benchmark mide motor, legibilidad, rendimiento y escala; no reabre la elección de 2D.
+- Cámara/renderizado: **2D pixel art con proyección isométrica 2.5D**, rombo 2:1 y tile de referencia 32×16 (VIS-002/NC-107). La antigua cámara top-down oblicua 3/4 de NC-028 queda como referencia histórica. No implementar 3D. La proyección solo afecta al renderizador: no cambia coordenadas lógicas, pathfinding, colisiones, contratos ni movimiento autoritativo. El benchmark mide motor, legibilidad, rendimiento y escala.
 - Edad mínima, moderación y consentimiento: pendientes de validación legal; la audiencia internacional ya está definida como destino del producto.
 - Sostenibilidad: el destino es un proyecto apoyado por la comunidad, sin enriquecimiento personal del creador. Las aportaciones voluntarias, si se habilitan, financiarán únicamente costes y mejoras documentados; no comprarán ventajas. La política canónica está en [PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md](PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md).
 - Audiencia: jugadores de Cuba, la diáspora y cualquier país; experiencia internacional y cultural, no exclusivamente local.

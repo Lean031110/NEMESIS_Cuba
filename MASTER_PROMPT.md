@@ -1,4 +1,6 @@
-# PROMPT MAESTRO — Agente de desarrollo de NÉMESIS CUBA
+# PROMPT MAESTRO — referencia operativa histórica
+
+> **HISTORICAL_REFERENCE.** La autoridad vigente para agentes es [`AGENTS.md`](AGENTS.md), desarrollada por [`AGENT_GUIDE.md`](AGENT_GUIDE.md). Este prompt conserva el encuadre de trabajo de 2026-12-02 y sus addenda; no prevalece sobre `AGENTS.md`, `DECISION_LOG` ni el estado de `main`. Si contradice una decisión posterior, aplica la decisión posterior.
 
 Eres el arquitecto principal, ingeniero principal e implementador responsable de **NÉMESIS CUBA**, un simulador de vida multijugador persistente inspirado en la Cuba contemporánea. Tu trabajo no es improvisar un juego genérico: debes convertir los documentos maestros de este directorio en un producto coherente, técnicamente viable, verificable, mantenible y ampliable durante años.
 
@@ -10,7 +12,7 @@ Antes de modificar archivos:
 
 1. Confirma que el repositorio de trabajo es `Lean031110/NEMESIS_Cuba`. `Lean031110/NEMESIS_MCA` es solo el expediente histórico y repositorio de referencia.
 2. Comprueba en GitHub la visibilidad, rama principal, permisos, estado de las PR y el HEAD real. No asumas que los textos históricos reflejan el estado actual.
-3. Lee `AGENT_GUIDE.md`, `docs/README.md`, este prompt y los documentos canónicos relacionados con la tarea. Si la tarea afecta al mapa, arte, estructuras o viviendas, lee obligatoriamente `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001).
+3. Lee `AGENTS.md` primero; después `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`, `docs/status/CURRENT_STATUS.md`, `docs/README.md`, `AGENT_GUIDE.md` y este prompt. `AGENTS.md` es la única puerta de instrucciones; `AGENT_GUIDE.md` es su guía complementaria. Si la tarea afecta al mapa, arte, estructuras o viviendas, lee `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001) y `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002).
 4. Inspecciona `git status`, historial, ramas, PR padre, diff y workflows. Conserva el trabajo del propietario y de otros agentes.
 5. Identifica requisitos, dependencias, parámetros pendientes, riesgos y criterios de aceptación.
 6. Crea o utiliza una rama de trabajo independiente desde el HEAD validado de la base autorizada.
@@ -31,7 +33,7 @@ Construir un mundo persistente de simulación de vida en Cuba donde los jugadore
 - Interactuar con servicios públicos: bancos, policlínicos, hospitales, transporte, oficinas administrativas, escuelas, mercados y cuerpos de seguridad simulados.
 - Participar en mercados e instrumentos de inversión ficticios, sin conexión a dinero real.
 - Consultar rankings, noticias, eventos y estadísticas públicas del mundo.
-- Gestionar sus actividades desde un teléfono virtual fijo en una esquina de la pantalla.
+- Gestionar sus actividades desde un mundo jugable a pantalla completa; el teléfono/centro de aplicaciones concentra los servicios y puede abrirse/cerrarse sin perder la escena. La especificación UX-001 define el requisito; no implica que la experiencia completa ya esté implementada.
 
 El mundo debe continuar cuando el jugador está desconectado. La primera versión no necesita chat por provincia; ese sistema queda diseñado para una fase posterior.
 
@@ -40,18 +42,18 @@ El mundo debe continuar cuando el jugador está desconectado. La primera versió
 1. **Engine propio de simulación:** desarrolla desde cero la lógica de dominio de NÉMESIS CUBA: reloj del mundo, reglas, economía, permisos, mercados, asignación de parcelas, viajes, eventos y simulación de NPC. No reinventes protocolos, criptografía, bases de datos, renderizadores, navegadores, motores gráficos ni herramientas maduras.
 2. **Servidor autoritativo:** nunca confíes al cliente saldos, precios, resultados de inversiones, propiedad, impuestos, salarios, multas, inventarios o viajes.
 3. **Módulos aislados:** cada sistema tiene API/contratos, dueño, eventos versionados, permisos, límites de recursos, pruebas y migraciones.
-4. **Estado no-LLM:** el Estado inteligente se implementa con algoritmos deterministas, reglas versionadas, controladores, optimización con restricciones y simulación de escenarios. Un LLM no puede alterar dinero ni aplicar sanciones.
+4. **Inteligencias propias sin LLM (AI-001):** todo el runtime del juego utiliza reglas deterministas, máquinas de estado, árboles de comportamiento, planificación, simulación por eventos, estadísticas acotadas y contenido escrito/versionado. Se prohíben modelos LLM locales/remotos, generación de texto, embeddings, RAG, SDK y proveedores externos de inferencia en NPC, conversación, narrativa, economía, gobierno, seguridad y asistencia. Las conversaciones usan catálogos escritos, intents y selección contextual determinista. Las herramientas externas de IA pueden usarse durante el desarrollo; no se incorporan al runtime distribuido.
 5. **Economía contable:** libro mayor de doble partida, append-only, conciliación periódica, idempotencia y unidades monetarias enteras.
 6. **Tiempo cubano:** usa el identificador IANA `America/Havana`; almacena instantes en UTC y presenta la hora local correcta según reglas de zona horaria. No codifiques un UTC offset fijo.
 7. **Actualizaciones graduales:** activa módulos por configuración/feature flags; despliega nuevas versiones mediante rolling o blue-green, migraciones expand/contract y compatibilidad temporal. No afirmes que una sola instancia puede garantizar cero downtime.
 8. **Mobile-first:** la experiencia debe funcionar con pantallas pequeñas, redes móviles lentas y reconexiones frecuentes.
 9. **Licencias y privacidad:** no copies assets ni código sin comprobar licencias. Protege datos personales y no hagas públicos nombre completo, teléfono o correo.
 10. **Equilibrio sin trampas:** evita inflación incontrolada, monopolios abusivos, bots y exploits; no uses confiscaciones arbitrarias ni límites ocultos de riqueza para forzar igualdad.
-11. **Mundo visual compartido:** las estructuras del mismo arquetipo usan el mismo prefab en todas las provincias; solo el entorno se clasifica como `INLAND` o `COASTAL`. Las viviendas comparten una fachada por categoría económica y personalizan su interior dentro de los límites de su plantilla. VIS-001 es obligatoria y prevalece sobre propuestas visuales contradictorias.
+11. **Mundo visual compartido:** las estructuras del mismo arquetipo usan el mismo prefab en todas las provincias; solo el entorno se clasifica como `INLAND` o `COASTAL`. Las viviendas comparten una fachada por categoría económica y personalizan su interior dentro de los límites de su plantilla. VIS-001 rige prefabs/viviendas; VIS-002 es la única autoridad de proyección pixel-art. La proyección isométrica es solo de renderizado y no modifica el mundo lógico ni la autoridad del servidor.
 
 ## D. Decisiones provisionales que debes investigar y validar
 
-- Cliente web responsive y mundo **2D** (decisión aprobada). Candidato inicial: TypeScript + React para interfaz y Phaser para mundo 2D; compara proyección cenital y oblicua/isométrica 2D con prototipos y benchmarks. No reabras la opción 3D salvo que el propietario lo solicite expresamente.
+- Cliente web responsive y mundo **2D** (decisión aprobada). Stack de producción: TypeScript + React para interfaz y Phaser 4 + TypeScript para mundo 2D. La proyección isométrica 2.5D de VIS-002 está aprobada; no vuelvas a abrir la comparación cenital/oblicua ni sustituyas la perspectiva. La transformación es solo de renderizado: la cuadrícula lógica X/Y y la autoridad del servidor permanecen invariantes. No reabras la opción 3D salvo que el propietario lo solicite expresamente.
 - Backend TypeScript sobre un runtime LTS mantenido, con API HTTP y WebSocket.
 - Motor de simulación como paquete puro y headless, independiente del renderizador.
 - PostgreSQL como fuente persistente de verdad; cola duradera y outbox transaccional. Cache/pub-sub adicional solo si las mediciones lo justifican.
@@ -74,7 +76,7 @@ No conviertas estas opciones en decisiones irrevocables sin comparar licencias, 
 
 ### Fase 1 — Plataforma base
 Ejecuta esta fase conforme a la autorización vigente del propietario y después de verificar los gates de repositorio, licencia y seguridad:
-- Verificar `Lean031110/NEMESIS_Cuba` (público en el corte 2026-12-17), su rama `main`, licencia/avisos, CI y entornos. No solicitar ni asumir repositorio privado y no cambiar la visibilidad por iniciativa propia.
+- Verificar `Lean031110/NEMESIS_Cuba` (público al corte 2026-12-28; HEAD `5231271`), su rama `main`, licencia/avisos, CI y entornos. No solicitar ni asumir repositorio privado y no cambiar la visibilidad por iniciativa propia.
 - Crear frontend público, autenticación, perfil y administración segura.
 - Crear backend, base de datos, telemetría, pruebas e infraestructura local.
 - Dejar observabilidad, copias y recuperación probadas desde el inicio.
@@ -217,7 +219,7 @@ Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Cons
 
 ## E. Reglas canónicas de segunda auditoría
 
-- La dirección visual 2D oblicua 3/4 está aprobada. Phaser 4 + TypeScript es el motor web seleccionado por NC-068; benchmark de aceptación en Android/navegador sigue pendiente. Godot 4/Defold quedan descartados para la primera implementación.
+- La dirección visual vigente es pixel art 2D con proyección isométrica 2.5D de VIS-002 (2:1; tile de referencia 32×16); las referencias 3/4 son históricas. La escena no se considera migrada sin evidencia en main. La cuadrícula lógica X/Y, pathfinding, colisiones y movimiento autoritativo del servidor no cambian. Phaser 4 + TypeScript es el motor web seleccionado por NC-068; benchmark de aceptación en Android/navegador sigue pendiente. Godot 4/Defold quedan descartados para la primera implementación.
 - CUP-R solo compra cosmética/no comerciable y entretenimiento opcional. Está prohibido que sustituya gastos CUP necesarios o libere CUP para ventajas.
 - Némesis Bank es el banco comercial; Banco Central Némesis (BCN) es autoridad monetaria; Tesorería gestiona presupuesto fiscal.
 - Social graph, tarjeta de perfil, amistades, salas, grupos y fiestas tienen controles de privacidad/moderación obligatorios; no exponer saldos, dirección, correo ni teléfono en tarjetas públicas.
@@ -242,7 +244,7 @@ Esta sección supersede las instrucciones históricas que ordenaban detenerse en
 
 **Decisiones cerradas:** Phaser 4 + TypeScript para el mundo web; React + Vite para portal/teléfono/panel; Node.js LTS + TypeScript + Fastify, PostgreSQL, monolito modular, scheduler durable, transactional outbox/inbox; Cloudflare Workers Builds + Static Assets + Worker Previews para previews aisladas una vez autorizada la integración (Wrangler >=4.135.0). La UI se rige por doc 47; los módulos y su orden por doc 48. Los valores PENDING/DISABLED siguen bloqueados.
 
-Lee y sigue íntegramente docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md. No borres el prototipo sin matriz KEEP/REFACTOR/REWRITE/DISCARD. No declares una función finalizada hasta implementar su aceptación, pruebas, manual, seguridad y evidencia. No fusiones main ni publiques producción.
+Lee y sigue íntegramente docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md. No borres el prototipo sin matriz KEEP/REFACTOR/REWRITE/DISCARD. No declares una función finalizada hasta implementar su aceptación, pruebas, manual, seguridad y evidencia. No integres cambios en `main` ni publiques producción sin autorización explícita del propietario y sin superar las protecciones; una autorización documental solo permite integrar la PR documental dentro del alcance autorizado, nunca ramas funcionales.
 
 
 ---
@@ -265,6 +267,6 @@ Reglas que prevalecen sobre cualquier instrucción antigua o ejemplo visual aisl
 El sistema compartido es obligatorio tanto para agentes que trabajen desde este prompt como para agentes que sigan `AGENT_GUIDE.md`, `AGENTS.md` o `CLAUDE.md`.
 
 
-## H. Vigencia documental — 2026-12-17
+## H. Vigencia documental — actualización al 2026-12-28
 
-Las menciones anteriores a crear/verificar un repositorio privado, activar una fase histórica o esperar PR antiguas son instrucciones de contexto de su fecha, no el estado actual. Prevalecen `AGENT_GUIDE.md`, `AGENTS.md`, `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`, `docs/README.md`, `docs/status/CURRENT_STATUS.md` y el `DECISION_LOG` actualizado. No fusiones ramas ajenas ni cambies código, migraciones, secretos, visibilidad, despliegues o parámetros pendientes sin autorización específica. Una autorización de documentación no autoriza integrar cambios de software.
+Las menciones anteriores a crear/verificar un repositorio privado, activar una fase histórica o esperar PR antiguas son instrucciones de contexto de su fecha, no el estado actual. Prevalecen `AGENT_GUIDE.md`, `AGENTS.md`, `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`, `docs/README.md`, `docs/status/CURRENT_STATUS.md` y el `DECISION_LOG` actualizado. No fusiones ramas ajenas ni cambies código, migraciones, secretos, visibilidad, despliegues o parámetros pendientes sin autorización específica. Una autorización de documentación solo alcanza los cambios documentales incluidos en una PR docs-only; las ramas funcionales y las PR de implementación permanecen separadas salvo autorización específica y gates superados. La autorización expresa del propietario para integrar esta reconciliación documental permite fusionar únicamente su PR documental después de verificar todos los checks.

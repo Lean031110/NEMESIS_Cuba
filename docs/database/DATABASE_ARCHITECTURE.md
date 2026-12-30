@@ -3,7 +3,7 @@
 **Motor:** PostgreSQL 17/18.
 **Fuente de verdad:** PostgreSQL. El saldo de una cuenta es una proyección; los
 asientos son la verdad contable.
-**Migraciones en `main` al corte 2026-12-17:** `db/migrations/0001..0030` (30 archivos SQL contiguos). La secuencia se comprueba directamente en `db/migrations/` y su README; no añadir aquí migraciones candidatas que solo existan en PR.
+**Migraciones en `main` al corte 2026-12-28:** `db/migrations/0001..0032` (32 archivos SQL contiguos). La secuencia se comprueba directamente en `db/migrations/` y su README; no añadir aquí migraciones candidatas que solo existan en PR.
 
 ## 1. Migraciones
 
@@ -39,6 +39,8 @@ asientos son la verdad contable.
 | 0028 | `0028_food_catalog_base.sql` | catálogo base de alimentos |
 | 0029 | `0029_player_institutions.sql` | instituciones/cuentas de jugador |
 | 0030 | `0030_economy_production.sql` | producción nacional, compañías, empleo, inventario y logística |
+| 0031 | `0031_player_destination_route.sql` | ruta persistente de movimiento por destino, progreso y estado auditable |
+| 0032 | `0032_continuous_world_clock.sql` | reloj mundial continuo; limpia marcadores heredados y prohíbe pausas/compensaciones futuras |
 
 `runMigrations` registra versión, nombre y checksum en `schema_migrations`; una
 migración ya aplicada no se reejecuta y un checksum distinto se rechaza.
@@ -76,8 +78,8 @@ Tablas principales:
 
 | Tabla | Función |
 |---|---|
-| `game_world_clock` | epoch del mundo, última sincronización real, tick; `paused_at_ms`/`pause_reason` son columnas heredadas que NC-101 ordena retirar |
-| `game_character_life` | energía, hambre, ánimo y ventana de siesta; offsets individuales de las migraciones 0012 y anteriores son legado incompatible con NC-101/102 |
+| `game_world_clock` | epoch del mundo, última sincronización real y tick; `paused_at_ms`/`pause_reason` son columnas de compatibilidad histórica, normalizadas a NULL por 0032 y protegidas por `game_world_clock_never_paused` |
+| `game_character_life` | energía, hambre, ánimo y ventana de siesta; `time_offset_ms` y `siesta_world_start_ms` se conservan por compatibilidad histórica, con valores normalizados y CHECK `game_character_life_no_time_offset` para que no creen otra hora |
 | `game_audit_log` | acciones de jugador, admin, sistema o NPC con sujeto, detalles y correlación |
 | `npc_agent` | identidad, ubicación, estado jsonb, política y versión optimista |
 | `npc_decision_log` | percepción y decisión inmutables para auditoría |
@@ -89,7 +91,7 @@ Tablas principales:
 | `game_friend_request` | solicitud pendiente/aceptada/rechazada/cancelada, una por pareja |
 | `game_profile_visit` | visita única por visitante, anfitrión y día UTC |
 
-**Compatibilidad heredada observada en el esquema/código actual de main:** la columna `paused_at_ms` aún puede congelar el reloj global y las columnas `time_offset_ms`/`siesta_world_start_ms` excluyen el intervalo de siesta de la vista de tiempo individual. Esta es una implementación antigua, no la regla normativa vigente. NC-101/102 requieren un reloj mundial continuo único y una siesta de 30 s que no detenga ni compense tiempo alguno. Su migración y retirada están pendientes en main; no eliminar ni alterar migraciones históricas ya aplicadas.
+**Compatibilidad heredada tras 0032:** las columnas `paused_at_ms`, `pause_reason`, `time_offset_ms` y `siesta_world_start_ms` permanecen físicamente por compatibilidad con el historial; 0032 normaliza las pausas abiertas sin descontar el tiempo transcurrido, deja los marcadores de pausa vacíos, fija los offsets a cero y añade CHECKs (`game_world_clock_never_paused`, `game_character_life_no_time_offset`) para impedir que escritores antiguos vuelvan a pausar el mundo o compensar el tiempo personal. Por tanto, la mera presencia de esas columnas no significa que la pausa o la hora individual sigan activas. NC-101/102 están integradas en `main`. No eliminar ni reescribir migraciones aplicadas.
 
 ## 3. Invariantes en la base
 
@@ -184,9 +186,9 @@ La amistad se representa con dos filas de `game_relationship` creadas en la
 misma transacción al aceptar una solicitud. El perfil público se proyecta desde
 `game_profile` y nunca lee `account`, `account_private_profile` ni saldos.
 
-**Evidencia histórica:** el 2026-12-08 se aplicaron 14 migraciones desde vacío en PostgreSQL 17.12 y se verificó el reinicio de la API. **Estado de main al 2026-12-17:** la cadena contiene 30 migraciones `0001`–`0030`; `/health/ready` verifica la secuencia/identidad que carga el runtime actual. No atribuir el resultado histórico de 14 migraciones al HEAD actual.
+**Evidencia histórica:** el 2026-12-08 se aplicaron 14 migraciones desde vacío en PostgreSQL 17.12 y se verificó el reinicio de la API. **Estado de main al 2026-12-28:** la cadena contiene 32 migraciones `0001`–`0032`; `/health/ready` verifica la secuencia/identidad que carga el runtime actual. No atribuir el resultado histórico de 14 migraciones al HEAD actual.
 
 
 ## 11. Estado temporal aprobado frente al esquema heredado
 
-El esquema de las migraciones 0007/0012 conserva campos de pausa y compensación personal porque reflejan una versión histórica. La decisión vigente está en `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` y `docs/07_REAL_TIME_AND_SCHEDULING.md`: el reloj es continuo a escala 1:1; la siesta no congela al jugador ni al mundo. La migración de retirada requiere una nueva entrega revisada, compatible con bases existentes, y no existe en `main` al corte 2026-12-17. `0031` solo puede tratarse como candidata mientras no aparezca en `main`.
+El esquema de 0007/0012 conserva columnas históricas de pausa y compensación; la migración 0032 las normaliza y añade restricciones para que no puedan volver a producir una pausa global ni un offset personal. No se eliminan columnas ni se reescriben migraciones aplicadas. La regla normativa está en `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` y `docs/07_REAL_TIME_AND_SCHEDULING.md`: reloj continuo 1:1 y siesta como actividad de 30 s. `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql` están integradas en `main` al corte 2026-12-28.

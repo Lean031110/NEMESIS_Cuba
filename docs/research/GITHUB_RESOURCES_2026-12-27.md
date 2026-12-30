@@ -2,7 +2,7 @@
 
 **Fecha de revisión:** 2026-12-27  
 **Repositorios objetivo:** proyecto `Lean031110/NEMESIS_Cuba`, rama `main` inspeccionada en `387e84aca6fff6a4f9b6764265e5f3fe072abcf5`.  
-**Dirección del juego:** Phaser 4, TypeScript, mundo 2D pixel art 3/4, prioridad móvil y equipos modestos.
+**Dirección del juego:** Phaser 4, TypeScript, mundo 2D pixel art con proyección isométrica 2.5D (VIS-002), prioridad móvil y equipos modestos. La referencia 3/4 es histórica.
 
 Este inventario recoge repositorios públicos encontrados en GitHub que pueden ayudar a crear mapas, sprites, efectos, audio y datos territoriales. La palabra «gratis» no basta: se ha inspeccionado el README y/o el archivo de licencia de los proyectos recomendados. La licencia del código de una herramienta no cubre automáticamente las imágenes, sonidos, fuentes o paquetes que se importen con ella.
 
@@ -155,3 +155,27 @@ Cada recurso que pase de investigación a producción debe tener:
 - estado `candidate`, `draft`, `approved` o `retired`.
 
 No se importan packs enteros por comodidad, no se infiere que todos los recursos de una web comparten licencia y no se usa contenido con cláusulas NC si el producto puede monetizarse. Las fuentes y licencias se revalidan al descargar una nueva versión.
+
+
+## 7. Herramientas con integración directa para agentes de IA (2026-12-27)
+
+Esta revisión añadió tres servidores MCP con distintos niveles de utilidad y riesgo:
+
+| Servidor MCP | Integración agente | Uso para NÉMESIS | Estado |
+|---|---|---|---|
+| [Rare-Works/game-assets](https://github.com/Rare-Works/game-assets) | stdio; paquete PyPI `game-assets@0.77.0`; OpenHands puede configurarlo como MCP | Buscar, previsualizar, descargar y registrar licencia/origen de assets 2D/3D/audio | **Primario** |
+| [LDtk MCP Lite](https://github.com/helloworldiesc/ldtk-mcp-lite) | stdio; Node.js 18+; licencia MIT | Inspeccionar, renderizar y validar mapas `.ldtk`; read-only | **Condicional** |
+| [Pixelorama-MCP](https://github.com/abidoo22/Pixelorama-MCP) | stdio + bridge en Pixelorama; licencia MIT del repositorio | Crear y animar sprites con el editor mediante IA | **Experimental / seguridad requerida** |
+| [Tiled MCP](https://github.com/shpaker/tiled-mcp) | MCP stdio + extensión Tiled 1.12; MIT | Editar, inspeccionar y renderizar mapas abiertos con un agente | **Condicional; no se adopta Tiled por defecto** |
+| [PixelForge MCP](https://github.com/freema/pixelforge-mcp) | MCP stdio; MIT; versión 0.3.1 inspeccionada | Generar sprites/animaciones/fondos con Gemini | **Condicional; requiere API key y cuota/coste aprobado** |
+
+OpenHands admite stdio, SSE y Streamable HTTP. Su configuración se administra desde Agent Canvas, **Customize → MCP Servers**; la configuración no es por proyecto y no debe subirse al repositorio. La guía operativa, campos de instalación y límites de seguridad están en [AI_AGENT_MCP_TOOLING_2026-12-27](AI_AGENT_MCP_TOOLING_2026-12-27.md).
+
+Pixelorama-MCP requiere que el editor y su bridge local estén disponibles en el mismo host que el agente. El repositorio declara que su suite de test no contiene pruebas reales y ofrece `eval_gdscript`; por eso no se permite habilitarlo sin revisión del bridge y se prohíbe usar `eval_gdscript`. LDtk MCP Lite no permite editar mapas. Ninguno de los tres se añade como dependencia de producción.
+
+### Candidatos no seleccionados (coste o licencia)
+
+- [mattt/aseprite-mcp](https://github.com/mattt/aseprite-mcp) es un servidor MCP Apache-2.0 con pruebas Go, pero requiere una copia instalada y licenciada de Aseprite; no se considera una solución completamente gratuita.
+- [with-pebbly/aseprite-ai-artist](https://github.com/with-pebbly/aseprite-ai-artist) es una integración de agentes con Aseprite (MIT para la herramienta), pero también requiere Aseprite 1.3+ con licencia. No se prioriza frente a Pixelorama.
+- [Ziad-Amr1/libresprite-game-mcp](https://github.com/Ziad-Amr1/libresprite-game-mcp) declara crear assets con LibreSprite y MCP, pero en esta revisión no se encontró un archivo de licencia en la raíz del repositorio. No incorporar hasta aclarar licencia, pruebas y mantenimiento.
+- [PengLx/TiledMCP](https://github.com/PengLx/TiledMCP) anuncia 52 herramientas y 1.400+ pruebas, pero el manifiesto inspeccionado marca el paquete como privado (`private: true`) y la API en borrador 0.0.x; no se selecciona para el proyecto. Se prefiere revisar `shpaker/tiled-mcp`, con licencia MIT declarada.

@@ -1,5 +1,59 @@
 # Estado actual de NÉMESIS CUBA
 
+## Estado operativo vigente — corte 2026-12-28
+
+**Base comprobada:** `main@d1a0ccd544dacbda7a48448fe2db0c02d40f7abc`.
+**Repositorio:** `Lean031110/NEMESIS_Cuba`, público; rama predeterminada `main`.
+**Migraciones:** `db/migrations/0001`–`0032`, secuencia completa en el árbol de `main`.
+
+### Resumen de integración
+
+- **PR #122:** integrada el 2026-12-28. No describirla como abierta ni pendiente.
+- **PR #123:** integrada el 2026-12-23. Su vertical slice de barrio no equivale a un mundo nacional completo.
+- **PR #110:** integrada; el movimiento por destino y cámara/zoom descritos allí ya forman parte de `main`. `0031_player_destination_route.sql` está integrada.
+- **Reloj continuo:** NC-101/NC-102 integradas mediante `0032_continuous_world_clock.sql`. La hora del mundo nunca se pausa; la siesta de 30 segundos afecta al personaje, no congela ni compensa el reloj global.
+- **Fase 2 de interiores:** integrada en `main` el 2026-12-29 mediante el squash `d1a0ccd544dacbda7a48448fe2db0c02d40f7abc` de #155. #141 quedó cerrada sin fusión y sustituida por #155. El alcance es el barrio y sus interiores explorables, no un mundo nacional ni interiores por municipio.
+
+### Estado de los dominios
+
+| Dominio | Estado comprobado al corte | Lo que no debe afirmarse |
+|---|---|---|
+| Reloj mundial y siesta (NC-101/102) | **IMPLEMENTED + VERIFIED en main**; migración 0032 y pruebas de reloj/vida en CI y laboratorios PostgreSQL | No describir pausa global ni offset de siesta como comportamiento actual |
+| Movimiento por destino (NC-103) | **IMPLEMENTED en main**; ruta autoritativa persistida por migración 0031; lectura/avance/serialización con evidencias de #110 | El renderer no es autoridad de posición; el movimiento no depende de coordenadas de pantalla |
+| Interacciones por proximidad (NC-104) | **PARCIAL / requiere evidencia por tipo de interacción**; las acciones siempre deben revalidarse en servidor | No declarar toda interacción de interiores/objetos finalizada |
+| Cámara y zoom (NC-105) | Seguimiento, modo libre, arrastre, rueda/pellizco y límites integrados con #110 | La cámara no cambia las reglas ni la cuadrícula lógica |
+| Arte isométrico (NC-107 / VIS-002) | **SPECIFIED y aprobado**: pixel art 2D, proyección 2.5D, rombo 2:1 y referencia 32×16; definición en `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` | No afirmar que todas las escenas/assets de main ya migraron; los documentos 3/4 son históricos |
+| Mundo fullscreen, HUD y teléfono (UX-001) | **SPECIFIED**; UX-001 expresa el objetivo y está incorporado en docs; el shell actual se debe contrastar con el código | No declarar construida la composición fullscreen completa ni que todas las apps del teléfono funcionen |
+| Inteligencias nativas sin LLM (AI-001) | **SPECIFIED; implementación parcial por subsistemas**. Hay comportamiento NPC/economía determinista en main; conversación NPC contextual y otras capacidades siguen pendientes | No declarar IA autónoma nacional completa ni confundir agentes de desarrollo externos con inferencia LLM del runtime |
+| Geografía nacional | Catálogos/verticales parciales y trabajo ampliado fuera de main; PR #143 sigue abierta/dirty en la consulta | No declarar 168 municipios como mundo jugable conectado ni viajes nacionales completos |
+| Android/APK | PR #118 y trabajo de empaquetado siguen fuera de main | No afirmar que exista APK final publicada y validada |
+| Herramientas MCP de assets/mapas | Investigación documental incorporada; PR #148 permanece como origen abierto | Son herramientas opcionales de desarrollo, no dependencias ni autoridad del juego |
+| Assets y publicación | La biblioteca/galería base de #122 está integrada; los packs sujetos a derechos no están aprobados para distribución | No marcar assets como autorizados por ser generados, gratuitos o técnicamente integrados |
+
+### CI y publicación
+
+Sobre el SHA de `main` indicado arriba, la consulta de check-runs devolvió **25 checks: 24 success y 1 failure**. Las verificaciones de Node 22 (format/design/lint/types/tests/build), PostgreSQL 17/18, P1/P2, economía, Chromium headless de cinco viewports y CodeQL aparecen aprobadas en ese corte.
+
+El único fallo corresponde al workflow de staging, job [Gate de derechos de assets](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/52381007955/job/162021340232). El gate detuvo correctamente la publicación porque los paquetes `buildings-community-v002`, `characters-citizens-v002`, `props-urban-v002`, `terrain-caribbean-v002` y `vehicles-cuban-v001` siguen en `owner-review-required` y `distributionReady=false`. No se llegó a compilar, desplegar ni ejecutar smoke. **Staging y producción no se consideran desplegados por este resultado.**
+
+### PR y ramas que permanecen fuera de main
+
+La consulta del 2026-12-29 devolvió **79 PR abiertas**, incluida esta PR #156. #155 ya no está abierta: se integró como squash `d1a0ccd5`; #141 está cerrada sin fusión. Entre las que deben seguir separadas están: #143 (geografía nacional), #144 (dirección de arte/identidad), #148 (herramientas MCP), #138 (UX fullscreen), #140 (documentación AI-001), #142 (implementación IA nativa), #118 (Android/APK), #149 (assets procedurales), #131 (scheduler), #132 (cola de movimiento), #154 (build/dependencias), #159 (documentación de la integración de fase 2) y las demás PR de geografía (#117, #124–#130, #134 y relacionadas). Verifica siempre el inventario, HEAD y checks en GitHub antes de citar un estado posterior; esta lista no sustituye la consulta en vivo.
+
+### Invariantes vigentes
+
+- CUP ficticio es la moneda principal; NEM/diamantes tienen usos restringidos.
+- CADECA convierte NEM → CUP-R de forma unidireccional; no convierte NEM → CUP. CUP-R y CUP son saldos distintos.
+- Username y email son requeridos; nombre completo y teléfono se mantienen privados/minimizados. Username público e ID ficticio in-game son conceptos distintos.
+- La transformación isométrica vive en renderizado. X/Y lógico, rutas, colisiones, pathfinding, proximidad y estado del jugador siguen siendo contratos del dominio/servidor.
+- Los assets conservan procedencia/licencia y requieren aprobación del titular para distribución; los gates no se omiten.
+
+> **Historial:** las secciones posteriores que conservan cortes 2026-12-22, 2026-12-18, 2026-12-17 y anteriores son `HISTORICAL_SNAPSHOT`. Sus SHA, estados de PR, números de migraciones y resultados siguen siendo válidos únicamente para las fechas/SHAs que indican. No sustituyen este bloque vigente.
+
+## HISTORICAL_SNAPSHOTS — bloques históricos no normativos
+
+Los cortes, SHAs y conclusiones que siguen se conservan como evidencia de sus fechas originales. No representan el estado actual ni deben guiar cambios nuevos; prevalece el bloque operativo 2026-12-28 de la parte superior.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:250e963cee85825c14190514917489b5eb088d3d9b733e47f3f6e9a42e5efe80 -->
@@ -607,14 +661,20 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   `docs/art/ASSET_RIGHTS_GENERATED_FOUNDATION.md`. La aprobación artística y
   legal (`approved`) sigue pendiente de intervención del titular.
 
-## 10. Fase 2 del barrio: interiores y motor visual (2026-12-25)
+## 10. Fase 2 del barrio: interiores y motor visual (integrada en `main`, 2026-12-29)
 
-- Rama original: `feat/neighborhood-interiors-phase2` (PR #141), apilada sobre
-  la fundación de #122. #122 ya se integró en `main` mediante squash
-  (`52312712`); la fase 2 se reaplicó sobre ese `main` en la rama
-  `feat/neighborhood-interiors-phase2-main` (PR #155), cuyo diff contiene solo
-  los 65 archivos de fase 2. La rama y la PR originales no se modificaron ni se
-  cerraron. No se aprobó ningún asset, no se abrió el gate y no hubo despliegue.
+- Integración: #155 (`feat/neighborhood-interiors-phase2-main`, HEAD final
+  `2c8058d9`) se integró en `main` como squash `d1a0ccd5` el 2026-12-29. #141
+  (`feat/neighborhood-interiors-phase2`) quedó cerrada sin fusión, sustituida
+  por #155. La rama original no se modificó desde esta reconciliación.
+- Alcance: interiores explorables del barrio (5 plantillas), puertas derivadas
+  de la geometría, HUD y acciones sobre contratos existentes. No incluye
+  interiores de los 168 municipios ni un mundo nacional. No se aprobó ningún
+  asset, no se abrió el gate y no hubo despliegue.
+- Verificación en `main@d1a0ccd5`: 19 checks, 18 `success`; Chromium headless de
+  5 viewports en `success`; único `failure` el despliegue/staging por derechos
+  de assets. El fallo E2E de `lugar-caminata (d)` del HEAD anterior quedó
+  resuelto en el HEAD final.
 - Terreno: las 15 familias tienen consumidor real derivado de la geometría
   autoritativa (`integrated`): calles con bordillo (`curb`), zócalos por
   arquetipo (`patio`, `commercial-tile`, `cobblestone`), senderos (`path`),
@@ -892,7 +952,7 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   con la misma clave antes de abrir un interior. Pruebas: `movementClient.test.ts`
   50/50 y 555/555 en `apps/web`; ESLint, Prettier, `design:check`, typecheck y
   build web PASS. La verificación completa (CI, PostgreSQL, P1/P2, Economía, E2E
-  y artefacto) se registra sobre el HEAD de la PR #155.
+  y artefacto) se registró sobre el HEAD final de #155, ya integrado como `d1a0ccd5`.
 
 ### E2E de `4671ef51`: liberación de teclas en el arnés
 

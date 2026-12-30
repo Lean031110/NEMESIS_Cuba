@@ -2,8 +2,8 @@
 
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 
-**Reglas de lectura vigentes (actualización 2026-12-17):**
-- Las decisiones NC-101–NC-105 y `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` superseden cualquier regla histórica de congelación del reloj durante la siesta, pausa global o control cardinal como mecánica principal. NC-101/102 aún no están implementadas por completo en `main`.
+**Reglas de lectura vigentes (actualización 2026-12-28):**
+- Las decisiones NC-101–NC-105 y `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` superseden cualquier regla histórica de congelación del reloj durante la siesta, pausa global o control cardinal como mecánica principal. Al corte `main@d1a0ccd5`, NC-101/102 están integradas mediante `0032_continuous_world_clock.sql`; NC-103/NC-105 están integradas mediante #110/`0031_player_destination_route.sql`; NC-104 conserva alcance parcial y requiere evidencias específicas de interacción por proximidad.
 - NC-068 supersede el ranking preliminar de motores: Phaser 4 + TypeScript es la selección de producción web; Godot/Defold no se mantienen como alternativas activas.
 - NC-072 supersede NC-060: Workers Builds + Static Assets + Worker Previews es la ruta elegida; no usar Pages como recomendación vigente.
 - Las menciones históricas a repositorio privado describen la decisión inicial de migración, no la visibilidad actual. `Lean031110/NEMESIS_Cuba` es público en el corte actual; no cambiar la visibilidad sin autorización específica.
@@ -12,7 +12,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | ID | Fecha | Decisión / requisito | Estado | Motivo / siguiente paso |
 |---|---|---|---|---|
 | NC-001 | 2026-12-02 | Mantener el expediente documental inicial de NÉMESIS CUBA separado conceptualmente dentro de NEMESIS_MCA durante la documentación | **Histórica; supersedida por NC-066/067** | El corpus y el código de producción se migraron a `Lean031110/NEMESIS_Cuba`; NEMESIS_MCA queda como referencia histórica. |
-| NC-002 | 2026-12-02 | Separar la producción de videojuego de NEMESIS_MCA y conservar avisos/licencia adecuados antes de release | **Repositorio independiente ejecutado; gate legal de distribución pendiente** | `Lean031110/NEMESIS_Cuba` existe y es público al 2026-12-17. La visibilidad privada exigida inicialmente quedó supersedida; la licencia/avisos no equivalen a aprobación legal de distribución. |
+| NC-002 | 2026-12-02 | Separar la producción de videojuego de NEMESIS_MCA y conservar avisos/licencia adecuados antes de release | **Repositorio independiente ejecutado; gate legal de distribución pendiente** | `Lean031110/NEMESIS_Cuba` existe y es público al 2026-12-28. La visibilidad privada exigida inicialmente quedó supersedida; la licencia/avisos no equivalen a aprobación legal de distribución. |
 | NC-003 | 2026-12-02 | Mundo nacional compartido con 15 provincias y municipio especial | Provisional | Verificar lista completa de municipios y datos primarios |
 | NC-004 | 2026-12-02 | Plataforma inicial navegador, mobile-first | Provisional | Comparar stack, coste y rendimiento móvil |
 | NC-005 | 2026-12-02 | Motor propio de reglas/economía; reutilizar bibliotecas maduras de infraestructura | Aprobada como principio | Reduce riesgo sin renunciar a sistemas originales |
@@ -38,7 +38,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-025 | 2026-12-02 | Avatar personalizable, distintos tipos de vivienda, decoración interior y hogares/familias voluntarios | Requisito de diseño aprobado | Propiedad única, permisos, privacidad; menores/parentalidad quedan bloqueados hasta política de salvaguarda |
 | NC-026 | 2026-12-02 | Rediseñar economía en CUP libre, NEM premium y CUP-R restringido; conversión unidireccional NEM→CUP-R en CADECA | Diseño aprobado; pagos apagados | Catálogo CUP-R endurecido por NC-055: solo cosméticos/no comerciables/entretenimiento opcional; no liberar CUP ni dar ventaja |
 | NC-027 | 2026-12-02 | Tasa NEM→CUP-R variable, con modo automático o manual auditado | Diseño aprobado; fórmula pendiente de simulación | Índice de cesta y poder adquisitivo, promedio móvil, límites, spread, doble aprobación manual y sin retroactividad |
-| NC-028 | 2026-12-02 | Estilo Costumbrismo Pixel Caribeño y cámara top-down oblicua 3/4 | Dirección artística aprobada | Tile lógico 16×16, personajes 16×32 aproximados, pixel-perfect; benchmark valida motor, rendimiento y legibilidad, no reabre 2D/cámara |
+| NC-028 | 2026-12-02 | Estilo Costumbrismo Pixel Caribeño y cámara top-down oblicua 3/4 | **Histórica; supersedida visualmente por NC-107** | Se conserva como referencia de la dirección anterior; sus tiles 16×16 y cámara 3/4 no son instrucciones vigentes de producción artística. |
 | NC-029 | 2026-12-02 | Phaser 4 + TypeScript como candidato principal web; Godot 4 como comparador | **Histórica; supersedida por NC-037 y NC-068** | La recomendación provisional Godot de NC-037 queda también supersedida por NC-068. Ver docs 27 y 48. |
 | NC-030 | 2026-12-02 | NPC nacionales simulados por niveles y motor de IA estatal determinista/event-driven | **IMPLEMENTED + VERIFIED (2026-12-09): detalle visible y lote fuera de cámara; agregado nacional PLANNED** | Seis NPC con rutinas, percepción, cola durable, lease, idempotencia y pathfinding; el agregado nacional y la economía NPC siguen pendientes. Evidencia: migración `0020`, `tools/npc-lab/run.mjs` y E2E de tres viewports |
 | NC-031 | 2026-12-02 | Clima por provincia con fuente oficial, simulación o override manual | Requisito de diseño aprobado | INSMET como fuente primaria a validar; TTL, fallback y no presentar datos obsoletos como actuales |
@@ -132,7 +132,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 19. Verificar Docker Compose en un host reproducible y comprobar branch protection/checks requeridos de `main`; no afirmar esos gates cerrados sin evidencia actual.
 20. Verificar/autorizar la GitHub App de Cloudflare para `Lean031110/NEMESIS_Cuba`, crear o comprobar Worker Preview y probar push/URL. Mantener `apps/admin` fuera de preview pública hasta que su aislamiento/autorización esté aceptado (NC-081).
 
-NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064–NC-081 conservan las decisiones y entregas técnicas históricas de Fase A; los estados de ramas/PR, permisos de GitHub y staging que allí se describen son snapshots, no instrucciones actuales. `NC-067` se ejecutó como repositorio independiente y su requisito inicial de privacidad quedó supersedido: el repositorio es público al corte 2026-12-17. NC-072 mantiene Workers Builds + Static Assets + Worker Previews como ruta seleccionada. NC-079 registra una limitación inicial de la integración GitHub; los workflows actuales existen y deben revisarse directamente. Los pagos reales, los parámetros TEST_ONLY y los gates legales/económicos siguen condicionados a sus decisiones y evidencias.
+NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064–NC-081 conservan las decisiones y entregas técnicas históricas de Fase A; los estados de ramas/PR, permisos de GitHub y staging que allí se describen son snapshots, no instrucciones actuales. `NC-067` se ejecutó como repositorio independiente y su requisito inicial de privacidad quedó supersedido: el repositorio es público al corte 2026-12-28. NC-072 mantiene Workers Builds + Static Assets + Worker Previews como ruta seleccionada. NC-079 registra una limitación inicial de la integración GitHub; los workflows actuales existen y deben revisarse directamente. Los pagos reales, los parámetros TEST_ONLY y los gates legales/económicos siguen condicionados a sus decisiones y evidencias.
 
 ## Decisiones P2.1 — Identidad propia y experiencia jugable (2026-12-07)
 
@@ -369,3 +369,20 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 |---|---|---|
 | AUD-08 | Cuando el reloj ya había completado una ruta pero ninguna lectura `GET` la había cerrado, la siguiente operación la cerraba con el estado de la operación: `move()` y `cancelDestination()` la marcaban `cancelled` y `setDestination()` la marcaba `replaced`. El historial registraba como interrumpida una ruta que llegó a su destino. | Antes de cerrar la ruta activa, las tres mutaciones comprueban el progreso derivado. Si `travelled` alcanzó la longitud completa, la ruta queda `arrived` con `arrived_at_ms`, `ended_at_ms` y el progreso completo; solo si sigue avanzando se aplica `cancelled` o `replaced`. La posición persistida es el destino, la versión sube una vez, la secuencia es la del comando y la repetición idempotente devuelve el mismo estado. El evento de la ruta nueva parte de la posición derivada, no de la fila atrasada. Velocidad y límites no cambian. |
 
+## 2026-12-25 — Dirección visual isométrica (NC-107)
+
+| ID | Decisión aprobada por el propietario | Regla obligatoria |
+|---|---|---|
+| NC-107 | La proyección del mundo pasa a pixel art isométrico 2.5D sobre tiles 2:1; TheoTown es solo benchmark visual. | **Aprobada por el propietario; SPECIFIED.** Sustituye exclusivamente la cámara top-down oblicua 3/4 y la presentación con tiles cuadrados de NC-028. Se conserva la cuadrícula lógica X/Y, la autoridad del servidor y el presupuesto ligero de NC-038. La migración del renderizador queda pendiente y debe verificarse por etapas según `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002). |
+
+## 2026-12-28 — Identidad visual
+
+| ID | Decisión | Estado | Regla |
+|---|---|---|---|
+| BRAND-001 | El emblema oficial es una palma centrada con el sol detrás, sin letras ni monograma NC. | **Aprobada por el propietario; archivo pendiente** | El PNG `brand/logos/nemesis-cuba-logo-800.png` de `main` es histórico y no representa la marca aprobada. La sustitución está pendiente en la PR #144. Las variantes anteriores son conceptos, no marca oficial. |
+
+## 2026-12-25 — AI-001: inteligencias propias de NÉMESIS CUBA sin LLM
+
+| ID | Decisión del propietario | Estado | Regla y fuentes |
+|---|---|---|---|
+| AI-001 | Ninguna funcionalidad del runtime de NÉMESIS CUBA utilizará LLM, modelos generativos locales/remotos, embeddings, RAG ni proveedores externos de inferencia. Las inteligencias serán código propio: reglas, máquinas de estado, árboles, planificación, puntuación determinista, simulaciones y contenido versionado. Las conversaciones NPC estarán escritas previamente, con múltiples intents, patrones, variantes, condiciones y transiciones; un selector determinista escogerá la respuesta según contexto, personalidad, relación, memoria y hechos del mundo. | **Aprobada expresamente por el propietario — SPECIFIED; implementación por fases pendiente.** | Fuentes canónicas: `docs/architecture/AI_ARCHITECTURE.md` y `docs/architecture/NPC_CONVERSATION_CONTENT_SYSTEM.md`. El prompt de implementación está en `docs/implementation/AI_NATIVE_SYSTEMS_NO_LLM_IMPLEMENTATION_PROMPT.md`. No integrar proveedores o modelos ni marcar como implementada una capacidad sin código, pruebas y SHA. |

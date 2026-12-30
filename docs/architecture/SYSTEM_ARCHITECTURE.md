@@ -1,7 +1,7 @@
 # Arquitectura del sistema — NÉMESIS CUBA
 
-**Estado:** snapshot de arquitectura histórica, con estructura contrastada contra `main` al 2026-12-17. El estado operativo y las fuentes normativas están en `docs/status/CURRENT_STATUS.md` y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`.
-**Alcance:** arquitectura lógica y operativa; no certifica el mundo nacional final ni la implementación de NC-101–NC-105.
+**Estado:** snapshot de arquitectura con estructura contrastada contra `main` al 2026-12-28; los diagramas y límites nacionales siguen sujetos al estado de CURRENT_STATUS. El estado operativo y las fuentes normativas están en `docs/status/CURRENT_STATUS.md` y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`.
+**Alcance:** arquitectura lógica y operativa; no certifica el mundo nacional final ni la migración completa de escenas visuales. NC-101/102 y NC-103/105 sí están integradas según CURRENT_STATUS.
 
 ## 1. Decisión de arquitectura
 
@@ -37,7 +37,7 @@ NEMESIS_Cuba/
 ├── services/
 │   ├── api/                 # Fastify: auth, movimiento, economía, vida, admin, salud
 │   └── worker/              # bucle de simulación, outbox, ciclos económicos
-├── db/migrations/           # 0001..0030 en main (corte 2026-12-17)
+├── db/migrations/           # 0001..0032 en main (corte 2026-12-28)
 ├── tools/                   # laboratorios PostgreSQL, E2E, seguridad, CI
 ├── docs/                    # arquitectura, auditoría, operaciones, pruebas
 ├── .github/workflows/       # CI y laboratorios
@@ -97,7 +97,7 @@ Migraciones actuales:
 | 0009 | misiones: definiciones y reclamos idempotentes con recompensa contabilizada |
 | 0010 | social: relaciones unidireccionales y auditadas |
 | 0011 | políticas: versiones, prioridad, condiciones y traza |
-| 0012 | reloj del personaje: offset de siesta acumulado (legado incompatible con NC-101/102; retirar mediante migración versionada) |
+| 0012 | reloj del personaje: offset de siesta acumulado (histórico; 0032 lo pone a cero y prohíbe compensaciones futuras, sin borrar la columna) |
 | 0013 | política aplicada: `effective_to` y traza durable |
 | 0014 | red social: perfiles, solicitudes bilaterales y visitas |
 | 0015–0019 | integridad social, chat, administración, bandeja y retención de notificaciones |
@@ -106,6 +106,8 @@ Migraciones actuales:
 | 0027–0028 | metabolismo y catálogo de alimentos |
 | 0029 | instituciones/cuentas de jugador |
 | 0030 | producción nacional, empresas, empleo, inventario y logística |
+| 0031 | movimiento por destino; ruta persistente y progreso durable del servidor (`player_movement_route`) |
+| 0032 | reloj continuo; normaliza pausa y offsets heredados, y añade CHECKs contra nuevas pausas/compensaciones |
 
 ## 6. Comunicación
 
@@ -129,7 +131,7 @@ Migraciones actuales:
 ## 8. Límites conocidos
 
 - No existe mapa nacional completo ni producción empresarial completa.
-- **Tiempo heredado:** el código/esquema de main todavía conserva pausa y offset individual de siesta; esto contradice NC-101/102. La regla aprobada exige reloj único continuo. La migración no está en main.
+- **Compatibilidad temporal heredada:** `0032` no borra físicamente las columnas históricas `paused_at_ms`, `pause_reason`, `time_offset_ms` y `siesta_world_start_ms`: normaliza sus valores y añade restricciones que rechazan nuevas pausas o compensaciones. No constituyen un segundo reloj activo. NC-101/102 están integradas en `main`; no describirlas como pendientes.
 - NPC, misiones, eventos, políticas y red social tienen backend funcional; feed,
   grupos, chat, fiestas y dominó siguen pendientes.
 - El kernel arranca y detiene módulos reales, pero los dominios todavía usan

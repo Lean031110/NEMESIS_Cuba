@@ -1,6 +1,6 @@
 # Guía obligatoria de ingeniería y desarrollo — NÉMESIS CUBA
 
-Esta guía define cómo deben trabajar los agentes en el producto NÉMESIS CUBA. **El modo de trabajo vigente es implementar, integrar y validar software real**, no limitarse a investigar, diseñar o redactar propuestas.
+Esta guía complementa `AGENTS.md`, que es la puerta de entrada canónica y tiene precedencia. Define cómo deben trabajar los agentes en NÉMESIS CUBA. **El modo de trabajo vigente es implementar, integrar y validar software real**, no limitarse a investigar, diseñar o redactar propuestas.
 
 Las instrucciones históricas que ordenaban detenerse en investigación/diseño, no escribir código o esperar una aprobación para comenzar la implementación quedan sustituidas por esta guía y por las decisiones posteriores del propietario. La investigación, el diseño y la documentación siguen siendo necesarios, pero son partes del ciclo de ingeniería, no sustitutos de la implementación.
 
@@ -31,7 +31,7 @@ No amplíes arbitrariamente el alcance: completa la fase asignada y sus dependen
 
 - Repositorio de desarrollo de NÉMESIS CUBA: **Lean031110/NEMESIS_Cuba**.
 - Repositorio NÉMESIS MCA: expediente histórico y referencia de origen. No publiques allí nuevas funcionalidades, backend, credenciales ni código de producción de NÉMESIS CUBA.
-- La visibilidad del repositorio debe comprobarse en GitHub al iniciar cada sesión. El corte documental del 2026-12-17 registra `Lean031110/NEMESIS_Cuba` como público, con `main` predeterminada. Trata todo commit, artefacto, log y bundle como información potencialmente pública.
+- La visibilidad del repositorio debe comprobarse en GitHub al iniciar cada sesión. En el corte documental 2026-12-28, `Lean031110/NEMESIS_Cuba` es público y `main` es la rama predeterminada; el HEAD de corte fue `5231271225940fcfb7a8d44c6303805a67d84cde`. Trata todo commit, artefacto, log y bundle como información potencialmente pública. Vuelve a comprobar el estado actual al iniciar cada tarea.
 - No incluyas secretos, tokens, contraseñas, URI reales, datos personales, información de producción ni archivos .env con credenciales.
 - Usa exclusivamente datos sintéticos en pruebas, capturas, demos y artefactos.
 - No conectes entornos de producción desde una PR, un laboratorio o una preview.
@@ -43,7 +43,7 @@ La ubicación o visibilidad real del repositorio se verifica en GitHub; no se de
 
 Antes de cada fase:
 
-1. Lee AGENT_GUIDE.md y MASTER_PROMPT.md.
+1. Lee `AGENTS.md` primero; después esta guía y `MASTER_PROMPT.md`.
 2. Lee `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` para aplicar precedencia y fuentes oficiales.
 3. Lee `docs/status/CURRENT_STATUS.md` y `docs/README.md` para conocer el corte integrado y localizar la fuente canónica del dominio.
 4. Lee los documentos canónicos, el contrato del módulo y los requisitos afectados.
@@ -56,6 +56,7 @@ Fuentes generales especialmente importantes:
 - Documento 03: arquitectura técnica.
 - Documento 27: decisión Phaser 4 y benchmark de aceptación.
 - VIS-001: biblioteca visual compartida, perfiles costeros/interiores y categorías de fachada/interior de viviendas.
+- VIS-002: dirección vigente de pixel art 2D con proyección isométrica 2.5D; la proyección solo transforma el renderizado y conserva el grid lógico ortogonal.
 - Documento 42: checklist de preparación.
 - Documento 44: registro de parámetros y gates.
 - Documento 45: contrato de módulos e integración.
@@ -68,6 +69,8 @@ Fuentes generales especialmente importantes:
 Los documentos 47, 48, 49 y 52 deben consultarse antes de implementar vistas, arquitectura, fases o requisitos nuevos. Para el dominio concreto, prevalece su documento canónico más reciente y el registro de decisiones vigente.
 
 Si un documento contiene instrucciones antiguas que contradicen decisiones posteriores del propietario, identifica la contradicción y aplica la decisión posterior que esté documentada. No conserves como vigentes instrucciones históricas supersedidas. Para tareas de tiempo, movimiento, cámara o interacción espacial, WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md y NC-101–NC-105 son lectura obligatoria y prevalecen sobre la pausa y el movimiento cardinal históricos.
+
+**Estado al 2026-12-28 (`main@5231271`):** el reloj continuo y la siesta como actividad (NC-101/102) están implementados por #114 con la migración `0032`; el movimiento por destino y la cámara (NC-103/105) están implementados por #110 con `0031`. La interacción por proximidad completa (NC-104), la prueba física y la proyección isométrica VIS-002 siguen pendientes.
 
 ## Regla de fuentes documentales
 
@@ -167,7 +170,7 @@ Los mocks y proveedores falsos solo se permiten en tests y demos aisladas. Nunca
 
 ### Mundo visual, estructuras y vivienda
 
-Antes de crear o modificar mapas, ciudades, edificios, instituciones, assets o viviendas, lee `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001) junto con 05, 14, 21, 24, 28 y 30.
+Antes de crear o modificar mapas, ciudades, edificios, instituciones, assets o viviendas, lee `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001) y `docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md` (VIS-002), junto con 05, 14, 21, 24, 28 y 30. No copies la cámara top-down 3/4 de informes antiguos ni traslades la proyección a coordenadas de dominio.
 
 Reglas que no se pueden reinterpretar:
 - El mismo arquetipo de estructura reutiliza el mismo prefab y assets en todas las provincias; Camagüey y La Habana no tienen versiones gráficas provinciales distintas del mismo banco.
@@ -390,3 +393,18 @@ Reglas obligatorias para todos los agentes y colaboradores:
 Los colores del motor Phaser, shaders, datos del mundo y assets no son estilos de interfaz y pueden tener sus propios contratos técnicos. No deben filtrarse a los controles React ni a las hojas de estilo de UI. Las excepciones deben ser explícitas y acotadas.
 
 Cualquier cambio de tokens requiere actualizar esta documentación, revisar todas las aplicaciones consumidoras y aportar evidencia de validación.
+
+## Regla vinculante AI-001 — inteligencias propias sin LLM
+
+Para cualquier trabajo en NPC, conversación, memoria, sociedad, economía, Estado, narrativa, ambiente, seguridad, ayuda u optimización, lee primero:
+
+- `docs/architecture/AI_ARCHITECTURE.md`
+- `docs/architecture/NPC_CONVERSATION_CONTENT_SYSTEM.md`
+- `docs/DECISION_LOG.md` (AI-001)
+
+El runtime de NÉMESIS CUBA no incorpora LLM ni modelos generativos locales/remotos. No añadas SDK, pesos, endpoints, credenciales, variables de entorno, embeddings, RAG ni proveedores opcionales de inferencia como dependencias del juego. Esta regla incluye diálogos, ambientación, misiones, asistencia, moderación y gobierno. No prohíbe usar asistentes externos como herramientas de desarrollo: la restricción es sobre el runtime distribuido.
+
+Las conversaciones NPC se redactan, revisan y versionan como contenido del juego. El motor propio detecta intents mediante patrones/sinónimos, construye contexto autoritativo, filtra y puntúa variantes escritas, mantiene continuidad y usa fallbacks. No genera frases. Igual contexto, versión y semilla deben producir una selección reproducible.
+
+Reutiliza paquetes de dominio existentes y amplíalos de forma incremental. No crees un segundo motor NPC, scheduler, reloj, ledger ni una clase monolítica de IA. Una PR o una rama no integrada no cuenta como implementación. No cambies el estado a IMPLEMENTED/VERIFIED sin integración, pruebas reproducibles y SHA concreto.
+

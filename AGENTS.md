@@ -1,6 +1,8 @@
 # Instrucciones obligatorias para agentes — NÉMESIS CUBA
 
-Lee primero `AGENT_GUIDE.md`. Sus reglas de ingeniería, seguridad, arquitectura, pruebas y límites de autorización siguen vigentes.
+Antes de modificar la experiencia de `/juego`, el HUD, el shell del mundo o las aplicaciones del jugador, lee `docs/ux/UX-001_FULLSCREEN_WORLD_HUD_AND_PHONE_EXPERIENCE.md`, `docs/ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md` y `docs/18_PHONE_PWA_NOTIFICATIONS_ANNOUNCEMENTS.md`. UX-001 rige la jerarquía mundo/HUD/centro de aplicaciones, pantalla completa, orientación y composición del teléfono; los otros documentos mantienen autoridad sobre el sistema de diseño, los componentes, el catálogo de apps, accesibilidad y notificaciones. No marques SPECIFIED como implementado sin pruebas del SHA exacto.
+
+`AGENTS.md` es la puerta de entrada y la autoridad canónica de instrucciones del repositorio. Lee después `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`, `docs/status/CURRENT_STATUS.md` y `docs/README.md`; `AGENT_GUIDE.md` desarrolla el método de ingeniería y no puede contradecir este archivo ni las decisiones vigentes. `CLAUDE.md` es solo un redirect a este documento, no una fuente duplicada. Si encuentras conflicto, prevalecen la decisión más reciente del propietario registrada en `docs/DECISION_LOG.md`, la fuente canónica del dominio y el estado demostrado por código/pruebas de `main`.
 
 ## Sistema de diseño: autoridad única
 
@@ -19,7 +21,7 @@ La única fuente de verdad visual del producto es `packages/design-system/`:
 4. Todos los colores, tamaños, radios, sombras, tipografías y espacios de UI deben venir de variables de `tokens.css`. Prohibidos los valores visuales arbitrarios en CSS, atributos `style` y estilos inline.
 5. No crees variantes visuales locales para una misma función. Si un componente no cubre un caso real, extiende el componente compartido de forma compatible y documenta el cambio.
 6. No inventes estilos por página, agente, provincia, municipio, dispositivo o módulo. Las diferencias funcionales se expresan con composición, variantes semánticas aprobadas y datos; no con diseños independientes.
-7. La identidad visual del mundo (sprites, tiles, fachadas y prefabs) se rige además por VIS-001. No mezcles tokens de UI con colores internos de assets o renderizado del mundo.
+7. La composición de prefabs, fachadas, viviendas y activos compartidos se rige por VIS-001 (`docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md`); la proyección y producción de pixel art del mundo se rige por VIS-002 (`docs/design/ISOMETRIC_PIXEL_ART_DIRECTION.md`). No mezcles tokens de UI con paletas internas del renderer. VIS-002 reemplaza la cámara 3/4 histórica, pero no cambia coordenadas lógicas, pathfinding, colisiones ni movimiento autoritativo.
 8. No cambies la paleta ni los tokens sin actualizar la documentación, pruebas y todas las superficies consumidoras.
 9. No elimines ni debilites el control automático de consistencia visual para hacer pasar una PR.
 10. Ejecuta `npm run design:check` antes de entregar cualquier cambio de interfaz. CI lo ejecuta obligatoriamente.
@@ -31,6 +33,12 @@ Los valores numéricos de color requeridos por el motor de juego, shaders, gener
 ### Orden de trabajo
 
 No desarrolles páginas nuevas hasta comprobar que los componentes y patrones compartidos cubren el caso. Si falta algo, propone primero una extensión al sistema compartido; no construyas una alternativa local. Toda nueva pantalla debe componerse con el mismo layout y componentes, manteniendo identidad visual y comportamiento responsive/accesible.
+
+## Marca e identidad
+
+- El emblema oficial aprobado es una **palma centrada con el sol detrás, sin letras ni monograma NC**. No lo sustituyas por otro concepto. Guía: `docs/design/BRAND_IDENTITY_GUIDELINES.md`.
+- El PNG `brand/logos/nemesis-cuba-logo-800.png` de `main` es histórico y no representa la marca aprobada; su sustitución está pendiente en la PR #144. No copies binarios nuevos sin procedencia y licencia.
+- Variantes y propuestas son conceptos, no marca oficial. No crees logotipos por provincia, módulo, evento o agente.
 
 ## Comandos de referencia
 
@@ -46,6 +54,7 @@ npm run test:portal
 npm run test:admin
 npm run test:admin-ui
 npm run test:e2e
+npm run docs:check
 ```
 
 Los laboratorios usan PostgreSQL 17 embebido. Si falla `libpq.so.5`:
