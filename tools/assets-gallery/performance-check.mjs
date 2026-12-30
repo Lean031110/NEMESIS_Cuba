@@ -202,7 +202,7 @@ async function main() {
   const assets = runtimeAssetList();
   const distDir = resolve(root, 'apps/web/dist');
   if (!existsSync(distDir)) {
-    throw new Error('Falta apps/web/dist. Ejecuta `npm run build -w @nemesis/web` antes.');
+    throw new Error('Falta apps/web/dist. Ejecuta `npm run build` antes.');
   }
   const distFiles = listFiles(distDir, ['.js', '.css', '.png', '.json', '.html', '.svg', '.woff2']);
   const report = {
