@@ -467,9 +467,10 @@ describe('validador de assets — casos negativos', () => {
         record: { licenseEvidence: evidenceRecord },
       },
       (result) => {
-        expect(
-          result.errors.some((error) => error.includes('Evidencia de derechos del registro no coincide')),
-        ).toBe(false);
+        const evidenceMismatch = result.errors.some((error) =>
+          error.includes('Evidencia de derechos del registro no coincide'),
+        );
+        expect(evidenceMismatch).toBe(false);
       },
     );
   });
@@ -1219,7 +1220,7 @@ describe('validador de atlas — máscaras, frames, pivotes y huellas', () => {
 });
 
 describe('autorización de derechos del titular', () => {
-  it('aplica el grant solo con ruta, hash, proveedor y procedencia exactos y lo revoca al cambiar el archivo', () => {
+  it('preserva grants por hash y los revoca si cambia el archivo', () => {
     const root = mkdtempSync(join(tmpdir(), 'nemesis-owner-rights-'));
     try {
       const file = 'assets/generated/owner-rights-test.svg';
