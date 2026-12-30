@@ -56,6 +56,30 @@ jobs:
         if: steps.check.outputs.configured == 'true'
         run: npm ci
 
+      - name: Compilar el build completo
+        if: steps.check.outputs.configured == 'true'
+        run: npm run build
+
+      - name: Verificar que el entorno sirve el build compilado
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          set -o pipefail
+          node tools/release/verify-deployed-bundle.mjs \
+            --base-url "$E2E_BASE_URL" \
+            --expect-commit "$GITHUB_SHA" \
+            --attempts 3 \
+            --delay-ms 5000 | tee release-verification.json
+
+      - name: Resumen de la verificación
+        if: always() && steps.check.outputs.configured == 'true'
+        run: |
+          {
+            echo "## Verificación de release"
+            echo '```json'
+            tail -n 1 release-verification.json 2>/dev/null || echo '{"result":"sin informe"}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Instalar Chromium
         if: steps.check.outputs.configured == 'true'
         run: npx playwright install --with-deps chromium
