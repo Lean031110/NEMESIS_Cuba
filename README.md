@@ -200,7 +200,7 @@ NC-068 selecciona Phaser 4 + TypeScript para el mundo web; React + Vite gestiona
 
 ## Repositorio de producción
 
-Este repositorio independiente y público es la fuente de trabajo de NÉMESIS CUBA (comprobado el 2026-12-09). El expediente original se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La fundación de producción está en PR #1 Draft y no se considera integrada hasta cerrar CI y pruebas de la auditoría 54. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
+Este repositorio independiente y público es la fuente de trabajo de NÉMESIS CUBA (comprobado el 2026-12-09). El expediente original se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La PR #1 (fundación inicial) se cerró sin fusionar; la fundación de producción se integró en `main` y su estado vigente se consulta en GitHub y en los workflows de CI. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
 
 
 La auditoría histórica del prototipo está en el documento 50. La entrega de Fase A se describe en el doc 53 y la revisión vigente del titular está en doc 54. Los informes anteriores conservan valor histórico; DECISION_LOG, checklist 42 y las fuentes canónicas del dominio gobiernan el estado actual.
