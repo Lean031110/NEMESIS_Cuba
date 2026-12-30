@@ -1,7 +1,7 @@
 {
   "format": "nemesis.playable-scenes/1",
-  "contentVersion": "1.0.0",
-  "contentHash": "331696047844864992760bd60fdc4c2818db26282ac77b5dd53c967f9ae90862",
+  "contentVersion": "1.1.0",
+  "contentHash": "281536e32b53408c3f906a707764ac62495b0ff4856fd9414d1388c7ab7075f7",
   "notice": "Contenido jugable validado. Las escenas sintéticas no representan cartografía oficial. Estar registrado en el catálogo administrativo no implica tener escena.",
   "templateIds": [
     "coastal-base",
@@ -193,19 +193,22 @@
           "kind": "car",
           "x": 4750,
           "y": 7200,
-          "color": 4169100
+          "color": 4169100,
+          "variant": 0
         },
         {
           "kind": "car",
           "x": 12500,
           "y": 7950,
-          "color": 11814719
+          "color": 11814719,
+          "variant": 1
         },
         {
           "kind": "car",
           "x": 20500,
           "y": 7400,
-          "color": 14267466
+          "color": 14267466,
+          "variant": 6
         },
         {
           "kind": "clothesline",
@@ -226,6 +229,161 @@
           "kind": "domino",
           "x": 11125,
           "y": 8150
+        },
+        {
+          "kind": "bench",
+          "x": 12000,
+          "y": 9000
+        },
+        {
+          "kind": "trash",
+          "x": 11500,
+          "y": 9300
+        },
+        {
+          "kind": "bush",
+          "x": 10800,
+          "y": 7600
+        },
+        {
+          "kind": "tree",
+          "x": 8200,
+          "y": 12500
+        },
+        {
+          "kind": "planter",
+          "x": 18500,
+          "y": 6000
+        },
+        {
+          "kind": "fountain",
+          "x": 11500,
+          "y": 8300
+        },
+        {
+          "kind": "sign",
+          "x": 13500,
+          "y": 6800
+        },
+        {
+          "kind": "hydrant",
+          "x": 17500,
+          "y": 7800
+        },
+        {
+          "kind": "busstop",
+          "x": 16500,
+          "y": 8600
+        },
+        {
+          "kind": "newsstand",
+          "x": 12900,
+          "y": 7000
+        },
+        {
+          "kind": "picnic",
+          "x": 12100,
+          "y": 8700
+        },
+        {
+          "kind": "swing",
+          "x": 11300,
+          "y": 7800
+        },
+        {
+          "kind": "slide",
+          "x": 11800,
+          "y": 7800
+        },
+        {
+          "kind": "bikerack",
+          "x": 10300,
+          "y": 8300
+        },
+        {
+          "kind": "mailbox",
+          "x": 8800,
+          "y": 6900
+        },
+        {
+          "kind": "pottedplant",
+          "x": 9300,
+          "y": 5500
+        },
+        {
+          "kind": "clothesbasket",
+          "x": 15200,
+          "y": 5800
+        },
+        {
+          "kind": "grass",
+          "x": 12500,
+          "y": 6500
+        },
+        {
+          "kind": "rock",
+          "x": 9000,
+          "y": 14200
+        },
+        {
+          "kind": "urn",
+          "x": 19000,
+          "y": 6500
+        },
+        {
+          "kind": "table",
+          "x": 11900,
+          "y": 8600,
+          "variant": 1
+        },
+        {
+          "kind": "table",
+          "x": 12300,
+          "y": 8600,
+          "variant": 0
+        },
+        {
+          "kind": "kiosk",
+          "x": 12500,
+          "y": 7600
+        },
+        {
+          "kind": "fence",
+          "x": 11800,
+          "y": 9200
+        },
+        {
+          "kind": "car",
+          "x": 5300,
+          "y": 7600,
+          "color": 11814719,
+          "variant": 2
+        },
+        {
+          "kind": "car",
+          "x": 11250,
+          "y": 7600,
+          "color": 4169100,
+          "variant": 3
+        },
+        {
+          "kind": "car",
+          "x": 11300,
+          "y": 9800,
+          "color": 11814719,
+          "variant": 4
+        },
+        {
+          "kind": "pottedplant",
+          "x": 9400,
+          "y": 5500,
+          "variant": 1
+        },
+        {
+          "kind": "crates",
+          "x": 4400,
+          "y": 5400,
+          "variant": 1
         }
       ],
       "coastal": [],
@@ -389,6 +547,121 @@
           "kind": "crates",
           "x": 250,
           "y": 300
+        },
+        {
+          "kind": "bench",
+          "x": 130,
+          "y": 135
+        },
+        {
+          "kind": "trash",
+          "x": 30,
+          "y": 160
+        },
+        {
+          "kind": "bush",
+          "x": 10,
+          "y": 150
+        },
+        {
+          "kind": "tree",
+          "x": 20,
+          "y": 200
+        },
+        {
+          "kind": "planter",
+          "x": 140,
+          "y": 150
+        },
+        {
+          "kind": "fountain",
+          "x": 60,
+          "y": 125
+        },
+        {
+          "kind": "sign",
+          "x": 250,
+          "y": 120
+        },
+        {
+          "kind": "hydrant",
+          "x": 390,
+          "y": 180
+        },
+        {
+          "kind": "busstop",
+          "x": 245,
+          "y": 230
+        },
+        {
+          "kind": "newsstand",
+          "x": 150,
+          "y": 130
+        },
+        {
+          "kind": "mailbox",
+          "x": 400,
+          "y": 240
+        },
+        {
+          "kind": "pottedplant",
+          "x": 130,
+          "y": 230
+        },
+        {
+          "kind": "table",
+          "x": 400,
+          "y": 150
+        },
+        {
+          "kind": "urn",
+          "x": 300,
+          "y": 120
+        },
+        {
+          "kind": "fence",
+          "x": 20,
+          "y": 160
+        },
+        {
+          "kind": "kiosk",
+          "x": 390,
+          "y": 290
+        },
+        {
+          "kind": "grass",
+          "x": 100,
+          "y": 300
+        },
+        {
+          "kind": "rock",
+          "x": 200,
+          "y": 300
+        },
+        {
+          "kind": "bikerack",
+          "x": 250,
+          "y": 300
+        },
+        {
+          "kind": "swing",
+          "x": 70,
+          "y": 115
+        },
+        {
+          "kind": "slide",
+          "x": 45,
+          "y": 125
+        },
+        {
+          "kind": "picnic",
+          "x": 80,
+          "y": 140
+        },
+        {
+          "kind": "clothesbasket",
+          "x": 120,
+          "y": 250
         }
       ],
       "coastal": [
@@ -620,6 +893,126 @@
           "kind": "domino",
           "x": 400,
           "y": 250
+        },
+        {
+          "kind": "bench",
+          "x": 110,
+          "y": 180
+        },
+        {
+          "kind": "trash",
+          "x": 150,
+          "y": 180
+        },
+        {
+          "kind": "bush",
+          "x": 40,
+          "y": 190
+        },
+        {
+          "kind": "tree",
+          "x": 35,
+          "y": 130
+        },
+        {
+          "kind": "planter",
+          "x": 170,
+          "y": 125
+        },
+        {
+          "kind": "fountain",
+          "x": 250,
+          "y": 100
+        },
+        {
+          "kind": "sign",
+          "x": 160,
+          "y": 185
+        },
+        {
+          "kind": "hydrant",
+          "x": 185,
+          "y": 190
+        },
+        {
+          "kind": "busstop",
+          "x": 260,
+          "y": 250
+        },
+        {
+          "kind": "newsstand",
+          "x": 290,
+          "y": 130
+        },
+        {
+          "kind": "mailbox",
+          "x": 150,
+          "y": 120
+        },
+        {
+          "kind": "pottedplant",
+          "x": 180,
+          "y": 120
+        },
+        {
+          "kind": "table",
+          "x": 270,
+          "y": 120
+        },
+        {
+          "kind": "fence",
+          "x": 110,
+          "y": 110
+        },
+        {
+          "kind": "kiosk",
+          "x": 420,
+          "y": 280
+        },
+        {
+          "kind": "grass",
+          "x": 100,
+          "y": 320
+        },
+        {
+          "kind": "rock",
+          "x": 50,
+          "y": 330
+        },
+        {
+          "kind": "urn",
+          "x": 370,
+          "y": 260
+        },
+        {
+          "kind": "bikerack",
+          "x": 220,
+          "y": 250
+        },
+        {
+          "kind": "swing",
+          "x": 235,
+          "y": 85
+        },
+        {
+          "kind": "slide",
+          "x": 265,
+          "y": 85
+        },
+        {
+          "kind": "picnic",
+          "x": 245,
+          "y": 105
+        },
+        {
+          "kind": "clothesbasket",
+          "x": 70,
+          "y": 300
+        },
+        {
+          "kind": "bench",
+          "x": 250,
+          "y": 280
         }
       ],
       "coastal": [],
