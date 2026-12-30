@@ -1,7 +1,7 @@
 {
   "format": "nemesis.playable-scenes/1",
   "contentVersion": "1.1.0",
-  "contentHash": "281536e32b53408c3f906a707764ac62495b0ff4856fd9414d1388c7ab7075f7",
+  "contentHash": "d19c069990add6b9703b6025cec12361e68cef2db1149f9a3d80e0e69d6327bb",
   "notice": "Contenido jugable validado. Las escenas sintéticas no representan cartografía oficial. Estar registrado en el catálogo administrativo no implica tener escena.",
   "templateIds": [
     "coastal-base",
@@ -370,7 +370,7 @@
           "kind": "car",
           "x": 11300,
           "y": 9800,
-          "color": 11814719,
+          "color": 4169100,
           "variant": 4
         },
         {
@@ -384,6 +384,27 @@
           "x": 4400,
           "y": 5400,
           "variant": 1
+        },
+        {
+          "kind": "car",
+          "x": 7000,
+          "y": 7300,
+          "color": 11814719,
+          "variant": 5
+        },
+        {
+          "kind": "car",
+          "x": 19000,
+          "y": 7350,
+          "color": 4169100,
+          "variant": 7
+        },
+        {
+          "kind": "car",
+          "x": 11300,
+          "y": 10500,
+          "color": 11814719,
+          "variant": 0
         }
       ],
       "coastal": [],
@@ -517,6 +538,14 @@
           "y": 230,
           "width": 90,
           "height": 60
+        },
+        {
+          "id": "hospital-sintetico",
+          "archetype": "hospital",
+          "x": 40,
+          "y": 245,
+          "width": 80,
+          "height": 50
         }
       ],
       "decorations": [
@@ -852,6 +881,30 @@
           "x": 340,
           "y": 150,
           "width": 95,
+          "height": 60
+        },
+        {
+          "id": "cafeteria-sintetica",
+          "archetype": "cafeteria",
+          "x": 60,
+          "y": 258,
+          "width": 90,
+          "height": 60
+        },
+        {
+          "id": "postal-sintetica",
+          "archetype": "postal",
+          "x": 200,
+          "y": 258,
+          "width": 80,
+          "height": 55
+        },
+        {
+          "id": "parque-sintetico",
+          "archetype": "parque",
+          "x": 352,
+          "y": 258,
+          "width": 100,
           "height": 60
         }
       ],

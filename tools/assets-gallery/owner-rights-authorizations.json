@@ -1,0 +1,146 @@
+{
+  "schema": "nemesis.owner-rights-authorizations/1",
+  "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-02",
+  "holder": {
+    "githubLogin": "Lean031110",
+    "githubUserId": 100109036,
+    "repositoryOwner": true
+  },
+  "authorizedAt": "2026-12-30",
+  "authorizationType": "express-owner-rights-grant",
+  "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+  "authorizationSource": {
+    "kind": "github-pull-request-comment",
+    "repository": "Lean031110/NEMESIS_Cuba",
+    "pullRequest": 122,
+    "commentId": 8236571736,
+    "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+  },
+  "scope": "Uso, modificación e integración en el videojuego oficial NÉMESIS CUBA y distribución comercial únicamente como parte del juego, clientes web/móviles/APK, builds de prueba, actualizaciones, servicios necesarios y promoción oficial.",
+  "permissions": [
+    "Reproducción y copia técnica para desarrollo, pruebas y builds oficiales.",
+    "Modificación, adaptación, optimización, conversión y combinación dentro del videojuego.",
+    "Distribución comercial exclusivamente integrada al producto oficial NÉMESIS CUBA.",
+    "Procesamiento por proveedores de hosting/CDN/tiendas solo para operar y distribuir el juego."
+  ],
+  "restrictions": [
+    "Prohibida la venta, publicación, extracción o redistribución independiente de archivos fuente o packs.",
+    "Prohibida la reutilización fuera del videojuego oficial.",
+    "Prohibido usar los recursos para entrenar, ajustar o evaluar sistemas de IA.",
+    "No se concede ni altera ningún derecho sobre material de terceros o contribuciones cuyos permisos no controle el titular."
+  ],
+  "assets": [
+    {
+      "assetId": "terrain-caribbean-v002",
+      "file": "assets/generated/tilesets/caribbean-terrain-v002.png",
+      "format": "PNG",
+      "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "integrated",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": true,
+      "validationStatus": "validated"
+    },
+    {
+      "assetId": "props-urban-v002",
+      "file": "assets/generated/props/urban-props-v002.png",
+      "format": "PNG",
+      "sha256": "1e210921d39dcbc2697c7bdf919ccb1bf63f52edf2c3d7497e0c22f7df7f7b03",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "integrated",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": true,
+      "validationStatus": "validated"
+    },
+    {
+      "assetId": "buildings-community-v002",
+      "file": "assets/generated/buildings/community-prefabs-v002.png",
+      "format": "PNG",
+      "sha256": "a48418379519526cbaad6faf5e608708092745607482ea698236c136d380efc6",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "integrated",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": true,
+      "validationStatus": "validated"
+    },
+    {
+      "assetId": "characters-citizens-core-v002",
+      "file": "assets/generated/characters/citizens-atlas-core-v002.png",
+      "format": "PNG",
+      "sha256": "ef04476009bc723fe55b5a0d49f49e62d666edf9fe7269d2e3c34c8628c60cb6",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "integrated",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": true,
+      "validationStatus": "validated"
+    },
+    {
+      "assetId": "vehicles-cuban-v001",
+      "file": "assets/generated/vehicles/vehicles-v001.png",
+      "format": "PNG",
+      "sha256": "aa756a09d2dc17c05458b9e405c1f80b3b9f4a3092abb111640d1b5658423d95",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "integrated",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": true,
+      "validationStatus": "validated"
+    },
+    {
+      "assetId": "effects-ambient-core-v001",
+      "file": "assets/generated/effects/ambient-fx-core-v001.png",
+      "format": "PNG",
+      "sha256": "37bb03c22a3c80a0ef92889c757c149aaa8e967dfacf1898202985ee1d9d7404",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "integrated",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": true,
+      "validationStatus": "validated"
+    },
+    {
+      "assetId": "ui-icons-world-v001",
+      "file": "assets/generated/ui/icons-world-v001.png",
+      "format": "PNG",
+      "sha256": "ed11b0f67e98863247a2c88d4a8adb672d5ce37ce21ef04733b7f9b57c9c80e5",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "integrated",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": true,
+      "validationStatus": "validated"
+    },
+    {
+      "assetId": "interiors-furniture-v001",
+      "file": "assets/generated/interiors/furniture-atlas-v001.png",
+      "format": "PNG",
+      "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "integrated",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": true,
+      "validationStatus": "validated"
+    }
+  ],
+  "excludedAssets": [
+    {
+      "assetId": "characters-citizens-v002",
+      "reason": "Atlas maestro de 8 filas. El runtime usa characters-citizens-core-v002, un recorte determinista de las 6 filas con NPC; el maestro queda como fuente de autoría no-runtime."
+    },
+    {
+      "assetId": "effects-ambient-v001",
+      "reason": "Atlas maestro de 16 frames. El runtime usa effects-ambient-core-v001, un recorte determinista de los 7 frames con consumidor; el maestro queda como fuente de autoría no-runtime."
+    },
+    {
+      "assetId": "ui-icons-v001",
+      "reason": "Atlas maestro de 32 iconos. El runtime usa ui-icons-world-v001 (door); los 31 iconos de teléfono/HUD/economía quedan en ui-icons-phone-v001 como draft no-runtime y la UI React conserva packages/design-system/Icon.tsx."
+    }
+  ],
+  "sourceCommit": "77ba393179ccbcf040e0734643c3623308902e39",
+  "distributionScope": "embedded-in-official-game-only"
+}

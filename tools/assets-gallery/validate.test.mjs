@@ -26,6 +26,10 @@ import {
   defaultRoot,
 } from './validate.mjs';
 import { readOwnerApprovals, syncOwnerVisualReview } from './owner-approvals.mjs';
+import {
+  syncOwnerRightsAuthorization,
+  validateOwnerRightsAuthorizationsShape,
+} from './owner-rights-authorizations.mjs';
 
 function solidPng(width, height, color, alpha = 255) {
   const png = new PNG({ width, height });
@@ -919,7 +923,21 @@ describe('validador de assets — aceptación visual del titular', () => {
         'https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198',
       );
       expect(asset.ownerVisualReview.sha256).toBe(asset.sha256);
-      // La aceptación visual no aprueba ni abre el gate de distribución.
+      // La aceptación visual no es evidencia de derechos. Los atlas maestros
+      // sin grant siguen en draft; los integrados solo se aprueban por el
+      // registro de derechos, nunca por ownerVisualReview.
+      if (asset.status === 'approved') {
+        expect(asset.licenseStatus).toBe('rights-cleared');
+        expect(asset.distributionReady).toBe(true);
+        expect(asset.licenseEvidence?.schema).toBe('nemesis.asset-rights-evidence/1');
+      } else {
+        expect(asset.status).toBe('draft');
+        expect(asset.distributionReady).toBe(false);
+        expect(asset.licenseStatus).toBe('owner-review-required');
+      }
+    }
+    for (const id of ['characters-citizens-v002', 'effects-ambient-v001', 'ui-icons-v001']) {
+      const asset = approved.find((item) => item.id === id);
       expect(asset.status).toBe('draft');
       expect(asset.licenseStatus).toBe('owner-review-required');
       expect(asset.distributionReady).toBe(false);
@@ -1194,5 +1212,155 @@ describe('validador de atlas — máscaras, frames, pivotes y huellas', () => {
         error.includes('columna inválida'),
       ),
     ).toBe(true);
+  });
+});
+
+describe('autorización de derechos del titular', () => {
+  function fixture() {
+    const root = mkdtempSync(join(tmpdir(), 'nemesis-owner-rights-'));
+    const file = 'assets/generated/test-rights.png';
+    const fullPath = join(root, file);
+    mkdirSync(dirname(fullPath), { recursive: true });
+    const bytes = Buffer.from('procedural-png-fixture');
+    writeFileSync(fullPath, bytes);
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const provenance =
+      'Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.';
+    const record = {
+      schema: 'nemesis.owner-rights-authorizations/1',
+      authorizationId: 'NEMESIS-ASSET-RIGHTS-TEST',
+      holder: { githubLogin: 'Lean031110', repositoryOwner: true },
+      authorizedAt: '2026-12-30',
+      authorizationType: 'express-owner-rights-grant',
+      licenseId: 'LicenseRef-Nemesis-Cuba-Assets-1.0',
+      authorizationSource: {
+        kind: 'github-pull-request-comment',
+        repository: 'Lean031110/NEMESIS_Cuba',
+        pullRequest: 122,
+        commentId: 8236571736,
+        url: 'https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736',
+      },
+      scope: 'Uso integrado exclusivamente en el juego oficial.',
+      permissions: ['Integrar en el juego oficial.'],
+      restrictions: ['No redistribuir de forma independiente.'],
+      assets: [
+        {
+          assetId: 'test-rights',
+          file,
+          format: 'PNG',
+          sha256,
+          provider: 'procedural-png',
+          provenance,
+          integrationStatus: 'integrated',
+          validationStatus: 'validated',
+          rightsStatus: 'rights-cleared',
+          distributionReady: true,
+        },
+      ],
+    };
+    const asset = {
+      id: 'test-rights',
+      path: file,
+      format: 'PNG',
+      sha256,
+      provider: 'procedural-png',
+      provenance,
+      integrationStatus: 'integrated',
+      validationStatus: 'validated',
+      status: 'draft',
+      licenseStatus: 'owner-review-required',
+      distributionReady: false,
+    };
+    const entry = {
+      assetId: 'test-rights',
+      file,
+      sha256,
+      integrationStatus: 'integrated',
+      validationStatus: 'validated',
+      status: 'draft',
+      licenseStatus: 'owner-review-required',
+      distributionReady: false,
+    };
+    return {
+      root,
+      fullPath,
+      record,
+      manifest: { assets: [asset] },
+      registry: { assets: [entry] },
+      asset,
+      entry,
+    };
+  }
+
+  it('aplica el grant solo a recursos integrados y lo revoca al cambiar archivo o estado', () => {
+    const f = fixture();
+    try {
+      expect(validateOwnerRightsAuthorizationsShape(f.record)).toEqual([]);
+      expect(
+        syncOwnerRightsAuthorization({
+          manifest: f.manifest,
+          registry: f.registry,
+          root: f.root,
+          record: f.record,
+        }),
+      ).toEqual([]);
+      expect(f.asset.licenseStatus).toBe('rights-cleared');
+      expect(f.entry.licenseStatus).toBe('rights-cleared');
+      expect(f.asset.status).toBe('approved');
+      expect(f.asset.distributionReady).toBe(true);
+      expect(f.asset.licenseEvidence.schema).toBe('nemesis.asset-rights-evidence/1');
+      expect(f.entry.licenseEvidence).toEqual(f.asset.licenseEvidence);
+
+      f.asset.integrationStatus = 'not-integrated';
+      f.entry.integrationStatus = 'not-integrated';
+      const revoked = syncOwnerRightsAuthorization({
+        manifest: f.manifest,
+        registry: f.registry,
+        root: f.root,
+        record: f.record,
+      });
+      expect(revoked.some((warning) => warning.includes('no está integrado'))).toBe(true);
+      expect(f.asset.licenseStatus).toBe('owner-review-required');
+      expect(f.asset.licenseEvidence).toBe(null);
+
+      f.asset.integrationStatus = 'integrated';
+      f.entry.integrationStatus = 'integrated';
+      writeFileSync(f.fullPath, Buffer.from('changed'));
+      const changed = syncOwnerRightsAuthorization({
+        manifest: f.manifest,
+        registry: f.registry,
+        root: f.root,
+        record: f.record,
+      });
+      expect(changed.some((warning) => warning.includes('SHA-256 real cambió'))).toBe(true);
+      expect(f.asset.licenseStatus).toBe('owner-review-required');
+      expect(f.entry.licenseStatus).toBe('owner-review-required');
+      expect(f.asset.distributionReady).toBe(false);
+    } finally {
+      rmSync(f.root, { recursive: true, force: true });
+    }
+  });
+
+  it('rechaza grants parciales, fuentes no canónicas y hashes inválidos', () => {
+    const f = fixture();
+    try {
+      const partial = structuredClone(f.record);
+      partial.assets[0].integrationStatus = 'partially-integrated';
+      expect(validateOwnerRightsAuthorizationsShape(partial)).toContain(
+        'owner-rights: test-rights no está integrado',
+      );
+      const badSource = structuredClone(f.record);
+      badSource.authorizationSource.url = 'https://example.com/comment';
+      expect(validateOwnerRightsAuthorizationsShape(badSource)).toContain(
+        'owner-rights: fuente de autorización GitHub inválida',
+      );
+      const badHash = structuredClone(f.record);
+      badHash.assets[0].sha256 = 'abc';
+      expect(validateOwnerRightsAuthorizationsShape(badHash)).toContain(
+        'owner-rights: test-rights con SHA-256 inválido',
+      );
+    } finally {
+      rmSync(f.root, { recursive: true, force: true });
+    }
   });
 });

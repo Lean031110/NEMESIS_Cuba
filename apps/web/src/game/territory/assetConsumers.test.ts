@@ -25,7 +25,11 @@ import {
   readAtlas,
   type AtlasMetadata,
 } from '../textureAtlas';
-import { decorationSpritePlan, type DecorationSpriteLookup } from './decorationSprites';
+import {
+  decorationSpritePlan,
+  VEHICLE_MODELS,
+  type DecorationSpriteLookup,
+} from './decorationSprites';
 import {
   planBuildingPlacements,
   planDecorationPlacements,
@@ -36,6 +40,7 @@ import { HOUSING_PREFAB_IDS, buildingPrefabId } from './buildings';
 import { pilotNeighborhoodScene } from './pilotScene';
 import type { TerritorySceneConfig } from './sceneModel';
 import { buildTerrainGrid, TERRAIN_DRAW_ORDER, TERRAIN_FAMILY_STATUS } from './terrainAutotile';
+import { ambientEffectPlan, ambientFramesUsed } from './ambientEffects';
 
 interface PngImage {
   readonly width: number;
@@ -54,7 +59,7 @@ const readPng = (relativePath: string) => PNG.sync.read(readFileSync(new URL(rel
 const terrainPath = 'assets/generated/tilesets/caribbean-terrain-v002';
 const propsPath = 'assets/generated/props/urban-props-v002';
 const buildingsPath = 'assets/generated/buildings/community-prefabs-v002';
-const citizensPath = 'assets/generated/characters/citizens-atlas-v002';
+const citizensPath = 'assets/generated/characters/citizens-atlas-core-v002';
 const vehiclesPath = 'assets/generated/vehicles/vehicles-v001';
 
 function cellHasOpaquePixels(
@@ -469,8 +474,10 @@ describe('consumidor real: edificios', () => {
 describe('consumidor real: ciudadanos', () => {
   const metadata = metadataFor(citizensPath);
   const png = readPng(`${citizensPath}.png`);
-  it('usa el atlas characters-citizens-v002', () => {
-    expect((metadata as unknown as { assetId: string }).assetId).toBe('characters-citizens-v002');
+  it('usa el atlas characters-citizens-core-v002', () => {
+    expect((metadata as unknown as { assetId: string }).assetId).toBe(
+      'characters-citizens-core-v002',
+    );
   });
 
   it('cambia de frame real al caminar, conserva orientación y prepara estados futuros', () => {
@@ -605,16 +612,16 @@ describe('consumidor real: vehículos', () => {
 });
 
 describe('consumidor real: efectos e iconos de escena', () => {
-  const effectsMetadata = metadataFor('assets/generated/effects/ambient-fx-v001');
-  const effectsPng = readPng('assets/generated/effects/ambient-fx-v001.png');
-  const iconsMetadata = metadataFor('assets/generated/ui/icons-v001');
-  const iconsPng = readPng('assets/generated/ui/icons-v001.png');
+  const effectsMetadata = metadataFor('assets/generated/effects/ambient-fx-core-v001');
+  const effectsPng = readPng('assets/generated/effects/ambient-fx-core-v001.png');
+  const iconsMetadata = metadataFor('assets/generated/ui/icons-world-v001');
+  const iconsPng = readPng('assets/generated/ui/icons-world-v001.png');
 
-  it('usa los atlas effects-ambient-v001 y ui-icons-v001 con píxeles reales', () => {
+  it('usa los atlas effects-ambient-core-v001 y ui-icons-world-v001 con píxeles reales', () => {
     expect((effectsMetadata as unknown as { assetId: string }).assetId).toBe(
-      'effects-ambient-v001',
+      'effects-ambient-core-v001',
     );
-    expect((iconsMetadata as unknown as { assetId: string }).assetId).toBe('ui-icons-v001');
+    expect((iconsMetadata as unknown as { assetId: string }).assetId).toBe('ui-icons-world-v001');
     const effects = sceneWithAtlas(effectsMetadata);
     expect(ensureAtlasFrames(effects.scene, 'game:test')).toBe(true);
     for (const id of [
@@ -651,5 +658,120 @@ describe('consumidor real: efectos e iconos de escena', () => {
         Math.floor(door! / iconsMetadata.grid.columns),
       ),
     ).toBe(true);
+  });
+});
+
+const sceneBundle = readJson('apps/web/src/game/territory/data/playable-scenes.json') as {
+  scenes: TerritorySceneConfig[];
+};
+const assetsSource = readFileSync(new URL('../assets.ts', import.meta.url), 'utf8');
+
+describe('auditoría de frames: edificios', () => {
+  const metadata = metadataFor(buildingsPath);
+
+  it('los 15 arquetipos aparecen en contenido y las 8 viviendas son resolubles', () => {
+    const archetypes = new Set<string>();
+    for (const scene of sceneBundle.scenes) {
+      for (const building of scene.buildings) archetypes.add(building.archetype);
+    }
+    expect(archetypes.size).toBe(15);
+    for (const archetype of archetypes) {
+      if (archetype === 'casa') continue;
+      expect(frameIndexFor(metadata, archetype), `sin prefab ${archetype}`).not.toBeNull();
+    }
+    const housing = new Set(
+      HOUSING_PREFAB_IDS.map((_, index) =>
+        buildingPrefabId({ id: `casa-auditoria-${index}`, archetype: 'casa' }),
+      ),
+    );
+    expect(housing.size).toBe(HOUSING_PREFAB_IDS.length);
+    for (const id of housing) expect(frameIndexFor(metadata, id)).not.toBeNull();
+  });
+});
+
+describe('auditoría de frames: vehículos estáticos', () => {
+  const metadata = metadataFor(vehiclesPath);
+  const lookup: DecorationSpriteLookup = {
+    propsAvailable: true,
+    propFrame: () => null,
+    vehiclesAvailable: true,
+    vehicleRow: (id) => atlasRowFor(metadata, id),
+    vehicleHasFrame: () => true,
+  };
+
+  it('los 8 modelos y las 4 orientaciones aparecen en contenido real', () => {
+    const models = new Set<string>();
+    const directions = new Set<string>();
+    for (const scene of sceneBundle.scenes) {
+      for (const placement of planDecorationPlacements(scene, lookup)) {
+        if (placement.plan.kind !== 'vehicle') continue;
+        models.add(placement.plan.model);
+        directions.add(placement.plan.direction);
+      }
+    }
+    expect([...models].sort()).toEqual([...VEHICLE_MODELS].sort());
+    expect([...directions].sort()).toEqual(['east', 'north', 'south', 'west']);
+  });
+});
+
+describe('auditoría de frames: ciudadanos', () => {
+  const core = metadataFor(citizensPath);
+  const spare = metadataFor('assets/generated/characters/citizens-atlas-spare-v002');
+
+  it('el runtime cubre las 6 filas con NPC y las 2 sobrantes quedan fuera', () => {
+    const roster = readFileSync(
+      new URL('../../../../../packages/npc/src/first-neighborhood.ts', import.meta.url),
+      'utf8',
+    );
+    const npcCount = (roster.match(/npcId: '/g) ?? []).length;
+    expect(npcCount).toBe(6);
+    expect((core as unknown as { grid: { rows: number } }).grid.rows).toBe(npcCount);
+    expect((core as unknown as { frames: unknown[] }).frames).toHaveLength(npcCount);
+    expect((spare as unknown as { grid: { rows: number } }).grid.rows).toBe(2);
+    expect((spare as unknown as { frames: unknown[] }).frames).toHaveLength(2);
+    expect(assetsSource).toContain('citizens-atlas-core-v002.png');
+    expect(assetsSource).not.toContain('citizens-atlas-v002.png');
+    expect(assetsSource).not.toContain('citizens-atlas-spare-v002.png');
+  });
+});
+
+describe('auditoría de frames: efectos e iconos separados', () => {
+  const effectsCore = metadataFor('assets/generated/effects/ambient-fx-core-v001');
+  const effectsFuture = metadataFor('assets/generated/effects/ambient-fx-future-v001');
+  const iconsCore = metadataFor('assets/generated/ui/icons-world-v001');
+  const iconsFuture = metadataFor('assets/generated/ui/icons-phone-v001');
+
+  it('el pack de efectos runtime coincide exactamente con los frames usados', () => {
+    const used = new Set<string>();
+    for (const scene of sceneBundle.scenes) {
+      for (const id of ambientFramesUsed(ambientEffectPlan(scene, false))) used.add(id);
+    }
+    const coreIds = new Set(
+      (effectsCore as unknown as { frames: { id: string }[] }).frames.map((frame) => frame.id),
+    );
+    expect([...coreIds].sort()).toEqual([...used].sort());
+    const futureIds = new Set(
+      (effectsFuture as unknown as { frames: { id: string }[] }).frames.map((frame) => frame.id),
+    );
+    expect(futureIds.size).toBe(9);
+    for (const id of futureIds) expect(used.has(id)).toBe(false);
+    expect(assetsSource).toContain('ambient-fx-core-v001.png');
+    expect(assetsSource).not.toContain('ambient-fx-v001.png');
+    expect(assetsSource).not.toContain('ambient-fx-future-v001.png');
+  });
+
+  it('el pack de iconos runtime conserva solo door y el resto queda draft', () => {
+    const coreIds = (iconsCore as unknown as { frames: { id: string }[] }).frames.map(
+      (frame) => frame.id,
+    );
+    expect(coreIds).toEqual(['door']);
+    const futureIds = (iconsFuture as unknown as { frames: { id: string }[] }).frames.map(
+      (frame) => frame.id,
+    );
+    expect(futureIds).toHaveLength(31);
+    expect(futureIds).not.toContain('door');
+    expect(assetsSource).toContain('icons-world-v001.png');
+    expect(assetsSource).not.toContain('icons-v001.png');
+    expect(assetsSource).not.toContain('icons-phone-v001.png');
   });
 });

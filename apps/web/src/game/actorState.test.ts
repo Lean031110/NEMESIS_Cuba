@@ -143,17 +143,17 @@ describe('máquina de estados visual del actor', () => {
     expect(npcVisualState('Caminando')).toBe('idle');
   });
 
-  it('coincide con las columnas declaradas en el atlas characters-citizens-v002', () => {
+  it('coincide con las columnas declaradas en el atlas characters-citizens-core-v002', () => {
     const metadata = JSON.parse(
       readFileSync(
         new URL(
-          '../../../../assets/generated/characters/citizens-atlas-v002.json',
+          '../../../../assets/generated/characters/citizens-atlas-core-v002.json',
           import.meta.url,
         ),
         'utf8',
       ),
     );
-    expect(metadata.assetId).toBe('characters-citizens-v002');
+    expect(metadata.assetId).toBe('characters-citizens-core-v002');
     expect(metadata.idleByFacing).toEqual(ACTOR_IDLE_COLUMNS);
     expect(metadata.idleFramesByFacing).toEqual(ACTOR_IDLE_FRAMES);
     expect(metadata.preparedStates).toEqual([...ACTOR_PREPARED_STATES]);
@@ -172,7 +172,7 @@ describe('máquina de estados visual del actor', () => {
   it('en el PNG real los frames de reposo tienen píxeles y no son el inicio de caminar', () => {
     const png = PNG.sync.read(
       readFileSync(
-        new URL('../../../../assets/generated/characters/citizens-atlas-v002.png', import.meta.url),
+        new URL('../../../../assets/generated/characters/citizens-atlas-core-v002.png', import.meta.url),
       ),
     );
     for (const facing of ['south', 'north', 'east', 'west'] as const) {
