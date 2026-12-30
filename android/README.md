@@ -144,15 +144,17 @@ confirmarlo en un dispositivo con Android 15 o superior.
   antes de distribuir la APK fuera del equipo. Este repositorio solo entrega la
   APK debug instalable y la release sin firma.
 - **Cookies de sesión y tráfico en claro:** el servidor emite
-  `__Host-nemesis_session` y `__Host-nemesis_csrf` con `Secure`. El `WebView`
-  rechaza las cookies `Secure` servidas por `http://`, incluso desde
-  `127.0.0.1` (comprobado en el emulador del CI). Por eso, con una URL `http://`
-  la APK carga el portal pero no conserva la sesión autenticada. Las pruebas de
-  login real en la APK necesitan `https://` (staging o túnel TLS); el modo debug
-  con `http://` solo sirve para contenido público. **No se ha verificado un
-  login, un logout ni un refresco de sesión reales dentro de la APK contra la
-  API**: eso exige un staging `https://`. Lo que sí está cubierto en el
-  repositorio son los flujos de sesión, CSRF y permisos en la web y en la API.
+  `__Host-nemesis_session` y `__Host-nemesis_csrf` con `Secure`. Las cookies
+  `Secure` solo se aceptan por conexiones seguras o por orígenes que Chromium
+  trata como de confianza (el *loopback*, por ejemplo), así que una prueba
+  contra `http://` **no** acredita el comportamiento del host real. Con una URL
+  `http://` la APK carga el portal, pero no se puede dar por buena la sesión
+  autenticada; el modo debug con `http://` solo sirve para contenido público y
+  las pruebas de login necesitan `https://` (staging o túnel TLS). **No se ha
+  verificado un login, un logout ni un refresco de sesión reales dentro de la
+  APK contra la API**: eso exige un staging `https://`. Lo que sí está cubierto
+  en el repositorio son los flujos de sesión, CSRF y permisos en la web y en la
+  API, y la persistencia de una cookie no `Secure` en el `WebView`.
 
 ## Sin conexión, notificaciones y enlaces profundos
 
