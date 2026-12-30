@@ -73,6 +73,13 @@ npx -y wrangler@4 secret put NEMESIS_EDGE_SECRET --config wrangler.toml
 
 ## 5. Despliegue
 
+### Staging público frente a preview de QA
+
+- **Staging (`deploy-cloudflare.yml`) es un entorno público de distribución.** El Worker expone el portal y el juego en una URL pública (`workers.dev` o `STAGING_SITE_ORIGIN`). Por eso el workflow ejecuta obligatoriamente `node tools/assets-gallery/distribution-gate.mjs` antes de compilar y publicar. Mientras los recursos de ejecución sigan en `draft`, el gate bloquea el despliegue aunque los checks de CI estén verdes.
+- **Las previews locales y de CI son QA protegido, no distribución.** `npm run build -w @nemesis/web`, las pruebas, Vitest y E2E local sirven arte en `draft` solo para revisión técnica. No tienen URL pública de distribución y no pasan por el gate. No se debe publicar ese build en un host público sin ejecutar el gate.
+- **`npm run deploy:edge`** ejecuta `predeploy:edge` (`distribution-gate.mjs`) automáticamente antes de compilar y llamar a `wrangler deploy`; no existe una ruta npm que publique sin el gate.
+- El deploy directo con `npx wrangler deploy` fuera de npm o del workflow es un uso manual no soportado: debe ejecutarse antes `node tools/assets-gallery/distribution-gate.mjs`. El smoke con los checks de staging no sustituye esa comprobación.
+
 Requisitos:
 
 1. `CLOUDFLARE_API_TOKEN` con `Workers Scripts:Edit` y
@@ -92,7 +99,8 @@ En CI, el workflow `Desplegar staging — Worker y assets` se dispara cuando
 termina `CI` en `main` o en `feature/frontend-progressive-development`, espera
 a que todos los checks obligatorios del mismo SHA estén verdes (CI, E2E,
 PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y secretos),
-compila el portal, despliega y ejecuta smoke HTTP más el E2E remoto.
+ejecuta el gate de derechos de assets, compila el portal, despliega y ejecuta
+smoke HTTP más el E2E remoto.
 
 El `preflight` omite el despliegue con un aviso explícito si falta
 `CLOUDFLARE_API_TOKEN`; no finge un despliegue. La ejecución manual

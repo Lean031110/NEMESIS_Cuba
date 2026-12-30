@@ -89,3 +89,7 @@ aprobado: VIS-001 permanece parcial y ninguna categoría se marca `approved`.
 ## 15. Vigencia de la dirección artística — 2026-12-25
 
 NC-107 supersede la proyección top-down oblicua 3/4 y la malla de producción cuadrada 16×16 de NC-028. La fuente canónica de proyección, escala, capas, picking, pipeline y aceptación es [VIS-002 — Dirección de arte isométrica pixel art](design/ISOMETRIC_PIXEL_ART_DIRECTION.md). El cambio afecta a la presentación gráfica, no a coordenadas lógicas, pathfinding ni autoridad del servidor. La escena jugable requiere migración técnica y verificación.
+
+## 16. Registro ampliado de recursos gratuitos (2026-12-27)
+
+La investigación de nuevos editores y bibliotecas de assets se mantiene en [GITHUB_RESOURCES_2026-12-27](research/GITHUB_RESOURCES_2026-12-27.md). Incluye Pixelorama, LDtk, packs 2D CC0, Game Icons y recursos con licencias separadas para código y contenido. El inventario es una lista de candidatos: no implica que sus assets estén aprobados para producción. Cada pack debe superar la revisión de autoría, licencia, grid, pivotes, paleta y coherencia con Costumbrismo Pixel Caribeño.

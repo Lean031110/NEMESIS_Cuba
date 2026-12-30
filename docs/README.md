@@ -60,6 +60,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | 44 | Registro de parámetros y gates | Valores y configuración | CANÓNICO (status/) |
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
 | VIS-001 | Sistema visual compartido del mundo y niveles de vivienda | Assets territoriales, estructuras comunes y fachadas/interiores residenciales | CANÓNICO (architecture/) |
+| — | Integraciones tecnológicas opcionales del mundo 2D | Recast Navigation JS y EffekseerForWeb; gates y límites de uso | OPTIONAL · EVALUATION (architecture/) |
 | 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
 | 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
 | 49 | Prompt operativo del agente | Instrucciones de implementación | CANÓNICO (implementation/) |
@@ -358,3 +359,9 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 - Se armonizan las especificaciones 05, 14, 21, 24, 28, 30 y 48, además de las instrucciones de AGENT_GUIDE y MASTER_PROMPT.
 - VIS-001 está **SPECIFIED**, no IMPLEMENTED ni VERIFIED. Los precios, umbrales, geometrías, dimensiones finales y licencias concretas siguen sujetos a sus fuentes y gates correspondientes.
 - Entrega del sistema territorial (rama `feature/national-territory-frontend`): el catálogo de la PR #37 se consume como paquete estático validado, con explorador nacional, fichas, estados de disponibilidad, plantillas de escena y ficha propia del municipio especial. Detalle y evidencia en [world-content/CLIENT_INTEGRATION.md](world-content/CLIENT_INTEGRATION.md) y en la [segunda pasada](status/88_NATIONAL_TERRITORY_PASS2.md). El territorio de origen ya tiene contrato aditivo, CSRF y pruebas; VIS-001 sigue parcial porque faltan las cinco fachadas de vivienda.
+
+
+## Investigación añadida el 2026-12-27
+
+- [Repositorios gratuitos de GitHub para el juego](research/GITHUB_RESOURCES_2026-12-27.md): herramientas de mapas y pixel art, packs CC0, iconografía, audio, límites territoriales y utilidades de rendimiento.
+- [Integraciones tecnológicas opcionales](architecture/OPTIONAL_GAME_TECHNOLOGY_INTEGRATIONS.md): contratos y gates para Recast Navigation JS y EffekseerForWeb. Ninguna se carga en producción por defecto.
