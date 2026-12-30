@@ -138,6 +138,9 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      - name: Gate de derechos de assets (bloquea distribución sin aprobación del titular)
+        run: node tools/assets-gallery/distribution-gate.mjs
+
       - name: Compilar portal público
         run: npm run build -w @nemesis/web
 

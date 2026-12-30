@@ -1,0 +1,158 @@
+{
+  "schema": "nemesis.character-atlas/1",
+  "assetId": "characters-citizens-v002",
+  "license": {
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "version": "1.0",
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+    "scope": "nemesis-cuba-game-only",
+    "commercialUse": true,
+    "modification": true,
+    "embeddedDistribution": true,
+    "standaloneRedistribution": false
+  },
+  "image": "citizens-atlas-v002.png",
+  "cell": { "width": 16, "height": 24 },
+  "grid": { "columns": 29, "rows": 8 },
+  "origin": "top-left",
+  "frames": [
+    {
+      "index": 0,
+      "id": "citizen-1",
+      "appearance": {
+        "skin": "skin-canela",
+        "hairStyle": "hair-corto",
+        "hairColor": "haircolor-negro",
+        "outfit": "outfit-guayabera",
+        "accessory": "accessory-ninguno"
+      },
+      "row": 0
+    },
+    {
+      "index": 1,
+      "id": "citizen-2",
+      "appearance": {
+        "skin": "skin-ebano",
+        "hairStyle": "hair-afro",
+        "hairColor": "haircolor-negro",
+        "outfit": "outfit-camiseta",
+        "accessory": "accessory-gorra"
+      },
+      "row": 1
+    },
+    {
+      "index": 2,
+      "id": "citizen-3",
+      "appearance": {
+        "skin": "skin-jaguey",
+        "hairStyle": "hair-trenzas",
+        "hairColor": "haircolor-castano",
+        "outfit": "outfit-vestido",
+        "accessory": "accessory-panuelo"
+      },
+      "row": 2
+    },
+    {
+      "index": 3,
+      "id": "citizen-4",
+      "appearance": {
+        "skin": "skin-mamey",
+        "hairStyle": "hair-mono",
+        "hairColor": "haircolor-negro",
+        "outfit": "outfit-uniforme",
+        "accessory": "accessory-espejuelos"
+      },
+      "row": 3
+    },
+    {
+      "index": 4,
+      "id": "citizen-5",
+      "appearance": {
+        "skin": "skin-trigueno",
+        "hairStyle": "hair-rapado",
+        "hairColor": "haircolor-castano",
+        "outfit": "outfit-deportivo",
+        "accessory": "accessory-ninguno"
+      },
+      "row": 4
+    },
+    {
+      "index": 5,
+      "id": "citizen-6",
+      "appearance": {
+        "skin": "skin-ebano",
+        "hairStyle": "hair-mono",
+        "hairColor": "haircolor-tinte",
+        "outfit": "outfit-guayabera",
+        "accessory": "accessory-espejuelos"
+      },
+      "row": 5
+    },
+    {
+      "index": 6,
+      "id": "citizen-7",
+      "appearance": {
+        "skin": "skin-jaguey",
+        "hairStyle": "hair-corto",
+        "hairColor": "haircolor-cano",
+        "outfit": "outfit-uniforme",
+        "accessory": "accessory-ninguno"
+      },
+      "row": 6
+    },
+    {
+      "index": 7,
+      "id": "citizen-8",
+      "appearance": {
+        "skin": "skin-canela",
+        "hairStyle": "hair-afro",
+        "hairColor": "haircolor-castano",
+        "outfit": "outfit-vestido",
+        "accessory": "accessory-gorra"
+      },
+      "row": 7
+    }
+  ],
+  "pivot": { "x": 8, "y": 23 },
+  "anchor": { "x": 0.5, "y": 1 },
+  "footBaselinePx": 23,
+  "directions": ["south", "north", "east", "west"],
+  "frameLayout": {
+    "idle": [0, 1],
+    "walk-south": [2, 3, 4, 5],
+    "walk-north": [6, 7, 8, 9],
+    "walk-east": [10, 11, 12, 13],
+    "walk-west": [14, 15, 16, 17],
+    "interact": [18, 19],
+    "sit": [20],
+    "phone": [21, 22],
+    "idle-north": [23, 24],
+    "idle-east": [25, 26],
+    "idle-west": [27, 28]
+  },
+  "idleByFacing": { "south": 0, "north": 23, "east": 25, "west": 27 },
+  "idleFramesByFacing": { "south": [0, 1], "north": [23, 24], "east": [25, 26], "west": [27, 28] },
+  "preparedStates": ["interact", "sit", "phone"],
+  "animations": [
+    { "name": "idle", "frames": [0, 1], "fps": 2, "loop": true },
+    { "name": "walk-south", "frames": [2, 3, 4, 5], "fps": 8, "loop": true },
+    { "name": "walk-north", "frames": [6, 7, 8, 9], "fps": 8, "loop": true },
+    { "name": "walk-east", "frames": [10, 11, 12, 13], "fps": 8, "loop": true },
+    { "name": "walk-west", "frames": [14, 15, 16, 17], "fps": 8, "loop": true },
+    { "name": "interact", "frames": [18, 19], "fps": 4, "loop": false },
+    { "name": "sit", "frames": [20], "fps": 1, "loop": false },
+    { "name": "phone", "frames": [21, 22], "fps": 3, "loop": true },
+    { "name": "idle-north", "frames": [23, 24], "fps": 1.5, "loop": true },
+    { "name": "idle-east", "frames": [25, 26], "fps": 1.5, "loop": true },
+    { "name": "idle-west", "frames": [27, 28], "fps": 1.5, "loop": true }
+  ],
+  "priorities": { "idle": 0, "walk": 1, "interact": 2, "sit": 3, "phone": 2 },
+  "transitions": {
+    "idle": ["walk", "interact", "sit", "phone"],
+    "walk": ["idle"],
+    "interact": ["idle"],
+    "sit": ["idle"],
+    "phone": ["idle"]
+  },
+  "events": { "interact": 1, "phone": 0 }
+}

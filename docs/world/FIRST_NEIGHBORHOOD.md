@@ -245,3 +245,53 @@ red ni simulación de esos actores y no acredita dispositivos físicos.
 **Limitación:** la prueba manual en hardware real y la aprobación de parámetros
 `TEST_ONLY` (velocidad, celda, radios, límites) siguen pendientes. La
 transferencia al mapa productivo depende de `GEO-001` y del registro 44.
+
+## Assets visuales del piloto (2026-12-23)
+
+`NeighborhoodScene` precarga los atlas PNG reales (`sceneAssets.ts`) y
+`drawTerritoryScene` dibuja terreno, calles, parques, fachadas, props y
+vehículos usando los frames declarados en los JSON (`textureAtlas.ts`). Si un
+archivo o frame falta, cada capa conserva el dibujo geométrico anterior; el
+diagnóstico queda en `canvas.dataset.assetsLoaded` y `assetsFailed`.
+
+El terreno se construye con autotiling real (`terrainAutotile.ts`): cuadrícula
+de celdas, prioridad de materiales y máscaras de borde 0–15 estampadas en una
+`RenderTexture`; las calles se ajustan a celdas reales con acera a ambos lados.
+La farola del piloto usa el frame PNG `street-lamp`. El alcance exacto por
+familia (integrado, parcial, preparado) está en
+`docs/art/ASSET_INTEGRATION_STATUS.md` y en `integrationNotes` del manifiesto.
+
+`actor.ts` usa el atlas PNG de ciudadanos para los NPC y compone en tiempo de
+ejecución la apariencia confirmada por el servidor (`composeAvatar`) para el
+jugador. La cuadrícula es 16×24 con pivote en los pies y escala entera 2×. Los
+NPC conservan la columna fija de reposo según su orientación y caminan con 4
+frames por dirección; los estados preparados de interactuar, sentarse y usar el
+teléfono no se activan mientras no exista la acción real de juego. El
+movimiento reducido desactiva la animación.
+Los marcadores, el HUD, la autoridad del servidor y la cámara no cambian.
+El paso `escena-phaser` de `tools/e2e/run.mjs` exige que el canvas tenga
+`assetsLoaded=7`, `assetsFailed=none` y `doors=5` además de una escena real
+pintada.
+
+## Interiores explorables (fase 3)
+
+El barrio incluye puertas reales en los cinco edificios con interior (bodega,
+mercado, consultorio, escuela y casa). Al acercarse a una puerta (≤ 30 px) se
+debe ofrecer `door-action` o pulsar E. Dentro, `InteriorScene` carga de forma
+perezosa `interiors-furniture-v001` y publica el estado inicial en `create()`
+para que el HUD (`interior-hud`) aparezca de inmediato, incluso lejos de los
+muebles. Se camina con WASD/flechas o tocando el suelo (BFS), se colisiona con
+paredes y muebles, y se interactúa en el mostrador (bodega y mercado →
+Economía), el consultorio (Perfil), el pupitre de la escuela (Misiones) y la
+cama de la casa (descanso). La recepción del mercado no tiene acción. Se sale con el
+botón `interior-exit`, Escape o el vano; el barrio se reanuda con la misma
+posición confirmada y el mismo contexto. El reloj global sigue avanzando
+durante el interior.
+
+El paso `interior-bodega` de `tools/e2e/run.mjs` recorre ese flujo completo en
+los cinco viewports y guarda `interior-bodega.png` e
+`interior-bodega-trace.json`. En CI (run `51956244301`, HEAD `c619dfd5`) el
+recorrido real terminó en `success` en 360×640, 390×844, 768×1024, 1280×720 y
+1366×768. El run `52132050599` (HEAD `ea6f3a99`) repite el `success` en los
+cinco viewports, con `app-oculta` sin movimiento ni acción y la posición
+exterior conservada; detalle técnico en `docs/art/INTERIORS_SYSTEM.md`.
