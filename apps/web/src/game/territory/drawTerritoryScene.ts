@@ -37,7 +37,13 @@ import {
   type TerrainGrid,
   type TerrainMaterial,
 } from './terrainAutotile';
-import { decorationSpritePlan } from './decorationSprites';
+import {
+  decorationSpritePlan,
+  vehicleOrientationForPoint,
+  type DecorationSpriteLookup,
+  type DecorationSpritePlan,
+} from './decorationSprites';
+import { buildingPrefabId } from './buildings';
 
 const GROUND = 0x3d3326;
 const DIRT = 0x5b4a35;
@@ -196,6 +202,8 @@ export function planTerrainStamps(
 export interface BuildingPlacement {
   readonly building: BuildingSpec;
   readonly archetype: BuildingSpec['archetype'];
+  /** Frame real del atlas de prefabs: arquetipo o variante modular de vivienda. */
+  readonly prefabId: string;
   readonly rect: {
     readonly x: number;
     readonly y: number;
@@ -218,6 +226,7 @@ export function planBuildingPlacements(config: TerritorySceneConfig): readonly B
     return {
       building,
       archetype: building.archetype,
+      prefabId: buildingPrefabId(building),
       rect,
       depth: footDepth(rect.y + rect.height),
     };
@@ -435,8 +444,8 @@ function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void 
   const atlas = readAtlas(scene, key);
   const texture = ready ? scene.textures.get(key) : null;
   for (const placement of planBuildingPlacements(config)) {
-    const { building, rect, depth } = placement;
-    const frame = frameIndexFor(atlas, placement.archetype);
+    const { building, rect, depth, prefabId } = placement;
+    const frame = frameIndexFor(atlas, prefabId) ?? frameIndexFor(atlas, placement.archetype);
     if (texture !== null && frame !== null && texture.has(String(frame))) {
       scene.add
         .image(rect.x, rect.y, key, String(frame))
@@ -450,6 +459,45 @@ function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void 
   }
 }
 
+export interface DecorationPlacement {
+  readonly decoration: Decoration;
+  readonly x: number;
+  readonly y: number;
+  readonly depth: number;
+  /** Capa de profundidad de la sombra suave (debajo del sprite). */
+  readonly shadowDepth: number;
+  readonly plan: DecorationSpritePlan;
+}
+
+/**
+ * Plan puro de colocación de props y vehículos: posición, profundidad,
+ * orientación según la calle real y plan de sprite con fallback. Lo usan el
+ * renderizador y las pruebas sin Phaser.
+ */
+export function planDecorationPlacements(
+  config: TerritorySceneConfig,
+  lookup: DecorationSpriteLookup,
+): readonly DecorationPlacement[] {
+  return config.decorations.map((decoration) => {
+    const x = decoration.x * config.pixelsPerUnit;
+    const y = decoration.y * config.pixelsPerUnit;
+    const orientation = vehicleOrientationForPoint(config.roads, config.pixelsPerUnit, x, y);
+    const plan = decorationSpritePlan(decoration, lookup, orientation);
+    const footprint = DECORATION_FOOTPRINTS_PX[decoration.kind];
+    return {
+      decoration,
+      x,
+      y,
+      depth:
+        plan.kind === 'fallback'
+          ? footDepth(y + (footprint?.offsetY ?? 0) + (footprint?.height ?? 0))
+          : footDepth(y),
+      shadowDepth: footDepth(y) - 0.02,
+      plan,
+    };
+  });
+}
+
 function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): void {
   const propKey = GAME_ASSETS.props.key;
   const propsReady = ensureAtlasFrames(scene, propKey);
@@ -459,7 +507,11 @@ function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): voi
   const vehiclesReady = ensureAtlasFrames(scene, vehicleKey);
   const vehiclesAtlas = readAtlas(scene, vehicleKey);
   const vehicleTexture = vehiclesReady ? scene.textures.get(vehicleKey) : null;
-  const lookup = {
+  const effectsKey = GAME_ASSETS.effects.key;
+  const effectsReady = ensureAtlasFrames(scene, effectsKey);
+  const effectsAtlas = readAtlas(scene, effectsKey);
+  const shadowFrame = effectsReady ? frameIndexFor(effectsAtlas, 'soft-shadow') : null;
+  const lookup: DecorationSpriteLookup = {
     propsAvailable: propsReady,
     propFrame: (id: string) => {
       const frame = frameIndexFor(propsAtlas, id);
@@ -470,28 +522,32 @@ function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): voi
     vehicleRow: (id: string) => atlasRowFor(vehiclesAtlas, id),
     vehicleHasFrame: (frame: string) => vehicleTexture !== null && vehicleTexture.has(frame),
   };
-  for (const decoration of config.decorations) {
-    const x = decoration.x * config.pixelsPerUnit;
-    const y = decoration.y * config.pixelsPerUnit;
-    const plan = decorationSpritePlan(decoration, lookup);
+  for (const placement of planDecorationPlacements(config, lookup)) {
+    const { decoration, x, y, depth, plan } = placement;
     if (plan.kind === 'prop') {
       scene.add
         .image(x, y, propKey, plan.frame)
-        .setOrigin(0.5, 46 / 48)
+        .setOrigin(0.5, plan.placement.pivotY)
         .setScale(TILE_SCALE)
-        .setDepth(footDepth(y));
+        .setDepth(depth);
       continue;
     }
     if (plan.kind === 'vehicle') {
+      if (shadowFrame !== null && effectsReady) {
+        scene.add
+          .image(x + 1, y + 1, effectsKey, String(shadowFrame))
+          .setOrigin(0.5, 0.5)
+          .setDisplaySize(34, 12)
+          .setDepth(placement.shadowDepth);
+      }
       scene.add
         .image(x, y, vehicleKey, plan.frame)
         .setOrigin(0.5, 28 / 32)
         .setScale(TILE_SCALE)
-        .setDepth(footDepth(y));
+        .setDepth(depth);
       continue;
     }
-    const footprint = DECORATION_FOOTPRINTS_PX[decoration.kind];
-    const g = scene.add.graphics().setDepth(footDepth(y + footprint.offsetY + footprint.height));
+    const g = scene.add.graphics().setDepth(depth);
     drawDecoration(g, decoration, x, y);
   }
 }
@@ -576,6 +632,17 @@ function drawDecoration(
         .fillRect(x + 3, y + 6, 2, 4)
         .fillRect(x + 10, y + 6, 2, 4);
       g.fillStyle(0xe7d7b8, 1).fillCircle(x + 7, y, 1);
+      break;
+    }
+    default: {
+      // Emergencia geométrica común para props sin textura: un objeto discreto
+      // con sombra y altura según la huella declarada, nunca un hueco vacío.
+      const footprint = DECORATION_FOOTPRINTS_PX[decoration.kind];
+      const width = Math.max(6, Math.min(20, footprint?.width ?? 12));
+      const height = Math.max(6, Math.min(26, footprint?.height ?? 14));
+      g.fillStyle(0x1a1410, 0.28).fillEllipse(x, y, width, 4);
+      g.fillStyle(0x8a6a4a, 1).fillRect(x - width / 2, y - height, width, height);
+      g.fillStyle(0xc9a06a, 0.7).fillRect(x - width / 2, y - height, width, 2);
       break;
     }
   }

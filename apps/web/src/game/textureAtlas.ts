@@ -46,6 +46,21 @@ export interface AtlasMetadata {
 const prepared = new WeakMap<Phaser.Scene, Set<string>>();
 const atlasCache = new WeakMap<Phaser.Scene, Map<string, AtlasMetadata | null>>();
 
+/**
+ * Olvida los frames preparados de una textura liberada: al volver a cargarla
+ * hay que registrarlos de nuevo sobre la textura nueva.
+ */
+export function forgetAtlas(scene: Phaser.Scene, key: string): void {
+  const done = prepared.get(scene);
+  if (done !== undefined) {
+    const prefix = key + ':';
+    for (const marker of [...done]) {
+      if (marker.startsWith(prefix)) done.delete(marker);
+    }
+  }
+  atlasCache.get(scene)?.delete(key);
+}
+
 export function readAtlas(scene: Phaser.Scene, key: string): AtlasMetadata | null {
   let cache = atlasCache.get(scene);
   if (cache === undefined) {
