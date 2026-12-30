@@ -29,6 +29,32 @@ import {
 } from './geography/municipalityDirectory';
 import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 
+/**
+ * La huella del edificio incluye sus bordes norte y oeste en la colisión. El
+ * acceso está en el perímetro, así que caminar hacia él puede rechazarse como
+ * bloqueado. Este punto, dos unidades hacia fuera, queda libre y sigue dentro
+ * del radio de acceso que valida el servidor.
+ */
+function entranceApproach(entrance: {
+  readonly x: number;
+  readonly y: number;
+  readonly side: string;
+}): { x: number; y: number } {
+  const offset = 2;
+  switch (entrance.side) {
+    case 'north':
+      return { x: entrance.x, y: entrance.y - offset };
+    case 'south':
+      return { x: entrance.x, y: entrance.y + offset };
+    case 'west':
+      return { x: entrance.x - offset, y: entrance.y };
+    case 'east':
+      return { x: entrance.x + offset, y: entrance.y };
+    default:
+      return { x: entrance.x, y: entrance.y };
+  }
+}
+
 export interface GameViewProps {
   readonly api: MovementApi;
   readonly active?: boolean;
@@ -749,9 +775,10 @@ export function GameView({
                 onClick={() => {
                   if (selectedBuilding === null) return;
                   setInteriorError(null);
+                  const approach = entranceApproach(selectedBuilding.entrance);
                   sceneRef.current?.setDestination({
-                    x: selectedBuilding.entrance.x * 1_000,
-                    y: selectedBuilding.entrance.y * 1_000,
+                    x: approach.x * 1_000,
+                    y: approach.y * 1_000,
                   });
                 }}
               >

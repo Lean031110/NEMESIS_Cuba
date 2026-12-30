@@ -454,6 +454,7 @@ function validateMovements(moves, label, { allowWall = false, expectedWalls = nu
  * respuesta se valida y la confirmación 200 debe mover al personaje.
  */
 async function probeKey(page, key, network, expectedWalls) {
+  await cancelActiveDestination(page);
   const before = await settleMovement(page);
   assert.ok(before !== null, `sin posición confirmada antes de la tecla ${key}`);
   await sleep(INTENT_INTERVAL_MS);
@@ -3224,7 +3225,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
 
     await step('interior-municipal', async () => {
       await page.getByTestId('interior-entry').waitFor({ state: 'visible', timeout: 20_000 });
-      await page.getByTestId('interior-building').selectOption({ label: 'Cafetería El Progreso' });
+      // La gasolinera abre 24 h: el E2E no debe depender de la hora de La Habana.
+      await page.getByTestId('interior-building').selectOption({ label: 'Gasolinera El Progreso' });
       await page.getByTestId('interior-walk').click();
       await page.waitForFunction(
         () =>
@@ -3243,7 +3245,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
       const interiorLoaded = page.waitForResponse(
         (response) =>
-          /\/public\/geography\/municipalities\/3008\/interiors\/int-bldg-3008-21/.test(
+          /\/public\/geography\/municipalities\/3008\/interiors\/int-bldg-3008-18/.test(
             response.url(),
           ) && response.status() === 200,
         { timeout: 20_000 },
@@ -3255,7 +3257,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         () =>
           document
             .querySelector('[data-testid="hud-location"]')
-            ?.textContent?.includes('Cafetería El Progreso') ?? false,
+            ?.textContent?.includes('Gasolinera El Progreso') ?? false,
         undefined,
         { timeout: 20_000 },
       );
@@ -3265,7 +3267,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         return await (await fetch(`/worlds/${world}/players/me/position`)).json();
       });
       assert.equal(inside.zone.kind, 'interior');
-      assert.equal(inside.zone.sceneId, 'interior-int-bldg-3008-21');
+      assert.equal(inside.zone.sceneId, 'interior-int-bldg-3008-18');
       assert.ok(inside.x >= 0 && inside.x <= inside.zone.width);
       assert.ok(inside.y >= 0 && inside.y <= inside.zone.height);
       await page.waitForTimeout(500);
@@ -3294,8 +3296,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         return await (await fetch(`/worlds/${world}/players/me/position`)).json();
       });
       assert.equal(outside.zone.sceneId, 'geo-3008');
-      assert.equal(outside.x, 342_000);
-      assert.equal(outside.y, 857_000);
+      assert.equal(outside.x, 233_000);
+      assert.equal(outside.y, 441_000);
     });
 
     await step('logout', async () => {
