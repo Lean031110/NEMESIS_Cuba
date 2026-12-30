@@ -2514,7 +2514,9 @@ async function main() {
 async function mergeCatalog() {
   const manifestPath = out('tools/assets-gallery/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  const legacy = manifest.assets.filter((asset) => !generated.some((item) => item.id === asset.id));
+  const legacy = manifest.assets.filter(
+    (asset) => !generated.some((item) => item.id === asset.id),
+  );
   manifest.schema = 'nemesis.assets-gallery/2';
   manifest.title = 'NEMESIS CUBA - Catálogo de producción';
   manifest.updatedAt = '2026-12-30';
@@ -2565,7 +2567,7 @@ async function mergeCatalog() {
     reviewedAt: null,
     licenseEvidence: null,
     integrationStatus: asset.integrationStatus,
-    note: `${asset.description} Arte original por código determinista. Requiere autorización específica y gate de distribución.`,
+    note: `${asset.description} Arte procedural; gate de distribución pendiente.`,
   }));
   const preservedWithLicense = preserved.map((asset) => {
     const fromManifest = manifest.assets.find((entry) => entry.id === asset.assetId);
@@ -2589,9 +2591,12 @@ async function mergeCatalog() {
   for (const warning of rightsWarnings) console.warn('ASSET RIGHTS ' + warning);
   await saveJson(manifestPath, manifest);
   registry.notice =
-    'Los assets originales del proyecto se rigen por ' +
-    LICENSE.id +
-    '. La licencia autoriza la distribución integrada exclusivamente dentro del videojuego oficial (embeddedDistribution=true) y prohíbe la redistribución independiente de los archivos (standaloneRedistribution=false). Las autorizaciones del titular se verifican por ruta, formato, SHA-256, proveedor y procedencia; no abren automáticamente el gate de distribución. Los assets de terceros conservan sus licencias originales.';
+    `Los assets originales del proyecto se rigen por ${LICENSE.id}. ` +
+    'La distribución comercial solo se permite integrada en el juego oficial; la ' +
+    'redistribución independiente y la reutilización en otros proyectos están prohibidas. ' +
+    'Los grants del titular se verifican por ruta, formato, SHA-256, proveedor y procedencia; ' +
+    'no abren automáticamente el gate de distribución. Los assets de terceros conservan ' +
+    'sus licencias originales.';
   await saveJson(registryPath, registry);
 }
 
