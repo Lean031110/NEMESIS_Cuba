@@ -188,6 +188,9 @@ export function GameView({
           return;
         }
         setStatus(`movimiento rechazado: ${reason}`);
+      },
+      onDestinationRejected: (reason) => {
+        if (reason === 'unauthenticated') return;
         sceneRef.current?.notifyDestinationRejected(reason);
       },
       onTransportError: () => setStatus('sin conexión · última posición confirmada'),
