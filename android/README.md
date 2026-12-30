@@ -7,8 +7,11 @@ conserva la sesión, las cookies y el WebSocket del servidor.
 ## Qué aporta frente al navegador
 
 - Sin barra de direcciones, pestañas ni interfaz de navegador.
-- Arranque con pantalla de carga propia y `WebView` que ocupa la ventana bajo
-  las barras del sistema (no es modo inmersivo: las barras siguen visibles).
+- Arranque con pantalla de carga propia y `WebView` que ocupa el área visible:
+  con `targetSdk 35` Android 15 fuerza *edge-to-edge*, así que el contenedor
+  aplica los insets de barras del sistema, recorte de pantalla y teclado en vez
+  de dibujar el portal debajo de ellos. No es modo inmersivo: las barras siguen
+  visibles.
 - Aceleración por hardware, caché HTTP persistente, prioridad de renderizado y
   `offscreenPreRaster` activos.
 - Cookies de sesión y almacenamiento local del origen del portal, sin
@@ -38,6 +41,31 @@ abrir el acceso directo **Configurar servidor** manteniendo pulsado el icono.
 adb shell am start -n cu.nemesis.cuba/cu.nemesis.cuba.MainActivity \
   --es serverUrl http://10.0.2.2:4173/
 ```
+
+### APK de prueba sin servidor embebido
+
+El workflow de PR compila con `SERVER_URL` vacío: `ORG_GRADLE_PROJECT_serverUrl`
+solo se rellena con el input de `workflow_dispatch`. La APK no depende de que
+staging esté vivo, arranca en la pantalla de configuración y no lleva ninguna URL
+temporal grabada.
+
+Cuando exista un release fresco del Worker (`.github/workflows/deploy-cloudflare.yml`
+publica `url` en el resumen del run), la dirección canónica de staging es
+`https://nemesis-cuba-edge.lean031110-lba.workers.dev/` (`SITE_ORIGIN` en
+`wrangler.toml`). Para probarla en el teléfono:
+
+1. Instala `NemesisCuba-debug.apk` con `adb install -r`.
+2. Abre la app y escribe la URL HTTPS del Worker en el primer inicio.
+3. Si ya había otra URL guardada, usa el acceso directo **Configurar servidor**
+   (mantener pulsado el icono) o:
+
+```bash
+adb shell am start -n cu.nemesis.cuba/cu.nemesis.cuba.MainActivity \
+  --es serverUrl https://nemesis-cuba-edge.lean031110-lba.workers.dev/
+```
+
+Sin `https://` no se puede iniciar sesión: el servidor emite cookies `__Host-`
+con `Secure` y el `WebView` las descarta sobre `http://`.
 
 ## Compilar
 
@@ -88,7 +116,10 @@ cd android
   debug, la APK release sin firma y los informes.
 
 La matriz probada es un emulador Pixel 6 API 34 en CI. No hay dispositivo
-físico verificado; no se debe afirmar lo contrario.
+físico verificado; no se debe afirmar lo contrario. El emulador API 34 no fuerza
+*edge-to-edge*, así que el relleno de insets de Android 15 se cubre con
+compilación, lint y revisión de código, no con una prueba instrumentada: hay que
+confirmarlo en un dispositivo con Android 15 o superior.
 
 ## Seguridad y límites
 

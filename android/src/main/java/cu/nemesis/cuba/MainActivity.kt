@@ -16,6 +16,7 @@ import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
@@ -215,6 +216,7 @@ class MainActivity : Activity() {
     private fun buildContentView() {
         val root = FrameLayout(this)
         root.setBackgroundColor(getColor(R.color.nemesis_canvas))
+        applySystemBarInsets(root)
 
         webView = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
@@ -299,6 +301,34 @@ class MainActivity : Activity() {
         root.addView(errorPanel)
 
         setContentView(root)
+    }
+
+    /**
+     * Con `targetSdk 35` la actividad es edge-to-edge en Android 15: el
+     * `WebView` se dibujaría bajo las barras del sistema y el teclado dejaría de
+     * redimensionar la ventana. El relleno del contenedor mantiene el contenido
+     * en el área visible e incluye el teclado y el recorte de pantalla.
+     */
+    @Suppress("DEPRECATION")
+    private fun applySystemBarInsets(root: View) {
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val visible = insets.getInsets(
+                    WindowInsets.Type.systemBars() or
+                        WindowInsets.Type.displayCutout() or
+                        WindowInsets.Type.ime(),
+                )
+                view.setPadding(visible.left, visible.top, visible.right, visible.bottom)
+            } else {
+                view.setPadding(
+                    insets.systemWindowInsetLeft,
+                    insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight,
+                    insets.systemWindowInsetBottom,
+                )
+            }
+            insets
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
