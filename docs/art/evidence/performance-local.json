@@ -1,0 +1,141 @@
+{
+  "note": "Medición local en Chromium de escritorio/VM; no sustituye teléfono Android real.",
+  "runtimeAssets": [
+    {
+      "id": "buildings-community-v002",
+      "path": "assets/generated/buildings/community-prefabs-v002.png",
+      "metadataPath": "assets/generated/buildings/community-prefabs-v002.json",
+      "pngBytes": 16529,
+      "pngGzipBytes": 13174,
+      "jsonBytes": 7218,
+      "jsonGzipBytes": 1006
+    },
+    {
+      "id": "characters-citizens-v002",
+      "path": "assets/generated/characters/citizens-atlas-v002.png",
+      "metadataPath": "assets/generated/characters/citizens-atlas-v002.json",
+      "pngBytes": 42316,
+      "pngGzipBytes": 17587,
+      "jsonBytes": 4665,
+      "jsonGzipBytes": 1182
+    },
+    {
+      "id": "effects-ambient-v001",
+      "path": "assets/generated/effects/ambient-fx-v001.png",
+      "metadataPath": "assets/generated/effects/ambient-fx-v001.json",
+      "pngBytes": 1563,
+      "pngGzipBytes": 1537,
+      "jsonBytes": 1606,
+      "jsonGzipBytes": 563
+    },
+    {
+      "id": "interiors-furniture-v001",
+      "path": "assets/generated/interiors/furniture-atlas-v001.png",
+      "metadataPath": "assets/generated/interiors/furniture-atlas-v001.json",
+      "pngBytes": 2484,
+      "pngGzipBytes": 2393,
+      "jsonBytes": 6858,
+      "jsonGzipBytes": 1064
+    },
+    {
+      "id": "props-urban-v002",
+      "path": "assets/generated/props/urban-props-v002.png",
+      "metadataPath": "assets/generated/props/urban-props-v002.json",
+      "pngBytes": 7172,
+      "pngGzipBytes": 6410,
+      "jsonBytes": 8377,
+      "jsonGzipBytes": 1339
+    },
+    {
+      "id": "terrain-caribbean-v002",
+      "path": "assets/generated/tilesets/caribbean-terrain-v002.png",
+      "metadataPath": "assets/generated/tilesets/caribbean-terrain-v002.json",
+      "pngBytes": 91452,
+      "pngGzipBytes": 56014,
+      "jsonBytes": 9417,
+      "jsonGzipBytes": 1175
+    },
+    {
+      "id": "ui-icons-v001",
+      "path": "assets/generated/ui/icons-v001.png",
+      "metadataPath": "assets/generated/ui/icons-v001.json",
+      "pngBytes": 3129,
+      "pngGzipBytes": 2843,
+      "jsonBytes": 2487,
+      "jsonGzipBytes": 672
+    },
+    {
+      "id": "vehicles-cuban-v001",
+      "path": "assets/generated/vehicles/vehicles-v001.png",
+      "metadataPath": "assets/generated/vehicles/vehicles-v001.json",
+      "pngBytes": 9122,
+      "pngGzipBytes": 7320,
+      "jsonBytes": 5399,
+      "jsonGzipBytes": 854
+    }
+  ],
+  "runtimeTotals": {
+    "pngBytes": 173767,
+    "pngGzipBytes": 107278,
+    "jsonBytes": 46027,
+    "jsonGzipBytes": 7855
+  },
+  "dist": {
+    "total": {
+      "files": 47,
+      "bytes": 2603917,
+      "gzipBytes": 752629
+    },
+    "js": {
+      "files": 28,
+      "bytes": 2263692,
+      "gzipBytes": 623026
+    },
+    "css": {
+      "files": 5,
+      "bytes": 129186,
+      "gzipBytes": 21195
+    },
+    "png": {
+      "files": 5,
+      "bytes": 166591,
+      "gzipBytes": 100505
+    },
+    "json": {
+      "files": 6,
+      "bytes": 41934,
+      "gzipBytes": 6620
+    }
+  },
+  "browser": {
+    "normal": {
+      "loaded": 8,
+      "failed": [],
+      "loadMs": 93.9,
+      "decodeMs": 0.1,
+      "cellsMs": 10,
+      "memoryBytes": 10000000,
+      "totalBytes": 219794
+    },
+    "slow3g": {
+      "loaded": 8,
+      "failed": [],
+      "loadMs": 7824.7,
+      "decodeMs": 0.1,
+      "cellsMs": 8.8,
+      "memoryBytes": 10000000,
+      "totalBytes": 219794
+    },
+    "missingPropsPng": {
+      "loaded": 7,
+      "failed": [
+        "assets/generated/props/urban-props-v002.png -> TypeError: Failed to fetch"
+      ],
+      "loadMs": 85.2,
+      "decodeMs": 0.1,
+      "cellsMs": 9.2,
+      "memoryBytes": 10000000,
+      "totalBytes": 219794
+    }
+  }
+}
