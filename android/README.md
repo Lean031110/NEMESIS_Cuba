@@ -45,36 +45,37 @@ Requisitos: JDK 17, Android SDK 35 y `ANDROID_HOME` configurado.
 
 ```bash
 cd android
-./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
 ```
 
-APK resultante: `app/build/outputs/apk/debug/app-debug.apk`.
+APK resultante: `build/outputs/apk/debug/NemesisCuba-debug.apk`.
 
 Para fijar el servidor inicial en la compilación:
 
 ```bash
-./gradlew :app:assembleRelease -PserverUrl=https://juego.ejemplo.com
+./gradlew assembleRelease -PserverUrl=https://juego.ejemplo.com
 ```
 
 El valor queda como `BuildConfig.SERVER_URL`; el usuario puede cambiarlo desde
 la APK. La compilación release no está firmada con una clave de producción.
 
 Las versiones de dependencias están bloqueadas con *dependency locking* de
-Gradle (`app/gradle.lockfile`), así que una resolución con artefactos distintos
-falla en vez de cambiar en silencio. Para actualizar dependencias hay que
-regenerar el bloqueo a propósito:
+Gradle: `gradle.lockfile` fija las dependencias del módulo y
+`buildscript-gradle.lockfile` el classpath de los plugins. Una resolución con
+artefactos distintos falla en vez de cambiar en silencio. Para actualizar
+dependencias hay que regenerar el bloqueo a propósito:
 
 ```bash
 cd android
-./gradlew --write-locks :app:assembleDebug :app:assembleRelease \
-  :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest
+./gradlew --write-locks assembleDebug assembleRelease \
+  testDebugUnitTest lintDebug assembleDebugAndroidTest
 ```
 
 ## Pruebas
 
-- `:app:testDebugUnitTest`: normalización y rechazo de URL y comprobación de
+- `testDebugUnitTest`: normalización y rechazo de URL y comprobación de
   mismo origen, sin Android.
-- `:app:connectedDebugAndroidTest`: pruebas reales en emulador. Levanta el
+- `connectedDebugAndroidTest`: pruebas reales en emulador. Levanta el
   portal compilado en `http://127.0.0.1:4173`, lo sirve al emulador como
   `http://10.0.2.2:4173/` y comprueba que el `WebView` carga y termina con el
   título de NÉMESIS CUBA. Además cubre, con un servidor HTTP local propio:

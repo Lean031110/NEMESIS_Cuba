@@ -75,19 +75,19 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug
+          ./gradlew --no-daemon assembleDebug assembleRelease testDebugUnitTest lintDebug
       - name: Publicar APK debug instalable
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: nemesis-cuba-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/build/outputs/apk/debug/NemesisCuba-debug.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publicar APK release sin firma
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: nemesis-cuba-release-unsigned
-          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          path: android/build/outputs/apk/release/NemesisCuba-release-unsigned.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publicar informes
@@ -96,9 +96,9 @@ jobs:
         with:
           name: android-reports
           path: |
-            android/app/build/reports/tests/testDebugUnitTest
-            android/app/build/reports/lint-results-debug.html
-            android/app/build/reports/lint-results-debug.txt
+            android/build/reports/tests/testDebugUnitTest
+            android/build/reports/lint-results-debug.html
+            android/build/reports/lint-results-debug.txt
           if-no-files-found: ignore
           retention-days: 7
 
@@ -147,14 +147,14 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            cd android && chmod +x gradlew && ./gradlew --no-daemon :app:connectedDebugAndroidTest
+            cd android && chmod +x gradlew && ./gradlew --no-daemon connectedDebugAndroidTest
       - name: Publicar resultados del emulador
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: android-emulator-reports
           path: |
-            android/app/build/reports/androidTests
-            android/app/build/outputs/androidTest-results
+            android/build/reports/androidTests
+            android/build/outputs/androidTest-results
           if-no-files-found: ignore
           retention-days: 7
