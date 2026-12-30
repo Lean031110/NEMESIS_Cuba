@@ -4,9 +4,16 @@ import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// PATH fijo: el binario se resuelve en directorios de sistema, no en rutas
+// escribibles heredadas del entorno del proceso.
+const GIT_PATH = '/usr/local/bin:/usr/bin:/bin';
+
 function gitHead(): string {
   try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
+      encoding: 'utf8',
+      env: { PATH: GIT_PATH },
+    }).trim();
   } catch {
     return 'unknown';
   }

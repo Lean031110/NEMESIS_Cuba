@@ -27,14 +27,17 @@ const PROBE_PARAM = 'nemesis_release_probe';
 
 export class UsageError extends Error {}
 
+// Orden por unidad de código: estable entre locales y plataformas.
+const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
 export function assetRefsFromHtml(html) {
-  return [...new Set(html.match(HTML_ASSET_REF) ?? [])].sort();
+  return [...new Set(html.match(HTML_ASSET_REF) ?? [])].sort(byName);
 }
 
 export function chunkRefsFromBundle(source) {
   return [
     ...new Set([...source.matchAll(BUNDLE_CHUNK_REF)].map((match) => `/assets/${match[1]}`)),
-  ].sort();
+  ].sort(byName);
 }
 
 /** Devuelve el motivo si el `Cache-Control` permite reutilizar HTML sin revalidar. */
@@ -121,7 +124,7 @@ export async function readLocalBuild(distDir) {
     }
   }
 
-  return { entries, chunks: [...chunks].sort(), files, release };
+  return { entries, chunks: [...chunks].sort(byName), files, release };
 }
 
 function probeUrl(base, pathname, nonce) {
