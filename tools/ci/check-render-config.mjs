@@ -206,7 +206,7 @@ export async function checkRenderBlueprintFile(path) {
 }
 
 async function main() {
-  const target = process.argv[2] ?? fileURLToPath(new URL('../../render.yaml', import.meta.url));
+  const target = fileURLToPath(new URL('../../render.yaml', import.meta.url));
   const { problems } = await checkRenderBlueprintFile(target);
   if (problems.length > 0) {
     console.error(`render-config: ${problems.length} problema(s) en ${target}`);
