@@ -6,6 +6,7 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import {
   UsageError,
+  assetRefsFromCss,
   assetRefsFromHtml,
   chunkRefsFromBundle,
   htmlCacheRisk,
@@ -47,6 +48,8 @@ async function writeBuild(
     chunks = ['HomePage-CCCC3333.js'],
     entrySource,
     html,
+    cssSource = 'body{color:#000}',
+    extraAssets = {},
     cacheControl = 'public, max-age=0, must-revalidate',
     releaseFile = true,
   } = {},
@@ -55,7 +58,9 @@ async function writeBuild(
   const source =
     entrySource ?? `console.log("entry");${chunks.map((c) => `import("./${c}");`).join('')}`;
   await writeFile(path.join(dir, 'assets', entry), source);
-  await writeFile(path.join(dir, 'assets', css), 'body{color:#000}');
+  await writeFile(path.join(dir, 'assets', css), cssSource);
+  for (const [name, content] of Object.entries(extraAssets))
+    await writeFile(path.join(dir, 'assets', name), content);
   for (const chunk of chunks)
     await writeFile(path.join(dir, 'assets', chunk), `export const x = "${chunk}";`);
   await writeFile(
@@ -82,6 +87,7 @@ async function startServer({
   staleRoot = null,
   staleProbes = 0,
   cacheControl = 'public, max-age=0, must-revalidate',
+  cdnCacheControl = '',
 }) {
   const probes = new Map();
   const state = { attemptsServed: 0, staleServed: 0, probeRequests: 0 };
@@ -113,13 +119,16 @@ async function startServer({
     const file = path.join(root, pathname);
     try {
       const body = await readFile(file);
-      response.writeHead(200, {
+      const headers = {
         'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream',
         'cache-control': pathname.endsWith('.html')
           ? cacheControl
           : 'public, max-age=0, must-revalidate',
         'cf-cache-status': cfCacheStatus,
-      });
+      };
+      if (pathname.endsWith('.html') && cdnCacheControl !== '')
+        headers['cdn-cache-control'] = cdnCacheControl;
+      response.writeHead(200, headers);
       response.end(body);
     } catch {
       response.writeHead(404, { 'content-type': 'text/plain', 'cf-cache-status': cfCacheStatus });
@@ -350,6 +359,93 @@ describe('verificación del release publicado', () => {
     }
   });
 
+  it('FALLA cuando falta /release.json y se exige un commit', async () => {
+    const local = await tempDir();
+    const deployed = await tempDir();
+    await writeBuild(local);
+    await writeBuild(deployed, { releaseFile: false });
+
+    const { report } = await verify(local, deployed, { expectCommit: COMMIT });
+    assert.equal(report.result, 'FAIL');
+    const detail = report.issues.join(' ');
+    assert.match(detail, /no sirve \/release\.json/);
+    assert.match(detail, new RegExp(COMMIT));
+  });
+
+  it('FALLA cuando el marcador servido no declara commit y se exige uno', async () => {
+    const local = await tempDir();
+    const deployed = await tempDir();
+    await writeBuild(local);
+    await writeBuild(deployed);
+    await writeFile(path.join(deployed, 'release.json'), JSON.stringify({ schema: 1 }));
+
+    const { report } = await verify(local, deployed, { expectCommit: COMMIT });
+    assert.equal(report.result, 'FAIL');
+    assert.match(report.issues.join(' '), /no declara commit/);
+  });
+
+  it('mantiene el aviso legacy sin commit esperado (diagnóstico local)', async () => {
+    const local = await tempDir();
+    const deployed = await tempDir();
+    await writeBuild(local);
+    await writeBuild(deployed, { releaseFile: false });
+
+    const { report } = await verify(local, deployed);
+    assert.equal(report.result, 'PASS');
+    assert.match(report.warnings.join(' '), /no sirve \/release\.json/);
+  });
+
+  it('FALLA si una fuente referenciada por el CSS no coincide', async () => {
+    const local = await tempDir();
+    const deployed = await tempDir();
+    const css = 'body{color:#000}@font-face{font-family:x;src:url(./font-FFFF6666.woff2)}';
+    await writeBuild(local, { cssSource: css, extraAssets: { 'font-FFFF6666.woff2': 'AAA' } });
+    await writeBuild(deployed, { cssSource: css, extraAssets: { 'font-FFFF6666.woff2': 'BBB' } });
+
+    const { report } = await verify(local, deployed);
+    assert.equal(report.result, 'FAIL');
+    assert.match(report.assetIssues.join(' '), /font-FFFF6666\.woff2 no coincide/);
+  });
+
+  it('FALLA si una imagen referenciada por el bundle no existe en el entorno', async () => {
+    const local = await tempDir();
+    const deployed = await tempDir();
+    const entrySource = 'console.log("/assets/sprite-HHHH8888.png");';
+    await writeBuild(local, { entrySource, extraAssets: { 'sprite-HHHH8888.png': 'PNG' } });
+    await writeBuild(deployed, { entrySource });
+
+    const { report } = await verify(local, deployed);
+    assert.equal(report.result, 'FAIL');
+    assert.match(report.assetIssues.join(' '), /sprite-HHHH8888\.png respondió 404/);
+  });
+
+  it('ignora fuentes externas y data: del CSS sin contarlas como assets', async () => {
+    const local = await tempDir();
+    const deployed = await tempDir();
+    const css =
+      '@font-face{src:url(https://fonts.example/x.woff2)}a{background:url(data:image/png;base64,AAAA)}';
+    await writeBuild(local, { cssSource: css });
+    await writeBuild(deployed, { cssSource: css });
+
+    const { report } = await verify(local, deployed);
+    assert.equal(report.result, 'PASS');
+    assert.equal(report.assets, 0);
+  });
+
+  it('FALLA si solo CDN-Cache-Control permite reutilizar el HTML', async () => {
+    const local = await tempDir();
+    const deployed = await tempDir();
+    await writeBuild(local);
+    await writeBuild(deployed);
+
+    const { report } = await verify(local, deployed, {
+      attempts: 1,
+      server: { cdnCacheControl: 'public, s-maxage=600' },
+    });
+    assert.equal(report.result, 'FAIL');
+    assert.match(report.issues.join(' '), /CDN-Cache-Control: public, s-maxage=600/);
+  });
+
   it('exige URL de entorno', async () => {
     const local = await tempDir();
     await writeBuild(local);
@@ -377,5 +473,26 @@ describe('funciones auxiliares', () => {
     assert.equal(htmlCacheRisk('no-store'), null);
     assert.match(htmlCacheRisk('public, max-age=600'), /max-age=600/);
     assert.match(htmlCacheRisk(''), /sin Cache-Control/);
+  });
+
+  it('considera s-maxage, private y CDN-Cache-Control', () => {
+    assert.match(htmlCacheRisk('public, s-maxage=600'), /s-maxage=600/);
+    assert.equal(htmlCacheRisk('private, max-age=600'), null);
+    assert.match(
+      htmlCacheRisk('public, max-age=0, must-revalidate', 'public, s-maxage=60'),
+      /CDN-Cache-Control: public, s-maxage=60/,
+    );
+    assert.equal(htmlCacheRisk('no-store', 'no-store'), null);
+  });
+
+  it('resuelve las url() del CSS y descarta las externas', () => {
+    const css = [
+      'a{background:url(./sprite-1.png)}',
+      'b{src:url("/assets/font-2.woff2")}',
+      'c{src:url(https://cdn.example/x.woff2)}',
+      'd{src:url(data:font/woff2;base64,AAA)}',
+      'e{src:url(#fragmento)}',
+    ].join('');
+    assert.deepEqual(assetRefsFromCss(css), ['/assets/font-2.woff2', '/assets/sprite-1.png']);
   });
 });

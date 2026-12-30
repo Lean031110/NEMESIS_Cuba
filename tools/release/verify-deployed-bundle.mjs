@@ -21,8 +21,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..');
 
+const ASSET_EXT = 'js|css|png|svg|webp|avif|jpe?g|gif|ico|woff2?|ttf|otf';
 const HTML_ASSET_REF = /\/assets\/[A-Za-z0-9._-]+\.(?:js|css)/g;
 const BUNDLE_CHUNK_REF = /\.\/([A-Za-z0-9._-]+\.(?:js|css))/g;
+const BUNDLE_ANY_REF = new RegExp(`\\./([A-Za-z0-9._-]+\\.(?:${ASSET_EXT}))`, 'g');
+const BUNDLE_ABS_REF = new RegExp(
+  `["'\`(](/assets/[A-Za-z0-9._-]+\\.(?:${ASSET_EXT}))["'\`)]`,
+  'g',
+);
+const CSS_URL_REF = /url\(\s*(["']?)([^"')]+)\1\s*\)/g;
+const ASSET_REF = new RegExp(`^/assets/[A-Za-z0-9._-]+\\.(?:${ASSET_EXT})$`);
 const PROBE_PARAM = 'nemesis_release_probe';
 
 export class UsageError extends Error {}
@@ -40,21 +48,60 @@ export function chunkRefsFromBundle(source) {
   ].sort(byName);
 }
 
-/** Devuelve el motivo si el `Cache-Control` permite reutilizar HTML sin revalidar. */
-export function htmlCacheRisk(header) {
-  if (typeof header !== 'string' || header.trim() === '') {
-    return 'sin Cache-Control explícito';
+const assetFileRefsOf = (source) =>
+  [...source.matchAll(BUNDLE_ANY_REF), ...source.matchAll(BUNDLE_ABS_REF)].map((match) =>
+    match[1].startsWith('/') ? match[1] : `/assets/${match[1]}`,
+  );
+
+/**
+ * Referencias a archivos que un bundle importa o menciona: chunks, fuentes,
+ * imágenes y sprites. Las cadenas que no existen en el build se descartan más
+ * adelante, así que una ruta decorativa no produce falsos fallos.
+ */
+export function assetRefsFromSource(source) {
+  return [...new Set(assetFileRefsOf(source))].sort(byName);
+}
+
+/** Resuelve las `url()` de un CSS a rutas propias de `/assets/`, sin salir del sitio. */
+export function assetRefsFromCss(source) {
+  const refs = new Set();
+  for (const match of source.matchAll(CSS_URL_REF)) {
+    const cleaned = (match[2] ?? '').trim().split('#')[0].split('?')[0].trim();
+    if (cleaned === '' || cleaned.startsWith('//')) continue;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(cleaned)) continue;
+    const absolute = cleaned.startsWith('/') ? cleaned : path.posix.resolve('/assets', cleaned);
+    if (ASSET_REF.test(absolute)) refs.add(absolute);
   }
-  const directives = header
-    .toLowerCase()
-    .split(',')
-    .map((item) => item.trim());
-  if (directives.some((item) => item === 'no-store' || item === 'no-cache')) return null;
-  const maxAge = directives.find((item) => item.startsWith('max-age='));
-  if (maxAge === undefined) return null;
-  const seconds = Number.parseInt(maxAge.slice('max-age='.length), 10);
-  if (!Number.isFinite(seconds)) return null;
-  return seconds > 0 ? `Cache-Control: ${header}` : null;
+  return [...refs].sort(byName);
+}
+
+/** Devuelve el motivo si el `Cache-Control` permite reutilizar HTML sin revalidar. */
+export function htmlCacheRisk(header, cdnHeader = '') {
+  const risky = [];
+  for (const [name, raw] of [
+    ['Cache-Control', header],
+    ['CDN-Cache-Control', cdnHeader],
+  ]) {
+    if (typeof raw !== 'string' || raw.trim() === '') continue;
+    const directives = raw
+      .toLowerCase()
+      .split(',')
+      .map((item) => item.trim());
+    // `private` y `no-store`/`no-cache` impiden reutilizar sin revalidar.
+    if (directives.some((item) => ['no-store', 'no-cache', 'private'].includes(item))) continue;
+    for (const directive of directives) {
+      const match = /^(?:s-maxage|max-age)=(\d+)$/.exec(directive);
+      if (match === null) continue;
+      const seconds = Number.parseInt(match[1], 10);
+      if (seconds > 0) risky.push(`${name}: ${raw}`);
+      break;
+    }
+  }
+  if (risky.length > 0) return risky.join(' · ');
+  if (typeof header !== 'string' || header.trim() === '') {
+    return cdnHeader.trim() === '' ? 'sin Cache-Control explícito' : null;
+  }
+  return null;
 }
 
 function sha256(buffer) {
@@ -102,15 +149,26 @@ export async function readLocalBuild(distDir) {
   }
 
   const chunks = new Set();
-  for (const ref of entries) {
-    if (!ref.endsWith('.js')) continue;
+  const assets = new Set();
+  const seen = new Set(entries);
+  const queue = [...entries];
+  while (queue.length > 0) {
+    const ref = queue.shift();
     const source = await readFile(path.join(distDir, ref), 'utf8');
-    for (const chunk of chunkRefsFromBundle(source)) {
-      const buffer = await readOptionalFile(path.join(distDir, chunk));
-      // Una cadena `./x.js` que no existe en el build no es un import real.
+    const found = ref.endsWith('.css')
+      ? [...assetRefsFromSource(source), ...assetRefsFromCss(source)]
+      : assetRefsFromSource(source);
+    for (const next of found) {
+      if (seen.has(next)) continue;
+      const buffer = await readOptionalFile(path.join(distDir, next));
+      // Una cadena `./x.js` o `/assets/x.png` que el build no contiene no es
+      // una referencia real: puede ser texto decorativo.
       if (buffer === null) continue;
-      chunks.add(chunk);
-      files.set(chunk, { sha256: sha256(buffer), bytes: buffer.length });
+      seen.add(next);
+      if (/\.(?:js|css)$/.test(next)) chunks.add(next);
+      else assets.add(next);
+      files.set(next, { sha256: sha256(buffer), bytes: buffer.length });
+      queue.push(next);
     }
   }
 
@@ -124,7 +182,13 @@ export async function readLocalBuild(distDir) {
     }
   }
 
-  return { entries, chunks: [...chunks].sort(byName), files, release };
+  return {
+    entries,
+    chunks: [...chunks].sort(byName),
+    assets: [...assets].sort(byName),
+    files,
+    release,
+  };
 }
 
 function probeUrl(base, pathname, nonce) {
@@ -176,7 +240,10 @@ async function inspectOnce({ baseUrl, build, expectCommit, fetchImpl, timeoutMs 
     };
   }
 
-  const risk = htmlCacheRisk(htmlResponse.headers.get('cache-control'));
+  const risk = htmlCacheRisk(
+    htmlResponse.headers.get('cache-control'),
+    htmlResponse.headers.get('cdn-cache-control'),
+  );
   if (risk !== null) {
     issues.push(
       `El HTML se puede reutilizar sin revalidar (${risk}); un despliegue nuevo quedaría oculto.`,
@@ -196,6 +263,9 @@ async function inspectOnce({ baseUrl, build, expectCommit, fetchImpl, timeoutMs 
     probeUrl(baseUrl, '/release.json', nonce),
     timeoutMs,
   );
+  // Con un commit esperado el marcador es obligatorio: sin él no se puede
+  // acreditar qué artefacto está servido y un release nuevo pasaría inadvertido.
+  const requiresMarker = expectCommit !== null;
   const releaseType = releaseResponse.headers.get('content-type') ?? '';
   if (releaseResponse.ok && releaseType.includes('json')) {
     let servedRelease = null;
@@ -207,17 +277,23 @@ async function inspectOnce({ baseUrl, build, expectCommit, fetchImpl, timeoutMs 
     if (servedRelease !== null) {
       const servedCommit = servedRelease.commit ?? null;
       if (servedCommit === null) {
-        warnings.push('El marcador de release servido no declara commit.');
-      } else if (expectCommit !== null && servedCommit !== expectCommit) {
+        const detail = 'El marcador de release servido no declara commit.';
+        if (requiresMarker) issues.push(`${detail} No se puede acreditar ${expectCommit}.`);
+        else warnings.push(detail);
+      } else if (requiresMarker && servedCommit !== expectCommit) {
         issues.push(
           `El entorno sirve el commit ${servedCommit} y se esperaba ${expectCommit}: despliegue obsoleto.`,
         );
       }
     }
   } else {
-    warnings.push(
-      'El entorno no sirve /release.json: el despliegue es anterior al marcador de release.',
-    );
+    const detail =
+      'El entorno no sirve /release.json: el despliegue es anterior al marcador de release.';
+    if (requiresMarker) {
+      issues.push(`${detail} No se puede acreditar el commit ${expectCommit}.`);
+    } else {
+      warnings.push(detail);
+    }
   }
 
   // Con entradas distintas el desfase ya está acreditado; comprobar chunk a
@@ -229,6 +305,16 @@ async function inspectOnce({ baseUrl, build, expectCommit, fetchImpl, timeoutMs 
     if (!response.ok) {
       assetIssues.push(`${ref} respondió ${response.status}: el bundle publicado está incompleto.`);
       continue;
+    }
+    // Los assets con hash en el nombre deberían poder cachearse para siempre;
+    // si el borde no lo permite, cada visita revalida el bundle completo.
+    const caching = response.headers.get('cache-control') ?? '';
+    const lifetime = /(?:s-maxage|max-age)=(\d+)/.exec(caching);
+    const seconds = lifetime === null ? 0 : Number.parseInt(lifetime[1], 10);
+    if (caching !== '' && (!/immutable/.test(caching) || seconds < 31_536_000)) {
+      warnings.push(
+        `${ref} se sirve sin 'immutable' y un año de caché (${caching}): el borde lo revalidará con frecuencia.`,
+      );
     }
     const body = Buffer.from(await response.arrayBuffer());
     const served = sha256(body);
@@ -320,6 +406,7 @@ export async function verifyRelease({
         attempts: attempt,
         entries: build.entries,
         chunks: build.chunks.length,
+        assets: build.assets.length,
         commit: build.release?.commit ?? null,
         expectCommit,
         warnings,
@@ -336,6 +423,7 @@ export async function verifyRelease({
     attempts,
     entries: build.entries,
     chunks: build.chunks.length,
+    assets: build.assets.length,
     commit: build.release?.commit ?? null,
     expectCommit,
     issues: last.issues,
