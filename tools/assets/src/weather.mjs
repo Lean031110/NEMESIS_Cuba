@@ -164,7 +164,7 @@ function profile(name, coastalExposure, relief, rainfall, wind, fog, humidity, d
 }
 
 export function listClimateProfileIds() {
-  return Object.keys(CLIMATE_PROFILES).sort();
+  return Object.keys(CLIMATE_PROFILES).sort((a, b) => a.localeCompare(b));
 }
 
 export function getClimateProfile(id) {

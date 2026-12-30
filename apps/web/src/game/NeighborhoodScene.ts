@@ -1246,7 +1246,7 @@ export class NeighborhoodScene extends Phaser.Scene {
       width: view.width,
       height: view.height,
     });
-    const signature = [...keep].sort().join('|');
+    const signature = [...keep].sort((a, b) => a.localeCompare(b)).join('|');
     if (signature === this.#regionSignature) return;
     this.#regionSignature = signature;
     applyRegionVisibility(this.#regionObjects, keep);

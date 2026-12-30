@@ -300,7 +300,7 @@ function collectStats(image) {
     uniqueColors: colors.size,
     colors: sortedColors,
     alphaBounds: alphaBounds(image),
-    edgeTouch: [...edgeTouch].sort(),
+    edgeTouch: [...edgeTouch].sort((a, b) => a.localeCompare(b)),
     averageColor: averageColor(image),
   };
 }
