@@ -1,5 +1,5 @@
 /**
- * Verifica las migraciones 0017 a 0030 sobre una base que ya contiene 0001–0016
+ * Verifica las migraciones 0017 a 0032 sobre una base que ya contiene 0001–0016
  * y datos de chat, además de comprobar la actualización desde 0021 con datos
  * NPC existentes, la llegada de 0025/0026/0030 sobre ese historial y la
  * reejecución/checksum del historial.
