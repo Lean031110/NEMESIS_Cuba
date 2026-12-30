@@ -14,7 +14,7 @@ export const OWNER_RIGHTS_FILE = 'tools/assets-gallery/owner-rights-authorizatio
 export const OWNER_RIGHTS_SCHEMA = 'nemesis.owner-rights-authorizations/1';
 export const OWNER_RIGHTS_STATUS = 'rights-cleared';
 const SHA256 = /^[a-f0-9]{64}$/;
-const ISO_DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function nonEmptyString(value) {
   return typeof value === 'string' && value.trim() !== '';
