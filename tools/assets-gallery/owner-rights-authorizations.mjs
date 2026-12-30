@@ -76,7 +76,8 @@ export function validateOwnerRightsAuthorizationsShape(record) {
   const source = record.authorizationSource;
   const expectedUrl =
     source && typeof source === 'object'
-      ? `https://github.com/${source.repository}/pull/${source.pullRequest}#issuecomment-${source.commentId}`
+      ? `https://github.com/${source.repository}/pull/${source.pullRequest}` +
+        `#issuecomment-${source.commentId}`
       : '';
   if (
     source === null ||
