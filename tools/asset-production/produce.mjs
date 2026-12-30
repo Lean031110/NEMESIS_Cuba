@@ -2923,7 +2923,8 @@ async function mergeCatalog() {
   });
   registry.assets = [...preservedWithLicense, ...newRecords];
   syncOwnerVisualReview({ manifest, registry, root });
-  const rightsWarnings = syncOwnerRightsAuthorization({ manifest, registry, root });
+  const actualHashes = new Map(manifest.assets.map((asset) => [asset.id, asset.sha256]));
+  const rightsWarnings = syncOwnerRightsAuthorization({ manifest, registry, root, actualHashes });
   for (const warning of rightsWarnings) console.warn('ASSET RIGHTS ' + warning);
   registry.notice =
     `Los assets originales del proyecto se rigen por ${LICENSE.id}. ` +

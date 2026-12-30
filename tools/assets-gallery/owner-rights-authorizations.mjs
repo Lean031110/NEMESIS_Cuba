@@ -7,9 +7,8 @@
  * el registro canónico apunta al mismo archivo. La autorización no cambia el
  * estado a approved ni abre el gate de distribución.
  */
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute, relative, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
 export const OWNER_RIGHTS_FILE = 'tools/assets-gallery/owner-rights-authorizations.json';
 export const OWNER_RIGHTS_SCHEMA = 'nemesis.owner-rights-authorizations/1';
@@ -21,18 +20,6 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function nonEmptyString(value) {
   return typeof value === 'string' && value.trim() !== '';
-}
-
-function sha256File(file) {
-  return createHash('sha256').update(readFileSync(file)).digest('hex');
-}
-
-function safePath(root, file) {
-  if (!nonEmptyString(file) || isAbsolute(file)) return null;
-  const fullPath = resolve(root, file);
-  const relativePath = relative(resolve(root), fullPath);
-  if (relativePath === '' || relativePath.startsWith('..')) return null;
-  return fullPath;
 }
 
 /** Lee el registro canónico; devuelve null si no existe. */
@@ -154,8 +141,12 @@ function evidenceFor(record, authorization) {
   };
 }
 
-/** Resuelve si el grant sigue siendo válido para el recurso y el registro. */
-export function resolveOwnerRightsAuthorization(record, asset, registryEntry, root) {
+/**
+ * Resuelve si el grant sigue siendo válido para el recurso y el registro.
+ * El hash real lo aporta el llamador, que es quien lee el PNG; así este módulo
+ * no abre rutas declaradas por el registro de autorizaciones.
+ */
+export function resolveOwnerRightsAuthorization(record, asset, registryEntry, actualSha256) {
   const authorization = (record.assets ?? []).find((item) => item.assetId === asset?.id) ?? null;
   if (authorization === null) return { authorization: null, evidence: null, reason: null };
   if (asset.integrationStatus !== 'integrated') {
@@ -165,12 +156,11 @@ export function resolveOwnerRightsAuthorization(record, asset, registryEntry, ro
       reason: `${authorization.assetId}: el recurso no está integrado; no se aplica el grant`,
     };
   }
-  const fullPath = safePath(root, authorization.file);
-  if (fullPath === null) {
+  if (!SHA256.test(String(actualSha256))) {
     return {
       authorization,
       evidence: null,
-      reason: `${authorization.assetId}: ruta de autorización inválida`,
+      reason: `${authorization.assetId}: hash real no disponible o inválido`,
     };
   }
   const identityMatches =
@@ -186,11 +176,7 @@ export function resolveOwnerRightsAuthorization(record, asset, registryEntry, ro
       reason: `${authorization.assetId}: ruta, formato, hash, proveedor o procedencia cambiaron`,
     };
   }
-  if (!existsSync(fullPath)) {
-    return { authorization, evidence: null, reason: `${authorization.assetId}: archivo ausente` };
-  }
-  const currentHash = sha256File(fullPath);
-  if (currentHash !== authorization.sha256) {
+  if (actualSha256 !== authorization.sha256) {
     return {
       authorization,
       evidence: null,
@@ -199,7 +185,7 @@ export function resolveOwnerRightsAuthorization(record, asset, registryEntry, ro
   }
   if (
     registryEntry !== undefined &&
-    (registryEntry.file !== authorization.file || registryEntry.sha256 !== currentHash)
+    (registryEntry.file !== authorization.file || registryEntry.sha256 !== actualSha256)
   ) {
     return {
       authorization,
@@ -218,6 +204,7 @@ export function syncOwnerRightsAuthorization({
   manifest,
   registry,
   root,
+  actualHashes = new Map(),
   record = readOwnerRightsAuthorizations(root),
 }) {
   const warnings = [];
@@ -232,7 +219,12 @@ export function syncOwnerRightsAuthorization({
       warnings.push(`${authorization.assetId}: no aparece en manifiesto`);
       continue;
     }
-    const resolved = resolveOwnerRightsAuthorization(record, asset, entry, root);
+    const resolved = resolveOwnerRightsAuthorization(
+      record,
+      asset,
+      entry,
+      actualHashes.get(authorization.assetId),
+    );
     if (resolved.reason !== null) warnings.push(resolved.reason);
     const granted =
       resolved.reason === null &&

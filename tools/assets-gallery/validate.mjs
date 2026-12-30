@@ -594,6 +594,7 @@ export function validateRepository(root = defaultRoot) {
   const ids = new Set();
   const paths = new Set();
   const hashes = new Map();
+  const actualHashes = new Map();
 
   for (const asset of manifest.assets ?? []) {
     if (ids.has(asset.id)) errors.push(`ID duplicado en galería: ${asset.id}`);
@@ -647,6 +648,7 @@ export function validateRepository(root = defaultRoot) {
     }
     const bytes = readFileSync(file);
     const digest = hash(bytes);
+    actualHashes.set(asset.id, digest);
     if (digest !== asset.sha256) errors.push(`SHA-256 no coincide: ${asset.path}`);
     if (hashes.has(digest)) errors.push(`Hash duplicado (${hashes.get(digest)} y ${asset.id})`);
     hashes.set(digest, asset.id);
@@ -956,7 +958,12 @@ export function validateRepository(root = defaultRoot) {
           errors.push(`owner-rights: recurso autorizado ausente del registro: ${id}`);
           continue;
         }
-        const resolved = resolveOwnerRightsAuthorization(rightsRecord, asset, entry, root);
+        const resolved = resolveOwnerRightsAuthorization(
+          rightsRecord,
+          asset,
+          entry,
+          actualHashes.get(id),
+        );
         if (resolved.reason !== null) {
           errors.push(`Autorización de derechos invalidada: ${resolved.reason}`);
         }

@@ -1294,6 +1294,13 @@ describe('autorización de derechos del titular', () => {
 
   it('aplica el grant solo a recursos integrados y lo revoca al cambiar archivo o estado', () => {
     const f = fixture();
+    const currentHashes = () =>
+      new Map([
+        [
+          'test-rights',
+          createHash('sha256').update(readFileSync(f.fullPath)).digest('hex'),
+        ],
+      ]);
     try {
       expect(validateOwnerRightsAuthorizationsShape(f.record)).toEqual([]);
       expect(
@@ -1302,6 +1309,7 @@ describe('autorización de derechos del titular', () => {
           registry: f.registry,
           root: f.root,
           record: f.record,
+          actualHashes: currentHashes(),
         }),
       ).toEqual([]);
       expect(f.asset.licenseStatus).toBe('rights-cleared');
@@ -1318,6 +1326,7 @@ describe('autorización de derechos del titular', () => {
         registry: f.registry,
         root: f.root,
         record: f.record,
+        actualHashes: currentHashes(),
       });
       expect(revoked.some((warning) => warning.includes('no está integrado'))).toBe(true);
       expect(f.asset.licenseStatus).toBe('owner-review-required');
@@ -1331,6 +1340,7 @@ describe('autorización de derechos del titular', () => {
         registry: f.registry,
         root: f.root,
         record: f.record,
+        actualHashes: currentHashes(),
       });
       expect(changed.some((warning) => warning.includes('SHA-256 real cambió'))).toBe(true);
       expect(f.asset.licenseStatus).toBe('owner-review-required');
