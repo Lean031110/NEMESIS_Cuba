@@ -10,9 +10,46 @@
 
 <!-- coderabbit-ai-generated-section:v1:e2720925ae0d577345374c9fea6b29d2605ce48dfeee286c3ba95514ad5dbf5b -->
 
-**Corte de integración: 2026-12-22.** La base verificada es `main@30b873128409d2e06f09e01f82d00d047e46337d`. El estado de las ramas se indica por separado. El bloque del 17 de diciembre es histórico.
+**Corte de integración: 2026-12-30.** La base verificada es `main@77ba393179ccbcf040e0734643c3623308902e39` (#166). El estado de las ramas se indica por separado. Los bloques del 17 y del 22 de diciembre son históricos.
 
 <!-- /coderabbit-ai-generated:v1 -->
+
+## 0.0a. Actualización 2026-12-30 — reconciliación aplicada y deploy de Render pendiente
+
+- **Historial SQL en `main`: 0001–0032**, incluidas
+  `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`.
+- **Neon, ensayo real: rehearsal PASS.** Copia restaurable
+  `staging-pre-reconcile-2026-12-30` (`br-polished-leaf-bdvh1d6m`) y ensayo
+  `staging-reconcile-rehearsal-2026-12-30` (`br-mute-pond-bd7uzzwu`), creados
+  desde `staging`.
+- **Neon, rama activa: active staging RECONCILED PASS.** Con el servicio Render
+  suspendido reversiblemente para evitar escritores, se aplicó a `staging`
+  (`br-misty-sky-bdjuwvex`) el mismo lote transaccional de 214 sentencias del
+  ensayo. Resultado: 32 filas canónicas con versión, nombre y checksum idénticos
+  a la rama de ensayo; 2 filas legadas archivadas con `applied_at` y
+  `duration_ms` originales; 167 municipios; 3 cuentas; 3 personajes;
+  1 `character_origin`; 0 reportes; 0 sugerencias; 0 orígenes sin territorio
+  canónico; `character_origin.province_id` retirada. La rama activa **ya no está
+  en 19 migraciones**. Ninguna rama de Neon se borra.
+- **Render: Render deploy pending.** Servicio reanudado y deploy manual
+  `dep-dcqoc8qvcj2c73a97c80` lanzado sobre `77ba3931`; al escribir esto seguía en
+  `build_in_progress`. **No se declara el backend live actualizado** hasta que el
+  deploy termine y `/health/live` y `/ready` respondan con las 32 migraciones.
+- **Render, Blueprint:** `render.yaml` apunta a `branch: main`, conserva
+  `autoDeployTrigger: off` y ejecuta el migrador normal seguido de Fastify. El
+  Blueprint no se sincroniza ni se activa `checksPass` hasta verificar el deploy
+  live y contar con la decisión del propietario.
+- **Observabilidad del Worker:** `wrangler.toml` declara `observability.logs`
+  (con `invocation_logs` y `persist`) y `observability.traces` desde #166, con
+  test de configuración. La versión viva del Worker (2026-12-11) es anterior a
+  ese cambio: los logs y trazas se aplican en el próximo despliegue del Worker,
+  todavía bloqueado por el gate de derechos de assets.
+- **Bloqueo vigente:** el gate de distribución de assets sigue cerrado (8 packs
+  en `draft`, `owner-review-required`). No hay aprobación de derechos ni
+  despliegue público.
+
+Evidencia: [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md)
+y [STAGING_RECONCILIATION_2026-12-17.md](../operations/STAGING_RECONCILIATION_2026-12-17.md).
 
 ## 0.0b. Actualización 2026-12-17 — consolidación y reconciliación de staging
 
@@ -26,12 +63,16 @@ Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
 - Reconciliación hacia delante explícita en `packages/runtime`
   (`--reconcile-legacy-portal`), con archivo completo en
   `schema_migration_legacy`, reparación de `character_origin` y transacción
-  única. Probada en PG17 desechable; **no aplicada aún a staging**.
+  única. Probada en PG17 desechable, ensayada sobre copia real de Neon
+  (**rehearsal PASS**) y aplicada a la rama activa el 2026-12-30 (**active
+  staging RECONCILED PASS**).
 - Los checks obligatorios de `deploy-cloudflare.yml` reflejan la actualización
-  0001 → 0030. `render.yaml` **no** coincide con el servicio real: el archivo
-  declara `feature/frontend-progressive-development` (rama que ya no existe) y
-  el servicio Render usa `main` con `autoDeploy` apagado. Estado verificado en
-  [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md).
+  0001 → 0030 (hoy 0032). `render.yaml` **no** coincidía con el servicio real:
+  el archivo declaraba `feature/frontend-progressive-development` (rama que ya
+  no existe) y el servicio Render usa `main` con `autoDeploy` apagado. Estado
+  verificado en
+  [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md);
+  la alineación del Blueprint se registra en el bloque del 2026-12-30.
 - Rescatados #99 completo y el commit accesible de #102.
 <!-- coderabbit-ai-generated:v1 -->
 

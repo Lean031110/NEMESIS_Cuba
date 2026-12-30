@@ -10,11 +10,21 @@ projects:
             runtime: node
             plan: free
             region: ohio
-            branch: feature/frontend-progressive-development
-            # Render solo despliega cuando los checks de GitHub del commit están verdes.
-            autoDeployTrigger: checksPass
+            # El servicio real (srv-dcdjqi6k1f9s738rt16g) despliega desde `main`.
+            # La rama histórica `feature/frontend-progressive-development` ya no
+            # existe en origin y no se vuelve a usar.
+            branch: main
+            # Apagado a propósito: la rama activa de Neon ya está reconciliada
+            # (32 migraciones canónicas, 2026-12-30), pero el deploy manual
+            # todavía no se ha verificado en vivo. No activar `checksPass` hasta
+            # confirmar Render live y la decisión del propietario.
+            autoDeployTrigger: off
             healthCheckPath: /ready
             buildCommand: npm ci && npm run build
+            # La rama activa ya tiene el historial canónico 0001–0032, así que el
+            # migrador normal informa 0 pendientes. `--reconcile-legacy-portal`
+            # no se usa aquí: queda para entornos legacy futuros, en una PR
+            # aparte.
             startCommand: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js
             envVars:
               - key: NODE_ENV
@@ -25,10 +35,24 @@ projects:
                 value: '5'
               - key: EMAIL_VERIFICATION_REQUIRED
                 value: 'true'
+              # Neon: la migración usa la conexión directa y la API la pooled.
+              # Los valores viven en el dashboard; `sync: false` evita que un
+              # sync del Blueprint los borre o los sustituya.
+              - key: MIGRATION_DATABASE_URL
+                sync: false
+              - key: DATABASE_URL
+                sync: false
+              # Mismo valor literal que `NEMESIS_EDGE_SECRET` en el Worker.
+              - key: EDGE_PROXY_SECRET
+                sync: false
               # El transporte real (brevo_api) y sus credenciales viven en el
               # dashboard. `sync: false` evita que un sync del Blueprint lo
               # sustituya por `disabled` y rompa el correo ya configurado.
               - key: MAIL_TRANSPORT
+                sync: false
+              - key: BREVO_API_KEY
+                sync: false
+              - key: MAIL_FROM
                 sync: false
               - key: APP_ORIGIN
                 value: https://nemesis-cuba-edge.lean031110-lba.workers.dev

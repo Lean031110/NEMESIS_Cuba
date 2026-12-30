@@ -54,6 +54,11 @@ jobs:
       - name: Pruebas del verificador visual
         run: npm run test:design-system
 
+      - name: Configuración de Render y arranque de staging
+        run: |
+          npm run check:render-config
+          npm run test:render-config
+
       - name: Formato (archivos cambiados)
         run: npm run format:check
 

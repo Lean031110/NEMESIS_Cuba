@@ -83,9 +83,9 @@ El Blueprint `Nemesis Cuba — Staging` crea el proyecto `Nemesis Cuba`, con el 
 - Root Directory: vacío (raíz del monorepo).
 - Runtime: Node 22.
 - Build Command: npm ci && npm run build.
-- Start Command, tras implementar la selección de URL de migración descrita en la sección 6: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js.
+- Start Command: `node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js`. La rama activa se reconcilió a 32 migraciones canónicas el 2026-12-30, así que el migrador normal informa 0 pendientes; `--reconcile-legacy-portal` queda para entornos legacy futuros en una PR aparte. La migración usa `MIGRATION_DATABASE_URL` (directa) y la API `DATABASE_URL` (pooled).
 - Health Check Path: /ready, no solo /health.
-- Auto-Deploy: `checksPass`; Render despliega solo cuando los checks de GitHub del commit están verdes. El workflow de Cloudflare espera además E2E, PostgreSQL, P1/P2, economía, migraciones, contenedor y secretos.
+- Auto-Deploy: `off` hasta verificar el deploy live de Render (2026-12-30). Después, `checksPass` con decisión del propietario: Render despliega solo cuando los checks de GitHub del commit están verdes. El workflow de Cloudflare espera además E2E, PostgreSQL, P1/P2, economía, migraciones, contenedor y secretos.
 - No guardar archivos persistentes en Render. Todos los datos permanentes viven en Neon.
 - Escoger una región razonablemente cercana a Neon y verificar latencia antes de fijarla.
 

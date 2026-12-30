@@ -9,6 +9,26 @@
 **Última comprobación:** 2026-12-10.  
 **Uso:** integración y QA con datos sintéticos. Nunca producción.
 
+> **Actualización 2026-12-30.** Este runbook es un snapshot del 2026-12-10. El
+> estado vigente, con la evidencia del ensayo de reconciliación, está en
+> [`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md). Cambios
+> desde entonces que afectan a los pasos de abajo:
+>
+> - La rama activa de Neon `staging` fue reconciliada el 2026-12-30 y tiene 32
+>   migraciones canónicas (**active staging RECONCILED PASS**); el ensayo previo
+>   en copia fue **rehearsal PASS**. Ya no está en 19 migraciones.
+> - `render.yaml` apunta a `branch: main` (la rama
+>   `feature/frontend-progressive-development` ya no existe) y mantiene
+>   `autoDeployTrigger: off` hasta verificar el deploy live
+>   (**Render deploy pending**).
+> - El `startCommand` de staging ejecuta el migrador normal y después Fastify
+>   (`migrate-cli.js && server.js`); con 32 migraciones canónicas informa 0
+>   pendientes. Requiere `MIGRATION_DATABASE_URL` (conexión directa); la API usa
+>   `DATABASE_URL` (pooled).
+> - La observabilidad del Worker (`logs` y `traces`) está declarada en
+>   `wrangler.toml` desde #166; se aplica en el próximo despliegue del Worker,
+>   todavía bloqueado por el gate de derechos de assets.
+
 Este documento refleja el estado observado de los proveedores y de la PR #44. Los valores secretos no se documentan aquí.
 
 ## 1. Estado real verificado
@@ -90,17 +110,19 @@ La cuenta Render conectada muestra dos workspaces:
 El workspace ha sido seleccionado por el propietario:
 1. Inspeccionar los servicios y Blueprints existentes en ese workspace.
 2. Reutilizar un servicio/Blueprint compatible si ya existe; no duplicar recursos.
-3. Si no existe, planificar el Blueprint de `render.yaml` desde la rama `feature/frontend-progressive-development`.
+3. Si no existe, planificar el Blueprint de `render.yaml` desde `main` (desde el 2026-12-30; la rama `feature/frontend-progressive-development` ya no existe).
 4. Presentar el plan de Render al propietario y obtener su aprobación antes de aplicarlo.
 5. Confirmar el servicio real, su hostname y su deploy ID.
 
 El Blueprint debe usar:
 - Node 22.
 - Build desde la raíz: `npm ci && npm run build`.
-- Start: migrador seguido de Fastify.
+- Start: migrador normal y después Fastify (`migrate-cli.js && server.js`). El
+  historial activo ya es canónico 0001–0032 desde el 2026-12-30.
 - Health check: `/ready`.
-- `autoDeployTrigger: checksPass`.
-- Rama de staging explícita, no producción.
+- `autoDeployTrigger: off` hasta verificar el deploy live; después `checksPass`
+  con decisión del propietario. No activarlo antes.
+- Rama de staging explícita (`main`), no producción.
 
 Variables esperadas en el servicio:
 

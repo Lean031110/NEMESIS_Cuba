@@ -5,15 +5,20 @@ ejecutó en la fecha indicada; lo que no se pudo verificar se marca como tal.
 Sustituye a las afirmaciones de estado que quedaron obsoletas en
 [`docs/status/CURRENT_STATUS.md`](../status/CURRENT_STATUS.md).
 
+**Actualización del 2026-12-30 (tarde):** `main` avanzó a `77ba3931` (#166).
+La rama activa de Neon `staging` **ya está reconciliada** (32 migraciones
+canónicas) y el deploy manual de Render está en curso. Ver §1b, que separa
+**active staging RECONCILED PASS** de **Render deploy pending**.
+
 ## 1. Qué hay desplegado
 
 | Pieza | Estado observado |
 |---|---|
-| `main` | `d1a0ccd` (#155) |
+| `main` | `d1a0ccd` (#155) al hacer la comprobación; hoy `77ba3931` (#166) |
 | Worker `nemesis-cuba-edge` | versión activa al 100 % creada el **2026-12-11**; sirve el bundle `index-bCnzDH2K.js` |
 | Worker `/release.json` | `200 text/html`: el fallback SPA responde, así que el marcador **no existe** en lo publicado |
-| Render `nemesis-cuba-test-api-74wj` | último deploy correcto `fe4dd71` (11 dic); intento manual `ecaeaa2` terminó `update_failed` (14 dic) |
-| Neon `nemesis-cuba-test` / rama `staging` (`br-misty-sky-bdjuwvex`) | 19 migraciones aplicadas (0001–0017 + dos legadas), `ready`, sin protección |
+| Render `nemesis-cuba-test-api-74wj` | último deploy correcto `fe4dd71` (11 dic); intento manual `ecaeaa2` terminó `update_failed` (14 dic). El 2026-12-30 se lanzó el deploy manual `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931`; al escribir esto seguía en `build_in_progress` |
+| Neon `nemesis-cuba-test` / rama `staging` (`br-misty-sky-bdjuwvex`) | 19 migraciones al inicio del día; **reconciliada el 2026-12-30 a 32 canónicas** (0001–0032), `ready`, sin protección |
 
 Comprobaciones HTTP del 2026-12-30:
 
@@ -31,6 +36,82 @@ render /public/status  -> 403 application/json   (solo alcanzable a través del 
 Que el backend directo rechace `/public/status` con `403` y el Worker lo sirva
 con `200` confirma que el secreto del borde está compartido y que el proxy no
 está abierto a Internet.
+
+## 1b. Reconciliación de Neon y despliegue de Render — 2026-12-30
+
+Tres estados distintos, con etiquetas exactas y sin mezclarlos:
+
+| Estado | Etiqueta | Objeto |
+|---|---|---|
+| Ensayo sobre copia desechable | **rehearsal PASS** | `staging-reconcile-rehearsal-2026-12-30` (`br-mute-pond-bd7uzzwu`) |
+| Rama que sirve la aplicación | **active staging RECONCILED PASS** | `staging` (`br-misty-sky-bdjuwvex`) |
+| Backend Render | **Render deploy pending** | `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931` |
+
+Ramas de Neon creadas el 2026-12-30. Ninguna se borra: son la copia restaurable
+y la evidencia del ensayo.
+
+| Rama | Identificador | Origen | Propósito |
+|---|---|---|---|
+| `staging-pre-reconcile-2026-12-30` | `br-polished-leaf-bdvh1d6m` | `staging` | Copia restaurable previa a cualquier escritura |
+| `staging-reconcile-rehearsal-2026-12-30` | `br-mute-pond-bd7uzzwu` | copia anterior | Ensayo de la reconciliación completa |
+
+### rehearsal PASS
+
+Sobre la rama de ensayo (PostgreSQL 18) se ejecutó, en una sola transacción con
+advisory lock, la secuencia completa de `--reconcile-legacy-portal`: archivo de
+las dos filas legadas y aplicación de las migraciones canónicas 0018–0032,
+incluidas `0031_player_destination_route.sql` y
+`0032_continuous_world_clock.sql`, con la reparación de
+`character_origin.province_id` antes de aplicar 0025.
+
+| Comprobación | Antes | Después |
+|---|---|---|
+| `schema_migrations` | 19 filas (0001–0017 + `0018_public_portal.sql` + `0019_admin_presence_editorial.sql`) | 32 filas canónicas, 0001–0032 |
+| `schema_migration_legacy` | no existía | 2 filas archivadas con `applied_at` y `duration_ms` originales |
+| `municipality_reference` | 167 | 167 |
+| Cuentas / personajes | 3 / 3 | 3 / 3 |
+| `character_origin` | 1 | 1 |
+| Reportes / sugerencias | 0 / 0 | 0 / 0 |
+| Orígenes sin territorio canónico | — | 0 |
+| `character_origin.province_id` | presente | retirada; el valor se trasladó a `character.origin_territory_id` |
+
+Los checksums de las 32 migraciones resultantes coinciden con las 32 de `main`.
+
+### active staging RECONCILED PASS
+
+El 2026-12-30 se suspendió reversiblemente el servicio Render
+`nemesis-cuba-test-api-74wj` (`srv-dcdjqi6k1f9s738rt16g`) para que no hubiera
+escritores durante la ventana y se aplicó a la rama activa `staging`
+(`br-misty-sky-bdjuwvex`) el mismo lote transaccional de 214 sentencias que había
+pasado en la copia. La transacción completó sin errores.
+
+Comprobación posterior sobre la base activa:
+
+| Comprobación | Resultado |
+|---|---|
+| `schema_migrations` | 32 filas; versión, nombre y checksum coinciden exactamente con la rama de ensayo |
+| `schema_migration_legacy` | 2 filas, con `applied_at` y `duration_ms` originales preservados |
+| `municipality_reference` | 167 |
+| Cuentas / personajes / `character_origin` | 3 / 3 / 1 |
+| Reportes / sugerencias | 0 / 0 |
+| Orígenes sin territorio canónico | 0 |
+| `origin_territory_id` histórico | conservado y resuelto |
+| `character_origin.province_id` | ya no existe |
+| `staging-pre-reconcile-2026-12-30` y `staging-reconcile-rehearsal-2026-12-30` | intactas |
+
+La rama activa **ya no está en 19 migraciones**. El migrador normal, sin flag,
+encuentra 0 pendientes y `/ready` debe informar 32 esperadas.
+
+### Render deploy pending
+
+Tras reanudar el servicio se lanzó un deploy manual del commit `77ba3931`
+(`dep-dcqoc8qvcj2c73a97c80`). Último estado observado: `build_in_progress`.
+**No se declara el backend live actualizado**: falta comprobar el resultado del
+deploy y que `/health/live` y `/ready` respondan con el historial de 32
+migraciones.
+
+`autoDeployTrigger` sigue en `off` y el Blueprint no se sincroniza hasta
+verificar ese deploy y contar con la decisión del propietario.
 
 ## 2. Por qué el deploy no publica nada
 
@@ -86,42 +167,44 @@ este repositorio no despliega.
 ## 4. Backend: Render y el historial de la base
 
 La configuración efectiva del servicio Render (`srv-dcdjqi6k1f9s738rt16g`) es
-rama `main`, `autoDeploy` desactivado. El `render.yaml` de `main` declara en
-cambio `branch: feature/frontend-progressive-development` y
-`autoDeployTrigger: checksPass`. Esa rama **ya no existe** en `origin`, de modo
-que el Blueprint está desincronizado con el servicio real.
+rama `main`, `autoDeploy` desactivado. El `render.yaml` de `main` declaraba
+`branch: feature/frontend-progressive-development` y
+`autoDeployTrigger: checksPass`; esa rama **ya no existe** en `origin`, de modo
+que el Blueprint estaba desincronizado con el servicio real. La PR que acompaña
+a este documento alinea el archivo con `main`, conserva `autoDeployTrigger: off`
+y deja el `startCommand` en el migrador normal seguido de Fastify. El Blueprint
+**no** se sincroniza en esta fase.
 
-No se sincroniza el Blueprint hasta que el historial de la base esté
-reconciliado: un deploy de Render ejecuta `node packages/runtime/dist/migrate-cli.js`
-al arrancar y, con la historia actual de staging, el migrador aborta por el
-nombre distinto de la migración 0018. Mantener `autoDeploy` apagado es la
-opción segura y es la que está activa.
+El historial de la rama activa se reconcilió el 2026-12-30 (§1b). Por eso el
+migrador normal, sin ningún flag, encuentra el historial canónico completo y no
+aborta: 32 filas 0001–0032, ninguna fila legada en `schema_migrations` y las dos
+legadas archivadas en `schema_migration_legacy`. El `startCommand` de este
+servicio no necesita `--reconcile-legacy-portal`; ese flag queda disponible para
+entornos legacy futuros, en una PR aparte.
 
-El estado de Neon confirma la divergencia documentada el 17 de diciembre:
+Estado del historial antes de la reconciliación (17 de diciembre), conservado
+como diagnóstico:
 
 ```
 0001–0017  canónicas
 0018_public_portal.sql                d9bbb854866de236de1ea963513cf0c305a6422479ea39a9092cbef67c0a8409
 0019_admin_presence_editorial.sql     9705ee30f59397568b71fc7ecec6ae7ec2c1e13722acb6902fd30ca707bea2b8
-public.schema_migration_legacy        no existe
+public.schema_migration_legacy        no existía
 ```
 
 Los checksums coinciden con los fixtures del repositorio
 (`tools/migrations/fixtures/legacy-portal/`), así que la prueba automatizada
-reproduce exactamente el estado real de la historia de staging.
-
-La reconciliación sigue sin aplicarse. El procedimiento no destructivo está en
-[`STAGING_RECONCILIATION_2026-12-17.md`](STAGING_RECONCILIATION_2026-12-17.md):
-copia restaurable, `--reconcile-legacy-portal --dry-run` sobre la copia,
-aplicación en la copia, validación de datos y de idempotencia, y solo después
-la ventana de mantenimiento sobre la base activa. Nada de eso se ha ejecutado
-en esta tarea, y no se debe ejecutar sobre `staging` sin copia previa.
+reproduce exactamente el estado legado de staging. El procedimiento no
+destructivo está en
+[`STAGING_RECONCILIATION_2026-12-17.md`](STAGING_RECONCILIATION_2026-12-17.md).
 
 Cubierto hoy por CI: el check «Actualización 0001 → 0030 · PostgreSQL 17/18»
 lanza `npm run test:migrations`, que monta el estado legado desde los fixtures
-y prueba dry-run, reconciliación, preservación de datos e idempotencia. Lo que
-**no** cubre ninguna prueba es la base real de staging: hace falta la copia
-restaurable y el ensayo sobre ella.
+y prueba dry-run, reconciliación, preservación de datos e idempotencia hasta
+0032. Ese check se complementa con `npm run check:render-config` y
+`npm run test:render-config`, que impiden que el Blueprint vuelva a la rama
+retirada, que active `autoDeploy` antes de tiempo, que pierda el migrador normal
+del `startCommand` o que introduzca un valor de secreto en el archivo.
 
 `EDGE_PROXY_SECRET` en Render y `NEMESIS_EDGE_SECRET` en el Worker son el mismo
 secreto con dos nombres: deben tener el valor literal idéntico. No se renombra
@@ -129,19 +212,25 @@ ninguno de los dos.
 
 ## 5. Pasos que faltan
 
-En este orden; los tres primeros son del titular y ninguno se puede ejecutar
-desde el repositorio:
+En este orden. Los puntos 1, 4, 5 y 6 dependen del titular; 2 y 3 ya están hechos:
 
 1. Aportar evidencia de derechos por cada uno de los 8 packs y rellenar los dos
-   archivos indicados. Sin esto, el gate permanece cerrado.
+   archivos indicados. Sin esto, el gate permanece cerrado. **Pendiente.**
 2. Crear una copia restaurable de la rama Neon `staging` y ensayar la
-   reconciliación sobre la copia según el procedimiento de 2026-12-17.
-3. Tras el ensayo con evidencia, reconciliar la base activa en ventana de
-   mantenimiento y desplegar el backend con el SHA en `main`.
-4. Alinear `render.yaml` con la rama real cuando el punto 3 esté hecho; hasta
-   entonces, no sincronizar el Blueprint ni activar `checksPerDeploy`.
-5. Con el gate abierto, ejecutar el workflow de despliegue: compila, publica y
-   verifica `/release.json`, los hashes del bundle y el smoke E2E remoto. La
-   observabilidad del Worker (`logs` y `traces`) se aplica en ese despliegue.
+   reconciliación sobre la copia. **Hecho el 2026-12-30: rehearsal PASS** (§1b).
+3. Reconciliar la base activa en ventana de mantenimiento, con los escritores
+   detenidos. **Hecho el 2026-12-30: active staging RECONCILED PASS** (§1b).
+4. Verificar el deploy de Render: `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931`
+   debe terminar correctamente y `/health/live` y `/ready` deben responder con
+   32 migraciones esperadas. **Pendiente: Render deploy pending.** No se declara
+   live hasta comprobarlo.
+5. Sincronizar el Blueprint de Render y, solo entonces y con decisión del
+   propietario, activar `autoDeployTrigger: checksPass`. **Pendiente.**
+6. Con el gate abierto, ejecutar el workflow de despliegue del Worker: compila,
+   publica y verifica `/release.json`, los hashes del bundle y el smoke E2E
+   remoto. La observabilidad del Worker (`logs` y `traces`) ya está declarada en
+   `wrangler.toml` desde #166, con test de configuración, pero la versión viva
+   del 2026-12-11 es anterior: se aplica en ese despliegue.
 
-Ningún paso de esta lista se marca como hecho en este documento.
+El backend de Render **no** se declara actualizado mientras el punto 4 siga
+pendiente.
