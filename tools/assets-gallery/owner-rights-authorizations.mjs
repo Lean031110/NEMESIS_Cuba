@@ -8,9 +8,10 @@
  * estado a approved ni abre el gate de distribución.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const OWNER_RIGHTS_FILE = 'tools/assets-gallery/owner-rights-authorizations.json';
+const OWNER_RIGHTS_PATH = fileURLToPath(new URL('./owner-rights-authorizations.json', import.meta.url));
 export const OWNER_RIGHTS_SCHEMA = 'nemesis.owner-rights-authorizations/1';
 export const OWNER_RIGHTS_EVIDENCE_SCHEMA = 'nemesis.asset-rights-evidence/1';
 export const OWNER_RIGHTS_STATUS = 'rights-cleared';
@@ -22,11 +23,10 @@ function nonEmptyString(value) {
   return typeof value === 'string' && value.trim() !== '';
 }
 
-/** Lee el registro canónico; devuelve null si no existe. */
-export function readOwnerRightsAuthorizations(root) {
-  const file = resolve(root, OWNER_RIGHTS_FILE);
-  if (!existsSync(file)) return null;
-  return JSON.parse(readFileSync(file, 'utf8'));
+/** Lee el registro canónico junto a este módulo; devuelve null si no existe. */
+export function readOwnerRightsAuthorizations() {
+  if (!existsSync(OWNER_RIGHTS_PATH)) return null;
+  return JSON.parse(readFileSync(OWNER_RIGHTS_PATH, 'utf8'));
 }
 
 /** Comprueba la estructura formal del registro de autorizaciones. */
@@ -203,9 +203,8 @@ export function resolveOwnerRightsAuthorization(record, asset, registryEntry, ac
 export function syncOwnerRightsAuthorization({
   manifest,
   registry,
-  root,
   actualHashes = new Map(),
-  record = readOwnerRightsAuthorizations(root),
+  record = readOwnerRightsAuthorizations(),
 }) {
   const warnings = [];
   if (record === null) return ['owner-rights: registro de autorización ausente'];

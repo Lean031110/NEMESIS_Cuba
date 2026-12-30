@@ -925,7 +925,7 @@ export function validateRepository(root = defaultRoot) {
   // Autorización expresa del titular: independiente de la aceptación visual y
   // del gate de distribución. Un recurso solo puede tener rights-cleared si
   // está integrado y su hash real coincide con la declaración.
-  const rightsRecord = readOwnerRightsAuthorizations(root);
+  const rightsRecord = readOwnerRightsAuthorizations();
   const manifestRightsAssets = manifestAssets.filter(
     (asset) => asset.licenseEvidence?.schema === OWNER_RIGHTS_EVIDENCE_SCHEMA,
   );
