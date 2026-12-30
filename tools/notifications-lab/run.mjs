@@ -721,7 +721,7 @@ async function main() {
         pool,
         owner: 'lab-short-ttl',
         batchSize: 10,
-        ttlMs: 60,
+        ttlMs: 3000,
       });
       const requestId = randomUUID();
       await pool.query(
@@ -742,7 +742,7 @@ async function main() {
         visible.items.some((item) => item.origin.id === requestId),
         'visible antes de expirar',
       );
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await new Promise((resolve) => setTimeout(resolve, 3300));
       const expired = await store.list(WORLD, bob, { limit: 100 });
       assert.equal(
         expired.items.some((item) => item.origin.id === requestId),
