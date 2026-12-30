@@ -43,8 +43,8 @@ window.__NEMESIS_PERF__.reset()
 4. En el PC: abrir `chrome://inspect/#devices`, inspeccionar la pestaña del
    teléfono y dejar abierta la consola.
 5. Anotar el build exacto (SHA de `main` o de la rama), modelo del teléfono,
-   versión de Android, versión de Chrome, red (Wi-Fi o datos) y si hay ahorro
-   de batería activo.
+   procesador, memoria RAM, versión de Android, versión de Chrome, red (Wi-Fi o
+   datos) y si hay ahorro de batería activo.
 
 ## 3. Escenarios (repetir en al menos un Android modesto y uno medio)
 
@@ -76,7 +76,32 @@ los valores de la sonda.
 - Un resultado de escritorio, emulador o CI no se presentará como medición de
   hardware Android.
 
-## 5. Comprobaciones automatizables ya cubiertas
+## 5. Evidencia pendiente de hardware real
+
+**Estado: no existe todavía ninguna medición en dispositivo Android físico.**
+No hay resultados inventados ni de emulador. Falta registrar, para cada uno de
+los dos teléfonos (uno modesto y uno de gama media):
+
+| Dato pendiente | Dónde se obtiene |
+|---|---|
+| Modelo, procesador y RAM | Ajustes del teléfono o ficha del dispositivo |
+| Versión de Android (y API) | Ajustes del teléfono; `adb shell getprop ro.build.version.release` |
+| Versión de Chrome Android | Chrome → Ajustes → Acerca de Chrome; `chrome://version` remoto |
+| SHA exacto del build probado | `git rev-parse HEAD` de la rama desplegada o servida |
+| Red y ahorro de batería | Wi-Fi o datos; estado del ahorro de batería |
+| S1: tiempo de carga inicial | `navigation` timing, tiempo percibido hasta barrio visible, `assetsLoaded`, `assetsFailed` |
+| S2: FPS y frame time | `snapshot.frames` (`fpsAvg`, `frameMsP50`, `frameMsP95`, `frameMsMax`, `longFrames`) y `sceneFps` |
+| S2: heap | `snapshot.heap` (o `null` si Chrome no expone `performance.memory`) y `jsHeapUsedBytes` |
+| S3: diez ciclos de interior | `usedBytes` tras el ciclo 1 y el 10; `interiorAssetsLoaded` dentro y ausente fuera; `frameSamples` |
+| S4–S7 | Interiores distintos, escena densa, 360 px/orientación, red lenta y fallo de atlas |
+| Estabilidad y fugas | Errores de consola, texturas retenidas, crecimiento de heap entre el ciclo 1 y el 10 |
+
+Las capturas del teléfono son evidencia complementaria; no sustituyen los
+valores de la sonda. No se fijan umbrales de aprobación hasta tener estas
+mediciones reales. Un resultado de escritorio, emulador o CI no cuenta como
+medición de hardware Android.
+
+## 6. Comprobaciones automatizables ya cubiertas
 
 - `apps/web/src/game/perfProbe.test.ts`: ventana de frames, percentiles,
   frames lentos, huecos, heap ausente/válido, publicación y limpieza global.
