@@ -50,14 +50,18 @@ Mientras sigan abiertas, todo lo generado es **TEST_ONLY**. Los documentos
 
 ## 4. Estado de la biblioteca
 
-- **0 recursos aprobados.** Los 29 del catálogo son placeholders de código
-  (`source: code-drawn`, `kind: code-drawn-placeholder`), sin archivo ni hash.
-- 23 figuran `integrated` porque los prefabs de `Graphics` ya los dibujan; 6
-  conjuntos procedurales están en `waiting_for_krea_art`.
+- **0 recursos aprobados.** El catálogo tiene 41 entradas en `draft`: 29
+  placeholders de código (`source: code-drawn`, `kind: code-drawn-placeholder`,
+  sin archivo ni hash) y 12 atlas generados por `tools/asset-production`
+  (`sprite-sheet`, con archivo y SHA-256).
+- De los 29 placeholders, 23 figuran `integrated` porque los prefabs de
+  `Graphics` ya los dibujan; 6 conjuntos procedurales están en
+  `waiting_for_krea_art`. Los 12 atlas figuran `pending_review` en la biblioteca
+  de arte: tener archivo no equivale a aprobación.
 - `assets/incoming/krea/` solo contiene el contrato y un ejemplo: no hay arte de
   Krea. La biblioteca final **no está lista** y no se puede declarar aprobada.
-- `assets/` no contiene PNG de arte. Las capturas de `docs/evidence/` son
-  pruebas de interfaz y no son recursos del juego.
+- `assets/generated/` contiene los atlas producidos por código y su metadata;
+  `docs/art/evidence/` contiene capturas de QA, no recursos del juego.
 
 ## 5. Deuda conocida
 

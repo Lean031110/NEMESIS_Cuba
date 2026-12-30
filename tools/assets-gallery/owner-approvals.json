@@ -1,0 +1,152 @@
+{
+  "schema": "nemesis.owner-visual-approvals/1",
+  "holder": "Lean031110",
+  "reviewedAt": "2026-12-26",
+  "status": "accepted-for-mvp",
+  "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+  "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+  "source": {
+    "kind": "github-pull-request-comment",
+    "pullRequest": 122,
+    "commentId": 8097483198,
+    "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198"
+  },
+  "approvals": [
+    {
+      "assetId": "terrain-caribbean-v002",
+      "file": "assets/generated/tilesets/caribbean-terrain-v002.png",
+      "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-26",
+      "status": "accepted-for-mvp",
+      "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+      "source": {
+        "kind": "github-pull-request-comment",
+        "pullRequest": 122,
+        "commentId": 8097483198,
+        "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198"
+      }
+    },
+    {
+      "assetId": "props-urban-v002",
+      "file": "assets/generated/props/urban-props-v002.png",
+      "sha256": "1e210921d39dcbc2697c7bdf919ccb1bf63f52edf2c3d7497e0c22f7df7f7b03",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-26",
+      "status": "accepted-for-mvp",
+      "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+      "source": {
+        "kind": "github-pull-request-comment",
+        "pullRequest": 122,
+        "commentId": 8097483198,
+        "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198"
+      }
+    },
+    {
+      "assetId": "buildings-community-v002",
+      "file": "assets/generated/buildings/community-prefabs-v002.png",
+      "sha256": "a48418379519526cbaad6faf5e608708092745607482ea698236c136d380efc6",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-26",
+      "status": "accepted-for-mvp",
+      "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+      "source": {
+        "kind": "github-pull-request-comment",
+        "pullRequest": 122,
+        "commentId": 8097483198,
+        "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198"
+      }
+    },
+    {
+      "assetId": "characters-citizens-v002",
+      "file": "assets/generated/characters/citizens-atlas-v002.png",
+      "sha256": "d50a5fb13c1512f3404c0a688665ddcbe74622f4712dbcd6fcab5c38fe62aa39",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-26",
+      "status": "accepted-for-mvp",
+      "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+      "source": {
+        "kind": "github-pull-request-comment",
+        "pullRequest": 122,
+        "commentId": 8097483198,
+        "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198"
+      }
+    },
+    {
+      "assetId": "vehicles-cuban-v001",
+      "file": "assets/generated/vehicles/vehicles-v001.png",
+      "sha256": "aa756a09d2dc17c05458b9e405c1f80b3b9f4a3092abb111640d1b5658423d95",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-26",
+      "status": "accepted-for-mvp",
+      "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+      "source": {
+        "kind": "github-pull-request-comment",
+        "pullRequest": 122,
+        "commentId": 8097483198,
+        "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198"
+      }
+    },
+    {
+      "assetId": "interiors-furniture-v001",
+      "file": "assets/generated/interiors/furniture-atlas-v001.png",
+      "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-26",
+      "status": "accepted-for-mvp",
+      "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+      "source": {
+        "kind": "github-pull-request-comment",
+        "pullRequest": 122,
+        "commentId": 8097483198,
+        "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198"
+      }
+    },
+    {
+      "assetId": "effects-ambient-v001",
+      "file": "assets/generated/effects/ambient-fx-v001.png",
+      "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-26",
+      "status": "accepted-for-mvp",
+      "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+      "source": {
+        "kind": "github-pull-request-comment",
+        "pullRequest": 122,
+        "commentId": 8097483198,
+        "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198"
+      }
+    },
+    {
+      "assetId": "ui-icons-v001",
+      "file": "assets/generated/ui/icons-v001.png",
+      "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "reviewedBy": "Lean031110",
+      "reviewedAt": "2026-12-26",
+      "status": "accepted-for-mvp",
+      "scope": "Uso integrado exclusivamente en el videojuego oficial NÉMESIS CUBA bajo LicenseRef-Nemesis-Cuba-Assets-1.0. No autoriza vender, publicar ni redistribuir los archivos como packs independientes. Aceptación visual provisional para la primera versión jugable (V0.1); no implica aprobación legal ni abre el gate de distribución.",
+      "source": {
+        "kind": "github-pull-request-comment",
+        "pullRequest": 122,
+        "commentId": 8097483198,
+        "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198"
+      }
+    }
+  ]
+}

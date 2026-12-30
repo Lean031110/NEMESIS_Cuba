@@ -16,14 +16,19 @@ El registro canónico es `tools/world-content/content/assets/registry.json`
   "author": "NÉMESIS CUBA",
   "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
   "license": {
-    "id": "LicenseRef-Nemesis-Proprietary",
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
     "version": "1.0",
+    "scope": "nemesis-cuba-game-only",
     "commercialUse": true,
     "modification": true,
-    "redistribution": false,
     "attribution": false,
-    "file": "LICENSE"
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+    "embeddedDistribution": true,
+    "standaloneRedistribution": false,
+    "thirdPartyReuse": false,
+    "aiTraining": false
   },
+  "licenseStatus": "owner-review-required",
   "file": null,
   "sha256": null,
   "status": "draft"
@@ -36,18 +41,23 @@ id. Si un recurso aparece en arte y no en el registro, la validación falla
 
 ## 2. Estados de licencia
 
-| Estado | Significado | ¿Permite aprobar arte? |
+| `licenseStatus` | Significado | ¿Permite aprobar arte? |
 | --- | --- | --- |
-| `pending_verification` | Sin autor/origen/licencia confirmados | No |
-| `verified` | Autor, origen y licencia revisados | Sí |
-| `rejected` | Licencia incompatible o dudosa | No |
+| `owner-review-required` | Autor/origen declarados, derechos pendientes de revisión humana | No |
+| `rights-cleared` | Autor, origen y derechos revisados | Sí |
 
-`approved` con licencia no verificada es un error de validación, no un aviso.
+El campo `license.redistribution` está obsoleto y la validación lo rechaza
+(`PROJECT_ASSET_LICENSE_LEGACY_FIELD`). La licencia del proyecto usa
+`embeddedDistribution: true` y `standaloneRedistribution: false`.
 
-El validador exige además que el registro canónico esté en `status: approved`,
-que `redistribution` sea `true` y que existan archivo de licencia y de imagen
-(`APPROVED_BUT_REGISTRY_DRAFT`, `APPROVED_WITHOUT_REDISTRIBUTION`,
-`APPROVED_WITHOUT_LICENSE`, `APPROVED_WITHOUT_FILE`).
+El validador exige que el registro canónico esté en `status: approved`, con
+`licenseStatus: rights-cleared`, `distributionReady: true`, evidencia de
+derechos, archivo, SHA-256, revisor, fecha y licencia con uso comercial y
+distribución integrada (`APPROVED_BUT_REGISTRY_DRAFT`,
+`APPROVED_WITHOUT_RIGHTS`, `APPROVED_WITHOUT_DISTRIBUTION_READY`,
+`APPROVED_WITHOUT_FILE`, `APPROVED_WITHOUT_HASH`, `APPROVED_WITHOUT_EVIDENCE`,
+`APPROVED_WITHOUT_EMBEDDED_DISTRIBUTION`, `APPROVED_WITH_STANDALONE_REDISTRIBUTION`,
+`APPROVED_WITHOUT_COMMERCIAL_USE`).
 
 ## 3. Entrega de Krea
 
@@ -77,14 +87,14 @@ Cada entrega declara en `delivery.json`:
 4. Solo entonces puede el manifiesto de arte apuntar al recurso y, tras
    revisión visual, pasar a `approved`.
 
-Ningún script escribe `verified` ni `approved`.
+Ningún script escribe `rights-cleared` ni `approved`.
 
 ## 5. Recursos de terceros
 
 - Prohibido usar arte de terceros sin licencia verificada.
-- `LicenseRef-Nemesis-Proprietary` es válida solo para material producido por el
-  proyecto.
-- Una licencia dudosa se registra como `pending_verification` y el recurso queda
+- `LicenseRef-Nemesis-Cuba-Assets-1.0` es la licencia del material original del
+  proyecto; autoriza solo la distribución integrada dentro del juego oficial.
+- Una licencia dudosa se registra como `owner-review-required` y el recurso queda
   en `needs_revision`. No se usa «mientras tanto».
 - La marca vive en `brand/`; no se registra como asset de juego.
 

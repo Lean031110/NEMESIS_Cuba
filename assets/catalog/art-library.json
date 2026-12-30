@@ -524,6 +524,282 @@
       "dependencies": [],
       "files": [],
       "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "generated-ground-tileset-v001",
+      "name": "Terrenos caribenos",
+      "category": "terrain",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/tilesets/caribbean-ground-v001.svg",
+          "sha256": "17b9f64eecce21d0093685e0b56a84ee1a27594adb26f07bbfcad4384a92680b"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "generated-urban-props-v001",
+      "name": "Mobiliario urbano tropical",
+      "category": "prop",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/props/urban-props-v001.svg",
+          "sha256": "f79a00fe0418fc58fb2b69edd1b36f1d7816ee3ed89ab9d403f1865042499313"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "generated-cuban-buildings-v001",
+      "name": "Fachadas de servicios cubanos",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/buildings/community-buildings-v001.svg",
+          "sha256": "1973ad899b78ca1e4437c46f1308f3ba5033ec360d3d6c29d27fc511d5b582f6"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "generated-citizens-v001",
+      "name": "Ciudadanos poses frontales",
+      "category": "character",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/characters/citizens-front-v001.svg",
+          "sha256": "f56ebcb69855b04513ff629a8f3778d9079d45da5e1dc94ec4a1008c9b37086d"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "terrain-caribbean-v002",
+      "name": "Terrenos caribeños con transiciones",
+      "category": "terrain",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/tilesets/caribbean-terrain-v002.png",
+          "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "props-urban-v002",
+      "name": "Mobiliario, vegetación y ambiente urbano",
+      "category": "prop",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/props/urban-props-v002.png",
+          "sha256": "1e210921d39dcbc2697c7bdf919ccb1bf63f52edf2c3d7497e0c22f7df7f7b03"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "buildings-community-v002",
+      "name": "Prefabs compartidos de servicios y vivienda VIS-001",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/buildings/community-prefabs-v002.png",
+          "sha256": "a48418379519526cbaad6faf5e608708092745607482ea698236c136d380efc6"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "characters-citizens-v002",
+      "name": "Atlas de ciudadanos con animaciones",
+      "category": "character",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/characters/citizens-atlas-v002.png",
+          "sha256": "d50a5fb13c1512f3404c0a688665ddcbe74622f4712dbcd6fcab5c38fe62aa39"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "vehicles-cuban-v001",
+      "name": "Vehículos cubanos originales",
+      "category": "vehicle",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/vehicles/vehicles-v001.png",
+          "sha256": "aa756a09d2dc17c05458b9e405c1f80b3b9f4a3092abb111640d1b5658423d95"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "interiors-furniture-v001",
+      "name": "Muebles reutilizables de vivienda, comercio e institución",
+      "category": "prop",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/interiors/furniture-atlas-v001.png",
+          "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "effects-ambient-v001",
+      "name": "Efectos ambientales ligeros",
+      "category": "fx",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/effects/ambient-fx-v001.png",
+          "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "ui-icons-v001",
+      "name": "Iconografía de teléfono, HUD y economía",
+      "category": "ui",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/ui/icons-v001.png",
+          "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
     }
   ]
 }

@@ -34,6 +34,9 @@ npm run assets:generate
 npm run test:assets
 ```
 
-Estado: los 20 recursos actuales son placeholders dibujados por código
-(`code-drawn-placeholder`, `draft`). Nada está aprobado como arte final.
+Estado: el registro canónico tiene 41 recursos, todos en `draft` y sin
+aprobación final. 29 son placeholders dibujados por código
+(`code-drawn-placeholder`: 20 base y 9 conjuntos procedurales) y 12 son atlas
+generados por `tools/asset-production` (`sprite-sheet`, con archivo y SHA-256).
+Nada está aprobado como arte final.
 Documentación: `docs/art/` (empieza por `ASSET_PIPELINE.md`).
