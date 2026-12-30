@@ -1,20 +1,24 @@
 # Secuencia de migraciones #139 → #142
 
 **Estado:** propuesta verificable; no ejecutada sobre `main` ni sobre staging.
+**Base actual:** `main` en `d1a0ccd544dacbda7a48448fe2db0c02d40f7abc`.
 **Decisión pendiente del propietario:** orden de integración y, por tanto, los
-nombres definitivos de las migraciones no aplicadas.
+nombres definitivos de las migraciones no aplicadas. Esta rama no renumeró ni
+editó migraciones; la base se actualizó con `git merge origin/main` en
+`be0b91b4955c96ad03ccfe54b3222eef75c02ca6`.
 
 ## 1. Historial real comprobado
 
 | Ref | SHA | Migraciones |
 | --- | --- | --- |
-| `main` | `72f893db7077491b7cd68b1b1a0351a3cf59baf5` | 0001–0032 |
+| `main` | `d1a0ccd544dacbda7a48448fe2db0c02d40f7abc` | 0001–0032; los commits nuevos son assets, interiores y web, sin migraciones |
 | PR #139 `integration/base-ready-v1` | `97a7c318963e64b8e52a00b3e0149f32ef7ccde9` | añade 0033_player_zone, 0034_route_zone |
-| PR #142 `feat/ai-native-intelligences-2026-12-25` | `6af346821a333891586be2e5604279172e1550b6` | añade 0033–0040 |
+| PR #142 `feat/ai-native-intelligences-2026-12-25` | `fcca64bc3d7bdfa2e2e0144b8b2cd2a17785fcb5` | añade 0033–0040 sobre main `d1a0ccd` |
 
-Ambas PR comparten el merge-base `387e84aca6fff6a4f9b6764265e5f3fe072abcf5`.
-Desde entonces `main` solo recibió documentación; **no** hay una migración
-posterior a 0032 en `main`. Por eso la base real de una actualización es 0032.
+Ambas PR comparten el merge-base histórico `387e84aca6fff6a4f9b6764265e5f3fe072abcf5`.
+Desde entonces `main` recibió documentación, assets, interiores y la fase 2 del
+barrio, pero **no** hay una migración posterior a 0032 en `main`. Por eso la
+base real de una actualización sigue siendo 0032.
 
 ## 2. Camino recomendado: #139 primero
 
