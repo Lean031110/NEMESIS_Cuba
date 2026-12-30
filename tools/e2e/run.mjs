@@ -527,8 +527,19 @@ async function probeKey(page, key, network, expectedWalls) {
       allowWall: true,
       expectedWalls,
     });
+    // Una pulsación puede confirmar un paso válido y el siguiente intento
+    // chocar contra el borde. El rechazo no debe mover más allá de la última
+    // posición confirmada, no necesariamente de la posición inicial.
+    const lastConfirmed = [...moves]
+      .reverse()
+      .find((move) => move.status === 200 && typeof move.body === 'string');
+    let expected = before;
+    if (lastConfirmed !== undefined) {
+      const confirmed = JSON.parse(lastConfirmed.body);
+      expected = { x: confirmed.x, y: confirmed.y };
+    }
     assert.ok(
-      before.x === after.x && before.y === after.y,
+      after.x === expected.x && after.y === expected.y,
       `un rechazo de pared no debe mover al personaje (${JSON.stringify(
         moves.map((move) => ({ status: move.status, body: move.body ?? null })),
       )})`,
@@ -1359,9 +1370,9 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         .filter({ hasText: 'Capital provincial' })
         .first();
       // Playwright puede quedarse esperando el scroll de un resultado dentro del
-      // atlas; el clic DOM ejercita el mismo manejador y evita ese bloqueo.
+      // atlas; el evento DOM ejercita el mismo manejador y evita ese bloqueo.
       const sceneStartedAt = Date.now();
-      await municipality.evaluate((element) => element.click());
+      await municipality.dispatchEvent('click', undefined, { timeout: 60_000 });
       await page.waitForFunction(
         () => {
           const scene = document.querySelector('[data-testid="atlas-scene"]');
