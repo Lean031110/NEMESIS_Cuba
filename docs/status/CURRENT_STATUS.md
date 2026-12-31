@@ -27,8 +27,11 @@ Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
   (`--reconcile-legacy-portal`), con archivo completo en
   `schema_migration_legacy`, reparación de `character_origin` y transacción
   única. Probada en PG17 desechable; **no aplicada aún a staging**.
-- `render.yaml` apunta a `main`; los checks obligatorios de
-  `deploy-cloudflare.yml` reflejan la actualización 0001 → 0030.
+- Los checks obligatorios de `deploy-cloudflare.yml` reflejan la actualización
+  0001 → 0030. `render.yaml` **no** coincide con el servicio real: el archivo
+  declara `feature/frontend-progressive-development` (rama que ya no existe) y
+  el servicio Render usa `main` con `autoDeploy` apagado. Estado verificado en
+  [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md).
 - Rescatados #99 completo y el commit accesible de #102.
 <!-- coderabbit-ai-generated:v1 -->
 

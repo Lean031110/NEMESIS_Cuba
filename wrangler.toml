@@ -10,6 +10,18 @@ preview_urls = true
 [observability]
 enabled = true
 
+# `enabled` habilita la observabilidad del Worker, pero los logs y las trazas
+# se configuran en sus propios bloques desde Wrangler 4; sin ellos el panel
+# muestra ambas pestañas desactivadas aunque `enabled` sea true.
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+persist = true
+
 [vars]
 # Servicio Render del backend autoritativo de staging. Sin barra final.
 # El hostname incluye el sufijo asignado por Render; no uses el nombre lógico
