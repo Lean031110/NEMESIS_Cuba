@@ -13,6 +13,7 @@ import {
 } from './movementClient';
 import { NeighborhoodScene, type CameraUiState, type DestinationStatus } from './NeighborhoodScene';
 import { recalledZoomIndex, zoomLabel } from './cameraView';
+import { perfProbe, publishPerfProbe, type PerfGlobal } from './perfProbe';
 import { InteriorScene, type InteriorUiState } from './interiors/InteriorScene';
 import {
   closeInteriorScene,
@@ -298,8 +299,14 @@ export function GameView({
       scene: [scene, interiorScene],
     });
     gameRef.current = game;
+    // Sonda de solo lectura para la consola de depuración remota en Android.
+    const unpublishPerf = publishPerfProbe(
+      globalThis as unknown as { __NEMESIS_PERF__?: PerfGlobal },
+      perfProbe,
+    );
 
     return () => {
+      unpublishPerf();
       gameRef.current = null;
       // `destroy(true)` es asíncrono: solo marca `pendingDestroy` y el canvas
       // se elimina después en `runDestroy`, que puede no ejecutarse si el bucle
