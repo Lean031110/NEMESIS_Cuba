@@ -147,7 +147,9 @@ Mediciones locales (`2026-12-24`) con `npm run build -w @nemesis/web` y
   `textureAtlas.ts` registra los frames una vez; si falta un archivo o su
   JSON, el dibujo geométrico mantiene la escena jugable.
 
-Procedimiento reproducible para teléfono físico:
+Procedimiento reproducible para teléfono físico (versión ampliada con la sonda
+`window.__NEMESIS_PERF__`, escenarios y hoja de registro en
+`docs/operations/ANDROID_DEVICE_BENCHMARK.md`):
 
 1. `npm run build -w @nemesis/web` y servir el build (o usar staging).
 2. Abrir el barrio en Chrome Android con depuración remota.
