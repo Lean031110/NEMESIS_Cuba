@@ -78,6 +78,7 @@
         {
           "id": "edificio-casa-de-barrio",
           "archetype": "casa",
+          "housingCategory": "STANDARD",
           "x": 13000,
           "y": 10000,
           "width": 3000,
@@ -858,13 +859,13 @@
       "decorations": [
         {
           "kind": "palm",
-          "x": 20,
+          "x": 24,
           "y": 110,
           "variant": 0
         },
         {
           "kind": "palm",
-          "x": 400,
+          "x": 394,
           "y": 120,
           "variant": 1
         },
@@ -896,12 +897,12 @@
         },
         {
           "kind": "bush",
-          "x": 10,
+          "x": 30,
           "y": 150
         },
         {
           "kind": "tree",
-          "x": 20,
+          "x": 26,
           "y": 200
         },
         {
@@ -956,7 +957,7 @@
         },
         {
           "kind": "fence",
-          "x": 20,
+          "x": 32,
           "y": 160
         },
         {
