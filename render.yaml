@@ -14,10 +14,13 @@ projects:
             # La rama histórica `feature/frontend-progressive-development` ya no
             # existe en origin y no se vuelve a usar.
             branch: main
-            # Apagado a propósito: la rama activa de Neon ya está reconciliada
-            # (32 migraciones canónicas, 2026-12-30), pero el deploy manual
-            # todavía no se ha verificado en vivo. No activar `checksPass` hasta
-            # confirmar Render live y la decisión del propietario.
+            # Apagado a propósito y por decisión del propietario. El deploy live
+            # de este servicio ya se verificó el 2026-12-31 sobre el commit
+            # 77ba3931 (#166, deploy dep-dcqoc8qvcj2c73a97c80): build successful,
+            # `migrate pending=[]`, `kernel.started READY` y correo por
+            # brevo_api. Ese commit no es `main` actual (507aaee0), de modo que
+            # apagar el auto-deploy es lo que impide que main arrastre el
+            # servicio. No activar `checksPass` sin decisión del propietario.
             autoDeployTrigger: off
             healthCheckPath: /ready
             buildCommand: npm ci && npm run build

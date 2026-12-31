@@ -40,7 +40,7 @@ graph LR
 | `infrastructure/cloudflare/src/proxy.test.mjs` | 10 pruebas del contrato del borde |
 | `infrastructure/cloudflare/.dev.vars.example` | variables para `wrangler dev` |
 | `.github/workflows/deploy-cloudflare.yml` | despliegue automático tras checks verdes y smoke |
-| `render.yaml` | blueprint del backend, auto-deploy por checks y variables |
+| `render.yaml` | blueprint del backend con `autoDeployTrigger: off`, rama `main` y variables |
 
 No se versiona ningún token. `wrangler.toml` solo contiene `BACKEND_ORIGIN` y
 `SITE_ORIGIN` como valores públicos.
@@ -185,15 +185,20 @@ autorizado; hasta entonces siguen desactivados y no se anuncia lo contrario.
 
 ## 8. Bloqueos actuales
 
-Estado verificado el 2026-12-30 en
+Estado verificado el 2026-12-31 en
 [`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md):
 
 | Bloqueo | Consecuencia |
 |---|---|
 | Gate de derechos de assets con 8 packs en `draft` | el job se detiene antes del build; no hay publicación ni smoke |
-| Bundle anterior en el Worker | el smoke remoto de portada falla; no se anuncia como release actualizado |
-| Historial de migraciones de staging sin reconciliar | el backend no puede desplegarse desde `main` |
-| `render.yaml` apunta a una rama que no existe | Blueprint y servicio real desincronizados; no sincronizar |
+| Bundle anterior en el Worker (2026-12-11) | el smoke remoto de portada falla; no se anuncia como release actualizado |
+
+Ya **no** son bloqueos: el historial de migraciones de staging está reconciliado
+(**active staging RECONCILED PASS**, 32/32) y el backend Render está live sobre
+`77ba3931` (**Render live PASS**). El `render.yaml` se alinea con `branch: main`
+en la PR pendiente de fusión; mientras siga sin fusionarse, el archivo de `main`
+declara la rama retirada. En ningún caso se sincroniza el Blueprint con el
+servicio.
 
 El Environment `staging` sí tiene `CLOUDFLARE_API_TOKEN`,
 `CLOUDFLARE_ACCOUNT_ID`, `STAGING_SITE_ORIGIN`, `E2E_USERNAME` y

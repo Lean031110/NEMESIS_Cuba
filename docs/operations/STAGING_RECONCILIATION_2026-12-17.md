@@ -1,11 +1,12 @@
 # Reconciliación del historial de migraciones de staging — 2026-12-17
 
-**Estado (actualizado 2026-12-30):** implementado, probado en PostgreSQL 17
+**Estado (actualizado 2026-12-31):** implementado, probado en PostgreSQL 17
 desechable, ensayado sobre una copia real de Neon (PostgreSQL 18) —**rehearsal
 PASS**— y **aplicado a la rama activa de staging** el 2026-12-30 —**active
 staging RECONCILED PASS**, 32 migraciones canónicas—. El deploy manual de Render
-está lanzado y **pendiente de verificación**: **Render deploy pending**. Evidencia
-en [`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md) §1b.
+terminó **live** sobre `77ba3931` —**Render live PASS**—, sin relación con
+`main@507aaee0`, que no está desplegado. Evidencia en
+[`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md) §1b.
 
 ## 1. Diagnóstico
 
@@ -91,10 +92,12 @@ Todo ocurre en una transacción con advisory lock. `--dry-run` no escribe.
    Se suspendió reversiblemente el servicio Render para evitar escritores y se
    aplicó el mismo lote transaccional de 214 sentencias.
 7. Desplegar el SHA candidato y comprobar `/health/live` y `/ready`.
-   **Pendiente: Render deploy pending** (`dep-dcqoc8qvcj2c73a97c80` sobre
-   `77ba3931`, en `build_in_progress` al escribir esto).
+   **Hecho el 2026-12-31: Render live PASS** (`dep-dcqoc8qvcj2c73a97c80` sobre
+   `77ba3931`): build successful, `migrate pending=[]`, `kernel.started READY`
+   y `/ready` con **200** en los logs, con `mailTransport=brevo_api`. El commit
+   live es `77ba3931`, no `507aaee0`.
 
-Los pasos 1 a 6 están hechos y documentados en
+Los pasos 1 a 7 están hechos y documentados en
 [`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md) §1b:
 **rehearsal PASS** sobre `br-mute-pond-bd7uzzwu` y **active staging RECONCILED
 PASS** sobre `br-misty-sky-bdjuwvex`, con 32 filas canónicas, 2 legadas

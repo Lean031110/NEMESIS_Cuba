@@ -7,17 +7,32 @@ Sustituye a las afirmaciones de estado que quedaron obsoletas en
 
 **Actualización del 2026-12-30 (tarde):** `main` avanzó a `77ba3931` (#166).
 La rama activa de Neon `staging` **ya está reconciliada** (32 migraciones
-canónicas) y el deploy manual de Render está en curso. Ver §1b, que separa
-**active staging RECONCILED PASS** de **Render deploy pending**.
+canónicas) y el deploy manual de Render terminó **live** sobre ese mismo commit.
+Ver §1b, que separa **active staging RECONCILED PASS** de **Render live PASS**.
+
+**Actualización del 2026-12-31:** esta comprobación se repite sobre
+`main@507aaee0d9bdcaedb58f2e7b3dbf38ffd5f81736` (#163). Tres estados, con
+etiquetas exactas y sin mezclarlos:
+
+| Pieza | Etiqueta | Commit desplegado |
+|---|---|---|
+| Neon, rama activa `staging` | **active staging RECONCILED PASS** (32/32) | no aplica (base de datos) |
+| Render `nemesis-cuba-test-api-74wj` | **Render live PASS** | `77ba3931` (#166), **no** `507aaee0` |
+| Bundle público del Worker `nemesis-cuba-edge` | **Worker public bundle pending** | versión del **2026-12-11** |
+
+`507aaee0` **no está desplegado en Render**. Render sirve `77ba3931` porque el
+deploy `dep-dcqoc8qvcj2c73a97c80` se lanzó sobre ese commit y `autoDeployTrigger`
+sigue en `off`: `main` no arrastra el servicio. El Worker público tampoco sirve
+`507aaee0`; su despliegue sigue bloqueado por el gate (ver §2).
 
 ## 1. Qué hay desplegado
 
 | Pieza | Estado observado |
 |---|---|
-| `main` | `d1a0ccd` (#155) al hacer la comprobación; hoy `77ba3931` (#166) |
-| Worker `nemesis-cuba-edge` | versión activa al 100 % creada el **2026-12-11**; sirve el bundle `index-bCnzDH2K.js` |
+| `main` | `d1a0ccd` (#155) al hacer la comprobación; hoy `507aaee0` (#163) |
+| Worker `nemesis-cuba-edge` | versión activa al 100 % creada el **2026-12-11**; sirve el bundle `index-bCnzDH2K.js`. Sigue siendo el bundle vivo el 2026-12-31 |
 | Worker `/release.json` | `200 text/html`: el fallback SPA responde, así que el marcador **no existe** en lo publicado |
-| Render `nemesis-cuba-test-api-74wj` | último deploy correcto `fe4dd71` (11 dic); intento manual `ecaeaa2` terminó `update_failed` (14 dic). El 2026-12-30 se lanzó el deploy manual `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931`; al escribir esto seguía en `build_in_progress` |
+| Render `nemesis-cuba-test-api-74wj` | **live** sobre `77ba3931` (#166) por el deploy `dep-dcqoc8qvcj2c73a97c80`: build successful, `migrate pending=[]` y `kernel.started READY` en los logs, `mailTransport=brevo_api`. Historial: último deploy correcto antes de esto `fe4dd71` (11 dic) y el intento `ecaeaa2`, `update_failed` (14 dic) |
 | Neon `nemesis-cuba-test` / rama `staging` (`br-misty-sky-bdjuwvex`) | 19 migraciones al inicio del día; **reconciliada el 2026-12-30 a 32 canónicas** (0001–0032), `ready`, sin protección |
 
 Comprobaciones HTTP del 2026-12-30:
@@ -45,7 +60,7 @@ Tres estados distintos, con etiquetas exactas y sin mezclarlos:
 |---|---|---|
 | Ensayo sobre copia desechable | **rehearsal PASS** | `staging-reconcile-rehearsal-2026-12-30` (`br-mute-pond-bd7uzzwu`) |
 | Rama que sirve la aplicación | **active staging RECONCILED PASS** | `staging` (`br-misty-sky-bdjuwvex`) |
-| Backend Render | **Render deploy pending** | `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931` |
+| Backend Render | **Render live PASS** | `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931` |
 
 Ramas de Neon creadas el 2026-12-30. Ninguna se borra: son la copia restaurable
 y la evidencia del ensayo.
@@ -102,16 +117,28 @@ Comprobación posterior sobre la base activa:
 La rama activa **ya no está en 19 migraciones**. El migrador normal, sin flag,
 encuentra 0 pendientes y `/ready` debe informar 32 esperadas.
 
-### Render deploy pending
+### Render live PASS
 
 Tras reanudar el servicio se lanzó un deploy manual del commit `77ba3931`
-(`dep-dcqoc8qvcj2c73a97c80`). Último estado observado: `build_in_progress`.
-**No se declara el backend live actualizado**: falta comprobar el resultado del
-deploy y que `/health/live` y `/ready` respondan con el historial de 32
-migraciones.
+(`dep-dcqoc8qvcj2c73a97c80`). Resultado verificado el 2026-12-31:
 
-`autoDeployTrigger` sigue en `off` y el Blueprint no se sincroniza hasta
-verificar ese deploy y contar con la decisión del propietario.
+| Comprobación | Resultado |
+|---|---|
+| Estado del deploy | **live**, build successful |
+| Log de migración | `migrate pending=[]` — el migrador normal no encontró trabajo, como exige el historial 0001–0032 |
+| Log de arranque | `kernel.started READY` |
+| Health check | `/ready` responde **200** y queda confirmado en los logs del servicio |
+| Transporte de correo | `mailTransport=brevo_api` (no `disabled`) |
+| Commit desplegado | `77ba3931` (#166) |
+
+`77ba3931` es el commit del servicio, no el `main` actual. `main` está en
+`507aaee0` (#163) y **no se ha desplegado a Render**: con `autoDeployTrigger:
+off`, un avance de `main` no arrastra el backend. Cualquier afirmación de que
+`507aaee0` corre en Render sería falsa.
+
+`autoDeployTrigger` sigue en `off` por decisión del propietario y el Blueprint
+no se sincroniza. El estado live no cambia esa decisión: no se activa
+`checksPass` en esta fase.
 
 ## 2. Por qué el deploy no publica nada
 
@@ -120,6 +147,13 @@ verificar ese deploy y contar con la decisión del propietario.
 bloqueos sobre 8 packs, así que el job se detiene ahí y no hay build, ni
 publicación, ni smoke posterior. El fallo es explícito: no es un despliegue
 omitido que se reporte en verde.
+
+Consecuencia para el borde público: el Worker `nemesis-cuba-edge` sigue sirviendo
+la versión creada el **2026-12-11**. No hay bundle nuevo del 2026-12-30 ni del
+2026-12-31. El deploy de `main@507aaee0` está **bloqueado por el gate** hasta
+que se integren los derechos de assets (#172) y el resto de la seguridad
+pendiente, y la CI complete en el SHA que se despliegue. **Worker public bundle
+pending** no es «Worker actualizado».
 
 Credenciales: el `Environment staging` **sí** tiene `CLOUDFLARE_API_TOKEN`,
 `CLOUDFLARE_ACCOUNT_ID`, `STAGING_SITE_ORIGIN`, `E2E_USERNAME` y
@@ -175,6 +209,13 @@ a este documento alinea el archivo con `main`, conserva `autoDeployTrigger: off`
 y deja el `startCommand` en el migrador normal seguido de Fastify. El Blueprint
 **no** se sincroniza en esta fase.
 
+La discrepancia entre archivo y servicio existe **solo mientras esa PR no esté
+fusionada**: en `main` el archivo sigue declarando la rama retirada. Cuando se
+fusione, `render.yaml` y el servicio coinciden en `branch: main` y
+`autoDeployTrigger: off`. Aun así, **no se sincroniza el Blueprint** con el
+servicio: fusionar el archivo no aplica configuración. Cualquier sync queda
+pendiente de decisión del propietario y de la evidencia de este documento.
+
 El historial de la rama activa se reconcilió el 2026-12-30 (§1b). Por eso el
 migrador normal, sin ningún flag, encuentra el historial canónico completo y no
 aborta: 32 filas 0001–0032, ninguna fila legada en `schema_migrations` y las dos
@@ -212,7 +253,7 @@ ninguno de los dos.
 
 ## 5. Pasos que faltan
 
-En este orden. Los puntos 1, 4, 5 y 6 dependen del titular; 2 y 3 ya están hechos:
+En este orden. Los puntos 1, 5 y 6 dependen del titular; 2, 3 y 4 ya están hechos:
 
 1. Aportar evidencia de derechos por cada uno de los 8 packs y rellenar los dos
    archivos indicados. Sin esto, el gate permanece cerrado. **Pendiente.**
@@ -220,17 +261,23 @@ En este orden. Los puntos 1, 4, 5 y 6 dependen del titular; 2 y 3 ya están hech
    reconciliación sobre la copia. **Hecho el 2026-12-30: rehearsal PASS** (§1b).
 3. Reconciliar la base activa en ventana de mantenimiento, con los escritores
    detenidos. **Hecho el 2026-12-30: active staging RECONCILED PASS** (§1b).
-4. Verificar el deploy de Render: `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931`
-   debe terminar correctamente y `/health/live` y `/ready` deben responder con
-   32 migraciones esperadas. **Pendiente: Render deploy pending.** No se declara
-   live hasta comprobarlo.
+4. Verificar el deploy de Render: `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931`.
+   **Hecho el 2026-12-31: Render live PASS** (§1b) — build successful,
+   `migrate pending=[]`, `kernel.started READY` y `mailTransport=brevo_api`.
+   Ese deploy corresponde a `77ba3931`, no a `507aaee0`; el backend no sigue a
+   `main` mientras `autoDeployTrigger` esté en `off`.
 5. Sincronizar el Blueprint de Render y, solo entonces y con decisión del
-   propietario, activar `autoDeployTrigger: checksPass`. **Pendiente.**
-6. Con el gate abierto, ejecutar el workflow de despliegue del Worker: compila,
-   publica y verifica `/release.json`, los hashes del bundle y el smoke E2E
-   remoto. La observabilidad del Worker (`logs` y `traces`) ya está declarada en
+   propietario, activar `autoDeployTrigger: checksPass`. **Pendiente.** Fusionar
+   la alineación del archivo no es sincronizar el Blueprint.
+6. Con el gate abierto, integrar los derechos de assets (#172) y la seguridad
+   pendiente, y ejecutar el workflow de despliegue del Worker: compila, publica y
+   verifica `/release.json`, los hashes del bundle y el smoke E2E remoto. La
+   observabilidad del Worker (`logs` y `traces`) ya está declarada en
    `wrangler.toml` desde #166, con test de configuración, pero la versión viva
-   del 2026-12-11 es anterior: se aplica en ese despliegue.
+   del 2026-12-11 es anterior: se aplica en ese despliegue. **Pendiente: Worker
+   public bundle pending.**
 
-El backend de Render **no** se declara actualizado mientras el punto 4 siga
-pendiente.
+Resumen de etiquetas vigentes al 2026-12-31: **active staging RECONCILED PASS**
+(32/32) y **Render live PASS** (en `77ba3931`) están verificados; **Worker public
+bundle pending** sigue abierto. No se declara `507aaee0` desplegado en Render ni
+un release nuevo del Worker.

@@ -9,25 +9,34 @@
 **Última comprobación:** 2026-12-10.  
 **Uso:** integración y QA con datos sintéticos. Nunca producción.
 
-> **Actualización 2026-12-30.** Este runbook es un snapshot del 2026-12-10. El
-> estado vigente, con la evidencia del ensayo de reconciliación, está en
+> **Actualización 2026-12-31.** Este runbook es un snapshot del 2026-12-10. El
+> estado vigente, con la evidencia del ensayo de reconciliación y del deploy
+> live, está en
 > [`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md). Cambios
 > desde entonces que afectan a los pasos de abajo:
 >
 > - La rama activa de Neon `staging` fue reconciliada el 2026-12-30 y tiene 32
->   migraciones canónicas (**active staging RECONCILED PASS**); el ensayo previo
->   en copia fue **rehearsal PASS**. Ya no está en 19 migraciones.
-> - `render.yaml` apunta a `branch: main` (la rama
+>   migraciones canónicas (**active staging RECONCILED PASS**, 32/32); el ensayo
+>   previo en copia fue **rehearsal PASS**. Ya no está en 19 migraciones.
+> - El backend Render `nemesis-cuba-test-api-74wj` está **live** desde el deploy
+>   `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931` (#166): build successful,
+>   `migrate pending=[]`, `kernel.started READY` y `mailTransport=brevo_api`
+>   (**Render live PASS**). Ese commit **no** es `main` actual (`507aaee0`, #163):
+>   `507aaee0` no está desplegado en Render.
+> - `render.yaml` en esta rama apunta a `branch: main` (la rama
 >   `feature/frontend-progressive-development` ya no existe) y mantiene
->   `autoDeployTrigger: off` hasta verificar el deploy live
->   (**Render deploy pending**).
+>   `autoDeployTrigger: off` por decisión del propietario. Mientras la alineación
+>   no esté fusionada, el archivo de `main` sigue declarando la rama retirada;
+>   **nunca** sincronices el Blueprint con el servicio.
 > - El `startCommand` de staging ejecuta el migrador normal y después Fastify
 >   (`migrate-cli.js && server.js`); con 32 migraciones canónicas informa 0
 >   pendientes. Requiere `MIGRATION_DATABASE_URL` (conexión directa); la API usa
->   `DATABASE_URL` (pooled).
-> - La observabilidad del Worker (`logs` y `traces`) está declarada en
->   `wrangler.toml` desde #166; se aplica en el próximo despliegue del Worker,
->   todavía bloqueado por el gate de derechos de assets.
+>   `DATABASE_URL` (pooled). `--reconcile-legacy-portal` no se añade aquí.
+> - El Worker público `nemesis-cuba-edge` sigue sirviendo la versión del
+>   **2026-12-11** (**Worker public bundle pending**): el deploy de `main` está
+>   bloqueado por el gate de derechos de assets hasta integrar #172 y la
+>   seguridad pendiente. La observabilidad (`logs` y `traces`) declarada en
+>   `wrangler.toml` desde #166 se aplica en ese despliegue.
 
 Este documento refleja el estado observado de los proveedores y de la PR #44. Los valores secretos no se documentan aquí.
 
@@ -120,8 +129,9 @@ El Blueprint debe usar:
 - Start: migrador normal y después Fastify (`migrate-cli.js && server.js`). El
   historial activo ya es canónico 0001–0032 desde el 2026-12-30.
 - Health check: `/ready`.
-- `autoDeployTrigger: off` hasta verificar el deploy live; después `checksPass`
-  con decisión del propietario. No activarlo antes.
+- `autoDeployTrigger: off`. El deploy live ya se verificó el 2026-12-31 sobre
+  `77ba3931`, pero activar `checksPass` sigue siendo una decisión del
+  propietario y no se hace en esta fase. No lo actives antes.
 - Rama de staging explícita (`main`), no producción.
 
 Variables esperadas en el servicio:
@@ -208,8 +218,12 @@ Render Free bloquea SMTP 25/465/587; el código debe usar la API HTTPS de Brevo,
 - Cloudflare Worker no puede servir API privada correctamente hasta que el origen real y el secreto estén configurados.
 
 No declarar el entorno operativo hasta que:
-- Render deploy llegue a estado `live`.
+- Render tenga un deploy `live` verificado. **Hecho el 2026-12-31** para
+  `77ba3931` (`dep-dcqoc8qvcj2c73a97c80`); cualquier otro commit exige su propio
+  deploy, porque `autoDeployTrigger` sigue en `off`.
 - `/ready` pase.
+- El Worker público sirva el bundle del SHA decidido y `/release.json` exista.
+  **Pendiente**: sigue la versión del 2026-12-11.
 - Worker devuelva 200 por rutas públicas y rutas API autorizadas.
 - Render directo rechace las rutas privadas con 403.
 - WebSocket real pase a través del Worker.

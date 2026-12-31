@@ -14,7 +14,7 @@
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-## 0.0a. Actualización 2026-12-30 — reconciliación aplicada y deploy de Render pendiente
+## 0.0a. Actualización 2026-12-31 — reconciliación aplicada, Render live y borde pendiente
 
 - **Historial SQL en `main`: 0001–0032**, incluidas
   `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`.
@@ -31,22 +31,29 @@
   1 `character_origin`; 0 reportes; 0 sugerencias; 0 orígenes sin territorio
   canónico; `character_origin.province_id` retirada. La rama activa **ya no está
   en 19 migraciones**. Ninguna rama de Neon se borra.
-- **Render: Render deploy pending.** Servicio reanudado y deploy manual
-  `dep-dcqoc8qvcj2c73a97c80` lanzado sobre `77ba3931`; al escribir esto seguía en
-  `build_in_progress`. **No se declara el backend live actualizado** hasta que el
-  deploy termine y `/health/live` y `/ready` respondan con las 32 migraciones.
-- **Render, Blueprint:** `render.yaml` apunta a `branch: main`, conserva
-  `autoDeployTrigger: off` y ejecuta el migrador normal seguido de Fastify. El
-  Blueprint no se sincroniza ni se activa `checksPass` hasta verificar el deploy
-  live y contar con la decisión del propietario.
+- **Render: Render live PASS.** El deploy manual `dep-dcqoc8qvcj2c73a97c80`
+  sobre `77ba3931` (#166) terminó **live**: build successful, `migrate
+  pending=[]`, `kernel.started READY`, `/ready` con **200** confirmado en los
+  logs y `mailTransport=brevo_api`. El commit live
+  es `77ba3931`, **no** `main@507aaee0` (#163): con `autoDeployTrigger: off` el
+  avance de `main` no arrastra el servicio. `507aaee0` no está desplegado en
+  Render.
+- **Render, Blueprint:** `render.yaml` en la PR de alineación apunta a
+  `branch: main`, conserva `autoDeployTrigger: off` y ejecuta el migrador normal
+  seguido de Fastify. Mientras esa alineación no esté fusionada, el archivo de
+  `main` sigue declarando la rama retirada. El Blueprint **no** se sincroniza con
+  el servicio ni se activa `checksPass`: eso depende del propietario.
 - **Observabilidad del Worker:** `wrangler.toml` declara `observability.logs`
   (con `invocation_logs` y `persist`) y `observability.traces` desde #166, con
   test de configuración. La versión viva del Worker (2026-12-11) es anterior a
   ese cambio: los logs y trazas se aplican en el próximo despliegue del Worker,
   todavía bloqueado por el gate de derechos de assets.
-- **Bloqueo vigente:** el gate de distribución de assets sigue cerrado (8 packs
-  en `draft`, `owner-review-required`). No hay aprobación de derechos ni
-  despliegue público.
+- **Bloqueo vigente: Worker public bundle pending.** El gate de distribución de
+  assets sigue cerrado (8 packs en `draft`, `owner-review-required`), así que el
+  deploy de `main@507aaee0` al Worker está bloqueado hasta integrar los derechos
+  de assets (#172) y la seguridad pendiente, con CI completa en el SHA
+  desplegado. El Worker público sigue sirviendo la versión del 2026-12-11 y no
+  hay `/release.json`: no es un despliegue omitido que se reporte en verde.
 
 Evidencia: [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md)
 y [STAGING_RECONCILIATION_2026-12-17.md](../operations/STAGING_RECONCILIATION_2026-12-17.md).
