@@ -21,7 +21,7 @@ etiquetas exactas y sin mezclarlos:
 | Bundle público del Worker `nemesis-cuba-edge` | **Worker public bundle pending** | versión del **2026-12-11** |
 
 `507aaee0` **no está desplegado en Render**. Render sirve `77ba3931` porque el
-deploy `dep-dcqoc8qvcj2c73a97c80` se lanzó sobre ese commit y `autoDeployTrigger`
+deploy `dep-dcqoelbrjlhs738vg9rg` se lanzó sobre ese commit y `autoDeployTrigger`
 sigue en `off`: `main` no arrastra el servicio. El Worker público tampoco sirve
 `507aaee0`; su despliegue sigue bloqueado por el gate (ver §2).
 
@@ -32,7 +32,7 @@ sigue en `off`: `main` no arrastra el servicio. El Worker público tampoco sirve
 | `main` | `d1a0ccd` (#155) al hacer la comprobación; hoy `507aaee0` (#163) |
 | Worker `nemesis-cuba-edge` | versión activa al 100 % creada el **2026-12-11**; sirve el bundle `index-bCnzDH2K.js`. Sigue siendo el bundle vivo el 2026-12-31 |
 | Worker `/release.json` | `200 text/html`: el fallback SPA responde, así que el marcador **no existe** en lo publicado |
-| Render `nemesis-cuba-test-api-74wj` | **live** sobre `77ba3931` (#166) por el deploy `dep-dcqoc8qvcj2c73a97c80`: build successful, `migrate pending=[]` y `kernel.started READY` en los logs, `mailTransport=brevo_api`. Historial: último deploy correcto antes de esto `fe4dd71` (11 dic) y el intento `ecaeaa2`, `update_failed` (14 dic) |
+| Render `nemesis-cuba-test-api-74wj` | **live** sobre `77ba3931` (#166) por el deploy `dep-dcqoelbrjlhs738vg9rg`: build successful, `migrate pending=[]` y `kernel.started READY` en los logs, `mailTransport=brevo_api`. Historial: último deploy correcto antes de esto `fe4dd71` (11 dic) y el intento `ecaeaa2`, `update_failed` (14 dic) |
 | Neon `nemesis-cuba-test` / rama `staging` (`br-misty-sky-bdjuwvex`) | 19 migraciones al inicio del día; **reconciliada el 2026-12-30 a 32 canónicas** (0001–0032), `ready`, sin protección |
 
 Comprobaciones HTTP del 2026-12-30:
@@ -60,7 +60,7 @@ Tres estados distintos, con etiquetas exactas y sin mezclarlos:
 |---|---|---|
 | Ensayo sobre copia desechable | **rehearsal PASS** | `staging-reconcile-rehearsal-2026-12-30` (`br-mute-pond-bd7uzzwu`) |
 | Rama que sirve la aplicación | **active staging RECONCILED PASS** | `staging` (`br-misty-sky-bdjuwvex`) |
-| Backend Render | **Render live PASS** | `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931` |
+| Backend Render | **Render live PASS** | `dep-dcqoelbrjlhs738vg9rg` sobre `77ba3931` |
 
 Ramas de Neon creadas el 2026-12-30. Ninguna se borra: son la copia restaurable
 y la evidencia del ensayo.
@@ -120,7 +120,7 @@ encuentra 0 pendientes y `/ready` debe informar 32 esperadas.
 ### Render live PASS
 
 Tras reanudar el servicio se lanzó un deploy manual del commit `77ba3931`
-(`dep-dcqoc8qvcj2c73a97c80`). Resultado verificado el 2026-12-31:
+(`dep-dcqoelbrjlhs738vg9rg`). Resultado verificado el 2026-12-31:
 
 | Comprobación | Resultado |
 |---|---|
@@ -130,6 +130,10 @@ Tras reanudar el servicio se lanzó un deploy manual del commit `77ba3931`
 | Health check | `/ready` responde **200** y queda confirmado en los logs del servicio |
 | Transporte de correo | `mailTransport=brevo_api` (no `disabled`) |
 | Commit desplegado | `77ba3931` (#166) |
+
+El migrador normal informa `pending=[]` contra las **32** migraciones canónicas:
+el backend live confirma el historial 0001–0032 de §1b, no un subconjunto.
+El id live vigente es `dep-dcqoelbrjlhs738vg9rg`.
 
 `77ba3931` es el commit del servicio, no el `main` actual. `main` está en
 `507aaee0` (#163) y **no se ha desplegado a Render**: con `autoDeployTrigger:
@@ -261,7 +265,7 @@ En este orden. Los puntos 1, 5 y 6 dependen del titular; 2, 3 y 4 ya están hech
    reconciliación sobre la copia. **Hecho el 2026-12-30: rehearsal PASS** (§1b).
 3. Reconciliar la base activa en ventana de mantenimiento, con los escritores
    detenidos. **Hecho el 2026-12-30: active staging RECONCILED PASS** (§1b).
-4. Verificar el deploy de Render: `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931`.
+4. Verificar el deploy de Render: `dep-dcqoelbrjlhs738vg9rg` sobre `77ba3931`.
    **Hecho el 2026-12-31: Render live PASS** (§1b) — build successful,
    `migrate pending=[]`, `kernel.started READY` y `mailTransport=brevo_api`.
    Ese deploy corresponde a `77ba3931`, no a `507aaee0`; el backend no sigue a

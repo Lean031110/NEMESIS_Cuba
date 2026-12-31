@@ -31,7 +31,7 @@
   1 `character_origin`; 0 reportes; 0 sugerencias; 0 orígenes sin territorio
   canónico; `character_origin.province_id` retirada. La rama activa **ya no está
   en 19 migraciones**. Ninguna rama de Neon se borra.
-- **Render: Render live PASS.** El deploy manual `dep-dcqoc8qvcj2c73a97c80`
+- **Render: Render live PASS.** El deploy manual `dep-dcqoelbrjlhs738vg9rg`
   sobre `77ba3931` (#166) terminó **live**: build successful, `migrate
   pending=[]`, `kernel.started READY`, `/ready` con **200** confirmado en los
   logs y `mailTransport=brevo_api`. El commit live

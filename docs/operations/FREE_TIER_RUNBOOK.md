@@ -19,7 +19,7 @@
 >   migraciones canónicas (**active staging RECONCILED PASS**, 32/32); el ensayo
 >   previo en copia fue **rehearsal PASS**. Ya no está en 19 migraciones.
 > - El backend Render `nemesis-cuba-test-api-74wj` está **live** desde el deploy
->   `dep-dcqoc8qvcj2c73a97c80` sobre `77ba3931` (#166): build successful,
+>   `dep-dcqoelbrjlhs738vg9rg` sobre `77ba3931` (#166): build successful,
 >   `migrate pending=[]`, `kernel.started READY` y `mailTransport=brevo_api`
 >   (**Render live PASS**). Ese commit **no** es `main` actual (`507aaee0`, #163):
 >   `507aaee0` no está desplegado en Render.
@@ -219,7 +219,7 @@ Render Free bloquea SMTP 25/465/587; el código debe usar la API HTTPS de Brevo,
 
 No declarar el entorno operativo hasta que:
 - Render tenga un deploy `live` verificado. **Hecho el 2026-12-31** para
-  `77ba3931` (`dep-dcqoc8qvcj2c73a97c80`); cualquier otro commit exige su propio
+  `77ba3931` (`dep-dcqoelbrjlhs738vg9rg`); cualquier otro commit exige su propio
   deploy, porque `autoDeployTrigger` sigue en `off`.
 - `/ready` pase.
 - El Worker público sirva el bundle del SHA decidido y `/release.json` exista.

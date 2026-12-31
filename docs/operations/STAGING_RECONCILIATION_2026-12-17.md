@@ -92,7 +92,7 @@ Todo ocurre en una transacción con advisory lock. `--dry-run` no escribe.
    Se suspendió reversiblemente el servicio Render para evitar escritores y se
    aplicó el mismo lote transaccional de 214 sentencias.
 7. Desplegar el SHA candidato y comprobar `/health/live` y `/ready`.
-   **Hecho el 2026-12-31: Render live PASS** (`dep-dcqoc8qvcj2c73a97c80` sobre
+   **Hecho el 2026-12-31: Render live PASS** (`dep-dcqoelbrjlhs738vg9rg` sobre
    `77ba3931`): build successful, `migrate pending=[]`, `kernel.started READY`
    y `/ready` con **200** en los logs, con `mailTransport=brevo_api`. El commit
    live es `77ba3931`, no `507aaee0`.
