@@ -939,8 +939,10 @@ export function validateRepository(root = defaultRoot) {
       for (const message of validateOwnerRightsAuthorizationsShape(rightsRecord)) {
         errors.push(message);
       }
-      const producerFile = resolve(root, 'tools/asset-production/produce.mjs');
-      const producerSource = existsSync(producerFile) ? readFileSync(producerFile, 'utf8') : null;
+      const producerSource = readFileSync(
+        fileURLToPath(new URL('../asset-production/produce.mjs', import.meta.url)),
+        'utf8',
+      );
       const lineageContext = {
         manifestAssets,
         registryAssets,
