@@ -566,6 +566,7 @@ export function validateRepository(root = defaultRoot) {
   const registryPath = resolve(root, 'tools/world-content/content/assets/registry.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
+  const metadataById = new Map();
 
   if (manifest.policy?.licenseId !== 'LicenseRef-Nemesis-Cuba-Assets-1.0') {
     errors.push('policy.licenseId debe ser LicenseRef-Nemesis-Cuba-Assets-1.0');
@@ -755,6 +756,7 @@ export function validateRepository(root = defaultRoot) {
           errors.push(`Metadatos ausentes: ${asset.metadataPath}`);
         } else {
           const metadata = JSON.parse(readFileSync(metadataFile, 'utf8'));
+          metadataById.set(asset.id, metadata);
           if (metadata.image !== basename(asset.path)) {
             errors.push(`${asset.metadataPath}: image no coincide con el PNG`);
           }
@@ -936,13 +938,6 @@ export function validateRepository(root = defaultRoot) {
     } else {
       for (const message of validateOwnerRightsAuthorizationsShape(rightsRecord)) {
         errors.push(message);
-      }
-      const metadataById = new Map();
-      for (const asset of manifestAssets) {
-        if (typeof asset.metadataPath !== 'string') continue;
-        const metadataFile = resolve(root, asset.metadataPath);
-        if (!existsSync(metadataFile)) continue;
-        metadataById.set(asset.id, JSON.parse(readFileSync(metadataFile, 'utf8')));
       }
       const producerFile = resolve(root, 'tools/asset-production/produce.mjs');
       const producerSource = existsSync(producerFile) ? readFileSync(producerFile, 'utf8') : null;
