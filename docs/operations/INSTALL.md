@@ -7,7 +7,7 @@
 - Node.js LTS 22 (`.nvmrc` lo fija; `nvm use` si usas nvm). La CI usa la versión de `.nvmrc`; también se verificó Node 24.22.3.
 - npm 10, 11 o 12. `package-lock.json` incluye los binarios opcionales de esbuild y rollup de todas las plataformas que publican, de modo que `npm ci` funciona con esas versiones de npm y desde una copia limpia. No uses `--omit=optional` en instalaciones de desarrollo.
 - Docker y Docker Compose (solo para el stack local con PostgreSQL; opcional mientras no haya DB conectada).
-- Git con acceso al repositorio privado `Lean031110/NEMESIS_Cuba`.
+- Git con acceso al repositorio `Lean031110/NEMESIS_Cuba`.
 
 ## Puesta en marcha
 
