@@ -200,6 +200,19 @@ test('la cobertura deriva estados del contenido real', async () => {
   assert.equal(coverage.updatedAt, '2026-01-02');
 });
 
+test('rechaza una decoración cuyo sprite escalado sale de la escena', async () => {
+  const coast = structuredClone(
+    (await bundle()).scenes.find((scene) => scene.sceneId === 'costa-sintetica'),
+  );
+  const tree = coast.decorations.find((decoration) => decoration.kind === 'tree');
+  tree.x = 5;
+  assert.ok(
+    validateSceneConfig(coast)
+      .map((finding) => finding.code)
+      .includes('DECORATION_OUTSIDE_SCENE'),
+  );
+});
+
 test('la casa del piloto declara categoría de vivienda sin cambiar la geometría del dominio', async () => {
   const pilot = (await bundle()).scenes.find((scene) => scene.sceneId === FIRST_NEIGHBORHOOD.id);
   const house = pilot.buildings.find((building) => building.id === 'edificio-casa-de-barrio');

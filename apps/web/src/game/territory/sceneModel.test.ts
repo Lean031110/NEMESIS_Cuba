@@ -262,7 +262,9 @@ describe('validación de configuraciones', () => {
         validateSceneConfig({
           ...base,
           ...empty,
-          decorations: [{ kind: 'car', x: 200, y: 200, color: 0 }],
+          // Coordenadas lógicas del piloto (0,04 px/unidad): el coche queda en
+          // el centro de la escena y su huella escalada (60×62 px) cabe entera.
+          decorations: [{ kind: 'car', x: 5_000, y: 4_000, color: 0 }],
         }),
       ),
     ).toEqual([]);
