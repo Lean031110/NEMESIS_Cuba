@@ -35,8 +35,9 @@
 > - El Worker público `nemesis-cuba-edge` sigue sirviendo la versión del
 >   **2026-12-11** (**Worker public bundle pending**): el deploy de `main` está
 >   bloqueado por el gate de derechos de assets hasta integrar #172 y la
->   seguridad pendiente. La observabilidad (`logs` y `traces`) declarada en
->   `wrangler.toml` desde #166 se aplica en ese despliegue.
+>   seguridad pendiente. La observabilidad (`logs` con `invocation_logs` y
+>   `persist`, y `traces` con `persist`) **ya está habilitada** en el Worker
+>   activo por `script-settings`; eso no publica un bundle nuevo.
 
 Este documento refleja el estado observado de los proveedores y de la PR #44. Los valores secretos no se documentan aquí.
 

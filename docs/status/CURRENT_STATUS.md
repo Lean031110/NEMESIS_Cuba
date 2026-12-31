@@ -43,11 +43,14 @@
   seguido de Fastify. Mientras esa alineación no esté fusionada, el archivo de
   `main` sigue declarando la rama retirada. El Blueprint **no** se sincroniza con
   el servicio ni se activa `checksPass`: eso depende del propietario.
-- **Observabilidad del Worker:** `wrangler.toml` declara `observability.logs`
-  (con `invocation_logs` y `persist`) y `observability.traces` desde #166, con
-  test de configuración. La versión viva del Worker (2026-12-11) es anterior a
-  ese cambio: los logs y trazas se aplican en el próximo despliegue del Worker,
-  todavía bloqueado por el gate de derechos de assets.
+- **Observabilidad del Worker: ya activa.** `wrangler.toml` declara
+  `observability.logs` (con `invocation_logs` y `persist`) y
+  `observability.traces` desde #166, con test de configuración, y la
+  configuración del Worker se actualizó directamente por la API de Cloudflare:
+  `script-settings` confirma `observability.enabled=true`, `logs.enabled=true`,
+  `logs.invocation_logs=true`, `logs.persist=true`, `traces.enabled=true` y
+  `traces.persist=true`. Ese ajuste **no publica código**: el bundle vivo sigue
+  siendo el del 2026-12-11 hasta pasar el gate de derechos de assets.
 - **Bloqueo vigente: Worker public bundle pending.** El gate de distribución de
   assets sigue cerrado (8 packs en `draft`, `owner-review-required`), así que el
   deploy de `main@507aaee0` al Worker está bloqueado hasta integrar los derechos

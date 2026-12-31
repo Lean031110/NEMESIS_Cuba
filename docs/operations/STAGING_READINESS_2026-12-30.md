@@ -276,10 +276,12 @@ En este orden. Los puntos 1, 5 y 6 dependen del titular; 2, 3 y 4 ya están hech
 6. Con el gate abierto, integrar los derechos de assets (#172) y la seguridad
    pendiente, y ejecutar el workflow de despliegue del Worker: compila, publica y
    verifica `/release.json`, los hashes del bundle y el smoke E2E remoto. La
-   observabilidad del Worker (`logs` y `traces`) ya está declarada en
-   `wrangler.toml` desde #166, con test de configuración, pero la versión viva
-   del 2026-12-11 es anterior: se aplica en ese despliegue. **Pendiente: Worker
-   public bundle pending.**
+   observabilidad **ya está activa** en el Worker actual: se actualizó la
+   configuración por la API de Cloudflare y `script-settings` confirma
+   `observability.enabled=true`, `logs.enabled=true`, `logs.invocation_logs=true`,
+   `logs.persist=true`, `traces.enabled=true` y `traces.persist=true`. Ese ajuste
+   no publica código: la versión viva sigue siendo la del 2026-12-11. **Pendiente:
+   Worker public bundle pending.**
 
 Resumen de etiquetas vigentes al 2026-12-31: **active staging RECONCILED PASS**
 (32/32) y **Render live PASS** (en `77ba3931`) están verificados; **Worker public
