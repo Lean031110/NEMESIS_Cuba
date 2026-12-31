@@ -945,9 +945,7 @@ export function validateRepository(root = defaultRoot) {
         metadataById.set(asset.id, JSON.parse(readFileSync(metadataFile, 'utf8')));
       }
       const producerFile = resolve(root, 'tools/asset-production/produce.mjs');
-      const producerSource = existsSync(producerFile)
-        ? readFileSync(producerFile, 'utf8')
-        : null;
+      const producerSource = existsSync(producerFile) ? readFileSync(producerFile, 'utf8') : null;
       const lineageContext = {
         manifestAssets,
         registryAssets,

@@ -17,14 +17,7 @@
       "pullRequest": 122,
       "commentId": 8236350541,
       "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541",
-      "grants": [
-        "reproduce",
-        "modify",
-        "adapt",
-        "optimize",
-        "combine",
-        "distribute-embedded"
-      ],
+      "grants": ["reproduce", "modify", "adapt", "optimize", "combine", "distribute-embedded"],
       "coveredAssetIds": [
         "buildings-community-v002",
         "characters-citizens-v002",
@@ -196,15 +189,7 @@
       "transformation": {
         "name": "subsetFlatAtlas",
         "selection": {
-          "frames": [
-            "ripple-a",
-            "ripple-b",
-            "leaf-a",
-            "leaf-b",
-            "sparkle",
-            "soft-shadow",
-            "dust"
-          ]
+          "frames": ["ripple-a", "ripple-b", "leaf-a", "leaf-b", "sparkle", "soft-shadow", "dust"]
         }
       }
     },
@@ -225,9 +210,7 @@
       "transformation": {
         "name": "subsetFlatAtlas",
         "selection": {
-          "frames": [
-            "door"
-          ]
+          "frames": ["door"]
         }
       }
     },

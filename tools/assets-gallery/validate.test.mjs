@@ -1325,7 +1325,10 @@ describe('autorización de derechos del titular', () => {
       scope: 'Uso integrado exclusivamente en el juego oficial.',
       permissions: ['Integrar en el juego oficial.'],
       restrictions: ['No redistribuir de forma independiente.'],
-      assets: [sourceAuthorization, ...(derivedAuthorization === null ? [] : [derivedAuthorization])],
+      assets: [
+        sourceAuthorization,
+        ...(derivedAuthorization === null ? [] : [derivedAuthorization]),
+      ],
       sourceCommit: '0'.repeat(40),
       distributionScope: 'embedded-in-official-game-only',
     };
@@ -1368,13 +1371,17 @@ describe('autorización de derechos del titular', () => {
       const hashes = new Map([
         [
           'test-source',
-          createHash('sha256').update(readFileSync(join(root, sourceFile))).digest('hex'),
+          createHash('sha256')
+            .update(readFileSync(join(root, sourceFile)))
+            .digest('hex'),
         ],
       ]);
       if (withDerived) {
         hashes.set(
           'test-derived',
-          createHash('sha256').update(readFileSync(join(root, derivedFile))).digest('hex'),
+          createHash('sha256')
+            .update(readFileSync(join(root, derivedFile)))
+            .digest('hex'),
         );
       }
       return hashes;
@@ -1489,7 +1496,9 @@ describe('autorización de derechos del titular', () => {
       badSourceSha.assets[1].sourceSha256 = 'b'.repeat(64);
       expect(
         validateOwnerRightsAuthorizationsShape(badSourceSha, { originals: f.originals }),
-      ).toContain('owner-rights: test-derived sourceSha256 no coincide con el comentario 8236571736');
+      ).toContain(
+        'owner-rights: test-derived sourceSha256 no coincide con el comentario 8236571736',
+      );
 
       const badSourceFile = structuredClone(f.record);
       badSourceFile.assets[1].sourceFile = 'assets/generated/test/other.png';
@@ -1643,9 +1652,7 @@ describe('autorización de derechos del titular', () => {
       );
 
       const badManifest = f.manifest.assets.map((asset) =>
-        asset.id === 'test-source'
-          ? { ...asset, path: 'assets/generated/test/other.png' }
-          : asset,
+        asset.id === 'test-source' ? { ...asset, path: 'assets/generated/test/other.png' } : asset,
       );
       expect(f.resolve({ manifestAssets: badManifest }).reason).toContain(
         'la fuente parent no coincide con el manifiesto',
@@ -1721,9 +1728,9 @@ describe('autorización de derechos del titular', () => {
     try {
       const masterParent = structuredClone(f.record);
       masterParent.assets = [masterParent.assets[1]];
-      expect(validateOwnerRightsAuthorizationsShape(masterParent, { originals: f.originals })).toEqual(
-        [],
-      );
+      expect(
+        validateOwnerRightsAuthorizationsShape(masterParent, { originals: f.originals }),
+      ).toEqual([]);
       expect(f.resolve({ record: masterParent }).reason).toBe(null);
       expect(f.sync({ record: masterParent })).toEqual([]);
       expect(f.derivedAsset.status).toBe('approved');

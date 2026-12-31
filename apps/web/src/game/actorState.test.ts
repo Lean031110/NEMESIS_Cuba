@@ -172,7 +172,10 @@ describe('máquina de estados visual del actor', () => {
   it('en el PNG real los frames de reposo tienen píxeles y no son el inicio de caminar', () => {
     const png = PNG.sync.read(
       readFileSync(
-        new URL('../../../../assets/generated/characters/citizens-atlas-core-v002.png', import.meta.url),
+        new URL(
+          '../../../../assets/generated/characters/citizens-atlas-core-v002.png',
+          import.meta.url,
+        ),
       ),
     );
     for (const facing of ['south', 'north', 'east', 'west'] as const) {

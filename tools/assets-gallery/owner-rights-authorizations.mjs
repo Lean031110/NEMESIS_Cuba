@@ -15,7 +15,9 @@ import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const OWNER_RIGHTS_FILE = 'tools/assets-gallery/owner-rights-authorizations.json';
-const OWNER_RIGHTS_PATH = fileURLToPath(new URL('./owner-rights-authorizations.json', import.meta.url));
+const OWNER_RIGHTS_PATH = fileURLToPath(
+  new URL('./owner-rights-authorizations.json', import.meta.url),
+);
 export const OWNER_RIGHTS_SCHEMA = 'nemesis.owner-rights-authorizations/2';
 export const OWNER_RIGHTS_EVIDENCE_SCHEMA = 'nemesis.asset-rights-evidence/1';
 export const OWNER_RIGHTS_STATUS = 'rights-cleared';
@@ -38,7 +40,14 @@ export const OWNER_RIGHTS_SOURCES = Object.freeze({
   }),
 });
 
-const REQUIRED_GRANTS = ['reproduce', 'modify', 'adapt', 'optimize', 'combine', 'distribute-embedded'];
+const REQUIRED_GRANTS = [
+  'reproduce',
+  'modify',
+  'adapt',
+  'optimize',
+  'combine',
+  'distribute-embedded',
+];
 const FORBIDDEN_GRANTS = ['standalone-redistribution', 'ai-training'];
 
 /**
@@ -122,7 +131,11 @@ function isCanonicalSource(source, spec) {
 }
 
 function validateTransformationShape(transformation, id, errors) {
-  if (transformation === null || typeof transformation !== 'object' || Array.isArray(transformation)) {
+  if (
+    transformation === null ||
+    typeof transformation !== 'object' ||
+    Array.isArray(transformation)
+  ) {
     errors.push(`owner-rights: ${id} con transformación inválida`);
     return;
   }
@@ -224,9 +237,7 @@ export function validateOwnerRightsAuthorizationsShape(
     errors.push(
       `owner-rights: ${provenanceSpec.label} (comentario ${provenanceSpec.commentId}) inválida`,
     );
-  } else if (
-    JSON.stringify(provenance.originals) !== JSON.stringify(originalsList(originals))
-  ) {
+  } else if (JSON.stringify(provenance.originals) !== JSON.stringify(originalsList(originals))) {
     errors.push(
       `owner-rights: inventario de originales no coincide con el comentario ${provenanceSpec.commentId}`,
     );
@@ -440,9 +451,7 @@ function verifyDerivation(record, authorization, context) {
   if (canonical === undefined) {
     return `fuente parent no autorizada: ${String(sourceAssetId)}`;
   }
-  const sourceAuthorization = (record.assets ?? []).find(
-    (item) => item.assetId === sourceAssetId,
-  );
+  const sourceAuthorization = (record.assets ?? []).find((item) => item.assetId === sourceAssetId);
   if (sourceAuthorization !== undefined) {
     if (sourceAuthorization.sourceAssetId !== undefined) {
       return 'la fuente parent no es un original autorizado del registro';
