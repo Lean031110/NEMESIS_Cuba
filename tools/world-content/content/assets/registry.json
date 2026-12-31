@@ -706,12 +706,23 @@
       "licenseEvidence": {
         "schema": "nemesis.asset-rights-evidence/1",
         "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-02",
-        "source": {
-          "kind": "github-pull-request-comment",
-          "repository": "Lean031110/NEMESIS_Cuba",
-          "pullRequest": 122,
-          "commentId": 8236571736,
-          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+        "sources": {
+          "rightsGrant": {
+            "role": "authoritative-permissions",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236350541,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+          },
+          "provenanceDeclaration": {
+            "role": "procedural-provenance-and-source-hashes",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236571736,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+          }
         },
         "grantor": "Lean031110",
         "grantDate": "2026-12-30",
@@ -776,12 +787,23 @@
       "licenseEvidence": {
         "schema": "nemesis.asset-rights-evidence/1",
         "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-02",
-        "source": {
-          "kind": "github-pull-request-comment",
-          "repository": "Lean031110/NEMESIS_Cuba",
-          "pullRequest": 122,
-          "commentId": 8236571736,
-          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+        "sources": {
+          "rightsGrant": {
+            "role": "authoritative-permissions",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236350541,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+          },
+          "provenanceDeclaration": {
+            "role": "procedural-provenance-and-source-hashes",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236571736,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+          }
         },
         "grantor": "Lean031110",
         "grantDate": "2026-12-30",
@@ -846,12 +868,23 @@
       "licenseEvidence": {
         "schema": "nemesis.asset-rights-evidence/1",
         "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-02",
-        "source": {
-          "kind": "github-pull-request-comment",
-          "repository": "Lean031110/NEMESIS_Cuba",
-          "pullRequest": 122,
-          "commentId": 8236571736,
-          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+        "sources": {
+          "rightsGrant": {
+            "role": "authoritative-permissions",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236350541,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+          },
+          "provenanceDeclaration": {
+            "role": "procedural-provenance-and-source-hashes",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236571736,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+          }
         },
         "grantor": "Lean031110",
         "grantDate": "2026-12-30",
@@ -958,12 +991,23 @@
       "licenseEvidence": {
         "schema": "nemesis.asset-rights-evidence/1",
         "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-02",
-        "source": {
-          "kind": "github-pull-request-comment",
-          "repository": "Lean031110/NEMESIS_Cuba",
-          "pullRequest": 122,
-          "commentId": 8236571736,
-          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+        "sources": {
+          "rightsGrant": {
+            "role": "authoritative-permissions",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236350541,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+          },
+          "provenanceDeclaration": {
+            "role": "procedural-provenance-and-source-hashes",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236571736,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+          }
         },
         "grantor": "Lean031110",
         "grantDate": "2026-12-30",
@@ -982,7 +1026,16 @@
         "file": "assets/generated/characters/citizens-atlas-core-v002.png",
         "sha256": "ef04476009bc723fe55b5a0d49f49e62d666edf9fe7269d2e3c34c8628c60cb6",
         "provider": "procedural-png",
-        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+        "derivation": {
+          "sourceAssetId": "characters-citizens-v002",
+          "sourceFile": "assets/generated/characters/citizens-atlas-v002.png",
+          "sourceSha256": "d50a5fb13c1512f3404c0a688665ddcbe74622f4712dbcd6fcab5c38fe62aa39",
+          "transformation": {
+            "name": "subsetCitizens",
+            "selection": { "startRow": 0, "rowCount": 6 }
+          }
+        }
       },
       "integrationStatus": "integrated",
       "validationStatus": "validated",
@@ -1046,12 +1099,23 @@
       "licenseEvidence": {
         "schema": "nemesis.asset-rights-evidence/1",
         "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-02",
-        "source": {
-          "kind": "github-pull-request-comment",
-          "repository": "Lean031110/NEMESIS_Cuba",
-          "pullRequest": 122,
-          "commentId": 8236571736,
-          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+        "sources": {
+          "rightsGrant": {
+            "role": "authoritative-permissions",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236350541,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+          },
+          "provenanceDeclaration": {
+            "role": "procedural-provenance-and-source-hashes",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236571736,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+          }
         },
         "grantor": "Lean031110",
         "grantDate": "2026-12-30",
@@ -1116,12 +1180,23 @@
       "licenseEvidence": {
         "schema": "nemesis.asset-rights-evidence/1",
         "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-02",
-        "source": {
-          "kind": "github-pull-request-comment",
-          "repository": "Lean031110/NEMESIS_Cuba",
-          "pullRequest": 122,
-          "commentId": 8236571736,
-          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+        "sources": {
+          "rightsGrant": {
+            "role": "authoritative-permissions",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236350541,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+          },
+          "provenanceDeclaration": {
+            "role": "procedural-provenance-and-source-hashes",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236571736,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+          }
         },
         "grantor": "Lean031110",
         "grantDate": "2026-12-30",
@@ -1228,12 +1303,23 @@
       "licenseEvidence": {
         "schema": "nemesis.asset-rights-evidence/1",
         "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-02",
-        "source": {
-          "kind": "github-pull-request-comment",
-          "repository": "Lean031110/NEMESIS_Cuba",
-          "pullRequest": 122,
-          "commentId": 8236571736,
-          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+        "sources": {
+          "rightsGrant": {
+            "role": "authoritative-permissions",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236350541,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+          },
+          "provenanceDeclaration": {
+            "role": "procedural-provenance-and-source-hashes",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236571736,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+          }
         },
         "grantor": "Lean031110",
         "grantDate": "2026-12-30",
@@ -1252,7 +1338,26 @@
         "file": "assets/generated/effects/ambient-fx-core-v001.png",
         "sha256": "37bb03c22a3c80a0ef92889c757c149aaa8e967dfacf1898202985ee1d9d7404",
         "provider": "procedural-png",
-        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+        "derivation": {
+          "sourceAssetId": "effects-ambient-v001",
+          "sourceFile": "assets/generated/effects/ambient-fx-v001.png",
+          "sourceSha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
+          "transformation": {
+            "name": "subsetFlatAtlas",
+            "selection": {
+              "frames": [
+                "ripple-a",
+                "ripple-b",
+                "leaf-a",
+                "leaf-b",
+                "sparkle",
+                "soft-shadow",
+                "dust"
+              ]
+            }
+          }
+        }
       },
       "integrationStatus": "integrated",
       "validationStatus": "validated",
@@ -1358,12 +1463,23 @@
       "licenseEvidence": {
         "schema": "nemesis.asset-rights-evidence/1",
         "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-02",
-        "source": {
-          "kind": "github-pull-request-comment",
-          "repository": "Lean031110/NEMESIS_Cuba",
-          "pullRequest": 122,
-          "commentId": 8236571736,
-          "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+        "sources": {
+          "rightsGrant": {
+            "role": "authoritative-permissions",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236350541,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+          },
+          "provenanceDeclaration": {
+            "role": "procedural-provenance-and-source-hashes",
+            "kind": "github-pull-request-comment",
+            "repository": "Lean031110/NEMESIS_Cuba",
+            "pullRequest": 122,
+            "commentId": 8236571736,
+            "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+          }
         },
         "grantor": "Lean031110",
         "grantDate": "2026-12-30",
@@ -1382,7 +1498,13 @@
         "file": "assets/generated/ui/icons-world-v001.png",
         "sha256": "ed11b0f67e98863247a2c88d4a8adb672d5ce37ce21ef04733b7f9b57c9c80e5",
         "provider": "procedural-png",
-        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros."
+        "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+        "derivation": {
+          "sourceAssetId": "ui-icons-v001",
+          "sourceFile": "assets/generated/ui/icons-v001.png",
+          "sourceSha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
+          "transformation": { "name": "subsetFlatAtlas", "selection": { "frames": ["door"] } }
+        }
       },
       "integrationStatus": "integrated",
       "validationStatus": "validated",

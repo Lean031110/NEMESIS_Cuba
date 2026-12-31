@@ -937,6 +937,24 @@ export function validateRepository(root = defaultRoot) {
       for (const message of validateOwnerRightsAuthorizationsShape(rightsRecord)) {
         errors.push(message);
       }
+      const metadataById = new Map();
+      for (const asset of manifestAssets) {
+        if (typeof asset.metadataPath !== 'string') continue;
+        const metadataFile = resolve(root, asset.metadataPath);
+        if (!existsSync(metadataFile)) continue;
+        metadataById.set(asset.id, JSON.parse(readFileSync(metadataFile, 'utf8')));
+      }
+      const producerFile = resolve(root, 'tools/asset-production/produce.mjs');
+      const producerSource = existsSync(producerFile)
+        ? readFileSync(producerFile, 'utf8')
+        : null;
+      const lineageContext = {
+        manifestAssets,
+        registryAssets,
+        actualHashes,
+        metadataById,
+        producerSource,
+      };
       if (!rightsRecordDeclared) {
         errors.push('owner-rights: manifiesto sin rightsAuthorizationRecord canónico');
       }
@@ -963,6 +981,7 @@ export function validateRepository(root = defaultRoot) {
           asset,
           entry,
           actualHashes.get(id),
+          lineageContext,
         );
         if (resolved.reason !== null) {
           errors.push(`Autorización de derechos invalidada: ${resolved.reason}`);

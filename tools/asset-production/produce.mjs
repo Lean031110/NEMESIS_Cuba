@@ -2275,6 +2275,7 @@ function atlasMetadata({
 }
 
 const generated = [];
+const generatedMetadata = new Map();
 
 function recordAsset(spec) {
   generated.push(spec);
@@ -2301,6 +2302,7 @@ async function writeAsset({
   if (metadata !== null) {
     metadataPath = relativePath.replace(/\.png$/, '.json');
     await saveJson(out(metadataPath), metadata);
+    generatedMetadata.set(id, metadata);
   }
   recordAsset({
     id,
@@ -2924,7 +2926,13 @@ async function mergeCatalog() {
   registry.assets = [...preservedWithLicense, ...newRecords];
   syncOwnerVisualReview({ manifest, registry, root });
   const actualHashes = new Map(manifest.assets.map((asset) => [asset.id, asset.sha256]));
-  const rightsWarnings = syncOwnerRightsAuthorization({ manifest, registry, actualHashes });
+  const rightsWarnings = syncOwnerRightsAuthorization({
+    manifest,
+    registry,
+    actualHashes,
+    metadataById: generatedMetadata,
+    producerSource: readFileSync(fileURLToPath(import.meta.url), 'utf8'),
+  });
   for (const warning of rightsWarnings) console.warn('ASSET RIGHTS ' + warning);
   registry.notice =
     `Los assets originales del proyecto se rigen por ${LICENSE.id}. ` +

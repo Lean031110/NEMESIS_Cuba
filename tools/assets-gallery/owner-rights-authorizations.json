@@ -1,5 +1,5 @@
 {
-  "schema": "nemesis.owner-rights-authorizations/1",
+  "schema": "nemesis.owner-rights-authorizations/2",
   "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-02",
   "holder": {
     "githubLogin": "Lean031110",
@@ -9,12 +9,91 @@
   "authorizedAt": "2026-12-30",
   "authorizationType": "express-owner-rights-grant",
   "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
-  "authorizationSource": {
-    "kind": "github-pull-request-comment",
-    "repository": "Lean031110/NEMESIS_Cuba",
-    "pullRequest": 122,
-    "commentId": 8236571736,
-    "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736"
+  "sources": {
+    "rightsGrant": {
+      "role": "authoritative-permissions",
+      "kind": "github-pull-request-comment",
+      "repository": "Lean031110/NEMESIS_Cuba",
+      "pullRequest": 122,
+      "commentId": 8236350541,
+      "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541",
+      "grants": [
+        "reproduce",
+        "modify",
+        "adapt",
+        "optimize",
+        "combine",
+        "distribute-embedded"
+      ],
+      "coveredAssetIds": [
+        "buildings-community-v002",
+        "characters-citizens-v002",
+        "effects-ambient-v001",
+        "interiors-furniture-v001",
+        "props-urban-v002",
+        "terrain-caribbean-v002",
+        "ui-icons-v001",
+        "vehicles-cuban-v001"
+      ],
+      "coveredButNotClearedHere": [
+        "generated-ground-tileset-v001",
+        "generated-urban-props-v001",
+        "generated-cuban-buildings-v001",
+        "generated-citizens-v001"
+      ],
+      "note": "El grant cubre además los cuatro SVG históricos de la primera tanda; este registro no los marca rights-cleared, no los integra y no los aprueba para distribución. Los ocho atlas PNG son la única fuente parent válida de los derivados runtime."
+    },
+    "provenanceDeclaration": {
+      "role": "procedural-provenance-and-source-hashes",
+      "kind": "github-pull-request-comment",
+      "repository": "Lean031110/NEMESIS_Cuba",
+      "pullRequest": 122,
+      "commentId": 8236571736,
+      "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736",
+      "originals": [
+        {
+          "assetId": "buildings-community-v002",
+          "file": "assets/generated/buildings/community-prefabs-v002.png",
+          "sha256": "a48418379519526cbaad6faf5e608708092745607482ea698236c136d380efc6"
+        },
+        {
+          "assetId": "characters-citizens-v002",
+          "file": "assets/generated/characters/citizens-atlas-v002.png",
+          "sha256": "d50a5fb13c1512f3404c0a688665ddcbe74622f4712dbcd6fcab5c38fe62aa39"
+        },
+        {
+          "assetId": "effects-ambient-v001",
+          "file": "assets/generated/effects/ambient-fx-v001.png",
+          "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945"
+        },
+        {
+          "assetId": "interiors-furniture-v001",
+          "file": "assets/generated/interiors/furniture-atlas-v001.png",
+          "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008"
+        },
+        {
+          "assetId": "props-urban-v002",
+          "file": "assets/generated/props/urban-props-v002.png",
+          "sha256": "1e210921d39dcbc2697c7bdf919ccb1bf63f52edf2c3d7497e0c22f7df7f7b03"
+        },
+        {
+          "assetId": "terrain-caribbean-v002",
+          "file": "assets/generated/tilesets/caribbean-terrain-v002.png",
+          "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1"
+        },
+        {
+          "assetId": "ui-icons-v001",
+          "file": "assets/generated/ui/icons-v001.png",
+          "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476"
+        },
+        {
+          "assetId": "vehicles-cuban-v001",
+          "file": "assets/generated/vehicles/vehicles-v001.png",
+          "sha256": "aa756a09d2dc17c05458b9e405c1f80b3b9f4a3092abb111640d1b5658423d95"
+        }
+      ],
+      "note": "Declaración de procedencia procedural y SHA-256 de los ocho PNG originales. No sustituye el grant de permisos ni la validación técnica."
+    }
   },
   "scope": "Uso, modificación e integración en el videojuego oficial NÉMESIS CUBA y distribución comercial únicamente como parte del juego, clientes web/móviles/APK, builds de prueba, actualizaciones, servicios necesarios y promoción oficial.",
   "permissions": [
@@ -76,7 +155,17 @@
       "integrationStatus": "integrated",
       "rightsStatus": "rights-cleared",
       "distributionReady": true,
-      "validationStatus": "validated"
+      "validationStatus": "validated",
+      "sourceAssetId": "characters-citizens-v002",
+      "sourceFile": "assets/generated/characters/citizens-atlas-v002.png",
+      "sourceSha256": "d50a5fb13c1512f3404c0a688665ddcbe74622f4712dbcd6fcab5c38fe62aa39",
+      "transformation": {
+        "name": "subsetCitizens",
+        "selection": {
+          "startRow": 0,
+          "rowCount": 6
+        }
+      }
     },
     {
       "assetId": "vehicles-cuban-v001",
@@ -100,7 +189,24 @@
       "integrationStatus": "integrated",
       "rightsStatus": "rights-cleared",
       "distributionReady": true,
-      "validationStatus": "validated"
+      "validationStatus": "validated",
+      "sourceAssetId": "effects-ambient-v001",
+      "sourceFile": "assets/generated/effects/ambient-fx-v001.png",
+      "sourceSha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
+      "transformation": {
+        "name": "subsetFlatAtlas",
+        "selection": {
+          "frames": [
+            "ripple-a",
+            "ripple-b",
+            "leaf-a",
+            "leaf-b",
+            "sparkle",
+            "soft-shadow",
+            "dust"
+          ]
+        }
+      }
     },
     {
       "assetId": "ui-icons-world-v001",
@@ -112,7 +218,18 @@
       "integrationStatus": "integrated",
       "rightsStatus": "rights-cleared",
       "distributionReady": true,
-      "validationStatus": "validated"
+      "validationStatus": "validated",
+      "sourceAssetId": "ui-icons-v001",
+      "sourceFile": "assets/generated/ui/icons-v001.png",
+      "sourceSha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
+      "transformation": {
+        "name": "subsetFlatAtlas",
+        "selection": {
+          "frames": [
+            "door"
+          ]
+        }
+      }
     },
     {
       "assetId": "interiors-furniture-v001",
