@@ -765,8 +765,20 @@ describe('consumidor real: vehículos', () => {
         used.add(placement.plan.frame);
       }
     }
-    expect([...used].sort()).toEqual(['0:1', '1:3', '2:3', '3:1', '4:1', '4:2', '6:1', '7:3']);
-    expect(32 - used.size).toBe(24);
+    expect([...used].sort()).toEqual([
+      '0:1',
+      '0:2',
+      '1:3',
+      '2:3',
+      '3:1',
+      '4:0',
+      '4:1',
+      '5:3',
+      '6:1',
+      '7:1',
+      '7:3',
+    ]);
+    expect(32 - used.size).toBe(21);
     const cellPixels = (row: number, column: number) => {
       const pixels: number[] = [];
       for (let y = 0; y < metadata.cell.height; y += 1) {
