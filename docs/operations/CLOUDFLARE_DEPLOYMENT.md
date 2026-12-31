@@ -179,9 +179,16 @@ npm run test:edge                      # incluye wrangler-config.test.mjs
 npx -y wrangler@4 deploy --dry-run     # valida el esquema sin publicar
 ```
 
-`--dry-run` no habla con la cuenta ni aplica la configuración. Los logs y las
-trazas empiezan a verse en el panel después del siguiente despliegue
-autorizado; hasta entonces siguen desactivados y no se anuncia lo contrario.
+`--dry-run` no habla con la cuenta ni aplica la configuración. **Estado real
+verificado el 2026-12-31:** la configuración del Worker se actualizó directamente
+mediante la API de Cloudflare y el GET de `script-settings` confirmó
+`observability.enabled=true`, `logs.enabled=true`, `logs.invocation_logs=true`,
+`logs.persist=true`, `traces.enabled=true` y `traces.persist=true`. Por tanto,
+los logs y las trazas ya están habilitados para el Worker actualmente activo.
+Esto no publica un bundle nuevo: la versión de código sigue siendo la del
+2026-12-11, y la publicación del nuevo bundle continúa bloqueada por el gate
+de derechos de assets. El próximo deploy autorizado publicará el código nuevo
+con esta observabilidad ya habilitada.
 
 ## 8. Bloqueos actuales
 
