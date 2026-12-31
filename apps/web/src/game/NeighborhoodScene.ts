@@ -23,7 +23,7 @@ import { actorVisualStateFor, npcVisualState, type ActorVisualState } from './ac
 import { GAME_ASSETS } from './assets';
 import { assetLoadFailures, loadedAssetCount, preloadGameAssets } from './sceneAssets';
 import { ensureAtlasFrames, frameIndexFor, readAtlas } from './textureAtlas';
-import { perfProbe, readHeapSnapshot } from './perfProbe';
+import { perfProbe } from './perfProbe';
 import { remainingPath, ConfirmedMotion, footDepth, smoothing } from './presentation';
 import {
   AMBIENT_DUST_INTERVAL_MS,
@@ -1200,7 +1200,7 @@ export class NeighborhoodScene extends Phaser.Scene {
         data['longFrames'] = String(frames.longFrames);
         data['frameSamples'] = String(frames.samples);
       }
-      const heap = readHeapSnapshot();
+      const heap = perfProbe.recordHeapSample();
       if (heap !== null) data['jsHeapUsedBytes'] = String(heap.usedBytes);
       else delete data['jsHeapUsedBytes'];
       perfProbe.setDetails({
