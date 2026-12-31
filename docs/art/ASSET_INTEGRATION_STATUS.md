@@ -58,16 +58,43 @@ desconocida, se dibuja el fallback geométrico.
 
 ### Edificios (`buildings-community-v002`) — `partially-integrated`
 
-`buildings.ts` elige el prefab de forma determinista: las casas reparten su id
-entre las 8 fachadas `vivienda-*` (FNV-1a); el resto de arquetipos usan su
-prefab. El renderizador usa `placement.prefabId` con fallback al arquetipo y
-si falta el atlas, al dibujo geométrico. El piloto consume 7 de 23 prefabs
-(bodega, consultorio, escuela, mercado, casa, delegación y parque): las 8
-viviendas se usan para casas, pero los prefabs de otros arquetipos (p. ej.
-cadeca, banco, farmacia, restaurante, cafetería, postal, hospital) siguen sin
+`buildings.ts` elige el prefab de forma determinista: las casas con
+`housingCategory` usan la fachada compartida de su categoría VIS-001
+(`ECONOMY` → `vivienda-economy`, `STANDARD` → `vivienda-standard`, `FAMILY` →
+`vivienda-family`, `UPPER` → `vivienda-upper`, `LUXURY` → `vivienda-luxury`);
+las casas sin categoría reparten su id entre las 8 fachadas `vivienda-*`
+(FNV-1a); el resto de arquetipos usan su prefab. La categoría es solo
+presentación: no cambia `x`, `y`, `width`, `height`, colisión ni profundidad,
+y el validador rechaza una categoría desconocida o usada con un arquetipo que
+no es `casa` (`UNKNOWN_HOUSING_CATEGORY`,
+`HOUSING_CATEGORY_WRONG_ARCHETYPE`). El renderizador usa
+`placement.prefabId` con fallback al arquetipo y si falta el atlas, al dibujo
+geométrico. El piloto consume 7 de 23 prefabs (bodega, consultorio, escuela,
+mercado, casa, delegación y parque): la casa del piloto declara `STANDARD` y
+las 8 fachadas modulares siguen disponibles para casas sin categoría o para
+las categorías existentes; los prefabs de otros arquetipos (p. ej. cadeca,
+banco, farmacia, restaurante, cafetería, postal, hospital) siguen sin
 consumidor en el piloto. La base es modular por selección de prefab, no hay
 piezas separadas de fachada/puerta/ventana/balcón/tejado ni variantes
 provinciales verificadas.
+
+#### Cómo añadir una categoría de vivienda sin tocar el motor
+
+1. Declara la categoría en `HOUSING_VISUAL_TIERS` y añade su perfil en
+   `HOUSING_VISUAL_PROFILES` (`packages/domain/src/housing-visual.ts`) con
+   `visualPrefabId: 'prefab-vivienda-<sufijo>'`, `footprintId`,
+   `interiorTemplateId` y reglas de colocación. Sigue en `draft` hasta que el
+   titular apruebe el arte.
+2. Registra el prefab `prefab-vivienda-<sufijo>` en
+   `tools/world-content/content/assets/registry.json` (estado `draft`) y el
+   frame `vivienda-<sufijo>` en el atlas `buildings-community-v002` si aún no
+   existe. La convención `prefab-vivienda-<sufijo>` → `vivienda-<sufijo>` la
+   resuelve `housingFacadeForCategory()`; no se edita `drawTerritoryScene` ni
+   `buildings.ts`.
+3. Usa la categoría en el contenido con
+   `"housingCategory": "<CATEGORÍA>"` en un edificio `archetype: "casa"` y
+   regenera con `node tools/world-content/src/scene-export.mjs`. El validador y
+   las pruebas de contenido rechazan cualquier categoría no declarada.
 
 ### Interiores (`interiors-furniture-v001`) — `integrated`
 
