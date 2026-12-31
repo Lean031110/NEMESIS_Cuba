@@ -8,7 +8,8 @@
  * conserva siempre la suya. No se simulan rasgos provinciales: solo se
  * combinan piezas del atlas original del proyecto.
  */
-import type { ArchetypeId, BuildingSpec } from './sceneModel';
+import { HOUSING_VISUAL_PROFILES } from './sceneModel';
+import type { ArchetypeId, BuildingSpec, HousingVisualTier } from './sceneModel';
 
 export type BuildingCategory = 'housing' | 'commerce' | 'community' | 'park';
 
@@ -59,10 +60,36 @@ export function buildingCategory(archetype: ArchetypeId): BuildingCategory {
 }
 
 /**
- * Id de frame del atlas de prefabs para un edificio. Un arquetipo no residencial
- * usa su propio frame; una casa elige una de las ocho variantes modulares.
+ * Fachada del atlas `buildings-community-v002` para una categoría VIS-001.
+ *
+ * La convención es `prefab-vivienda-<sufijo>` en el perfil de dominio y
+ * `vivienda-<sufijo>` en el atlas. Añadir una categoría nueva con esa misma
+ * convención no requiere tocar el motor ni este archivo.
  */
-export function buildingPrefabId(building: Pick<BuildingSpec, 'id' | 'archetype'>): string {
+export function housingFacadeForCategory(category: HousingVisualTier): HousingPrefabId | null {
+  const profile = HOUSING_VISUAL_PROFILES[category];
+  if (profile === undefined) return null;
+  const facade = profile.visualPrefabId.startsWith('prefab-')
+    ? profile.visualPrefabId.slice('prefab-'.length)
+    : profile.visualPrefabId;
+  return (HOUSING_PREFAB_IDS as readonly string[]).includes(facade)
+    ? (facade as HousingPrefabId)
+    : null;
+}
+
+/**
+ * Id de frame del atlas de prefabs para un edificio. Un arquetipo no residencial
+ * usa su propio frame; una casa con categoría VIS-001 usa la fachada compartida
+ * de su categoría; una casa sin categoría elige de forma determinista entre las
+ * ocho fachadas modulares.
+ */
+export function buildingPrefabId(
+  building: Pick<BuildingSpec, 'id' | 'archetype' | 'housingCategory'>,
+): string {
   if (building.archetype !== 'casa') return building.archetype;
+  if (building.housingCategory !== undefined) {
+    const facade = housingFacadeForCategory(building.housingCategory);
+    if (facade !== null) return facade;
+  }
   return HOUSING_PREFAB_IDS[stableHash(building.id) % HOUSING_PREFAB_IDS.length] ?? 'casa';
 }

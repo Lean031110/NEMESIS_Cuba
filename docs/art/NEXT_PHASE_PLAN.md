@@ -45,14 +45,29 @@ Recursos del proyecto sin consumidor real en las escenas jugables actuales:
 - **Iconos `ui-icons-v001`** (32 frames): en Phaser solo se usa `door`; la UI
   React usa `packages/design-system`. Un icono nuevo en el mundo debe
   corresponder a un objeto o marcador con contrato real.
-- **Vehículos `vehicles-cuban-v001`** (32 frames: 8 modelos × 4 orientaciones):
-  el piloto coloca 6 coches y consume solo 6 combinaciones modelo/orientación:
-  `almendron` este (frame 8), `car-modern` oeste (25), `van` este (14),
-  `motorcycle` oeste (26), `bicycle` este (11) y `tricycle` oeste (28).
-  Quedan 26 frames sin consumidor: `guagua` y `service-vehicle` en sus 4
-  orientaciones (8 frames) y las tres orientaciones no usadas de los otros
-  seis modelos (18 frames). No son vehículos jugables: son decoración estática
-  sin conducción ni colisión. Un uso nuevo exige mecánica y consumidor reales.
+- **Vehículos `vehicles-cuban-v001`** (32 celdas: 8 modelos × 4 columnas de
+  orientación declarada `south`, `east`, `north`, `west`; celda 32×32, ancla
+  (16, 28); los consumidores registran cada celda como frame `fila:columna`):
+  el contenido jugable actual (4 escenas) consume 8 celdas:
+  - `barrio-primer-encuentro` (6 coches): `almendron` este `0:1`, `car-modern`
+    oeste `1:3`, `van` este `6:1`, `motorcycle` oeste `2:3`, `bicycle` este
+    `3:1` y `tricycle` norte `4:2`.
+  - `costa-sintetica`: `service-vehicle` oeste `7:3` (la calle vertical está en
+    x=260 y el coche en x=120, así que `vehicleOrientationForPoint` devuelve la
+    orientación por defecto horizontal).
+  - `zona-comercial-sintetica`: `tricycle` este `4:1`.
+  Quedan 24 celdas sin consumidor: las 4 de `guagua` (`5:0`..`5:3`), 3 de
+  `service-vehicle` (`7:0`..`7:2`), 2 de `tricycle` (`4:0`, `4:3`) y 3 de cada
+  uno de `almendron`, `car-modern`, `motorcycle`, `bicycle` y `van`.
+  El arte real solo distingue dos dibujos por modelo: las columnas 0 y 2
+  (`south`/`north`) son idénticas píxel a píxel (vista vertical) y las columnas
+  1 y 3 (`east`/`west`) también (vista horizontal); no hay espejado ni
+  frente/trasera distintos. La dirección declarada y la columna se eligen por
+  paridad del color y la calle, pero el dibujo no cambia entre las dos columnas
+  del mismo eje. No son vehículos jugables: son decoración estática sin
+  conducción ni colisión. Un uso nuevo exige mecánica y consumidor reales.
+  `assetConsumers.test.ts` recalcula las celdas consumidas y la simetría del
+  arte desde los datos y el PNG reales.
 - **Props, interiores, terreno y ciudadanos**: los frames declarados en su
   consumidor tienen uso en el piloto según el manifiesto; mantener sus
   fallbacks geométricos.
