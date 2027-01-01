@@ -336,7 +336,9 @@ describe('rutas de despliegue sin bypass', () => {
 
   it('el workflow de deploy ejecuta el gate antes de compilar y publicar', () => {
     const gateIndex = deployWorkflow.indexOf('distribution-gate.mjs');
-    const buildIndex = deployWorkflow.indexOf('npm run build -w @nemesis/web');
+    // Vale tanto el build del workspace como el completo desde la raíz: ambos
+    // compilan @nemesis/web y los dos deben quedar después del gate.
+    const buildIndex = deployWorkflow.search(/npm run build(?: -w @nemesis\/web)?[ \t]*$/m);
     const deployIndex = deployWorkflow.indexOf('wrangler@4 deploy');
     assert.ok(gateIndex >= 0, 'el workflow debe ejecutar distribution-gate.mjs');
     assert.ok(buildIndex >= 0 && gateIndex < buildIndex, 'el gate debe ir antes del build');

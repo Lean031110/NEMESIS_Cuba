@@ -1002,6 +1002,62 @@ async function waitForHudChange(page, previous, timeoutMs = 8_000) {
 }
 
 /**
+ * Primera posición confirmada distinta de `previous`, tomada en la misma
+ * evaluación del navegador que detecta el cambio. Así la aserción no depende
+ * de una lectura posterior: en un runner lento otra actualización del HUD
+ * podía llegar entre `waitForHudChange` y `readConfirmedPosition`.
+ */
+async function waitForFirstHudPosition(page, previous, timeoutMs = 8_000) {
+  const handle = await page
+    .waitForFunction(
+      (prev) => {
+        const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+        const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+        if (match === null) return null;
+        const x = Number(match[1]);
+        const y = Number(match[2]);
+        if (x === prev.x && y === prev.y) return null;
+        return { x, y, at: Date.now() };
+      },
+      previous,
+      { timeout: timeoutMs, polling: 25 },
+    )
+    .catch(() => null);
+  if (handle === null) return null;
+  return await handle.jsonValue();
+}
+
+/** Avance recorrido sobre la polilínea canónica hasta el punto más cercano. */
+function routeProgressOf(path, point) {
+  let bestDistance = Number.POSITIVE_INFINITY;
+  let bestTravelled = 0;
+  let accumulated = 0;
+  for (let index = 1; index < path.length; index += 1) {
+    const from = path[index - 1];
+    const to = path[index];
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const length = Math.hypot(dx, dy);
+    const t =
+      length === 0
+        ? 0
+        : Math.max(
+            0,
+            Math.min(1, ((point.x - from.x) * dx + (point.y - from.y) * dy) / (dx * dx + dy * dy)),
+          );
+    const px = from.x + dx * t;
+    const py = from.y + dy * t;
+    const distance = Math.hypot(point.x - px, point.y - py);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestTravelled = accumulated + length * t;
+    }
+    accumulated += length;
+  }
+  return { distance: bestDistance, travelled: bestTravelled };
+}
+
+/**
  * Pulsa un marcador de la escena Phaser. El canvas se estira al contenedor, así
  * que la coordenada de la escena (unidades de mundo × 0,04 px) se escala al
  * tamaño real del elemento.
@@ -1862,6 +1918,21 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           }
           assert.ok(await walk.isVisible(), 'el botón Caminar hasta aquí debe estar disponible');
           await walk.click();
+          // El estado anterior (p. ej. «No se puede caminar hasta ahí» de un
+          // toque previo) sigue en el DOM hasta que React pinta esta intención.
+          // Se espera el estado nuevo antes de leer el desenlace.
+          const started = await page
+            .waitForFunction(
+              () =>
+                (
+                  document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+                ).includes('Caminando'),
+              undefined,
+              { timeout: 8_000 },
+            )
+            .then(() => true)
+            .catch(() => false);
+          assert.ok(started, 'caminar al lugar debe iniciar el destino');
           const outcome = await waitForDestinationOutcome(page, 20_000);
           assert.equal(outcome.outcome, 'arrived', `caminar al lugar no llegó: ${outcome.text}`);
           assert.ok(await doorVisible(), 'la puerta debe ofrecerse tras caminar al lugar');
@@ -2293,9 +2364,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         const from = network.length;
         const actual = await startDestination(page, canvas, candidate);
         if (actual === null) continue;
-        const moved = await waitForHudChange(page, start, 8_000);
-        assert.equal(moved, true, 'el destino debe confirmar al menos un paso');
-        const first = await readConfirmedPosition(page);
+        const first = await waitForFirstHudPosition(page, start, 8_000);
+        assert.ok(first !== null, 'el destino debe confirmar al menos un paso');
         const outcome = await waitForDestinationOutcome(page, 45_000);
         assert.equal(
           outcome.outcome,
@@ -2327,11 +2397,37 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         target !== null && afterFirst !== null && end !== null && chosenMoves !== null,
         'al menos un destino de la calle debe llegar de verdad',
       );
-      // Tocar fija un destino, no teletransporta: el primer paso confirmado no
-      // supera el salto máximo del servidor (3 000).
+      // Tocar fija un destino, no teletransporta. La ruta la avanza el reloj
+      // continuo del servidor: la primera posición confirmada debe estar sobre
+      // la ruta canónica, no haber alcanzado el destino y no adelantar el
+      // avance que corresponde al tiempo transcurrido desde `startedAtMs`.
+      const destinationMove = chosenMoves.find(
+        (move) =>
+          move.method === 'POST' &&
+          move.url.includes('/movement/destination') &&
+          move.status === 200,
+      );
+      assert.ok(destinationMove?.body, 'debe existir la respuesta de destino con su ruta canónica');
+      const destinationBody = JSON.parse(destinationMove.body);
+      const route = destinationBody.route;
       assert.ok(
-        Math.abs(afterFirst.x - start.x) + Math.abs(afterFirst.y - start.y) <= 3_000,
-        'tocar la calle no debe teletransportar al personaje',
+        route?.status === 'active' && Array.isArray(route.path) && route.path.length >= 2,
+        'la respuesta de destino debe incluir la ruta activa',
+      );
+      const progress = routeProgressOf(route.path, afterFirst);
+      assert.ok(
+        progress.distance <= 2,
+        `la primera posición confirmada debe estar sobre la ruta (distancia ${progress.distance})`,
+      );
+      assert.ok(
+        progress.travelled > 0 && progress.travelled < route.routeLength,
+        'tocar la calle no debe llevar al personaje al destino de golpe',
+      );
+      const elapsedMs = Math.max(0, afterFirst.at - route.startedAtMs);
+      const expectedAdvance = Math.floor((3_000 * elapsedMs) / 1_000);
+      assert.ok(
+        progress.travelled <= expectedAdvance + 100,
+        `el avance (${Math.round(progress.travelled)}) no puede superar el del reloj del servidor (${expectedAdvance})`,
       );
       writeFileSync(
         path.join(dir, 'destino-toque-trace.json'),

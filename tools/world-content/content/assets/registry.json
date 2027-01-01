@@ -1027,7 +1027,12 @@
       "file": null,
       "sha256": null,
       "status": "draft",
-      "note": "Atlas de personaje piloto (3 frames × 4 direcciones). Dibujo de canvas en apps/web/src/game/actor.ts. Placeholder TEST_ONLY."
+      "note": "Atlas de personaje piloto (3 frames × 4 direcciones). Dibujo de canvas en apps/web/src/game/actor.ts. Placeholder TEST_ONLY.",
+      "licenseStatus": "owner-review-required",
+      "distributionReady": false,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "licenseEvidence": null
     },
     {
       "assetId": "street-prop-procedural",
@@ -1050,7 +1055,12 @@
       "file": null,
       "sha256": null,
       "status": "draft",
-      "note": "Mobiliario de calle procedural. Palmeras, farolas, autos, tendederas, cajas, carretilla y dominó dibujados por código en drawTerritoryScene.ts."
+      "note": "Mobiliario de calle procedural. Palmeras, farolas, autos, tendederas, cajas, carretilla y dominó dibujados por código en drawTerritoryScene.ts.",
+      "licenseStatus": "owner-review-required",
+      "distributionReady": false,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "licenseEvidence": null
     },
     {
       "assetId": "coastal-procedural",
@@ -1073,7 +1083,12 @@
       "file": null,
       "sha256": null,
       "status": "draft",
-      "note": "Conjunto costero procedural. Mar, playa y muelle dibujados por código; solo válidos en perfil COASTAL."
+      "note": "Conjunto costero procedural. Mar, playa y muelle dibujados por código; solo válidos en perfil COASTAL.",
+      "licenseStatus": "owner-review-required",
+      "distributionReady": false,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "licenseEvidence": null
     },
     {
       "assetId": "terrain-procedural-set",
@@ -1096,7 +1111,12 @@
       "file": null,
       "sha256": null,
       "status": "draft",
-      "note": "Conjunto de terreno procedural. Generador determinista tools/assets/src/terrain.mjs. 8 materiales con variantes y transiciones."
+      "note": "Conjunto de terreno procedural. Generador determinista tools/assets/src/terrain.mjs. 8 materiales con variantes y transiciones.",
+      "licenseStatus": "owner-review-required",
+      "distributionReady": false,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "licenseEvidence": null
     },
     {
       "assetId": "vegetation-procedural-set",
@@ -1119,7 +1139,12 @@
       "file": null,
       "sha256": null,
       "status": "draft",
-      "note": "Conjunto de vegetación procedural. Generador determinista tools/assets/src/vegetation.mjs. 7 tipos con variantes."
+      "note": "Conjunto de vegetación procedural. Generador determinista tools/assets/src/vegetation.mjs. 7 tipos con variantes.",
+      "licenseStatus": "owner-review-required",
+      "distributionReady": false,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "licenseEvidence": null
     },
     {
       "assetId": "building-modules-procedural",
@@ -1142,7 +1167,12 @@
       "file": null,
       "sha256": null,
       "status": "draft",
-      "note": "Constructor modular de edificios. Composición de módulos de fachada tools/assets/src/building.mjs con reglas de compatibilidad."
+      "note": "Constructor modular de edificios. Composición de módulos de fachada tools/assets/src/building.mjs con reglas de compatibilidad.",
+      "licenseStatus": "owner-review-required",
+      "distributionReady": false,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "licenseEvidence": null
     },
     {
       "assetId": "road-autotile-procedural",
@@ -1165,7 +1195,12 @@
       "file": null,
       "sha256": null,
       "status": "draft",
-      "note": "Autotiles de calle y carretera. Piezas por máscara de vecinos y planificador de ciudad tools/assets/src/city.mjs."
+      "note": "Autotiles de calle y carretera. Piezas por máscara de vecinos y planificador de ciudad tools/assets/src/city.mjs.",
+      "licenseStatus": "owner-review-required",
+      "distributionReady": false,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "licenseEvidence": null
     },
     {
       "assetId": "lighting-overlay-procedural",
@@ -1188,7 +1223,12 @@
       "file": null,
       "sha256": null,
       "status": "draft",
-      "note": "Capa de iluminación día/noche. Tinte ambiental y luces por capas; no genera versiones nocturnas de cada asset."
+      "note": "Capa de iluminación día/noche. Tinte ambiental y luces por capas; no genera versiones nocturnas de cada asset.",
+      "licenseStatus": "owner-review-required",
+      "distributionReady": false,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "licenseEvidence": null
     },
     {
       "assetId": "weather-overlay-procedural",
@@ -1211,7 +1251,12 @@
       "file": null,
       "sha256": null,
       "status": "draft",
-      "note": "Capa de clima y estaciones. Lluvia, niebla, viento y polvo por capas; perfiles climáticos ilustrativos."
+      "note": "Capa de clima y estaciones. Lluvia, niebla, viento y polvo por capas; perfiles climáticos ilustrativos.",
+      "licenseStatus": "owner-review-required",
+      "distributionReady": false,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "licenseEvidence": null
     }
   ],
   "notice": "Los assets originales del proyecto se rigen por LicenseRef-Nemesis-Cuba-Assets-1.0. La licencia autoriza la distribución integrada exclusivamente dentro del videojuego oficial (embeddedDistribution=true) y prohíbe la redistribución independiente de los archivos (standaloneRedistribution=false). Los assets de terceros conservan sus licencias originales.",

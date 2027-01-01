@@ -25,16 +25,27 @@ import {
   readAtlas,
   type AtlasMetadata,
 } from '../textureAtlas';
-import { decorationSpritePlan, type DecorationSpriteLookup } from './decorationSprites';
+import {
+  PROP_ALPHA_BOTTOM_ROW,
+  decorationSpritePlan,
+  propIdForDecoration,
+  type DecorationSpriteLookup,
+} from './decorationSprites';
 import {
   planBuildingPlacements,
   planDecorationPlacements,
   planTerrainStamps,
   TERRAIN_CELL_PX,
+  TILE_SCALE,
 } from './drawTerritoryScene';
-import { HOUSING_PREFAB_IDS, buildingPrefabId } from './buildings';
+import { HOUSING_PREFAB_IDS, buildingPrefabId, housingFacadeForCategory } from './buildings';
 import { pilotNeighborhoodScene } from './pilotScene';
-import type { TerritorySceneConfig } from './sceneModel';
+import { listPlayableSceneIds, loadPlayableScene } from './playableScenes';
+import {
+  DECORATION_FOOTPRINTS_PX,
+  HOUSING_VISUAL_TIERS,
+  type TerritorySceneConfig,
+} from './sceneModel';
 import { buildTerrainGrid, TERRAIN_DRAW_ORDER, TERRAIN_FAMILY_STATUS } from './terrainAutotile';
 
 interface PngImage {
@@ -365,6 +376,98 @@ describe('consumidor real: props', () => {
     expect(missingFrame.kind).toBe('fallback');
     expect(decorationSpritePlan({ kind: 'car', color: 1 }, lookup).kind).toBe('fallback');
   });
+
+  it('las huellas cubren exactamente los sprites escalados reales de props y vehículos', () => {
+    const vehiclesMetadata = metadataFor(vehiclesPath);
+    const vehiclesPng = readPng(`${vehiclesPath}.png`);
+    const boundsFor = (
+      sourcePng: PngImage,
+      source: { cell: { width: number; height: number } },
+      column: number,
+      row: number,
+    ) => {
+      let minX = Number.POSITIVE_INFINITY;
+      let maxX = -1;
+      let minY = Number.POSITIVE_INFINITY;
+      let maxY = -1;
+      for (let y = 0; y < source.cell.height; y += 1) {
+        for (let x = 0; x < source.cell.width; x += 1) {
+          const index =
+            ((row * source.cell.height + y) * sourcePng.width + column * source.cell.width + x) *
+              4 +
+            3;
+          if (sourcePng.data[index] === 0) continue;
+          minX = Math.min(minX, x);
+          maxX = Math.max(maxX, x);
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+        }
+      }
+      return { minX, maxX, minY, maxY };
+    };
+    const unionRect = (rects: { left: number; top: number; right: number; bottom: number }[]) => {
+      const left = Math.min(...rects.map((rect) => rect.left));
+      const right = Math.max(...rects.map((rect) => rect.right));
+      const top = Math.min(...rects.map((rect) => rect.top));
+      const bottom = Math.max(...rects.map((rect) => rect.bottom));
+      return { offsetX: left, offsetY: top, width: right - left, height: bottom - top };
+    };
+    const kinds = Object.keys(
+      DECORATION_FOOTPRINTS_PX,
+    ) as (keyof typeof DECORATION_FOOTPRINTS_PX)[];
+    expect(kinds).toHaveLength(30);
+    for (const kind of kinds) {
+      if (kind === 'car') continue;
+      const ids = new Set<string>();
+      for (let variant = 0; variant < 6; variant += 1) {
+        const id = propIdForDecoration({ kind, variant });
+        if (id !== null) ids.add(id);
+      }
+      expect(ids.size, `sin props para ${kind}`).toBeGreaterThan(0);
+      const rects = [...ids].map((id) => {
+        const frame = frameIndexFor(metadata, id);
+        expect(frame, `frame ausente: ${id}`).not.toBeNull();
+        const bounds = boundsFor(
+          png,
+          metadata,
+          frame! % metadata.grid.columns,
+          Math.floor(frame! / metadata.grid.columns),
+        );
+        const pivotRow = PROP_ALPHA_BOTTOM_ROW[id] ?? 46;
+        return {
+          left: (bounds.minX - metadata.cell.width / 2) * TILE_SCALE,
+          right: (bounds.maxX + 1 - metadata.cell.width / 2) * TILE_SCALE,
+          top: (bounds.minY - (pivotRow + 1)) * TILE_SCALE,
+          bottom: (bounds.maxY + 1 - (pivotRow + 1)) * TILE_SCALE,
+        };
+      });
+      expect(DECORATION_FOOTPRINTS_PX[kind], `huella de ${kind}`).toEqual(unionRect(rects));
+    }
+    // Vehículos: unión de los 32 frames (8 modelos × 4 orientaciones), origen
+    // (0.5, 28/32) y escala 2, igual que en `drawDecorations`.
+    const vehicleRects: { left: number; top: number; right: number; bottom: number }[] = [];
+    for (let row = 0; row < vehiclesMetadata.grid.rows; row += 1) {
+      for (let column = 0; column < vehiclesMetadata.grid.columns; column += 1) {
+        const bounds = boundsFor(vehiclesPng, vehiclesMetadata, column, row);
+        vehicleRects.push({
+          left: (bounds.minX - vehiclesMetadata.cell.width / 2) * TILE_SCALE,
+          right: (bounds.maxX + 1 - vehiclesMetadata.cell.width / 2) * TILE_SCALE,
+          top: (bounds.minY - 28) * TILE_SCALE,
+          bottom: (bounds.maxY + 1 - 28) * TILE_SCALE,
+        });
+      }
+    }
+    expect(DECORATION_FOOTPRINTS_PX.car).toEqual(unionRect(vehicleRects));
+    // En los props el pivote deja el borde inferior en el ancla: la profundidad
+    // de respaldo coincide con la del sprite. Los vehículos conservan su origen
+    // (0.5, 28/32) y pueden tener píxeles hasta 8 px por debajo del ancla.
+    for (const kind of kinds) {
+      if (kind === 'car') continue;
+      const footprint = DECORATION_FOOTPRINTS_PX[kind];
+      expect(footprint.offsetY + footprint.height, `borde inferior de ${kind}`).toBe(0);
+    }
+    expect(DECORATION_FOOTPRINTS_PX.car.offsetY + DECORATION_FOOTPRINTS_PX.car.height).toBe(8);
+  });
 });
 
 describe('consumidor real: edificios', () => {
@@ -456,6 +559,51 @@ describe('consumidor real: edificios', () => {
       ).toBe(true);
     }
     expect(chosen.size).toBe(HOUSING_PREFAB_IDS.length);
+  });
+
+  it('la categoría de vivienda fija una fachada compartida sin cambiar rect ni profundidad', () => {
+    const categories = new Map<string, string>();
+    for (const tier of HOUSING_VISUAL_TIERS) {
+      const facade = housingFacadeForCategory(tier);
+      expect(facade, `sin fachada para ${tier}`).not.toBeNull();
+      expect(HOUSING_PREFAB_IDS).toContain(facade!);
+      categories.set(tier, facade!);
+      // Dos casas de la misma categoría con id distinto comparten fachada.
+      expect(
+        buildingPrefabId({ id: `casa-${tier}-a`, archetype: 'casa', housingCategory: tier }),
+      ).toBe(facade);
+      expect(
+        buildingPrefabId({ id: `casa-${tier}-b`, archetype: 'casa', housingCategory: tier }),
+      ).toBe(facade);
+      const frame = frameIndexFor(metadata, facade!);
+      expect(frame).not.toBeNull();
+      expect(frames.has(String(frame))).toBe(true);
+      expect(
+        cellHasOpaquePixels(
+          png,
+          metadata,
+          frame! % metadata.grid.columns,
+          Math.floor(frame! / metadata.grid.columns),
+        ),
+      ).toBe(true);
+    }
+    // Cinco categorías, cinco fachadas distintas del atlas real.
+    expect(new Set(categories.values()).size).toBe(HOUSING_VISUAL_TIERS.length);
+    // La categoría no altera rect, colisión ni profundidad: solo el frame.
+    const house = config.buildings.find((building) => building.archetype === 'casa')!;
+    const plain = planBuildingPlacements(config).find(
+      (placement) => placement.building.id === house.id,
+    )!;
+    const classified = planBuildingPlacements({
+      ...config,
+      buildings: config.buildings.map((building) =>
+        building.id === house.id ? { ...building, housingCategory: 'LUXURY' as const } : building,
+      ),
+    }).find((placement) => placement.building.id === house.id)!;
+    expect(classified.rect).toEqual(plain.rect);
+    expect(classified.depth).toBe(plain.depth);
+    // Un arquetipo no residencial ignora cualquier categoría y conserva su frame.
+    expect(buildingPrefabId({ id: 'bodega-x', archetype: 'bodega' })).toBe('bodega');
   });
 
   it('si falta el atlas o el frame no hay sprite y se conserva el fallback geométrico', () => {
@@ -601,6 +749,35 @@ describe('consumidor real: vehículos', () => {
       { ...lookup, vehicleHasFrame: () => false },
     );
     expect(missingFrame.kind).toBe('fallback');
+  });
+
+  it('el inventario consumido y la simetría del arte coinciden con la documentación', () => {
+    const used = new Set<string>();
+    for (const sceneId of listPlayableSceneIds()) {
+      const sceneConfig = loadPlayableScene(sceneId);
+      const placements = planDecorationPlacements(sceneConfig, lookup);
+      for (const placement of placements) {
+        if (placement.plan.kind !== 'vehicle') continue;
+        used.add(placement.plan.frame);
+      }
+    }
+    expect([...used].sort()).toEqual(['0:1', '1:3', '2:3', '3:1', '4:1', '4:2', '6:1', '7:3']);
+    expect(32 - used.size).toBe(24);
+    const cellPixels = (row: number, column: number) => {
+      const pixels: number[] = [];
+      for (let y = 0; y < metadata.cell.height; y += 1) {
+        for (let x = 0; x < metadata.cell.width; x += 1) {
+          const index =
+            ((row * metadata.cell.height + y) * png.width + column * metadata.cell.width + x) * 4;
+          pixels.push(...png.data.slice(index, index + 4));
+        }
+      }
+      return pixels;
+    };
+    for (let row = 0; row < metadata.grid.rows; row += 1) {
+      expect(cellPixels(row, 0), `vertical ${row}`).toEqual(cellPixels(row, 2));
+      expect(cellPixels(row, 1), `horizontal ${row}`).toEqual(cellPixels(row, 3));
+    }
   });
 });
 
