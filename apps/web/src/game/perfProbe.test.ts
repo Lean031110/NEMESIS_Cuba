@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   FRAME_GAP_MS,
   FrameTimeWindow,
+  MAX_TRANSITIONS,
   PerfProbe,
   publishPerfProbe,
   readHeapSnapshot,
+  readLoadTiming,
+  type HeapSnapshot,
   type PerfGlobal,
 } from './perfProbe';
 
@@ -142,7 +145,7 @@ describe('PerfProbe', () => {
       capacity: 10,
       heap: () => ({ usedBytes: 100, totalBytes: 200, limitBytes: null }),
     });
-    expect(probe.snapshot()).toEqual({
+    expect(probe.snapshot()).toMatchObject({
       scene: 'none',
       frames: null,
       heap: { usedBytes: 100, totalBytes: 200, limitBytes: null },
@@ -196,5 +199,139 @@ describe('PerfProbe', () => {
     cleanup2();
     expect(target.__NEMESIS_PERF__).toBe(other);
     expect(publishPerfProbe(undefined)).toBeTypeOf('function');
+  });
+});
+
+describe('carga inicial y sesión', () => {
+  it('lee los tiempos de navegación reales y devuelve null si faltan o no terminaron', () => {
+    expect(readLoadTiming(undefined)).toEqual({ domContentLoadedMs: null, loadEventMs: null });
+    expect(readLoadTiming({})).toEqual({ domContentLoadedMs: null, loadEventMs: null });
+    expect(readLoadTiming({ performance: {} })).toEqual({
+      domContentLoadedMs: null,
+      loadEventMs: null,
+    });
+    expect(readLoadTiming({ performance: { getEntriesByType: () => [] } })).toEqual({
+      domContentLoadedMs: null,
+      loadEventMs: null,
+    });
+    expect(readLoadTiming({ performance: { getEntriesByType: () => ({}) } })).toEqual({
+      domContentLoadedMs: null,
+      loadEventMs: null,
+    });
+    expect(
+      readLoadTiming({
+        performance: {
+          getEntriesByType: () => [{ domContentLoadedEventEnd: 120, loadEventEnd: 0 }],
+        },
+      }),
+    ).toEqual({ domContentLoadedMs: 120, loadEventMs: null });
+    expect(
+      readLoadTiming({
+        performance: {
+          getEntriesByType: () => [{ domContentLoadedEventEnd: 120, loadEventEnd: 340 }],
+        },
+      }),
+    ).toEqual({ domContentLoadedMs: 120, loadEventMs: 340 });
+  });
+
+  it('fija firstSceneReadyMs en el primer barrio listo y lo conserva tras reset', () => {
+    let now = 0;
+    const probe = new PerfProbe({
+      now: () => now,
+      heap: () => null,
+      loadTiming: () => ({ domContentLoadedMs: 100, loadEventMs: null }),
+    });
+    now = 10;
+    probe.enter('interior', { template: 'bodega' });
+    expect(probe.snapshot().load.firstSceneReadyMs).toBeNull();
+    now = 50;
+    probe.enter('neighborhood');
+    now = 500;
+    probe.enter('interior', { template: 'bodega' });
+    now = 900;
+    probe.enter('neighborhood');
+    expect(probe.snapshot().load).toEqual({
+      domContentLoadedMs: 100,
+      loadEventMs: null,
+      firstSceneReadyMs: 50,
+    });
+    probe.reset();
+    expect(probe.snapshot().load.firstSceneReadyMs).toBe(50);
+  });
+
+  it('cuenta entradas y salidas de interior y limita el historial de transiciones', () => {
+    let now = 0;
+    const probe = new PerfProbe({ now: () => now, heap: () => null });
+    now = 10;
+    probe.enter('neighborhood');
+    now = 20;
+    probe.enter('interior', { template: 'bodega' });
+    now = 30;
+    probe.enter('neighborhood');
+    now = 40;
+    probe.enter('interior', { template: 'mercado' });
+    now = 50;
+    probe.enter('neighborhood');
+    const session = probe.snapshot().session;
+    expect(session.interiorEnters).toBe(2);
+    expect(session.interiorExits).toBe(2);
+    expect(session.transitions.map((entry) => [entry.scene, entry.atMs])).toEqual([
+      ['neighborhood', 10],
+      ['interior', 20],
+      ['neighborhood', 30],
+      ['interior', 40],
+      ['neighborhood', 50],
+    ]);
+    expect(session.transitions.every((entry) => entry.heapUsedBytes === null)).toBe(true);
+    for (let index = 0; index < MAX_TRANSITIONS + 10; index += 1) {
+      now += 1;
+      probe.enter('interior');
+    }
+    expect(probe.snapshot().session.transitions).toHaveLength(MAX_TRANSITIONS);
+    // El primer `enter('interior')` del bucle cuenta como tercera entrada.
+    expect(probe.snapshot().session.interiorEnters).toBe(3);
+    probe.reset();
+    expect(probe.snapshot().session).toMatchObject({
+      elapsedMs: 0,
+      interiorEnters: 0,
+      interiorExits: 0,
+      transitions: [],
+      heapSamples: 0,
+    });
+  });
+
+  it('resume muestras reales de heap con crecimiento y no inventa si falta memoria', () => {
+    let now = 0;
+    let heap: HeapSnapshot | null = { usedBytes: 1000, totalBytes: 2000, limitBytes: null };
+    const probe = new PerfProbe({ now: () => now, heap: () => heap });
+    now = 50;
+    probe.enter('neighborhood');
+    now = 60_000;
+    expect(probe.recordHeapSample()).toEqual(heap);
+    now = 120_000;
+    heap = { usedBytes: 1500, totalBytes: 3000, limitBytes: null };
+    probe.recordHeapSample();
+    const session = probe.snapshot().session;
+    expect(session).toMatchObject({
+      heapSamples: 2,
+      heapFirstBytes: 1000,
+      heapLastBytes: 1500,
+      heapMaxBytes: 1500,
+      heapGrowthBytes: 500,
+      heapGrowthBytesPerMinute: 500,
+    });
+    now = 180_000;
+    heap = null;
+    expect(probe.recordHeapSample()).toBeNull();
+    expect(probe.snapshot().session.heapSamples).toBe(2);
+    probe.reset();
+    expect(probe.snapshot().session).toMatchObject({
+      heapSamples: 0,
+      heapFirstBytes: null,
+      heapLastBytes: null,
+      heapMaxBytes: null,
+      heapGrowthBytes: null,
+      heapGrowthBytesPerMinute: null,
+    });
   });
 });

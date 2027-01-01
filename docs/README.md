@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-18 (America/Havana).
-**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` (2026-12-18). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
+**Última revisión documental:** 2026-12-31 (UTC).
+**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `954195422377d3efcc448787976133aa32daec0b` (2027-01-01), con las integraciones #173, #160–#163, #159, #179, #174, #175, #176 y #178. El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
@@ -142,6 +142,12 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | `operations/THREAT_MODEL.md` | Modelo de amenazas inicial por fase (anexo de 53) |
 | `operations/CI_SETUP.md` | Plantilla histórica de Fase A; los workflows activos se inspeccionan en `.github/workflows/` |
 | `operations/NEON_TEST_DATABASE.md` | Base PostgreSQL Neon aislada, roles mínimos y variables de conexión para agentes/CI |
+| `operations/PHASE2_INTEGRATION_PROCEDURE.md` | Reglas e historial real de la integración de #173 y #160–#163/#159 |
+| `operations/E2E_BROWSER_STABILITY.md` | Fallos reales de E2E/notificaciones, causas y correcciones |
+| `operations/ANDROID_DEVICE_BENCHMARK.md` | Procedimiento de benchmark en dos Android físicos y evidencia pendiente |
+| `architecture/VEHICLE_EVOLUTION_PROPOSAL.md` | Propuesta de arquitectura para vehículos funcionales (no implementada) |
+| `art/ASSET_LICENSE_AUDIT_2026-12-31.md` | Auditoría de procedencia, licencia y derechos; ningún asset aprobado |
+| `status/AUDIT_2026-12-31_MAIN.md` | Auditoría general de `main` tras la integración |
 | `../brand/BRAND.md` | Identidad visual y uso del logotipo |
 | `../README.md` | Presentación del producto y lectura obligatoria |
 | `../AGENT_GUIDE.md` | Reglas de trabajo para agentes |
@@ -204,7 +210,7 @@ Los informes `status/50`, `CONSISTENCY_REPORT_2026-12-03`, los informes de ramas
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El estado de `main` no se determina por este índice. Al corte 2026-12-18, `main` tiene HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` y migraciones SQL `0001`–`0030`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. NC-101–NC-105 están SPECIFIED; el reloj/siesta continuos y el movimiento por destino no están implementados en main. `PR #74` y `0031` siguen candidatos no integrados. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates.
+El estado de `main` no se determina por este índice. Al corte 2027-01-01 UTC, `main` tiene HEAD `954195422377d3efcc448787976133aa32daec0b` y migraciones SQL `0001`–`0032`; integra #173, #160–#163, #159, #179, #174, #175, #176 y #178. NC-101–NC-105 están implementadas en `main` (reloj continuo y siesta, movimiento por destino, cámara y zoom). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates; los assets siguen `draft` y con el gate de distribución cerrado. Véase [CURRENT_STATUS](status/CURRENT_STATUS.md) y [la auditoría de main del 2026-12-31](status/AUDIT_2026-12-31_MAIN.md).
 
 ## 6. Árbol de carpetas
 
