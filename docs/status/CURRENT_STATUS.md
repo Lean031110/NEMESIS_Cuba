@@ -1,5 +1,8 @@
 # Estado actual de NÉMESIS CUBA
 
+
+**Actualización 2027-01-01 — base `main@61009d39ca2a724f5e8c7eb2e3f7cef4ad313eba`.** Integradas por squash: #181 (despliegue solo manual), #171 (`render.yaml` sin auto-deploy), #172 (ocho packs runtime y gate de derechos), #118 (APK debug en emulador), #186 (CSRF) y #185 (DTO compartidos, con CI verde sobre `8b4e2bdc`). Pendiente: reconciliar #143/#142/#139 (propuesta en PR #189, sin fusionar), actualizar la evidencia de Android en dispositivos físicos (matriz de emuladores API 26/34/35 en PR #190) y resolver CodeQL Java/Kotlin (#187; #188 requiere cambio manual de Settings). No se desplegó, no se sincronizó Render, no se tocó Neon ni Settings. Detalle en `docs/audit/AUDIT_2027-01-01.md` §0.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:250e963cee85825c14190514917489b5eb088d3d9b733e47f3f6e9a42e5efe80 -->
