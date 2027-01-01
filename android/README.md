@@ -158,14 +158,24 @@ cd android
   - pantalla de error cuando el servidor no responde;
   - restauración de la página al recrear la actividad.
 - El workflow `.github/workflows/android-apk.yml` compila, ejecuta unitarias,
-  lint y las pruebas instrumentadas en un Pixel 6 API 34, y publica la APK
-  debug, la APK release sin firma y los informes.
+  lint y las pruebas instrumentadas en emuladores API 26 (Pixel 2), API 34 y
+  API 35 (Pixel 6), y publica la APK debug, la APK release sin firma y los
+  informes por API (`android-emulator-reports-api26/34/35`).
 
-La matriz probada es un emulador Pixel 6 API 34 en CI. No hay dispositivo
-físico verificado; no se debe afirmar lo contrario. El emulador API 34 no fuerza
-*edge-to-edge*, así que el relleno de insets de Android 15 se cubre con
-compilación, lint y revisión de código, no con una prueba instrumentada: hay que
-confirmarlo en un dispositivo con Android 15 o superior.
+La matriz probada en CI es emulador API 26 (Pixel 2) y API 34/35 (Pixel 6). No
+hay dispositivo físico verificado; no se debe afirmar lo contrario.
+
+- **API 26 (imagen de CI):** el WebView antiguo de esa imagen no analiza el
+  bundle moderno del portal (`SyntaxError: Unexpected token ?`). Las pruebas
+  verifican que la actividad arranca, carga el portal sin pantalla de error,
+  conserva cookies y recupera la red; el render de contenido se valida en API
+  34/35. En un dispositivo API 26 real con WebView actualizado no está medido;
+  para soporte pleno habría que transpilar el bundle o fijar un requisito de
+  WebView.
+- **API 35:** al ser *edge-to-edge* por `targetSdk 35`, la prueba comprueba que
+  la raíz recibe padding de insets y que el WebView cabe dentro; el teclado
+  (IME) se incluye en el cálculo de insets, pero no se mide con el teclado
+  abierto en CI.
 
 ### Depuración remota de la APK debug
 
