@@ -1,4 +1,38 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:25a0ef74032589ff2304e6017610aa92901afe25f1fa1dd1fbe2d0ed1aece8e4 -->
+
 # Autonomía NPC y barrio jugable
+
+## Propuestas sin ejecución · laboratorio de #42
+
+Con el runtime compilado y `NEMESIS_TEST_PG_URL` dirigido a una instancia local desechable en 127.0.0.1, base postgres, ejecutar `node tools/npc-proposals/run.mjs`. Crea y elimina una base aleatoria. Asigna un ordinal solo dentro del laboratorio y prueba aplicar el plan dos veces. No copia 0023 de la rama histórica.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:187bd1ad355edc4842dbfa1851ee6165bf8c4b8d8e487b64025a92b36e881812 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f58eba64edf2ca880e9bbea3bc49386d3c3479a6a24c7f727590271b559d71ab -->
+
+El prototipo registra una propuesta de ayuda alimentaria u obras por decisión de un NPC activo. La FK conserva mundo, actor y decisión. El reintento debe coincidir, incluso tras reconectar. El borrado en cascada de una decisión vinculada queda bloqueado: la baja es lógica (`active=false`), conserva el origen y bloquea propuestas nuevas. No purgar decisiones referenciadas. El archivo conserva la propuesta y añade un recibo único con motivo, fecha e identidad SQL. `archive` exige una habilitación previa por mundo, tipo y `session_user`; no acepta identidad del cliente. Usar sesiones individuales sin privilegios de propietario ni bypass de RLS, nunca un pool compartido. Sin habilitaciones por defecto. El ensayo usa identidades sintéticas y no concede permisos operativos. No hay aprobación ni ejecución. Las propuestas no autorizan gastos. Cualquier uso futuro requiere permisos gubernamentales comprobados en servidor, motivo, auditoría e idempotencia en los servicios de OMEGA. No se crean saldos, inventarios, empresas ni producción paralelos. Para revertir el ensayo se descarta la base aislada; no hay migración operativa.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3dcd09e327e0a0514afa2126023bf96687443b81519c76e5d68b607e3363c213 -->
+
+**Retención en laboratorio.** En esta propuesta no hay caducidad ni purga automática. Mantener la cadena NPC → decisión → propuesta → recibo hasta descartar la copia sintética completa. El revisor puede leer propuestas y habilitaciones, consultar sus recibos e insertar el recibo autorizado; no conceder `UPDATE`, `DELETE` ni `TRUNCATE`. La baja lógica y la revocación no borran recibos. No existe un plazo aprobado para datos operativos. El ensayo de retención prueba los permisos de una identidad SQL sin privilegios administrativos, no la resistencia ante un administrador.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+## Estado histórico del barrio
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Estado:** IMPLEMENTED + VERIFIED (2026-12-09)
 
