@@ -20,7 +20,15 @@ export const CSRF_COOKIE = '__Host-nemesis_csrf';
 export const ADMIN_CSRF_COOKIE = '__Host-nemesis_admin_csrf';
 
 /** Caracteres de control C0, DEL y C1: nunca forman parte de un token válido. */
-const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/;
+function hasControlCharacter(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export function readCsrfCookieFrom(
   cookieHeader: string | null | undefined,
@@ -47,7 +55,7 @@ export function readCsrfCookieFrom(
     } catch {
       return null;
     }
-    if (decoded.length === 0 || CONTROL_CHARACTERS.test(decoded)) {
+    if (decoded.length === 0 || hasControlCharacter(decoded)) {
       return null;
     }
     return decoded;
