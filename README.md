@@ -12,7 +12,7 @@
 
 <!-- coderabbit-ai-generated-section:v1:855e2d6341be2459fb205d47102990e2a14e25a5d0b32d92e8e7fa88ccbc9d34 -->
 
-**Corte de documentación: 2026-12-31 UTC.** El HEAD de `main` es `527fbcdad191463cc1e0eead8fe481486c756cfe` (con la corrección de la carrera de TTL en notificaciones, PR #179, pendiente de fusión al redactar esta línea); el repositorio es público y usa `main` como rama predeterminada. El estado integrado vigente, las funciones parciales y los límites pendientes están en [CURRENT_STATUS](docs/status/CURRENT_STATUS.md). La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). NC-101–NC-105 están implementadas en `main` (reloj continuo y siesta, movimiento por destino, cámara y zoom); los límites reales y las funciones pendientes se mantienen en CURRENT_STATUS.
+**Corte de documentación: 2027-01-01 UTC.** El HEAD de `main` es `954195422377d3efcc448787976133aa32daec0b`; el repositorio es público y usa `main` como rama predeterminada. Este corte integra #173, #160–#163, #159, #179, #174, #175, #176 y #178. El estado integrado vigente, las funciones parciales y los límites pendientes están en [CURRENT_STATUS](docs/status/CURRENT_STATUS.md). La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). NC-101–NC-105 están implementadas en `main` (reloj continuo y siesta, movimiento por destino, cámara y zoom); los límites reales y las funciones pendientes se mantienen en CURRENT_STATUS.
 
 <!-- /coderabbit-ai-generated:v1 -->
 
