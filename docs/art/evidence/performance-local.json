@@ -7,26 +7,26 @@
       "metadataPath": "assets/generated/buildings/community-prefabs-v002.json",
       "pngBytes": 16529,
       "pngGzipBytes": 13174,
-      "jsonBytes": 7218,
-      "jsonGzipBytes": 1006
+      "jsonBytes": 7273,
+      "jsonGzipBytes": 1031
     },
     {
-      "id": "characters-citizens-v002",
-      "path": "assets/generated/characters/citizens-atlas-v002.png",
-      "metadataPath": "assets/generated/characters/citizens-atlas-v002.json",
-      "pngBytes": 42316,
-      "pngGzipBytes": 17587,
-      "jsonBytes": 4665,
-      "jsonGzipBytes": 1182
+      "id": "characters-citizens-core-v002",
+      "path": "assets/generated/characters/citizens-atlas-core-v002.png",
+      "metadataPath": "assets/generated/characters/citizens-atlas-core-v002.json",
+      "pngBytes": 31008,
+      "pngGzipBytes": 13368,
+      "jsonBytes": 4227,
+      "jsonGzipBytes": 1188
     },
     {
-      "id": "effects-ambient-v001",
-      "path": "assets/generated/effects/ambient-fx-v001.png",
-      "metadataPath": "assets/generated/effects/ambient-fx-v001.json",
-      "pngBytes": 1563,
-      "pngGzipBytes": 1537,
-      "jsonBytes": 1606,
-      "jsonGzipBytes": 563
+      "id": "effects-ambient-core-v001",
+      "path": "assets/generated/effects/ambient-fx-core-v001.png",
+      "metadataPath": "assets/generated/effects/ambient-fx-core-v001.json",
+      "pngBytes": 449,
+      "pngGzipBytes": 472,
+      "jsonBytes": 1436,
+      "jsonGzipBytes": 586
     },
     {
       "id": "interiors-furniture-v001",
@@ -34,8 +34,8 @@
       "metadataPath": "assets/generated/interiors/furniture-atlas-v001.json",
       "pngBytes": 2484,
       "pngGzipBytes": 2393,
-      "jsonBytes": 6858,
-      "jsonGzipBytes": 1064
+      "jsonBytes": 6913,
+      "jsonGzipBytes": 1088
     },
     {
       "id": "props-urban-v002",
@@ -43,8 +43,8 @@
       "metadataPath": "assets/generated/props/urban-props-v002.json",
       "pngBytes": 7172,
       "pngGzipBytes": 6410,
-      "jsonBytes": 8377,
-      "jsonGzipBytes": 1339
+      "jsonBytes": 8432,
+      "jsonGzipBytes": 1363
     },
     {
       "id": "terrain-caribbean-v002",
@@ -52,17 +52,17 @@
       "metadataPath": "assets/generated/tilesets/caribbean-terrain-v002.json",
       "pngBytes": 91452,
       "pngGzipBytes": 56014,
-      "jsonBytes": 9417,
-      "jsonGzipBytes": 1175
+      "jsonBytes": 9472,
+      "jsonGzipBytes": 1197
     },
     {
-      "id": "ui-icons-v001",
-      "path": "assets/generated/ui/icons-v001.png",
-      "metadataPath": "assets/generated/ui/icons-v001.json",
-      "pngBytes": 3129,
-      "pngGzipBytes": 2843,
-      "jsonBytes": 2487,
-      "jsonGzipBytes": 672
+      "id": "ui-icons-world-v001",
+      "path": "assets/generated/ui/icons-world-v001.png",
+      "metadataPath": "assets/generated/ui/icons-world-v001.json",
+      "pngBytes": 152,
+      "pngGzipBytes": 175,
+      "jsonBytes": 819,
+      "jsonGzipBytes": 451
     },
     {
       "id": "vehicles-cuban-v001",
@@ -70,26 +70,26 @@
       "metadataPath": "assets/generated/vehicles/vehicles-v001.json",
       "pngBytes": 9122,
       "pngGzipBytes": 7320,
-      "jsonBytes": 5399,
-      "jsonGzipBytes": 854
+      "jsonBytes": 5454,
+      "jsonGzipBytes": 879
     }
   ],
   "runtimeTotals": {
-    "pngBytes": 173767,
-    "pngGzipBytes": 107278,
-    "jsonBytes": 46027,
-    "jsonGzipBytes": 7855
+    "pngBytes": 158368,
+    "pngGzipBytes": 99326,
+    "jsonBytes": 44026,
+    "jsonGzipBytes": 7783
   },
   "dist": {
     "total": {
-      "files": 47,
-      "bytes": 2603917,
-      "gzipBytes": 752629
+      "files": 48,
+      "bytes": 2603733,
+      "gzipBytes": 748815
     },
     "js": {
       "files": 28,
-      "bytes": 2263692,
-      "gzipBytes": 623026
+      "bytes": 2274864,
+      "gzipBytes": 623182
     },
     "css": {
       "files": 5,
@@ -98,44 +98,44 @@
     },
     "png": {
       "files": 5,
-      "bytes": 166591,
-      "gzipBytes": 100505
+      "bytes": 155283,
+      "gzipBytes": 96286
     },
     "json": {
-      "files": 6,
-      "bytes": 41934,
-      "gzipBytes": 6620
+      "files": 7,
+      "bytes": 41886,
+      "gzipBytes": 6867
     }
   },
   "browser": {
     "normal": {
       "loaded": 8,
       "failed": [],
-      "loadMs": 93.9,
-      "decodeMs": 0.1,
-      "cellsMs": 10,
+      "loadMs": 28.7,
+      "decodeMs": 0,
+      "cellsMs": 5.8,
       "memoryBytes": 10000000,
-      "totalBytes": 219794
+      "totalBytes": 202394
     },
     "slow3g": {
       "loaded": 8,
       "failed": [],
-      "loadMs": 7824.7,
+      "loadMs": 7436.9,
       "decodeMs": 0.1,
-      "cellsMs": 8.8,
+      "cellsMs": 4,
       "memoryBytes": 10000000,
-      "totalBytes": 219794
+      "totalBytes": 202394
     },
     "missingPropsPng": {
       "loaded": 7,
       "failed": [
         "assets/generated/props/urban-props-v002.png -> TypeError: Failed to fetch"
       ],
-      "loadMs": 85.2,
-      "decodeMs": 0.1,
-      "cellsMs": 9.2,
+      "loadMs": 33.1,
+      "decodeMs": 0,
+      "cellsMs": 4.8,
       "memoryBytes": 10000000,
-      "totalBytes": 219794
+      "totalBytes": 202394
     }
   }
 }

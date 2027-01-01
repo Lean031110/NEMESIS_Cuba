@@ -59,11 +59,11 @@ export const GAME_ASSETS = Object.freeze({
   citizens: Object.freeze({
     key: 'game:citizens',
     image: new URL(
-      '../../../../assets/generated/characters/citizens-atlas-v002.png',
+      '../../../../assets/generated/characters/citizens-atlas-core-v002.png',
       import.meta.url,
     ).href,
     metadata: new URL(
-      '../../../../assets/generated/characters/citizens-atlas-v002.json',
+      '../../../../assets/generated/characters/citizens-atlas-core-v002.json',
       import.meta.url,
     ).href,
     label: 'Ciudadanos animados',
@@ -77,16 +77,19 @@ export const GAME_ASSETS = Object.freeze({
   }),
   effects: Object.freeze({
     key: 'game:effects',
-    image: new URL('../../../../assets/generated/effects/ambient-fx-v001.png', import.meta.url)
+    image: new URL('../../../../assets/generated/effects/ambient-fx-core-v001.png', import.meta.url)
       .href,
-    metadata: new URL('../../../../assets/generated/effects/ambient-fx-v001.json', import.meta.url)
-      .href,
+    metadata: new URL(
+      '../../../../assets/generated/effects/ambient-fx-core-v001.json',
+      import.meta.url,
+    ).href,
     label: 'Efectos ambientales',
   }),
   icons: Object.freeze({
     key: 'game:icons',
-    image: new URL('../../../../assets/generated/ui/icons-v001.png', import.meta.url).href,
-    metadata: new URL('../../../../assets/generated/ui/icons-v001.json', import.meta.url).href,
+    image: new URL('../../../../assets/generated/ui/icons-world-v001.png', import.meta.url).href,
+    metadata: new URL('../../../../assets/generated/ui/icons-world-v001.json', import.meta.url)
+      .href,
     label: 'Iconos de escena',
   }),
   interiors: Object.freeze({

@@ -10,9 +10,37 @@
 
 <!-- coderabbit-ai-generated-section:v1:e2720925ae0d577345374c9fea6b29d2605ce48dfeee286c3ba95514ad5dbf5b -->
 
-**Corte de integración: 2026-12-22.** La base verificada es `main@30b873128409d2e06f09e01f82d00d047e46337d`. El estado de las ramas se indica por separado. El bloque del 17 de diciembre es histórico.
+**Corte de integración: 2026-12-30.** La base verificada es `main@77ba393179ccbcf040e0734643c3623308902e39` (#166). El estado de las ramas se indica por separado. Los bloques del 17 y del 22 de diciembre son históricos.
 
 <!-- /coderabbit-ai-generated:v1 -->
+
+## 0.0a. Actualización 2027-01-01 — staging verificado en solo lectura; reconciliación legada pendiente
+
+- **Historial SQL en `main`: 0001–0032**, incluidas
+  `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`.
+- **Migraciones aplicadas: 32/32 VERIFICADO por GET.** `GET /ready` de Render y
+  del Worker devuelve `applied:32, expected:32, kernel:READY`. Eso no prueba la
+  reconciliación de la historia legada.
+- **Historial legado 0018/0019: PENDIENTE / NO DEMOSTRADO.** Ningún GET público
+  expone `schema_migration_legacy`; el último informe de solo lectura del
+  titular mantiene la reconciliación como pendiente. No se ejecutaron
+  migraciones, reconciliaciones ni escrituras en Neon.
+- **Backend operativo: VERIFICADO por GET.** `/health/live` 200, `/ready` 200 y
+  `/public/status` 200 a través del Worker (`32 migraciones aplicadas y
+  verificadas`). Esto no demuestra desde qué commit está desplegado.
+- **Desplegado desde el `main` actual: NO VERIFICADO / NO REALIZADO.** No hubo
+  despliegue de Render en este ciclo. `render.yaml` declara `branch: main` y
+  `autoDeployTrigger: off`; el Blueprint no se sincroniza. Fusionar el archivo
+  no aplica configuración al servicio.
+- **Worker público:** `/release.json` devuelve HTML del SPA; no hay bundle nuevo
+  publicado. El despliegue es manual y protegido (`workflow_dispatch` desde
+  `main`, solo `Lean031110`, `confirm_deploy=true`).
+- Las cifras de ensayo/reconciliación y el deploy concreto que afirmaban las
+  versiones anteriores de este bloque quedan retiradas como estado vigente por
+  falta de evidencia de solo lectura.
+
+Evidencia: [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md)
+y [STAGING_RECONCILIATION_2026-12-17.md](../operations/STAGING_RECONCILIATION_2026-12-17.md).
 
 ## 0.0b. Actualización 2026-12-17 — consolidación y reconciliación de staging
 
@@ -26,12 +54,16 @@ Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
 - Reconciliación hacia delante explícita en `packages/runtime`
   (`--reconcile-legacy-portal`), con archivo completo en
   `schema_migration_legacy`, reparación de `character_origin` y transacción
-  única. Probada en PG17 desechable; **no aplicada aún a staging**.
+  única. Probada en PG17 desechable. Su aplicación a la rama activa de Neon
+  **sigue pendiente de confirmar**: no hay evidencia de solo lectura de la
+  reconciliación legada 0018/0019 (ver bloque 0.0a).
 - Los checks obligatorios de `deploy-cloudflare.yml` reflejan la actualización
-  0001 → 0030. `render.yaml` **no** coincide con el servicio real: el archivo
-  declara `feature/frontend-progressive-development` (rama que ya no existe) y
-  el servicio Render usa `main` con `autoDeploy` apagado. Estado verificado en
-  [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md).
+  0001 → 0030 (hoy 0032). `render.yaml` **no** coincidía con el servicio real:
+  el archivo declaraba `feature/frontend-progressive-development` (rama que ya
+  no existe) y el servicio Render usa `main` con `autoDeploy` apagado. Estado
+  verificado en
+  [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md);
+  la alineación del Blueprint se registra en el bloque del 2026-12-30.
 - Rescatados #99 completo y el commit accesible de #102.
 <!-- coderabbit-ai-generated:v1 -->
 
@@ -934,7 +966,7 @@ La E2E de `4671ef51` falló solo en `1366x768` en `ruta-obstaculo-preparacion (d
 
 ## Evolución posterior a #155: cierre técnico de #160–#163 y #159 (30/12)
 
-Actualizado tras la autorización del propietario en #164 y la integración ejecutada el 31/12 UTC. `main` pasó de `d1a0ccd5` a `507aaee0d9bdcaedb58f2e7b3dbf38ffd5f81736` tras #173, #160, #161, #162 y #163; #159 es la última PR de la secuencia y se fusiona cuando su CI esté verde. El gate de assets sigue cerrado y no hubo despliegues. La trazabilidad se conserva con una PR por fase. El orden, las reglas y el historial real están en [PHASE2_INTEGRATION_PROCEDURE.md](../operations/PHASE2_INTEGRATION_PROCEDURE.md).
+Actualizado tras la autorización del propietario en #164 y la integración ejecutada el 31/12 UTC. `main` pasó de `d1a0ccd5` a `507aaee0d9bdcaedb58f2e7b3dbf38ffd5f81736` tras #173, #160, #161, #162 y #163, y después a `527fbcdad191463cc1e0eead8fe481486c756cfe` al fusionar #159 como última PR de la secuencia. #164 se cerró como sustituida conservando su rama. El gate de assets sigue cerrado y no hubo despliegues. La trazabilidad se conserva con una PR por fase. El orden, las reglas y el historial real están en [PHASE2_INTEGRATION_PROCEDURE.md](../operations/PHASE2_INTEGRATION_PROCEDURE.md).
 
 - **#173 · estabilidad E2E y avisos de dependencias** (`fix/e2e-browser-stability`, `46f7b2cf208a3712c098555dd9d368365185039f`): PR previa necesaria porque la CI de #160 falló por dos causas reales (fallos E2E de `destino-toque` e `interior-bodega` y TTL de 60 ms en notificaciones) y por `npm audit`. Corrige el arnés E2E, añade `onDestinationRejected` en `movementClient`, hace determinista la prueba de TTL, actualiza el lockfile por `npm audit fix` y documenta en `docs/operations/E2E_BROWSER_STABILITY.md`. CI 19/19 `success`, `CLEAN`; fusionada por squash `3628b3cc7b595fe855de15d055ba23096dc483d3`.
 
@@ -944,4 +976,16 @@ Actualizado tras la autorización del propietario en #164 y la integración ejec
 - **#163 · sonda de rendimiento y preparación Android** (`perf/android-readiness`, `dc94f9dfe4e10af91a532c08c0db6b46768dc556`): incluye las tres correcciones de `5a325218` (heap real de `globalThis.performance.memory` con prueba sobre `performance` y `null` sin la API; ventana nueva al salir de un interior; timestamp regresivo sin tocar la referencia válida) y añade en `docs/operations/ANDROID_DEVICE_BENCHMARK.md` procesador, RAM y la lista exacta de evidencia pendiente. Ciclo de vida de `perfProbe`: sin listeners ni timers propios; un `recordFrame` por frame y heap/detalles una vez por segundo; búfer circular de 300 muestras; `GameView` retira `window.__NEMESIS_PERF__` al desmontar y destruye el canvas; no se presentan estimaciones como mediciones. CI de `dc94f9df`: 19/19 en `success` (18 comprobaciones reales + CodeRabbit `SKIPPED`), Quality Gate `OK`, `mergeStateStatus=CLEAN`, E2E de 5 ventanas `success`. Actualizada con `main` `7e4ddd9a` (merge `e8045c89ee82eede37e984e5d61c47d7c0a14011`), sin conflictos; CI 19/19 `success`, `CLEAN`; fusionada por squash `507aaee0d9bdcaedb58f2e7b3dbf38ffd5f81736`, que es el `main` vigente al cerrar #160–#163.
 - **Integración conjunta en rama temporal (#164, `5d9586878b7dc9ed0a1005fc7c3d0ca0282c6e78`)**: `main` + #160–#163 actualizadas. Revisión independiente sin defectos nuevos; pruebas locales sobre el árbol: web 77/77 en los archivos de huellas, escenas, sonda e interiores (4 archivos), `world-content` 19/19, `scenes:check` OK, `assets:validate` OK y `npm run typecheck` OK tras `npm ci` limpio. CI de `5d958687`: 18/18 checks en `success`, `mergeStateStatus=CLEAN`, Quality Gate `OK` y CodeQL sin alertas; el primer intento de E2E falló de forma transitoria y el reintento del job terminó en `success` (run `52760396860`). La #164 sigue en borrador y no se fusiona.
 - **Duplicidad local de Vite en `typecheck`**: no se reproduce con una instalación limpia. Con `npm ci` usando npm 10.9.2 y Node 24.22.1 queda un solo `node_modules/vite@7.3.8` (hoisted), compatible con `@vitejs/plugin-react@5.2.0` y `vitest@4.1.12`, y `npm run typecheck` termina en 0. El fallo local anterior venía de un `node_modules` contaminado, no del `package-lock.json`; no se cambió ninguna dependencia. Nota de entorno: npm 11.19.1 rechaza este `npm ci` porque el lockfile solo lista binarios opcionales de linux-x64 (`@esbuild`, `@rollup`); se usó npm 10 como la CI de Node 22 y no se modificó el lockfile.
-- **Límites y pendientes**: #173 y #160–#163 están fusionadas; #159 es la última PR de la secuencia y se fusiona con su propia CI verde; #164 sigue en borrador y se cierra como sustituida sin borrar su rama. #174 (lockfile compatible con npm 11) y #175 (auditoría de assets) están abiertas como PR independientes. Assets en `draft`, `owner-review-required` y `distributionReady=false` (sin `true` en el manifiesto; registro 32 `draft` y 32 `distributionReady=false`), gate cerrado. No hay medición en Android físico: solo existe `docs/art/evidence/performance-local.json` (Chromium headless de escritorio/VM) y la evidencia pendiente de los dos teléfonos está listada en `ANDROID_DEVICE_BENCHMARK.md` (modelo, procesador, RAM, Android, Chrome, SHA, FPS, p50/p95/máximo, frames lentos, heap, carga inicial, 10 ciclos de interior y estabilidad). No se fijan umbrales hasta medir. Los vehículos siguen sin colisión ni conducción.
+- **Límites y pendientes**: #173, #160–#163 y #159 están fusionadas; #164 se cerró como sustituida sin borrar su rama. Al 2026-12-31 eran independientes #174, #175, #176, #178 y #179; todas quedaron integradas en `main` el 2027-01-01 UTC (véase la actualización al final del archivo). Assets en `draft`, `owner-review-required` y `distributionReady=false` (sin `true` en el manifiesto; registro 32 `draft` y 32 `distributionReady=false`), gate cerrado. No hay medición en Android físico: solo existe `docs/art/evidence/performance-local.json` (Chromium headless de escritorio/VM) y la evidencia pendiente de los dos teléfonos está listada en `ANDROID_DEVICE_BENCHMARK.md` (modelo, procesador, RAM, Android, Chrome, SHA, FPS, p50/p95/máximo, frames lentos, heap, carga inicial, 10 ciclos de interior y estabilidad). No se fijan umbrales hasta medir. Los vehículos siguen sin colisión ni conducción.
+
+
+## Actualización 2027-01-01 — consolidación de `main` e integraciones #174–#178
+
+- `main` vigente: `954195422377d3efcc448787976133aa32daec0b`. Orden real de integración tras `21c22697` (#179): #174 squash `bbbbcb440c40a44ce4df1d15738c19b1fdd64075`, #175 squash `1c651d49c7668750a96a8fda77b25a4ab53663f1`, #176 squash `87a438b86c29334292cf30447e65d65a16ff8996` y #178 squash `954195422377d3efcc448787976133aa32daec0b`.
+- Cada PR se actualizó con el `main` real mediante merge no destructivo y se fusionó solo con su CI completa (18 checks `success` + CodeRabbit `SKIPPED`) sobre el SHA validado: #174 `2242aa4bfdbe34e25106170fddf35e0167458258`, #175 `0adc6ce5a48785eb221edbc02baa62aadcb16850`, #176 `50f8b63f5c90a9a8aa380b748036f0fe6345a0ca`, #178 `1c5ef0949d9f5e4d17a3c0adee860493c7359276`.
+- Seguridad y dependencias: `npm audit` (todos los niveles) da 0 vulnerabilidades con el lockfile vigente; `ws` está en 8.23.4 y `minimatch` en 11.0.31 (árbol typescript-eslint). Las PR de Dependabot #169 (`ws`) y #165 (`minimatch`) están cerradas sin fusionar porque el arreglo ya está en `main`. `npm ci` limpio funciona con npm 11.19.1 y Node 24.22.1 tras #174.
+- CI/E2E de `main` en `21c22697` y en los SHA integrados: `Node 22`, `Chromium headless · 5 viewports` (5 ventanas), PostgreSQL 17/18, P1/P2, economía, migraciones, contenedor, secretos, SonarCloud y CodeQL en `success`. El workflow de staging `Desplegar staging — Worker y assets` (run `53049444764`) falla en el paso `distribution-gate.mjs` (exit 1) con el gate de assets cerrado; no despliega nada.
+- Assets: el gate sigue **BLOQUEADO**; ningún recurso `approved`. La auditoría #175 verificó que los 12 SHA-256 de la autorización del titular de #170 (PR abierta) coinciden con los archivos reales; la autorización no abre el gate ni cubre placeholders ni recursos nuevos. #149 y #172 siguen abiertas.
+- Android: PR #118 (`feature/android-apk-shell`) actualizada con `main`; el workflow `Android APK` (run `53066439488`) compila la APK de depuración, pasa pruebas unitarias, `lintDebug` y 6/6 pruebas instrumentadas en emulador API 34, y publica el artefacto `nemesis-cuba-debug-apk` con `NemesisCuba-debug.apk`, `SHA256SUMS.txt` y `BUILD_INFO.txt` (versión 0.1.0, versionCode 1, minSdk 26, targetSdk 35). Es una APK de depuración, no una versión de producción. La medición en dos teléfonos físicos sigue pendiente.
+- Vehículos: #178 es solo propuesta de arquitectura; no se implementa V1 hasta su aceptación. El servidor sigue siendo la autoridad.
+- Servicios (GET de solo lectura, 2027-01-01): Worker `nemesis-cuba-edge` `/health` 200, `/ready` 200 (32/32 migraciones, kernel READY), `/public/status` 200, `/auth/session` 401, `/release.json` devuelve HTML del SPA (marcador no publicado); Render `/ready` 200 y `/health/live` 200; `/release.json` y `/public/status` directos responden 403 (solo borde). No se desplegó ni sincronizó Render ni se tocó Neon o Cloudflare.
