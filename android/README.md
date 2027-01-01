@@ -77,6 +77,10 @@ publica el artefacto **`nemesis-cuba-debug-apk`** con:
 - `BUILD_INFO.txt`: commit compilado (`commit`), `versionName`, `versionCode`,
   `applicationId`, `minSdk`, `targetSdk` y aviso de que es una APK de depuración.
 
+Para la prueba manual en dos teléfonos físicos, seguir el procedimiento de
+[`docs/operations/ANDROID_TWO_DEVICE_TEST.md`](../docs/operations/ANDROID_TWO_DEVICE_TEST.md).
+Todavía no hay resultados en dispositivos físicos.
+
 La versión se identifica por `versionName` `0.1.0` y `versionCode` `1`, y el
 commit exacto queda en `BUILD_INFO.txt` y en `BuildConfig.BUILD_COMMIT`.
 Requisitos mínimos: Android 8.0 (API 26), `minSdk 26`, `targetSdk 35`.
