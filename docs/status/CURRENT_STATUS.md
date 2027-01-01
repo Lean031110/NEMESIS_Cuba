@@ -1,4 +1,30 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:6b15686993e1b9183939e163de2a30da84ffdc0dd2b1e45e21af3b1748cd2ccd -->
+
 # Estado actual de NÉMESIS CUBA
+
+**Corte 2026-12-23 · [registro #116](https://github.com/Lean031110/NEMESIS_Cuba/issues/116#issuecomment-8004932213).** Base protegida `387e84aca6fff6a4f9b6764265e5f3fe072abcf5`. #106, #109, #110, #114 y #123 integradas. Migraciones hasta 0032. El barrio sigue siendo TEST_ONLY. El [smoke remoto](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/51348431343) agotó la espera del lema de portada; no hay certificación de staging.
+
+| Fase | Estado | Dependencia y criterio para avanzar |
+| --- | --- | --- |
+| 1. Integración | IN_PROGRESS | Rescate de #115 en `integrate/scheduler-387e84a-a25ae570`. Exigir CI nueva y revisión. |
+| 2. Mundo | PENDING | Tras el rescate, comprobar calendario, nómina, hambre, misiones e idempotencia en PG17/18. |
+| 3. Geografía | PENDING | #117 antes de #121, #124–126 y #128; #129 sobre #124. #127 precede a #130. Comprobar licencias y navegación real. |
+| 4–5. Cliente | PENDING | #120, interacción y teléfono sobre #123. Reingreso, axe y dos jugadores. |
+| 6. Recursos | BLOCKED | #119 y #122: demostrar derechos por recurso antes de distribuir. |
+| 7. Android | PENDING | #118, instalación en emulador y validación de ciclo de vida. |
+| 8. Calidad | IN_PROGRESS | CI, dependencias compatibles y pruebas de recuperación antes de integrar. |
+
+### Decisiones de rescate
+
+- No trasplantar #113 ni la UI de #115: la rama anterior pierde el contrato ConfirmedPosition de #123. Recuperar transacción de reloj, trabajos, identidad y pruebas. De #100/#105, conservar el control de claves ya usadas. #95/#96/#107 requieren comparar además cobertura UTC y recibos antes de cerrar.
+- `integration/legacy-branches-salvage`: los 422 archivos cambiados desde el ancestro ya coinciden con main. El archivo histórico no prueba que el código archivado esté activo. Revisar por módulo el kernel y el worker P1; preservar pruebas de fallos y contratos de eventos.
+- No aplicar los SQL de `feature/metabolism-nutrition` (0023–25), #41 (0026) ni NPC (0023). Esas versiones tienen otras identidades en main. Contrastar alimentación e instituciones con 0027–29 y preservar los recibos. #127 incluye 0033 idéntica al piloto y propone 0034; comprobar de nuevo antes de numerar otra migración.
+- Aislar el laboratorio #4 y las propuestas NPC. Contrastar el registro de contenido #37 con #117; no publicar el paquete #64 sin expediente. Mantener #14, #99 y #102 hasta validar avisos, acceso y foco junto con #120. Comparar desconexión de #112 con #114 sin sustituir el reloj.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 

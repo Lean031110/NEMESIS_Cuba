@@ -68,12 +68,28 @@ export interface WorldDailyPayload {
  * Handlers deterministas: la única fuente de aleatoriedad es el RNG del
  * mundo persistido. Emite el evento versionado y el mensaje de outbox.
  */
+function originalTick(job: ScheduledJob, period: number): number {
+  const payload = job.payload;
+  if (
+    typeof payload !== 'object' ||
+    !payload ||
+    !('cycle' in payload) ||
+    typeof payload.cycle !== 'number' ||
+    !Number.isSafeInteger(payload.cycle) ||
+    payload.cycle < 0 ||
+    !job.dedupeKey.endsWith(':' + payload.cycle) ||
+    payload.cycle * period > job.runAtTick
+  )
+    throw new Error('Ciclo inconsistente');
+  return payload.cycle * period;
+}
+
 export function createEconomyCycleHandlers(): HandlerMap {
   return {
     'economy.state-market.restock': (job: ScheduledJob, ctx: JobContext) => {
       const roll = ctx.rng('economy').nextUint32();
       const payload: RestockCyclePayload = {
-        cycle: Math.floor(job.runAtTick / ECONOMY_CYCLE_TICKS.restock),
+        cycle: originalTick(job, ECONOMY_CYCLE_TICKS.restock) / ECONOMY_CYCLE_TICKS.restock,
         intensityBp: 5_000 + (roll % 5_000), // 50 % a 100 % del déficit
       };
       ctx.emit({
@@ -91,7 +107,7 @@ export function createEconomyCycleHandlers(): HandlerMap {
     },
     'economy.cadeca.rate-review': (job: ScheduledJob, ctx: JobContext) => {
       const payload: CadecaRateCyclePayload = {
-        cycle: Math.floor(job.runAtTick / ECONOMY_CYCLE_TICKS.cadecaRate),
+        cycle: originalTick(job, ECONOMY_CYCLE_TICKS.cadecaRate) / ECONOMY_CYCLE_TICKS.cadecaRate,
       };
       ctx.emit({
         type: 'economy.cadeca.rate_reviewed',
@@ -107,7 +123,9 @@ export function createEconomyCycleHandlers(): HandlerMap {
       });
     },
     'economy.world.logistics': (job: ScheduledJob, ctx: JobContext) => {
-      const payload: WorldLogisticsPayload = { tick: ctx.clock.tick };
+      const payload: WorldLogisticsPayload = {
+        tick: originalTick(job, ECONOMY_WORLD_CYCLE_TICKS.logistics),
+      };
       ctx.publish({
         topic: 'economy.world.logistics',
         payload: payload as unknown as Parameters<JobContext['emit']>[0]['payload'],
@@ -115,7 +133,7 @@ export function createEconomyCycleHandlers(): HandlerMap {
       });
     },
     'economy.world.daily': (job: ScheduledJob, ctx: JobContext) => {
-      const scheduledTick = job.runAtTick;
+      const scheduledTick = originalTick(job, ECONOMY_WORLD_CYCLE_TICKS.daily);
       const cycle = Math.floor(scheduledTick / ECONOMY_WORLD_CYCLE_TICKS.daily);
       const worldMs = ctx.clock.epochMs + scheduledTick * ctx.clock.tickMs;
       const payload: WorldDailyPayload = {
@@ -132,7 +150,9 @@ export function createEconomyCycleHandlers(): HandlerMap {
     },
     'economy.treasury.period': (job: ScheduledJob, ctx: JobContext) => {
       const payload: TreasuryCyclePayload = {
-        cycle: Math.floor(job.runAtTick / ECONOMY_CYCLE_TICKS.treasuryPeriod),
+        cycle:
+          originalTick(job, ECONOMY_CYCLE_TICKS.treasuryPeriod) /
+          ECONOMY_CYCLE_TICKS.treasuryPeriod,
       };
       ctx.emit({
         type: 'economy.treasury.period_closed',
@@ -161,6 +181,11 @@ export async function scheduleEconomyCycleJobs(
   if (!Number.isSafeInteger(tick) || tick < 0) {
     return;
   }
+  for (const job of economyWindows(tick, tick)) await store.scheduleJob(job);
+}
+
+/** Incluye cada frontera cruzada y reserva la siguiente, aun tras una caída. */
+export function* economyWindows(previous: number, tick: number): Generator<ScheduledJob> {
   const windows = [
     {
       period: ECONOMY_CYCLE_TICKS.restock,
@@ -197,24 +222,21 @@ export async function scheduleEconomyCycleJobs(
   // PostgreSQL: si el worker cae, el siguiente ciclo sigue programado y se
   // ejecuta al reiniciar. La clave de deduplicación hace la operación única.
   for (const window of windows) {
-    const base = Math.floor(tick / window.period);
-    for (const offset of [0, 1] as const) {
-      const cycle = base + offset;
+    const last = Math.floor(tick / window.period) + 1;
+    for (let cycle = Math.floor(previous / window.period); cycle <= last; cycle++) {
       const runAtTick = window.period * cycle;
       if (runAtTick < 0) {
         continue;
       }
-      await store.scheduleJob(
-        createJob({
-          id: `${window.id}-${cycle}`,
-          subsystem: 'economy',
-          handler: window.handler,
-          runAtTick,
-          payload: { cycle },
-          dedupeKey: `${window.dedupe}:${cycle}`,
-          maxAttempts: 3,
-        }),
-      );
+      yield createJob({
+        id: `${window.id}-${cycle}`,
+        subsystem: 'economy',
+        handler: window.handler,
+        runAtTick,
+        payload: { cycle },
+        dedupeKey: `${window.dedupe}:${cycle}`,
+        maxAttempts: 3,
+      });
     }
   }
 }
