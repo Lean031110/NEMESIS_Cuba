@@ -10,9 +10,37 @@
 
 <!-- coderabbit-ai-generated-section:v1:e2720925ae0d577345374c9fea6b29d2605ce48dfeee286c3ba95514ad5dbf5b -->
 
-**Corte de integración: 2026-12-22.** La base verificada es `main@30b873128409d2e06f09e01f82d00d047e46337d`. El estado de las ramas se indica por separado. El bloque del 17 de diciembre es histórico.
+**Corte de integración: 2026-12-30.** La base verificada es `main@77ba393179ccbcf040e0734643c3623308902e39` (#166). El estado de las ramas se indica por separado. Los bloques del 17 y del 22 de diciembre son históricos.
 
 <!-- /coderabbit-ai-generated:v1 -->
+
+## 0.0a. Actualización 2027-01-01 — staging verificado en solo lectura; reconciliación legada pendiente
+
+- **Historial SQL en `main`: 0001–0032**, incluidas
+  `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`.
+- **Migraciones aplicadas: 32/32 VERIFICADO por GET.** `GET /ready` de Render y
+  del Worker devuelve `applied:32, expected:32, kernel:READY`. Eso no prueba la
+  reconciliación de la historia legada.
+- **Historial legado 0018/0019: PENDIENTE / NO DEMOSTRADO.** Ningún GET público
+  expone `schema_migration_legacy`; el último informe de solo lectura del
+  titular mantiene la reconciliación como pendiente. No se ejecutaron
+  migraciones, reconciliaciones ni escrituras en Neon.
+- **Backend operativo: VERIFICADO por GET.** `/health/live` 200, `/ready` 200 y
+  `/public/status` 200 a través del Worker (`32 migraciones aplicadas y
+  verificadas`). Esto no demuestra desde qué commit está desplegado.
+- **Desplegado desde el `main` actual: NO VERIFICADO / NO REALIZADO.** No hubo
+  despliegue de Render en este ciclo. `render.yaml` declara `branch: main` y
+  `autoDeployTrigger: off`; el Blueprint no se sincroniza. Fusionar el archivo
+  no aplica configuración al servicio.
+- **Worker público:** `/release.json` devuelve HTML del SPA; no hay bundle nuevo
+  publicado. El despliegue es manual y protegido (`workflow_dispatch` desde
+  `main`, solo `Lean031110`, `confirm_deploy=true`).
+- Las cifras de ensayo/reconciliación y el deploy concreto que afirmaban las
+  versiones anteriores de este bloque quedan retiradas como estado vigente por
+  falta de evidencia de solo lectura.
+
+Evidencia: [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md)
+y [STAGING_RECONCILIATION_2026-12-17.md](../operations/STAGING_RECONCILIATION_2026-12-17.md).
 
 ## 0.0b. Actualización 2026-12-17 — consolidación y reconciliación de staging
 
@@ -26,12 +54,16 @@ Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
 - Reconciliación hacia delante explícita en `packages/runtime`
   (`--reconcile-legacy-portal`), con archivo completo en
   `schema_migration_legacy`, reparación de `character_origin` y transacción
-  única. Probada en PG17 desechable; **no aplicada aún a staging**.
+  única. Probada en PG17 desechable. Su aplicación a la rama activa de Neon
+  **sigue pendiente de confirmar**: no hay evidencia de solo lectura de la
+  reconciliación legada 0018/0019 (ver bloque 0.0a).
 - Los checks obligatorios de `deploy-cloudflare.yml` reflejan la actualización
-  0001 → 0030. `render.yaml` **no** coincide con el servicio real: el archivo
-  declara `feature/frontend-progressive-development` (rama que ya no existe) y
-  el servicio Render usa `main` con `autoDeploy` apagado. Estado verificado en
-  [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md).
+  0001 → 0030 (hoy 0032). `render.yaml` **no** coincidía con el servicio real:
+  el archivo declaraba `feature/frontend-progressive-development` (rama que ya
+  no existe) y el servicio Render usa `main` con `autoDeploy` apagado. Estado
+  verificado en
+  [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md);
+  la alineación del Blueprint se registra en el bloque del 2026-12-30.
 - Rescatados #99 completo y el commit accesible de #102.
 <!-- coderabbit-ai-generated:v1 -->
 
