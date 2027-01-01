@@ -18,7 +18,7 @@ projects:
             # de este servicio ya se verificó el 2026-12-31 sobre el commit
             # 77ba3931 (#166, deploy dep-dcqoelbrjlhs738vg9rg): build successful,
             # `migrate pending=[]`, `kernel.started READY` y correo por
-            # brevo_api. Ese commit no es `main` actual (507aaee0), de modo que
+            # brevo_api. Ese commit no es `main` actual (21c22697), de modo que
             # apagar el auto-deploy es lo que impide que main arrastre el
             # servicio. No activar `checksPass` sin decisión del propietario.
             autoDeployTrigger: off

@@ -21,8 +21,8 @@
 > - El backend Render `nemesis-cuba-test-api-74wj` está **live** desde el deploy
 >   `dep-dcqoelbrjlhs738vg9rg` sobre `77ba3931` (#166): build successful,
 >   `migrate pending=[]`, `kernel.started READY` y `mailTransport=brevo_api`
->   (**Render live PASS**). Ese commit **no** es `main` actual (`507aaee0`, #163):
->   `507aaee0` no está desplegado en Render.
+>   (**Render live PASS**). Ese commit **no** es `main` actual (`21c22697`, #179):
+>   ni `21c22697` ni `507aaee0` están desplegados en Render.
 > - `render.yaml` en esta rama apunta a `branch: main` (la rama
 >   `feature/frontend-progressive-development` ya no existe) y mantiene
 >   `autoDeployTrigger: off` por decisión del propietario. Mientras la alineación

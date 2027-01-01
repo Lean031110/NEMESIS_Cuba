@@ -35,9 +35,9 @@
   sobre `77ba3931` (#166) terminó **live**: build successful, `migrate
   pending=[]`, `kernel.started READY`, `/ready` con **200** confirmado en los
   logs y `mailTransport=brevo_api`. El commit live
-  es `77ba3931`, **no** `main@507aaee0` (#163): con `autoDeployTrigger: off` el
-  avance de `main` no arrastra el servicio. `507aaee0` no está desplegado en
-  Render.
+  es `77ba3931`, **no** `main@21c22697` (#179) ni `507aaee0` (#163): con
+  `autoDeployTrigger: off` el avance de `main` no arrastra el servicio. Ninguno
+  de los dos está desplegado en Render.
 - **Render, Blueprint:** `render.yaml` en la PR de alineación apunta a
   `branch: main`, conserva `autoDeployTrigger: off` y ejecuta el migrador normal
   seguido de Fastify. Mientras esa alineación no esté fusionada, el archivo de
@@ -53,7 +53,7 @@
   siendo el del 2026-12-11 hasta pasar el gate de derechos de assets.
 - **Bloqueo vigente: Worker public bundle pending.** El gate de distribución de
   assets sigue cerrado (8 packs en `draft`, `owner-review-required`), así que el
-  deploy de `main@507aaee0` al Worker está bloqueado hasta integrar los derechos
+  deploy de `main` (`21c22697`, antes `507aaee0`) al Worker está bloqueado hasta integrar los derechos
   de assets (#172) y la seguridad pendiente, con CI completa en el SHA
   desplegado. El Worker público sigue sirviendo la versión del 2026-12-11 y no
   hay `/release.json`: no es un despliegue omitido que se reporte en verde.

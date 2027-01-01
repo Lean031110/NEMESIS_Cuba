@@ -11,25 +11,26 @@ canónicas) y el deploy manual de Render terminó **live** sobre ese mismo commi
 Ver §1b, que separa **active staging RECONCILED PASS** de **Render live PASS**.
 
 **Actualización del 2026-12-31:** esta comprobación se repite sobre
-`main@507aaee0d9bdcaedb58f2e7b3dbf38ffd5f81736` (#163). Tres estados, con
+`main@21c2269731a0904db5cd92ccf33414a82dbc48f8` (#179). Tres estados, con
 etiquetas exactas y sin mezclarlos:
 
 | Pieza | Etiqueta | Commit desplegado |
 |---|---|---|
 | Neon, rama activa `staging` | **active staging RECONCILED PASS** (32/32) | no aplica (base de datos) |
-| Render `nemesis-cuba-test-api-74wj` | **Render live PASS** | `77ba3931` (#166), **no** `507aaee0` |
+| Render `nemesis-cuba-test-api-74wj` | **Render live PASS** | `77ba3931` (#166), **no** `21c22697` ni `507aaee0` |
 | Bundle público del Worker `nemesis-cuba-edge` | **Worker public bundle pending** | versión del **2026-12-11** |
 
-`507aaee0` **no está desplegado en Render**. Render sirve `77ba3931` porque el
-deploy `dep-dcqoelbrjlhs738vg9rg` se lanzó sobre ese commit y `autoDeployTrigger`
-sigue en `off`: `main` no arrastra el servicio. El Worker público tampoco sirve
-`507aaee0`; su despliegue sigue bloqueado por el gate (ver §2).
+Ni `21c22697` ni `507aaee0` **están desplegados en Render**. Render sirve
+`77ba3931` porque el deploy `dep-dcqoelbrjlhs738vg9rg` se lanzó sobre ese commit y
+`autoDeployTrigger` sigue en `off`: `main` no arrastra el servicio, por mucho que
+avance. El Worker público tampoco sirve ninguno de los dos; su despliegue sigue
+bloqueado por el gate (ver §2).
 
 ## 1. Qué hay desplegado
 
 | Pieza | Estado observado |
 |---|---|
-| `main` | `d1a0ccd` (#155) al hacer la comprobación; hoy `507aaee0` (#163) |
+| `main` | `d1a0ccd` (#155) al hacer la comprobación; hoy `21c22697` (#179) |
 | Worker `nemesis-cuba-edge` | versión activa al 100 % creada el **2026-12-11**; sirve el bundle `index-bCnzDH2K.js`. Sigue siendo el bundle vivo el 2026-12-31 |
 | Worker `/release.json` | `200 text/html`: el fallback SPA responde, así que el marcador **no existe** en lo publicado |
 | Render `nemesis-cuba-test-api-74wj` | **live** sobre `77ba3931` (#166) por el deploy `dep-dcqoelbrjlhs738vg9rg`: build successful, `migrate pending=[]` y `kernel.started READY` en los logs, `mailTransport=brevo_api`. Historial: último deploy correcto antes de esto `fe4dd71` (11 dic) y el intento `ecaeaa2`, `update_failed` (14 dic) |
@@ -136,9 +137,10 @@ el backend live confirma el historial 0001–0032 de §1b, no un subconjunto.
 El id live vigente es `dep-dcqoelbrjlhs738vg9rg`.
 
 `77ba3931` es el commit del servicio, no el `main` actual. `main` está en
-`507aaee0` (#163) y **no se ha desplegado a Render**: con `autoDeployTrigger:
+`21c22697` (#179) y **no se ha desplegado a Render**: con `autoDeployTrigger:
 off`, un avance de `main` no arrastra el backend. Cualquier afirmación de que
-`507aaee0` corre en Render sería falsa.
+`21c22697`, `507aaee0` o cualquier otro commit de `main` corre en Render sería
+falsa.
 
 `autoDeployTrigger` sigue en `off` por decisión del propietario y el Blueprint
 no se sincroniza. El estado live no cambia esa decisión: no se activa
@@ -154,9 +156,9 @@ omitido que se reporte en verde.
 
 Consecuencia para el borde público: el Worker `nemesis-cuba-edge` sigue sirviendo
 la versión creada el **2026-12-11**. No hay bundle nuevo del 2026-12-30 ni del
-2026-12-31. El deploy de `main@507aaee0` está **bloqueado por el gate** hasta
-que se integren los derechos de assets (#172) y el resto de la seguridad
-pendiente, y la CI complete en el SHA que se despliegue. **Worker public bundle
+2026-12-31. El deploy de `main` (`21c22697`, antes `507aaee0`) está **bloqueado
+por el gate** hasta que se integren los derechos de assets (#172) y el resto de
+la seguridad pendiente, y la CI complete en el SHA que se despliegue. **Worker public bundle
 pending** no es «Worker actualizado».
 
 Credenciales: el `Environment staging` **sí** tiene `CLOUDFLARE_API_TOKEN`,
@@ -268,8 +270,8 @@ En este orden. Los puntos 1, 5 y 6 dependen del titular; 2, 3 y 4 ya están hech
 4. Verificar el deploy de Render: `dep-dcqoelbrjlhs738vg9rg` sobre `77ba3931`.
    **Hecho el 2026-12-31: Render live PASS** (§1b) — build successful,
    `migrate pending=[]`, `kernel.started READY` y `mailTransport=brevo_api`.
-   Ese deploy corresponde a `77ba3931`, no a `507aaee0`; el backend no sigue a
-   `main` mientras `autoDeployTrigger` esté en `off`.
+   Ese deploy corresponde a `77ba3931`, no a `21c22697` ni a `507aaee0`; el
+   backend no sigue a `main` mientras `autoDeployTrigger` esté en `off`.
 5. Sincronizar el Blueprint de Render y, solo entonces y con decisión del
    propietario, activar `autoDeployTrigger: checksPass`. **Pendiente.** Fusionar
    la alineación del archivo no es sincronizar el Blueprint.
@@ -285,5 +287,5 @@ En este orden. Los puntos 1, 5 y 6 dependen del titular; 2, 3 y 4 ya están hech
 
 Resumen de etiquetas vigentes al 2026-12-31: **active staging RECONCILED PASS**
 (32/32) y **Render live PASS** (en `77ba3931`) están verificados; **Worker public
-bundle pending** sigue abierto. No se declara `507aaee0` desplegado en Render ni
-un release nuevo del Worker.
+bundle pending** sigue abierto. No se declara `21c22697` ni `507aaee0`
+desplegados en Render, ni un release nuevo del Worker.
