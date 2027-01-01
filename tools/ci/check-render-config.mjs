@@ -5,11 +5,12 @@
  * Reglas que protege este control:
  * - El servicio despliega desde `main`; la rama histórica
  *   `feature/frontend-progressive-development` no vuelve a aparecer.
- * - `autoDeployTrigger` sigue en `off` mientras la base activa de Neon no esté
- *   reconciliada: no se acepta `checksPass` ni `commit`.
- * - El arranque ejecuta el migrador normal y después Fastify. La rama activa ya
- *   tiene el historial canónico 0001–0032 (reconciliada el 2026-12-30), así que
- *   el flag `--reconcile-legacy-portal` no pertenece a este `startCommand`.
+ * - `autoDeployTrigger` sigue en `off`: el backend no sigue a `main` y el
+ *   Blueprint no se sincroniza. No se acepta `checksPass` ni `commit`.
+ * - El arranque ejecuta el migrador normal y después Fastify. La reconciliación
+ *   de la historia legada 0018/0019 no está demostrada, así que el flag
+ *   `--reconcile-legacy-portal` no pertenece a este `startCommand` (va en una PR
+ *   aparte para entornos legacy).
  * - La migración recibe su propia cadena directa (`MIGRATION_DATABASE_URL`) y la
  *   API la pooled (`DATABASE_URL`), ambas sin valor en el archivo.
  */
@@ -157,8 +158,8 @@ export function validateRenderBlueprint(services) {
   });
   if (startSteps.some((step) => step.includes(RECONCILE_FLAG))) {
     problems.push(
-      `startCommand no debe incluir ${RECONCILE_FLAG}: la rama activa ya está reconciliada ` +
-        'y el flag queda para entornos legacy futuros en una PR aparte',
+      `startCommand no debe incluir ${RECONCILE_FLAG}: el flag queda para una PR ` +
+        'aparte de entornos legacy y no se aplica a staging',
     );
   }
   if (startSteps.at(-1) !== API_SERVER) {

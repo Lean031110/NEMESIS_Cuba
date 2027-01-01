@@ -200,12 +200,16 @@ Estado verificado el 2026-12-31 en
 | Gate de derechos de assets con 8 packs en `draft` | el job se detiene antes del build; no hay publicación ni smoke |
 | Bundle anterior en el Worker (2026-12-11) | el smoke remoto de portada falla; no se anuncia como release actualizado |
 
-Ya **no** son bloqueos: el historial de migraciones de staging está reconciliado
-(**active staging RECONCILED PASS**, 32/32) y el backend Render está live sobre
-`77ba3931` (**Render live PASS**). El `render.yaml` se alinea con `branch: main`
-en la PR pendiente de fusión; mientras siga sin fusionarse, el archivo de `main`
-declara la rama retirada. En ningún caso se sincroniza el Blueprint con el
-servicio.
+Siguen siendo bloqueos reales:
+
+- **Historial legado 0018/0019:** reconciliación pendiente / no demostrada. Los
+  GET solo muestran 32/32 migraciones aplicadas de la base en uso; no exponen
+  `schema_migration_legacy`. No se ejecutaron escrituras en Neon.
+- **Despliegue desde `main`:** no realizado. El backend está operativo, pero no
+  se demostró que corra desde `main`. `render.yaml` declara `branch: main` y
+  `autoDeployTrigger: off`; el Blueprint no se sincroniza y fusionar el archivo
+  no aplica configuración.
+- **Worker:** sin bundle nuevo publicado.
 
 El Environment `staging` sí tiene `CLOUDFLARE_API_TOKEN`,
 `CLOUDFLARE_ACCOUNT_ID`, `STAGING_SITE_ORIGIN`, `E2E_USERNAME` y

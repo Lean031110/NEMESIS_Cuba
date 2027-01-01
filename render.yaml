@@ -14,20 +14,20 @@ projects:
             # La rama histórica `feature/frontend-progressive-development` ya no
             # existe en origin y no se vuelve a usar.
             branch: main
-            # Apagado a propósito y por decisión del propietario. El deploy live
-            # de este servicio ya se verificó el 2026-12-31 sobre el commit
-            # 77ba3931 (#166, deploy dep-dcqoelbrjlhs738vg9rg): build successful,
-            # `migrate pending=[]`, `kernel.started READY` y correo por
-            # brevo_api. Ese commit no es `main` actual (21c22697), de modo que
-            # apagar el auto-deploy es lo que impide que main arrastre el
-            # servicio. No activar `checksPass` sin decisión del propietario.
+            # Apagado a propósito y por decisión del propietario. El backend
+            # responde /ready (32/32 migraciones aplicadas, kernel READY), pero
+            # no se demostró que esté desplegado desde main ni que el historial
+            # legado 0018/0019 esté reconciliado. Apagar el auto-deploy impide
+            # que un avance de main arrastre el servicio. No activar
+            # `checksPass` sin decisión del propietario. Fusionar este archivo
+            # no sincroniza el Blueprint con Render.
             autoDeployTrigger: off
             healthCheckPath: /ready
             buildCommand: npm ci && npm run build
-            # La rama activa ya tiene el historial canónico 0001–0032, así que el
-            # migrador normal informa 0 pendientes. `--reconcile-legacy-portal`
-            # no se usa aquí: queda para entornos legacy futuros, en una PR
-            # aparte.
+            # Migrador normal y después Fastify. Si la historia legada 0018/0019
+            # siguiera pendiente, un despliegue desde main no superaría el
+            # migrador. `--reconcile-legacy-portal` queda para una PR aparte y no
+            # se usa aquí.
             startCommand: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js
             envVars:
               - key: NODE_ENV

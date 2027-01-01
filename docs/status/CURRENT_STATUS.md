@@ -14,49 +14,30 @@
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-## 0.0a. Actualización 2026-12-31 — reconciliación aplicada, Render live y borde pendiente
+## 0.0a. Actualización 2027-01-01 — staging verificado en solo lectura; reconciliación legada pendiente
 
 - **Historial SQL en `main`: 0001–0032**, incluidas
   `0031_player_destination_route.sql` y `0032_continuous_world_clock.sql`.
-- **Neon, ensayo real: rehearsal PASS.** Copia restaurable
-  `staging-pre-reconcile-2026-12-30` (`br-polished-leaf-bdvh1d6m`) y ensayo
-  `staging-reconcile-rehearsal-2026-12-30` (`br-mute-pond-bd7uzzwu`), creados
-  desde `staging`.
-- **Neon, rama activa: active staging RECONCILED PASS.** Con el servicio Render
-  suspendido reversiblemente para evitar escritores, se aplicó a `staging`
-  (`br-misty-sky-bdjuwvex`) el mismo lote transaccional de 214 sentencias del
-  ensayo. Resultado: 32 filas canónicas con versión, nombre y checksum idénticos
-  a la rama de ensayo; 2 filas legadas archivadas con `applied_at` y
-  `duration_ms` originales; 167 municipios; 3 cuentas; 3 personajes;
-  1 `character_origin`; 0 reportes; 0 sugerencias; 0 orígenes sin territorio
-  canónico; `character_origin.province_id` retirada. La rama activa **ya no está
-  en 19 migraciones**. Ninguna rama de Neon se borra.
-- **Render: Render live PASS.** El deploy manual `dep-dcqoelbrjlhs738vg9rg`
-  sobre `77ba3931` (#166) terminó **live**: build successful, `migrate
-  pending=[]`, `kernel.started READY`, `/ready` con **200** confirmado en los
-  logs y `mailTransport=brevo_api`. El commit live
-  es `77ba3931`, **no** `main@21c22697` (#179) ni `507aaee0` (#163): con
-  `autoDeployTrigger: off` el avance de `main` no arrastra el servicio. Ninguno
-  de los dos está desplegado en Render.
-- **Render, Blueprint:** `render.yaml` en la PR de alineación apunta a
-  `branch: main`, conserva `autoDeployTrigger: off` y ejecuta el migrador normal
-  seguido de Fastify. Mientras esa alineación no esté fusionada, el archivo de
-  `main` sigue declarando la rama retirada. El Blueprint **no** se sincroniza con
-  el servicio ni se activa `checksPass`: eso depende del propietario.
-- **Observabilidad del Worker: ya activa.** `wrangler.toml` declara
-  `observability.logs` (con `invocation_logs` y `persist`) y
-  `observability.traces` desde #166, con test de configuración, y la
-  configuración del Worker se actualizó directamente por la API de Cloudflare:
-  `script-settings` confirma `observability.enabled=true`, `logs.enabled=true`,
-  `logs.invocation_logs=true`, `logs.persist=true`, `traces.enabled=true` y
-  `traces.persist=true`. Ese ajuste **no publica código**: el bundle vivo sigue
-  siendo el del 2026-12-11 hasta pasar el gate de derechos de assets.
-- **Bloqueo vigente: Worker public bundle pending.** El gate de distribución de
-  assets sigue cerrado (8 packs en `draft`, `owner-review-required`), así que el
-  deploy de `main` (`21c22697`, antes `507aaee0`) al Worker está bloqueado hasta integrar los derechos
-  de assets (#172) y la seguridad pendiente, con CI completa en el SHA
-  desplegado. El Worker público sigue sirviendo la versión del 2026-12-11 y no
-  hay `/release.json`: no es un despliegue omitido que se reporte en verde.
+- **Migraciones aplicadas: 32/32 VERIFICADO por GET.** `GET /ready` de Render y
+  del Worker devuelve `applied:32, expected:32, kernel:READY`. Eso no prueba la
+  reconciliación de la historia legada.
+- **Historial legado 0018/0019: PENDIENTE / NO DEMOSTRADO.** Ningún GET público
+  expone `schema_migration_legacy`; el último informe de solo lectura del
+  titular mantiene la reconciliación como pendiente. No se ejecutaron
+  migraciones, reconciliaciones ni escrituras en Neon.
+- **Backend operativo: VERIFICADO por GET.** `/health/live` 200, `/ready` 200 y
+  `/public/status` 200 a través del Worker (`32 migraciones aplicadas y
+  verificadas`). Esto no demuestra desde qué commit está desplegado.
+- **Desplegado desde el `main` actual: NO VERIFICADO / NO REALIZADO.** No hubo
+  despliegue de Render en este ciclo. `render.yaml` declara `branch: main` y
+  `autoDeployTrigger: off`; el Blueprint no se sincroniza. Fusionar el archivo
+  no aplica configuración al servicio.
+- **Worker público:** `/release.json` devuelve HTML del SPA; no hay bundle nuevo
+  publicado. El despliegue es manual y protegido (`workflow_dispatch` desde
+  `main`, solo `Lean031110`, `confirm_deploy=true`).
+- Las cifras de ensayo/reconciliación y el deploy concreto que afirmaban las
+  versiones anteriores de este bloque quedan retiradas como estado vigente por
+  falta de evidencia de solo lectura.
 
 Evidencia: [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md)
 y [STAGING_RECONCILIATION_2026-12-17.md](../operations/STAGING_RECONCILIATION_2026-12-17.md).
@@ -73,9 +54,9 @@ Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
 - Reconciliación hacia delante explícita en `packages/runtime`
   (`--reconcile-legacy-portal`), con archivo completo en
   `schema_migration_legacy`, reparación de `character_origin` y transacción
-  única. Probada en PG17 desechable, ensayada sobre copia real de Neon
-  (**rehearsal PASS**) y aplicada a la rama activa el 2026-12-30 (**active
-  staging RECONCILED PASS**).
+  única. Probada en PG17 desechable. Su aplicación a la rama activa de Neon
+  **sigue pendiente de confirmar**: no hay evidencia de solo lectura de la
+  reconciliación legada 0018/0019 (ver bloque 0.0a).
 - Los checks obligatorios de `deploy-cloudflare.yml` reflejan la actualización
   0001 → 0030 (hoy 0032). `render.yaml` **no** coincidía con el servicio real:
   el archivo declaraba `feature/frontend-progressive-development` (rama que ya

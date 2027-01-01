@@ -9,35 +9,26 @@
 **Última comprobación:** 2026-12-10.  
 **Uso:** integración y QA con datos sintéticos. Nunca producción.
 
-> **Actualización 2026-12-31.** Este runbook es un snapshot del 2026-12-10. El
-> estado vigente, con la evidencia del ensayo de reconciliación y del deploy
-> live, está en
-> [`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md). Cambios
-> desde entonces que afectan a los pasos de abajo:
+> **Actualización 2027-01-01.** Este runbook es un snapshot del 2026-12-10. El
+> estado vigente, separado por conceptos, está en
+> [`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md).
 >
-> - La rama activa de Neon `staging` fue reconciliada el 2026-12-30 y tiene 32
->   migraciones canónicas (**active staging RECONCILED PASS**, 32/32); el ensayo
->   previo en copia fue **rehearsal PASS**. Ya no está en 19 migraciones.
-> - El backend Render `nemesis-cuba-test-api-74wj` está **live** desde el deploy
->   `dep-dcqoelbrjlhs738vg9rg` sobre `77ba3931` (#166): build successful,
->   `migrate pending=[]`, `kernel.started READY` y `mailTransport=brevo_api`
->   (**Render live PASS**). Ese commit **no** es `main` actual (`21c22697`, #179):
->   ni `21c22697` ni `507aaee0` están desplegados en Render.
-> - `render.yaml` en esta rama apunta a `branch: main` (la rama
->   `feature/frontend-progressive-development` ya no existe) y mantiene
->   `autoDeployTrigger: off` por decisión del propietario. Mientras la alineación
->   no esté fusionada, el archivo de `main` sigue declarando la rama retirada;
->   **nunca** sincronices el Blueprint con el servicio.
-> - El `startCommand` de staging ejecuta el migrador normal y después Fastify
->   (`migrate-cli.js && server.js`); con 32 migraciones canónicas informa 0
->   pendientes. Requiere `MIGRATION_DATABASE_URL` (conexión directa); la API usa
->   `DATABASE_URL` (pooled). `--reconcile-legacy-portal` no se añade aquí.
-> - El Worker público `nemesis-cuba-edge` sigue sirviendo la versión del
->   **2026-12-11** (**Worker public bundle pending**): el deploy de `main` está
->   bloqueado por el gate de derechos de assets hasta integrar #172 y la
->   seguridad pendiente. La observabilidad (`logs` con `invocation_logs` y
->   `persist`, y `traces` con `persist`) **ya está habilitada** en el Worker
->   activo por `script-settings`; eso no publica un bundle nuevo.
+> - El backend informa **32/32 migraciones aplicadas** por GET (`/ready`), pero
+>   la **reconciliación de la historia legada 0018/0019 sigue pendiente / no
+>   demostrada**: ningún GET público expone `schema_migration_legacy`. No se
+>   ejecutaron migraciones, reconciliaciones ni escrituras en Neon.
+> - El backend Render está **operativo** (`/ready` 200, `/health/live` 200),
+>   pero no se demostró que esté **desplegado desde el `main` actual**. No hubo
+>   despliegue en este ciclo.
+> - `render.yaml` apunta a `branch: main` y mantiene `autoDeployTrigger: off` por
+>   decisión del propietario. **Fusionar el archivo no sincroniza el Blueprint**
+>   con el servicio; nunca lo sincronices sin autorización.
+> - El `startCommand` usa el migrador normal y después Fastify. Si la historia
+>   legada siguiera pendiente, un despliegue desde `main` no superaría el
+>   migrador. `--reconcile-legacy-portal` queda para una PR aparte.
+> - El Worker público no sirve un bundle nuevo (`/release.json` devuelve HTML).
+>   El despliegue es manual y protegido (`workflow_dispatch` desde `main`, solo
+>   `Lean031110`, `confirm_deploy=true`).
 
 Este documento refleja el estado observado de los proveedores y de la PR #44. Los valores secretos no se documentan aquí.
 
@@ -127,12 +118,12 @@ El workspace ha sido seleccionado por el propietario:
 El Blueprint debe usar:
 - Node 22.
 - Build desde la raíz: `npm ci && npm run build`.
-- Start: migrador normal y después Fastify (`migrate-cli.js && server.js`). El
-  historial activo ya es canónico 0001–0032 desde el 2026-12-30.
+- Start: migrador normal y después Fastify (`migrate-cli.js && server.js`).
+  Requiere que la historia legada esté resuelta; su estado en staging está
+  pendiente de demostrar.
 - Health check: `/ready`.
-- `autoDeployTrigger: off`. El deploy live ya se verificó el 2026-12-31 sobre
-  `77ba3931`, pero activar `checksPass` sigue siendo una decisión del
-  propietario y no se hace en esta fase. No lo actives antes.
+- `autoDeployTrigger: off` por decisión del propietario. Activarlo sigue siendo
+  una decisión suya y no se hace en esta fase. No lo actives antes.
 - Rama de staging explícita (`main`), no producción.
 
 Variables esperadas en el servicio:
@@ -219,9 +210,9 @@ Render Free bloquea SMTP 25/465/587; el código debe usar la API HTTPS de Brevo,
 - Cloudflare Worker no puede servir API privada correctamente hasta que el origen real y el secreto estén configurados.
 
 No declarar el entorno operativo hasta que:
-- Render tenga un deploy `live` verificado. **Hecho el 2026-12-31** para
-  `77ba3931` (`dep-dcqoelbrjlhs738vg9rg`); cualquier otro commit exige su propio
-  deploy, porque `autoDeployTrigger` sigue en `off`.
+- Render tenga un deploy `live` verificado. El backend está operativo, pero no
+  se demostró que esté desplegado desde `main`; con `autoDeployTrigger` en `off`
+  cada commit exige su propio deploy autorizado.
 - `/ready` pase.
 - El Worker público sirva el bundle del SHA decidido y `/release.json` exista.
   **Pendiente**: sigue la versión del 2026-12-11.
