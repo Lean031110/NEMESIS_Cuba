@@ -65,17 +65,138 @@ test('el check de migraciones no anuncia una versión distinta de la última mig
   );
 });
 
-test('el despliegue solo se dispara desde main', () => {
-  const deploy = read('deploy-cloudflare.yml');
-  const push = deploy.match(/^ {2}push:\n(?: {4}.*\n)+/m);
-  assert.ok(push, 'deploy-cloudflare.yml debe declarar un trigger push');
+function deployWorkflow() {
+  return read('deploy-cloudflare.yml');
+}
 
-  const branches = [...push[0].matchAll(/^ {6}- (.+)$/gm)].map((match) => match[1].trim());
-  assert.deepEqual(branches, ['main'], 'el despliegue solo debe dispararse desde main');
+/** Bloque YAML del trigger `on:` (desde `on:` hasta `permissions:`). */
+function triggerBlock(source) {
+  const match = source.match(/^on:\n([\s\S]*?)^permissions:/m);
+  assert.ok(match, 'deploy-cloudflare.yml debe declarar el bloque on:');
+  return match[1];
+}
 
+/** Bloque YAML de un job de primer nivel (desde `  nombre:` hasta el siguiente job). */
+function jobBlock(source, name) {
+  const marker = `\n  ${name}:\n`;
+  const start = source.indexOf(marker);
+  assert.ok(start >= 0, `deploy-cloudflare.yml debe declarar el job ${name}`);
+  const rest = source.slice(start + marker.length);
+  const next = rest.match(/^ {2}[a-zA-Z_][a-zA-Z0-9_-]*:\s*$/m);
+  return next ? rest.slice(0, next.index) : rest;
+}
+
+/** Línea `if:` del job (en la cabecera del job, antes de `steps:`). */
+function jobCondition(source, name) {
+  const block = jobBlock(source, name);
+  const header = block.split(/^ {4}steps:/m)[0];
+  const match = header.match(/^ {4}if: (.+)$/m);
+  assert.ok(match, `el job ${name} debe declarar una condición if:`);
+  return match[1];
+}
+
+test('el workflow de despliegue no tiene trigger automático por push', () => {
+  const trigger = triggerBlock(deployWorkflow());
+
+  assert.doesNotMatch(trigger, /^ {2}push:/m, 'el despliegue no puede dispararse por push');
+  assert.doesNotMatch(trigger, /^ {2}pull_request:/m, 'el despliegue no puede dispararse por pull_request');
+  assert.doesNotMatch(trigger, /^ {2}schedule:/m, 'el despliegue no puede dispararse por horario');
+  assert.doesNotMatch(
+    trigger,
+    /feature\/frontend-progressive-development/,
+    'la rama de deploy antigua no puede reaparecer',
+  );
+
+  const triggers = [...trigger.matchAll(/^ {2}([a-zA-Z_]+):/gm)].map((match) => match[1]);
+  assert.deepEqual(triggers, ['workflow_dispatch'], 'el único trigger permitido es workflow_dispatch');
+});
+
+test('confirm_deploy es booleano y está desactivado por defecto', () => {
+  const trigger = triggerBlock(deployWorkflow());
+  const marker = '\n      confirm_deploy:\n';
+  const start = trigger.indexOf(marker);
+  assert.ok(start >= 0, 'workflow_dispatch debe declarar la entrada confirm_deploy');
+  const rest = trigger.slice(start + marker.length);
+  const next = rest.match(/^ {6}[a-zA-Z_]/m);
+  const input = next ? rest.slice(0, next.index) : rest;
+
+  assert.match(input, /^ {8}type: boolean$/m, 'confirm_deploy debe ser booleano');
+  assert.match(input, /^ {8}default: false$/m, 'confirm_deploy debe estar desactivado por defecto');
+  assert.doesNotMatch(input, /default:\s*true/, 'confirm_deploy no puede estar activado por defecto');
+});
+
+test('autorizacion rechaza otra rama, otro usuario y la falta de confirmación', () => {
+  const workflow = deployWorkflow();
+  const guard = jobBlock(workflow, 'autorizacion');
+
+  assert.match(guard, /CONFIRM_DEPLOY: \$\{\{ inputs\.confirm_deploy \}\}/, 'la guarda debe leer confirm_deploy');
+  assert.match(guard, /GITHUB_REF[^\n]*refs\/heads\/main|refs\/heads\/main/, 'la guarda debe exigir refs/heads/main');
+  assert.match(guard, /GITHUB_ACTOR[^\n]*Lean031110/, 'la guarda debe exigir el actor Lean031110');
   assert.match(
-    deploy,
-    /if: github\.ref == 'refs\/heads\/main'\n/,
-    'preflight debe restringirse a main para que workflow_dispatch no despliegue otra rama',
+    guard,
+    /GITHUB_TRIGGERING_ACTOR[^\n]*Lean031110/,
+    'la guarda debe exigir el usuario que dispara Lean031110',
+  );
+  assert.match(guard, /CONFIRM_DEPLOY[^\n]*!= "true"|!= "true"[^\n]*CONFIRM_DEPLOY/, 'la guarda debe exigir confirm_deploy=true');
+});
+
+test('preflight y deploy solo se ejecutan en main, por Lean031110 y con confirmación', () => {
+  const workflow = deployWorkflow();
+  for (const job of ['preflight', 'deploy']) {
+    const condition = jobCondition(workflow, job);
+    assert.match(condition, /github\.ref == 'refs\/heads\/main'/, `${job} debe restringirse a main`);
+    assert.match(condition, /github\.actor == 'Lean031110'/, `${job} debe restringirse al titular Lean031110`);
+    assert.match(
+      condition,
+      /github\.triggering_actor == 'Lean031110'/,
+      `${job} debe restringirse al usuario que dispara Lean031110`,
+    );
+    assert.match(condition, /inputs\.confirm_deploy == true/, `${job} debe exigir confirm_deploy=true`);
+  }
+});
+
+test('el despliegue depende de la guarda y del preflight', () => {
+  const workflow = deployWorkflow();
+  assert.match(jobBlock(workflow, 'preflight'), /^ {4}needs: autorizacion$/m);
+  const deploy = jobBlock(workflow, 'deploy');
+  assert.match(deploy, /^ {4}needs: \[autorizacion, preflight\]$/m);
+});
+
+test('se conservan los checks obligatorios, el gate de derechos y los smoke tests', () => {
+  const deploy = jobBlock(deployWorkflow(), 'deploy');
+
+  const required = [
+    'Node 22 — formato, diseño, lint, tipos, pruebas y build',
+    'Chromium headless · 5 viewports',
+    'Economía PG17',
+    'Laboratorio P1 · PostgreSQL 17',
+    'Laboratorio P2 · PostgreSQL 17',
+    'Laboratorio PG17',
+    'Economía PG18',
+    'Laboratorio P1 · PostgreSQL 18',
+    'Laboratorio P2 · PostgreSQL 18',
+    'Laboratorio PG18',
+    'Escaneo de secretos (árbol actual)',
+    'Imagen de contenedor y Compose',
+    'Actualización 0001 → 0032 · PostgreSQL 17',
+    'Actualización 0001 → 0032 · PostgreSQL 18',
+  ];
+  const declared = deploy.match(/required=\(\n([\s\S]*?)\n {10}\)/);
+  assert.ok(declared, 'deploy debe declarar la lista required de checks');
+  const names = [...declared[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(names, required, 'no se puede quitar ni debilitar ningún check obligatorio');
+
+  const steps = [
+    'Gate de derechos de assets',
+    'Smoke posterior al despliegue',
+    'Verificar que el Worker publicó el bundle compilado',
+    'Smoke E2E remoto',
+  ];
+  for (const step of steps) {
+    assert.ok(deploy.includes(`name: ${step}`), `deploy debe conservar el paso "${step}"`);
+  }
+  assert.ok(
+    deploy.indexOf('Gate de derechos de assets') < deploy.indexOf('name: Desplegar Worker y assets'),
+    'el gate de derechos debe ejecutarse antes de desplegar',
   );
 });
