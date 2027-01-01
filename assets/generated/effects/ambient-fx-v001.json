@@ -9,7 +9,9 @@
     "commercialUse": true,
     "modification": true,
     "embeddedDistribution": true,
-    "standaloneRedistribution": false
+    "standaloneRedistribution": false,
+    "thirdPartyReuse": false,
+    "aiTraining": false
   },
   "image": "ambient-fx-v001.png",
   "cell": { "width": 16, "height": 16 },
@@ -34,5 +36,7 @@
     { "id": "dust", "frame": 15, "flags": "loop" }
   ],
   "reducedMotion": "usable con movimiento reducido eligiendo flags one-shot o desactivando el bucle",
-  "loopHazards": false
+  "loopHazards": false,
+  "sourceAtlas": null,
+  "runtimeAtlas": "effects-ambient-core-v001"
 }

@@ -24,11 +24,16 @@ import {
   vLine,
   ellipse,
   fillPolygon,
+  copyCell,
   savePng,
   saveJson,
   toroidalNoise,
 } from './lib/pixel.mjs';
 import { syncOwnerVisualReview } from '../assets-gallery/owner-approvals.mjs';
+import {
+  OWNER_RIGHTS_FILE,
+  syncOwnerRightsAuthorization,
+} from '../assets-gallery/owner-rights-authorizations.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -2105,6 +2110,136 @@ function buildIcons() {
   return { png, frames, columns, rows, cellWidth: cell, cellHeight: cell };
 }
 
+function copyFrame(
+  source,
+  target,
+  sourceColumn,
+  sourceRow,
+  cellWidth,
+  cellHeight,
+  targetColumn,
+  targetRow,
+) {
+  copyCell(
+    source,
+    target,
+    sourceColumn * cellWidth,
+    sourceRow * cellHeight,
+    cellWidth,
+    cellHeight,
+    targetColumn * cellWidth,
+    targetRow * cellHeight,
+  );
+}
+
+/** Recorta celdas de un atlas en un PNG nuevo, sin repintar el arte. */
+function subsetAtlas(source, cellWidth, cellHeight, picks, targetColumns) {
+  const targetRows = Math.ceil(picks.length / targetColumns);
+  const png = createCanvas(targetColumns * cellWidth, targetRows * cellHeight);
+  picks.forEach((pick, index) => {
+    copyFrame(
+      source,
+      png,
+      pick.column,
+      pick.row,
+      cellWidth,
+      cellHeight,
+      index % targetColumns,
+      Math.floor(index / targetColumns),
+    );
+  });
+  return { png, columns: targetColumns, rows: targetRows };
+}
+
+/** Subconjunto de un atlas de frames planos (efectos o iconos), remapeando índices. */
+function subsetFlatAtlas(atlas, ids, targetColumns) {
+  const picks = ids.map((id) => {
+    const frame = atlas.frames.find((entry) => entry.id === id);
+    if (frame === undefined)
+      throw new Error(`frame ausente en ${atlas.frames[0]?.id ?? 'atlas'}: ${id}`);
+    return {
+      column: frame.frame % atlas.columns,
+      row: Math.floor(frame.frame / atlas.columns),
+      frame,
+    };
+  });
+  const { png, columns, rows } = subsetAtlas(
+    atlas.png,
+    atlas.cellWidth,
+    atlas.cellHeight,
+    picks,
+    targetColumns,
+  );
+  return {
+    png,
+    columns,
+    rows,
+    frames: picks.map((pick, index) => ({
+      ...pick.frame,
+      frame: index,
+      row: Math.floor(index / columns),
+      column: index % columns,
+    })),
+  };
+}
+
+/** Subconjunto de filas del atlas de ciudadanos, remapeando filas. */
+function subsetCitizens(citizens, startRow, rowCount) {
+  const png = createCanvas(CITIZEN.columns * CITIZEN.frameWidth, rowCount * CITIZEN.frameHeight);
+  for (let row = 0; row < rowCount; row += 1) {
+    for (let column = 0; column < CITIZEN.columns; column += 1) {
+      copyFrame(
+        citizens.png,
+        png,
+        column,
+        startRow + row,
+        CITIZEN.frameWidth,
+        CITIZEN.frameHeight,
+        column,
+        row,
+      );
+    }
+  }
+  return {
+    png,
+    columns: CITIZEN.columns,
+    rows: rowCount,
+    citizens: citizens.citizens
+      .slice(startRow, startRow + rowCount)
+      .map((citizen, index) => ({ ...citizen, index, row: index })),
+  };
+}
+
+function characterExtra(overrides = {}) {
+  return {
+    schema: 'nemesis.character-atlas/1',
+    pivot: { x: 8, y: 23 },
+    anchor: { x: 0.5, y: 1 },
+    footBaselinePx: 23,
+    directions: ['south', 'north', 'east', 'west'],
+    frameLayout: CITIZEN.frames,
+    idleByFacing: { south: 0, north: 23, east: 25, west: 27 },
+    idleFramesByFacing: {
+      south: [0, 1],
+      north: [23, 24],
+      east: [25, 26],
+      west: [27, 28],
+    },
+    preparedStates: ['interact', 'sit', 'phone'],
+    animations: CITIZEN.animations,
+    priorities: { idle: 0, walk: 1, interact: 2, sit: 3, phone: 2 },
+    transitions: {
+      idle: ['walk', 'interact', 'sit', 'phone'],
+      walk: ['idle'],
+      interact: ['idle'],
+      sit: ['idle'],
+      phone: ['idle'],
+    },
+    events: { interact: 1, phone: 0 },
+    ...overrides,
+  };
+}
+
 function atlasMetadata({
   assetId,
   image,
@@ -2127,6 +2262,8 @@ function atlasMetadata({
       modification: LICENSE.modification,
       embeddedDistribution: LICENSE.embeddedDistribution,
       standaloneRedistribution: LICENSE.standaloneRedistribution,
+      thirdPartyReuse: LICENSE.thirdPartyReuse,
+      aiTraining: LICENSE.aiTraining,
     },
     image,
     cell: { width: cellWidth, height: cellHeight },
@@ -2138,6 +2275,7 @@ function atlasMetadata({
 }
 
 const generated = [];
+const generatedMetadata = new Map();
 
 function recordAsset(spec) {
   generated.push(spec);
@@ -2164,6 +2302,7 @@ async function writeAsset({
   if (metadata !== null) {
     metadataPath = relativePath.replace(/\.png$/, '.json');
     await saveJson(out(metadataPath), metadata);
+    generatedMetadata.set(id, metadata);
   }
   recordAsset({
     id,
@@ -2301,10 +2440,10 @@ async function main() {
       frames: buildings.frames,
       extra: { origin: 'bottom-center', anchor: { x: 32, y: 62 } },
     }),
-    integrationStatus: 'partially-integrated',
+    integrationStatus: 'integrated',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
     integrationNotes:
-      'Los 23 frames tienen consumidor en el renderizador: 15 arquetipos VIS-001 y 8 fachadas modulares de vivienda elegidas de forma determinista por id. El contenido actual usa 11 arquetipos y las 8 variantes de vivienda (hospital, postal y cafeteria están listos para nuevas escenas). Sin rasgos provinciales inventados.',
+      'Los 23 frames tienen consumidor real en el renderizador: 15 arquetipos VIS-001 y 8 fachadas modulares de vivienda elegidas de forma determinista por id. Las escenas sintéticas del repositorio usan los 15 arquetipos (el barrio piloto, la zona comercial y la costa); las 8 variantes de vivienda se resuelven para cualquier casa y las pruebas ejercitan las 8. Los tres arquetipos añadidos (cafetería, postal y parque) y el hospital están colocados en contenido sintético existente, sin rasgos provinciales ni geografía real inventada.',
     consumerChecks: [
       'apps/web/src/game/territory/assetConsumers.test.ts',
       'apps/web/src/game/assets.test.ts',
@@ -2312,13 +2451,15 @@ async function main() {
   });
 
   const citizens = buildCitizens();
+  const citizenCore = subsetCitizens(citizens, 0, 6);
+  const citizenSpare = subsetCitizens(citizens, 6, 2);
   await writeAsset({
     id: 'characters-citizens-v002',
-    name: 'Atlas de ciudadanos con animaciones',
+    name: 'Atlas maestro de ciudadanos con animaciones',
     category: 'characters',
     description:
-      '8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono.',
-    tags: ['characters', 'npcs', 'animations', '16x24', 'appearance-catalog'],
+      'Atlas maestro de 8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono.',
+    tags: ['characters', 'npcs', 'animations', '16x24', 'appearance-catalog', 'source-atlas'],
     relativePath: 'assets/generated/characters/citizens-atlas-v002.png',
     png: citizens.png,
     metadata: atlasMetadata({
@@ -2329,45 +2470,78 @@ async function main() {
       columns: CITIZEN.columns,
       rows: citizens.citizens.length,
       frames: citizens.citizens,
-      extra: {
-        schema: 'nemesis.character-atlas/1',
-        pivot: { x: 8, y: 23 },
-        anchor: { x: 0.5, y: 1 },
-        footBaselinePx: 23,
-        directions: ['south', 'north', 'east', 'west'],
-        frameLayout: CITIZEN.frames,
-        idleByFacing: { south: 0, north: 23, east: 25, west: 27 },
-        idleFramesByFacing: {
-          south: [0, 1],
-          north: [23, 24],
-          east: [25, 26],
-          west: [27, 28],
-        },
-        preparedStates: ['interact', 'sit', 'phone'],
-        animations: CITIZEN.animations,
-        priorities: { idle: 0, walk: 1, interact: 2, sit: 3, phone: 2 },
-        transitions: {
-          idle: ['walk', 'interact', 'sit', 'phone'],
-          walk: ['idle'],
-          interact: ['idle'],
-          sit: ['idle'],
-          phone: ['idle'],
-        },
-        events: { interact: 1, phone: 0 },
-      },
+      extra: characterExtra({ sourceAtlas: null, runtimeAtlas: 'characters-citizens-core-v002' }),
     }),
-    integrationStatus: 'partially-integrated',
+    integrationStatus: 'not-integrated',
+    sceneUsage: [],
+    integrationNotes:
+      'Atlas maestro de autoría con las 8 filas. No se referencia desde apps/web/src/game/assets.ts: el runtime usa characters-citizens-core-v002 (6 filas con NPC asignado) y las filas 7-8 quedan en characters-citizens-spare-v002. Se conserva para trazabilidad y para ampliar el roster sin repintar.',
+    consumerChecks: [],
+  });
+
+  await writeAsset({
+    id: 'characters-citizens-core-v002',
+    name: 'Ciudadanos con animaciones (runtime)',
+    category: 'characters',
+    description:
+      '6 ciudadanos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono. Es un recorte determinista del atlas maestro.',
+    tags: ['characters', 'npcs', 'animations', '16x24', 'runtime'],
+    relativePath: 'assets/generated/characters/citizens-atlas-core-v002.png',
+    png: citizenCore.png,
+    metadata: atlasMetadata({
+      assetId: 'characters-citizens-core-v002',
+      image: 'citizens-atlas-core-v002.png',
+      cellWidth: CITIZEN.frameWidth,
+      cellHeight: CITIZEN.frameHeight,
+      columns: citizenCore.columns,
+      rows: citizenCore.rows,
+      frames: citizenCore.citizens,
+      extra: characterExtra({
+        sourceAtlas: 'characters-citizens-v002',
+        consumedRows: citizenCore.rows,
+      }),
+    }),
+    integrationStatus: 'integrated',
     sceneUsage: [
       'apps/web/src/game/actor.ts',
       'apps/web/src/game/NeighborhoodScene.ts',
       'apps/web/src/game/interiors/InteriorScene.ts',
     ],
     integrationNotes:
-      'La máquina de estados visual consume idle y walk en cuatro direcciones, interact al usar puertas u objetos, sit durante la siesta confirmada y en NPC con actividad Descansando/Comiendo, y phone al abrir el teléfono. Cada orientación conserva dos poses de reposo propias (columnas 0-1, 23-24, 25-26, 27-28). El teléfono tapa la escena mientras está abierto, así que el estado phone es real pero poco visible en ese instante.',
+      'Las 6 filas tienen NPC asignado en FIRST_NEIGHBORHOOD_NPCS y las 29 columnas de cada fila tienen consumidor: idle y walk en cuatro direcciones, interact al usar puertas u objetos, sit durante la siesta confirmada y en NPC con actividad Descansando/Comiendo, y phone al abrir el teléfono. Cada orientación conserva dos poses de reposo propias (columnas 0-1, 23-24, 25-26, 27-28). Las filas 7-8 no tienen NPC y quedan fuera del runtime en characters-citizens-spare-v002.',
     consumerChecks: [
       'apps/web/src/game/actorState.test.ts',
       'apps/web/src/game/territory/assetConsumers.test.ts',
     ],
+  });
+
+  await writeAsset({
+    id: 'characters-citizens-spare-v002',
+    name: 'Ciudadanos sin NPC asignado (draft)',
+    category: 'characters',
+    description:
+      '2 ciudadanos del atlas maestro sin NPC en el roster actual. Preparados para ampliar la población; no se cargan en runtime.',
+    tags: ['characters', 'npcs', 'draft', 'future-population'],
+    relativePath: 'assets/generated/characters/citizens-atlas-spare-v002.png',
+    png: citizenSpare.png,
+    metadata: atlasMetadata({
+      assetId: 'characters-citizens-spare-v002',
+      image: 'citizens-atlas-spare-v002.png',
+      cellWidth: CITIZEN.frameWidth,
+      cellHeight: CITIZEN.frameHeight,
+      columns: citizenSpare.columns,
+      rows: citizenSpare.rows,
+      frames: citizenSpare.citizens,
+      extra: characterExtra({
+        sourceAtlas: 'characters-citizens-v002',
+        preparedRows: [6, 7],
+      }),
+    }),
+    integrationStatus: 'prepared',
+    sceneUsage: [],
+    integrationNotes:
+      'Filas 7-8 del atlas maestro. No tienen consumidor porque FIRST_NEIGHBORHOOD_NPCS define 6 NPC visibles; pasarán al runtime cuando el contenido añada población con NPC reales. No se referencian desde apps/web/src/game/assets.ts.',
+    consumerChecks: [],
   });
 
   const vehicles = buildVehicles();
@@ -2390,11 +2564,11 @@ async function main() {
       frames: vehicles.frames,
       extra: { directions: ['south', 'east', 'north', 'west'], anchor: { x: 16, y: 28 } },
     }),
-    integrationStatus: 'partially-integrated',
+    integrationStatus: 'integrated',
     version: 'v001',
     sceneUsage: ['apps/web/src/game/territory/drawTerritoryScene.ts'],
     integrationNotes:
-      'Los 8 modelos y las 4 orientaciones tienen consumidor real: el contenido elige modelo por variante y la orientación sale de la calle más cercana (este/oeste en horizontal, norte/sur en vertical). Se dibujan con sombra suave y profundidad. Son vehículos aparcados estáticos: no hay conducción ni colisión de tráfico porque el servidor aún no modela vehículos.',
+      'Alcance integrado: decoración estática aparcada. Los 8 modelos y las 4 orientaciones tienen consumidor real en las escenas sintéticas: la variante elige modelo, la calle más cercana decide este/oeste en horizontal y norte/sur en vertical, y el color decide el sentido. Se dibujan con sombra suave y profundidad. No se simula conducción, tráfico ni colisión porque el servidor no modela vehículos; esas mecánicas quedan fuera del alcance de este pack.',
     consumerChecks: [
       'apps/web/src/game/territory/decorationSprites.test.ts',
       'apps/web/src/game/territory/assetConsumers.test.ts',
@@ -2436,13 +2610,27 @@ async function main() {
   });
 
   const effects = buildEffects();
+  const effectRuntimeIds = [
+    'ripple-a',
+    'ripple-b',
+    'leaf-a',
+    'leaf-b',
+    'sparkle',
+    'soft-shadow',
+    'dust',
+  ];
+  const effectFutureIds = effects.frames
+    .map((frame) => frame.id)
+    .filter((id) => !effectRuntimeIds.includes(id));
+  const effectCore = subsetFlatAtlas(effects, effectRuntimeIds, effectRuntimeIds.length);
+  const effectFuture = subsetFlatAtlas(effects, effectFutureIds, effectFutureIds.length);
   await writeAsset({
     id: 'effects-ambient-v001',
-    name: 'Efectos ambientales ligeros',
+    name: 'Atlas maestro de efectos ambientales',
     category: 'effects',
     description:
-      '16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave.',
-    tags: ['effects', 'weather', 'low-cost', 'accessibility'],
+      'Atlas maestro de 16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave.',
+    tags: ['effects', 'weather', 'low-cost', 'accessibility', 'source-atlas'],
     relativePath: 'assets/generated/effects/ambient-fx-v001.png',
     png: effects.png,
     metadata: atlasMetadata({
@@ -2457,30 +2645,105 @@ async function main() {
         reducedMotion:
           'usable con movimiento reducido eligiendo flags one-shot o desactivando el bucle',
         loopHazards: false,
+        sourceAtlas: null,
+        runtimeAtlas: 'effects-ambient-core-v001',
       },
     }),
-    integrationStatus: 'partially-integrated',
+    integrationStatus: 'not-integrated',
+    version: 'v001',
+    sceneUsage: [],
+    integrationNotes:
+      'Atlas maestro de autoría con los 16 efectos. No se referencia desde apps/web/src/game/assets.ts: el runtime usa effects-ambient-core-v001 (7 frames con consumidor) y los 9 restantes quedan en effects-ambient-future-v001 hasta que exista una mecánica confirmada.',
+    consumerChecks: [],
+  });
+
+  await writeAsset({
+    id: 'effects-ambient-core-v001',
+    name: 'Efectos ambientales en uso (runtime)',
+    category: 'effects',
+    description:
+      '7 efectos de 16x16 con consumidor real: hojas, ondas, polvo, destello y sombra suave. Recorte determinista del atlas maestro.',
+    tags: ['effects', 'runtime', 'low-cost', 'accessibility'],
+    relativePath: 'assets/generated/effects/ambient-fx-core-v001.png',
+    png: effectCore.png,
+    metadata: atlasMetadata({
+      assetId: 'effects-ambient-core-v001',
+      image: 'ambient-fx-core-v001.png',
+      cellWidth: 16,
+      cellHeight: 16,
+      columns: effectCore.columns,
+      rows: effectCore.rows,
+      frames: effectCore.frames,
+      extra: {
+        reducedMotion:
+          'usable con movimiento reducido eligiendo flags one-shot o desactivando el bucle',
+        loopHazards: false,
+        sourceAtlas: 'effects-ambient-v001',
+        runtimeFrames: effectRuntimeIds,
+      },
+    }),
+    integrationStatus: 'integrated',
     version: 'v001',
     sceneUsage: [
       'apps/web/src/game/territory/drawTerritoryScene.ts',
       'apps/web/src/game/NeighborhoodScene.ts',
     ],
     integrationNotes:
-      '7 de 16 frames tienen consumidor real: soft-shadow bajo vehículos, leaf-a/leaf-b junto a vegetación, ripple-a/ripple-b si hay mar, dust mientras el personaje camina y sparkle al llegar a un destino confirmado. El plan respeta prefers-reduced-motion y desactiva bucles y partículas cuando está activo. El resto (lluvia, humo, recompensa, etc.) queda preparado para mecánicas futuras.',
+      'Los 7 frames tienen consumidor real: soft-shadow bajo vehículos, leaf-a/leaf-b junto a vegetación, ripple-a/ripple-b si hay mar, dust mientras el personaje camina y sparkle al llegar a un destino confirmado. El plan respeta prefers-reduced-motion y desactiva bucles y partículas cuando está activo; los bucles se limitan a 8 anclas y los one-shot tienen duración corta. Los 9 frames sin mecánica actual quedan fuera del runtime en effects-ambient-future-v001.',
     consumerChecks: [
       'apps/web/src/game/territory/ambientEffects.test.ts',
       'apps/web/src/game/territory/assetConsumers.test.ts',
     ],
   });
 
+  await writeAsset({
+    id: 'effects-ambient-future-v001',
+    name: 'Efectos ambientales futuros (draft)',
+    category: 'effects',
+    description:
+      '9 efectos de 16x16 sin consumidor actual: lluvia, charco, humo, anillo de selección, recompensa y hojas acumuladas.',
+    tags: ['effects', 'draft', 'future-mechanics'],
+    relativePath: 'assets/generated/effects/ambient-fx-future-v001.png',
+    png: effectFuture.png,
+    metadata: atlasMetadata({
+      assetId: 'effects-ambient-future-v001',
+      image: 'ambient-fx-future-v001.png',
+      cellWidth: 16,
+      cellHeight: 16,
+      columns: effectFuture.columns,
+      rows: effectFuture.rows,
+      frames: effectFuture.frames,
+      extra: {
+        reducedMotion:
+          'usable con movimiento reducido eligiendo flags one-shot o desactivando el bucle',
+        loopHazards: false,
+        sourceAtlas: 'effects-ambient-v001',
+        preparedFor:
+          'clima, humo, recompensa o selección cuando exista una mecánica confirmada por el servidor',
+      },
+    }),
+    integrationStatus: 'prepared',
+    version: 'v001',
+    sceneUsage: [],
+    integrationNotes:
+      'Los 9 frames no tienen consumidor porque el juego no modela clima, humo ni recompensa visual. No se referencian desde apps/web/src/game/assets.ts y no se inventa gameplay para justificarlos.',
+    consumerChecks: [],
+  });
+
   const icons = buildIcons();
+  const iconRuntimeIds = ['door'];
+  const iconFutureIds = icons.frames
+    .map((frame) => frame.id)
+    .filter((id) => !iconRuntimeIds.includes(id));
+  const iconCore = subsetFlatAtlas(icons, iconRuntimeIds, iconRuntimeIds.length);
+  const iconFuture = subsetFlatAtlas(icons, iconFutureIds, 8);
   await writeAsset({
     id: 'ui-icons-v001',
-    name: 'Iconografía de teléfono, HUD y economía',
+    name: 'Atlas maestro de iconografía de teléfono, HUD y economía',
     category: 'ui',
     description:
-      '32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos.',
-    tags: ['icons', 'ui', 'phone', 'hud', 'economy'],
+      'Atlas maestro de 32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos.',
+    tags: ['icons', 'ui', 'phone', 'hud', 'economy', 'source-atlas'],
     relativePath: 'assets/generated/ui/icons-v001.png',
     png: icons.png,
     metadata: atlasMetadata({
@@ -2491,14 +2754,87 @@ async function main() {
       columns: icons.columns,
       rows: icons.rows,
       frames: icons.frames,
-      extra: { sizes: [16, 24, 32], scaling: 'nearest-neighbor entero', textFree: true },
+      extra: {
+        sizes: [16, 24, 32],
+        scaling: 'nearest-neighbor entero',
+        textFree: true,
+        sourceAtlas: null,
+        runtimeAtlas: 'ui-icons-world-v001',
+      },
     }),
-    integrationStatus: 'partially-integrated',
+    integrationStatus: 'not-integrated',
+    version: 'v001',
+    sceneUsage: [],
+    integrationNotes:
+      'Atlas maestro de autoría con los 32 iconos. No se referencia desde apps/web/src/game/assets.ts: el runtime usa ui-icons-world-v001 (door) y los 31 iconos de teléfono/HUD/economía quedan en ui-icons-phone-v001 sin duplicar packages/design-system/Icon.tsx.',
+    consumerChecks: [],
+  });
+
+  await writeAsset({
+    id: 'ui-icons-world-v001',
+    name: 'Iconos de mundo (runtime)',
+    category: 'ui',
+    description:
+      'Icono door de 16x16 para marcar puertas interactuables en la escena Phaser. Recorte determinista del atlas maestro.',
+    tags: ['icons', 'world', 'runtime'],
+    relativePath: 'assets/generated/ui/icons-world-v001.png',
+    png: iconCore.png,
+    metadata: atlasMetadata({
+      assetId: 'ui-icons-world-v001',
+      image: 'icons-world-v001.png',
+      cellWidth: 16,
+      cellHeight: 16,
+      columns: iconCore.columns,
+      rows: iconCore.rows,
+      frames: iconCore.frames,
+      extra: {
+        sizes: [16, 24, 32],
+        scaling: 'nearest-neighbor entero',
+        textFree: true,
+        sourceAtlas: 'ui-icons-v001',
+        runtimeFrames: iconRuntimeIds,
+      },
+    }),
+    integrationStatus: 'integrated',
     version: 'v001',
     sceneUsage: ['apps/web/src/game/NeighborhoodScene.ts'],
     integrationNotes:
-      '1 de 32 iconos tiene consumidor real: el icono door marca las puertas de los edificios con interior en la escena Phaser, con fallback geométrico. La UI React sigue usando packages/design-system/Icon.tsx; sustituir el resto de iconos PNG no es necesario para esta fase.',
+      'El icono door marca las puertas de los edificios con interior en la escena Phaser y conserva el fallback geométrico si falta el atlas. Es el único icono PNG con consumidor de mundo; la UI React sigue usando packages/design-system/Icon.tsx y no se sustituye.',
     consumerChecks: ['apps/web/src/game/territory/assetConsumers.test.ts'],
+  });
+
+  await writeAsset({
+    id: 'ui-icons-phone-v001',
+    name: 'Iconos de teléfono, HUD y economía (draft)',
+    category: 'ui',
+    description:
+      '31 iconos de 16x16 para teléfono, HUD, estado y economía. Sin consumidor runtime mientras la UI React use packages/design-system/Icon.tsx.',
+    tags: ['icons', 'ui', 'draft', 'design-system'],
+    relativePath: 'assets/generated/ui/icons-phone-v001.png',
+    png: iconFuture.png,
+    metadata: atlasMetadata({
+      assetId: 'ui-icons-phone-v001',
+      image: 'icons-phone-v001.png',
+      cellWidth: 16,
+      cellHeight: 16,
+      columns: iconFuture.columns,
+      rows: iconFuture.rows,
+      frames: iconFuture.frames,
+      extra: {
+        sizes: [16, 24, 32],
+        scaling: 'nearest-neighbor entero',
+        textFree: true,
+        sourceAtlas: 'ui-icons-v001',
+        designSystem: 'packages/design-system/Icon.tsx',
+        preparedFor: 'UI React de teléfono/HUD/economía si el sistema de diseño adopta el atlas',
+      },
+    }),
+    integrationStatus: 'prepared',
+    version: 'v001',
+    sceneUsage: [],
+    integrationNotes:
+      'Los 31 iconos no tienen consumidor PNG porque packages/design-system/Icon.tsx es la autoridad visual de la UI React. No se referencian desde apps/web/src/game/assets.ts y no se duplica el sistema de diseño.',
+    consumerChecks: [],
   });
 
   await mergeCatalog();
@@ -2516,7 +2852,7 @@ async function mergeCatalog() {
   const legacy = manifest.assets.filter((asset) => !generated.some((item) => item.id === asset.id));
   manifest.schema = 'nemesis.assets-gallery/2';
   manifest.title = 'NEMESIS CUBA - Catálogo de producción';
-  manifest.updatedAt = '2026-12-25';
+  manifest.updatedAt = '2026-12-30';
   manifest.policy = {
     licenseId: LICENSE.id,
     licenseFile: LICENSE.file,
@@ -2525,6 +2861,8 @@ async function mergeCatalog() {
     distributionReady: false,
     requireOwnerReview: true,
     technicalValidationIsNotLegalApproval: true,
+    rightsAuthorizationRecord: OWNER_RIGHTS_FILE,
+    rightsAuthorizationId: 'NEMESIS-ASSET-RIGHTS-2026-12-30-02',
   };
   const legacyWithLicense = legacy.map((asset) => ({
     ...asset,
@@ -2543,7 +2881,6 @@ async function mergeCatalog() {
   // se invalida si cambia el archivo o su procedencia. No aprueba derechos ni
   // cambia estados legales o de integración.
   syncOwnerVisualReview({ manifest, registry: { assets: [] }, root });
-  await saveJson(manifestPath, manifest);
 
   const registryPath = out('tools/world-content/content/assets/registry.json');
   const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
@@ -2565,7 +2902,8 @@ async function mergeCatalog() {
     reviewedAt: null,
     licenseEvidence: null,
     integrationStatus: asset.integrationStatus,
-    note: `${asset.description} Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.`,
+    validationStatus: asset.validationStatus,
+    note: `${asset.description} Arte original por código determinista. Estado: ${asset.integrationStatus}.`,
   }));
   const preservedWithLicense = preserved.map((asset) => {
     const fromManifest = manifest.assets.find((entry) => entry.id === asset.assetId);
@@ -2580,14 +2918,30 @@ async function mergeCatalog() {
       ...(fromManifest?.integrationStatus !== undefined
         ? { integrationStatus: fromManifest.integrationStatus }
         : {}),
+      ...(fromManifest?.validationStatus !== undefined
+        ? { validationStatus: fromManifest.validationStatus }
+        : {}),
     };
   });
   registry.assets = [...preservedWithLicense, ...newRecords];
   syncOwnerVisualReview({ manifest, registry, root });
+  const actualHashes = new Map(manifest.assets.map((asset) => [asset.id, asset.sha256]));
+  const rightsWarnings = syncOwnerRightsAuthorization({
+    manifest,
+    registry,
+    actualHashes,
+    metadataById: generatedMetadata,
+    producerSource: readFileSync(fileURLToPath(import.meta.url), 'utf8'),
+  });
+  for (const warning of rightsWarnings) console.warn('ASSET RIGHTS ' + warning);
   registry.notice =
-    'Los assets originales del proyecto se rigen por ' +
-    LICENSE.id +
-    '. La licencia autoriza la distribución integrada exclusivamente dentro del videojuego oficial (embeddedDistribution=true) y prohíbe la redistribución independiente de los archivos (standaloneRedistribution=false). Los assets de terceros conservan sus licencias originales.';
+    `Los assets originales del proyecto se rigen por ${LICENSE.id}. ` +
+    'La distribución comercial solo se permite integrada en el juego oficial; la ' +
+    'redistribución independiente y la reutilización en otros proyectos están prohibidas. ' +
+    'Los grants del titular se verifican por ruta, formato, SHA-256, proveedor y procedencia; ' +
+    'no abren automáticamente el gate de distribución. Los assets de terceros conservan ' +
+    'sus licencias originales.';
+  await saveJson(manifestPath, manifest);
   await saveJson(registryPath, registry);
 }
 

@@ -54,6 +54,10 @@ jobs:
       - name: Pruebas del verificador visual
         run: npm run test:design-system
 
+      - name: Configuración de Render y arranque de staging
+        run: |
+          npm run check:render-config
+          npm run test:render-config
       - name: Consistencia de los workflows de despliegue
         run: npm run test:ci-workflows
 
