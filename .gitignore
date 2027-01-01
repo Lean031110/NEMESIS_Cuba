@@ -19,6 +19,10 @@ tools/runtime-hardening-pg17/evidence-*.json
 # Evidencia de las pruebas de navegador (se sube como artefacto de CI)
 artifacts/
 
+# Bytecode de Python generado por pruebas y utilidades locales
+__pycache__/
+*.py[cod]
+
 # Configuración local de Cloudflare (no versionar credenciales/estado)
 infrastructure/cloudflare/wrangler.toml
 infrastructure/cloudflare/.wrangler/
