@@ -72,7 +72,9 @@
     "assets:visual-check": "node tools/assets-gallery/visual-check.mjs",
     "assets:review-sheets": "node tools/assets-gallery/review-sheets.mjs",
     "assets:performance": "node tools/assets-gallery/performance-check.mjs",
-    "audit:deps": "npm audit --audit-level=high"
+    "audit:deps": "npm audit --audit-level=high",
+    "android:build": "cd android && ./gradlew --no-daemon assembleDebug",
+    "android:test": "cd android && ./gradlew --no-daemon testDebugUnitTest lintDebug"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
