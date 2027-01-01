@@ -9,6 +9,27 @@
 **Última comprobación:** 2026-12-10.  
 **Uso:** integración y QA con datos sintéticos. Nunca producción.
 
+> **Actualización 2027-01-01.** Este runbook es un snapshot del 2026-12-10. El
+> estado vigente, separado por conceptos, está en
+> [`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md).
+>
+> - El backend informa **32/32 migraciones aplicadas** por GET (`/ready`), pero
+>   la **reconciliación de la historia legada 0018/0019 sigue pendiente / no
+>   demostrada**: ningún GET público expone `schema_migration_legacy`. No se
+>   ejecutaron migraciones, reconciliaciones ni escrituras en Neon.
+> - El backend Render está **operativo** (`/ready` 200, `/health/live` 200),
+>   pero no se demostró que esté **desplegado desde el `main` actual**. No hubo
+>   despliegue en este ciclo.
+> - `render.yaml` apunta a `branch: main` y mantiene `autoDeployTrigger: off` por
+>   decisión del propietario. **Fusionar el archivo no sincroniza el Blueprint**
+>   con el servicio; nunca lo sincronices sin autorización.
+> - El `startCommand` usa el migrador normal y después Fastify. Si la historia
+>   legada siguiera pendiente, un despliegue desde `main` no superaría el
+>   migrador. `--reconcile-legacy-portal` queda para una PR aparte.
+> - El Worker público no sirve un bundle nuevo (`/release.json` devuelve HTML).
+>   El despliegue es manual y protegido (`workflow_dispatch` desde `main`, solo
+>   `Lean031110`, `confirm_deploy=true`).
+
 Este documento refleja el estado observado de los proveedores y de la PR #44. Los valores secretos no se documentan aquí.
 
 ## 1. Estado real verificado
@@ -90,17 +111,20 @@ La cuenta Render conectada muestra dos workspaces:
 El workspace ha sido seleccionado por el propietario:
 1. Inspeccionar los servicios y Blueprints existentes en ese workspace.
 2. Reutilizar un servicio/Blueprint compatible si ya existe; no duplicar recursos.
-3. Si no existe, planificar el Blueprint de `render.yaml` desde la rama `feature/frontend-progressive-development`.
+3. Si no existe, planificar el Blueprint de `render.yaml` desde `main` (desde el 2026-12-30; la rama `feature/frontend-progressive-development` ya no existe).
 4. Presentar el plan de Render al propietario y obtener su aprobación antes de aplicarlo.
 5. Confirmar el servicio real, su hostname y su deploy ID.
 
 El Blueprint debe usar:
 - Node 22.
 - Build desde la raíz: `npm ci && npm run build`.
-- Start: migrador seguido de Fastify.
+- Start: migrador normal y después Fastify (`migrate-cli.js && server.js`).
+  Requiere que la historia legada esté resuelta; su estado en staging está
+  pendiente de demostrar.
 - Health check: `/ready`.
-- `autoDeployTrigger: checksPass`.
-- Rama de staging explícita, no producción.
+- `autoDeployTrigger: off` por decisión del propietario. Activarlo sigue siendo
+  una decisión suya y no se hace en esta fase. No lo actives antes.
+- Rama de staging explícita (`main`), no producción.
 
 Variables esperadas en el servicio:
 
@@ -186,8 +210,12 @@ Render Free bloquea SMTP 25/465/587; el código debe usar la API HTTPS de Brevo,
 - Cloudflare Worker no puede servir API privada correctamente hasta que el origen real y el secreto estén configurados.
 
 No declarar el entorno operativo hasta que:
-- Render deploy llegue a estado `live`.
+- Render tenga un deploy `live` verificado. El backend está operativo, pero no
+  se demostró que esté desplegado desde `main`; con `autoDeployTrigger` en `off`
+  cada commit exige su propio deploy autorizado.
 - `/ready` pase.
+- El Worker público sirva el bundle del SHA decidido y `/release.json` exista.
+  **Pendiente**: sigue la versión del 2026-12-11.
 - Worker devuelva 200 por rutas públicas y rutas API autorizadas.
 - Render directo rechace las rutas privadas con 403.
 - WebSocket real pase a través del Worker.

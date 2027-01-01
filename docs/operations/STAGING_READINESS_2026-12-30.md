@@ -1,152 +1,111 @@
-# Estado verificado de staging — 2026-12-30
+# Estado verificado de staging — 2026-12-30 (revisado 2027-01-01)
 
-Documento de comprobación, no de intención. Todo lo que sigue se leyó o se
-ejecutó en la fecha indicada; lo que no se pudo verificar se marca como tal.
-Sustituye a las afirmaciones de estado que quedaron obsoletas en
-[`docs/status/CURRENT_STATUS.md`](../status/CURRENT_STATUS.md).
+Documento de comprobación, no de intención. Solo se afirma lo que se pudo leer
+o ejecutar. Lo que no se pudo verificar se marca como **NO VERIFICADO** o
+**PENDIENTE**. Sustituye a las afirmaciones de estado anteriores que no estaban
+respaldadas por evidencia de solo lectura.
 
-## 1. Qué hay desplegado
+## 0. Separación de conceptos (no confundirlos)
 
-| Pieza | Estado observado |
+| Concepto | Estado | Evidencia |
+|---|---|---|
+| Migraciones 0001–0032 aplicadas en la base que usa el backend | **VERIFICADO (solo lectura)** | `GET /ready` de Render y del Worker: `{"status":"ready","database":"ok","migrations":{"applied":32,"expected":32},"kernel":"READY"}` |
+| Historial legado 0018/0019 reconciliado (`schema_migration_legacy`) | **PENDIENTE / NO DEMOSTRADO** | Ningún GET público expone las filas legadas. El último informe de solo lectura del titular mantiene la reconciliación de la historia legada 0018/0019 como pendiente. No hay evidencia de solo lectura que demuestre lo contrario. |
+| Backend operativo | **VERIFICADO (solo lectura)** | `GET /health/live` 200, `GET /ready` 200 (`kernel: READY`), `/public/status` 200 a través del Worker (`32 migraciones aplicadas y verificadas`, 9 módulos listos) |
+| Backend desplegado desde el `main` actual | **NO VERIFICADO / NO REALIZADO** | No se desplegó Render en este ciclo. Los GET públicos no muestran el commit desplegado y `/release.json` directo en Render responde 403. `autoDeployTrigger: off` en `render.yaml` y el Blueprint no se sincroniza. |
+| Worker público con bundle nuevo | **PENDIENTE** | `GET /release.json` devuelve HTML del SPA: el marcador no existe en lo publicado. El Worker sirve la versión anterior hasta que se ejecute un despliegue manual autorizado con el gate de derechos abierto. |
+
+Que el backend informe `applied: 32` solo prueba que las 32 migraciones
+canónicas figuran como aplicadas en la base consultada. **No prueba** que las
+filas legadas `0018_public_portal.sql` y `0019_admin_presence_editorial.sql`
+estén archivadas en `schema_migration_legacy`, ni que un ensayo o una
+reconciliación se hayan ejecutado sobre la rama activa.
+
+Las versiones anteriores de este documento y del bloque 0.0a de
+`CURRENT_STATUS.md` afirmaban un ensayo (`rehearsal PASS`), una reconciliación
+aplicada (`active staging RECONCILED PASS`) y un deploy live con identificadores
+de ramas y de deploy. Esas afirmaciones no están respaldadas por evidencia de
+solo lectura disponible y contradicen el último informe del titular. Quedan
+**retiradas como estado vigente**; no se usan como prueba.
+
+## 1. Comprobaciones HTTP de solo lectura — 2027-01-01 (UTC)
+
+| Petición | Respuesta observada |
 |---|---|
-| `main` | `77ba393` (2026-12-30) |
-| Worker `nemesis-cuba-edge` | versión activa al 100 % creada el **2026-12-11**; sirve el bundle `index-bCnzDH2K.js` |
-| Worker `/release.json` | `200 text/html`: el fallback SPA responde, así que el marcador **no existe** en lo publicado |
-| Render `nemesis-cuba-test-api-74wj` | último deploy correcto `fe4dd71` (11 dic); intento manual `ecaeaa2` terminó `update_failed` (14 dic) |
-| Neon `nemesis-cuba-test` / rama `staging` (`br-misty-sky-bdjuwvex`) | 19 migraciones aplicadas (0001–0017 + dos legadas), `ready`, sin protección |
+| `GET https://nemesis-cuba-test-api-74wj.onrender.com/ready` | `200` JSON `applied:32 / expected:32 / kernel:READY / database:ok` |
+| `GET https://nemesis-cuba-test-api-74wj.onrender.com/health/live` | `200` |
+| `GET https://nemesis-cuba-edge.lean031110-lba.workers.dev/health` | `200` JSON |
+| `GET https://nemesis-cuba-edge.lean031110-lba.workers.dev/ready` | `200` JSON `applied:32 / expected:32 / kernel:READY` |
+| `GET https://nemesis-cuba-edge.lean031110-lba.workers.dev/public/status` | `200` JSON `status: operational`, `32 migraciones aplicadas y verificadas`, 9 módulos listos |
+| `GET https://nemesis-cuba-edge.lean031110-lba.workers.dev/auth/session` | `401` JSON (proxy a la API, correcto sin sesión) |
+| `GET https://nemesis-cuba-edge.lean031110-lba.workers.dev/release.json` | `200 text/html` (fallback SPA: marcador ausente) |
+| `GET https://nemesis-cuba-test-api-74wj.onrender.com/public/status` (directo) | `403` (solo alcanzable a través del borde) |
 
-Comprobaciones HTTP del 2026-12-30:
+Que el backend directo rechace `/public/status` con 403 y el Worker lo sirva con
+200 confirma que el secreto del borde está compartido y que el proxy no está
+abierto a Internet. Ninguna de estas peticiones escribe datos ni consulta tablas
+internas de Neon.
 
-```
-worker /health         -> 200 application/json
-worker /ready          -> 200 application/json
-worker /public/status  -> 200 application/json
-worker /auth/session   -> 401 application/json   (proxy a la API, correcto sin sesión)
-worker /release.json   -> 200 text/html          (fallback SPA: marcador ausente)
-render /ready          -> 200 application/json
-render /health/live    -> 200 application/json
-render /public/status  -> 403 application/json   (solo alcanzable a través del borde)
-```
+## 2. Neon e historial de migraciones
 
-Que el backend directo rechace `/public/status` con `403` y el Worker lo sirva
-con `200` confirma que el secreto del borde está compartido y que el proxy no
-está abierto a Internet.
+Lo que se puede afirmar con solo lectura:
 
-## 2. Por qué el deploy no publica nada
+- El backend en ejecución informa 32 migraciones aplicadas de 32 esperadas.
+- `main` contiene las migraciones canónicas 0001–0032.
+- La herramienta `--reconcile-legacy-portal` existe y está probada en
+  PostgreSQL desechable con los fixtures de `tools/migrations/fixtures/legacy-portal/`
+  (ver `STAGING_RECONCILIATION_2026-12-17.md`).
 
-`deploy-cloudflare.yml` ejecuta `node tools/assets-gallery/distribution-gate.mjs`
-**antes** de compilar y desplegar. En `main` `77ba393` el gate sigue saliendo
-con código 1 y 96 bloqueos sobre los 8 packs de ejecución, así que el job se
-detiene ahí y no hay build, ni publicación, ni smoke posterior. El fallo es
-explícito: no es un despliegue omitido que se reporte en verde.
+Lo que **no** se puede afirmar con la evidencia disponible:
 
-La rama de assets de este PR corrige ese estado: el gate sale con código 0 y
-`8 recursos de ejecución aprobados con evidencia de derechos`. Hasta que la
-rama se fusione y el workflow se ejecute sobre `main`, el deploy de `main`
-sigue detenido. Este documento no declara publicado ningún build.
+- Que las filas legadas 0018/0019 estén archivadas en `schema_migration_legacy`.
+- Que existan copias restaurables concretas o que se haya ejecutado un ensayo.
+- Que el historial legado esté reconciliado. **Sigue pendiente.**
 
-Credenciales: el `Environment staging` **sí** tiene `CLOUDFLARE_API_TOKEN`,
-`CLOUDFLARE_ACCOUNT_ID`, `STAGING_SITE_ORIGIN`, `E2E_USERNAME` y
-`E2E_PASSWORD`; el preflight pasa. El token debe seguir siendo un token de
-Workers limitado a la cuenta (rol *Workers Editor*); *Workers Routes* solo hace
-falta si se modifica una ruta o un dominio, que no es el caso.
+No se ejecutaron migraciones, reconciliaciones, restauraciones ni escrituras en
+Neon en esta fase. Confirmar o completar la reconciliación requiere acceso de
+solo lectura a las tablas internas o una ejecución autorizada por el titular;
+ninguna de las dos se hizo aquí.
 
-## 3. Derechos de assets
+## 3. Render y Blueprint
 
-El titular aportó la autorización `NEMESIS-ASSET-RIGHTS-2026-12-30-02` en el
-comentario [#8236571736](https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736),
-con commit de fuente `77ba393179ccbcf040e0734643c3623308902e39`. El registro
-`tools/assets-gallery/owner-rights-authorizations.json` vincula cada grant a
-ruta, formato, SHA-256 real, proveedor, procedencia y validación técnica. El
-mismo objeto `licenseEvidence` se escribe byte-idéntico en manifiesto y registro
-y no se deriva de `ownerVisualReview`.
+- `render.yaml` declara `branch: main`, `autoDeployTrigger: off` y
+  `startCommand: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js`.
+- Antes de esta alineación, el archivo de `main` declaraba
+  `branch: feature/frontend-progressive-development` (rama que no existe en
+  `origin`) y `autoDeployTrigger: checksPass`.
+- **Fusionar `render.yaml` no sincroniza Render.** El Blueprint no se ha
+  sincronizado con el servicio y no se activa `checksPass`. Cualquier sync es
+  decisión del propietario.
+- Con `autoDeployTrigger: off`, un avance de `main` no despliega el backend.
+- El `startCommand` usa el migrador normal, sin flag. Si la historia legada
+  siguiera pendiente, un despliegue desde `main` no podría superar el migrador
+  hasta resolverla; por eso el despliegue desde `main` no debe darse por hecho.
+- `--reconcile-legacy-portal` queda para entornos legacy, en una PR aparte.
+- `EDGE_PROXY_SECRET` en Render y `NEMESIS_EDGE_SECRET` en el Worker son el
+  mismo secreto con dos nombres; no se renombra ninguno.
 
-Los 8 packs de ejecución quedan `status=approved`, `licenseStatus=rights-cleared`
-y `distributionReady=true` solo porque están integrados y validados:
+## 4. Derechos de assets y distribución
 
-1. `buildings-community-v002`
-2. `characters-citizens-core-v002` (recorte determinista de las 6 filas con NPC)
-3. `effects-ambient-core-v001` (recorte determinista de los 7 frames con consumidor)
-4. `interiors-furniture-v001`
-5. `props-urban-v002`
-6. `terrain-caribbean-v002`
-7. `ui-icons-world-v001` (solo `door`; la UI React sigue en `packages/design-system/Icon.tsx`)
-8. `vehicles-cuban-v001` (decoración estática aparcada; no hay conducción ni colisión de tráfico)
+El gate `tools/assets-gallery/distribution-gate.mjs` exige que los 8 packs
+runtime tengan `status: approved`, `licenseStatus: rights-cleared`,
+`distributionReady: true`, `reviewedBy`, `reviewedAt` y `licenseEvidence`
+coherentes en manifiesto y registro, además de hashes correctos. En `main` esos
+packs siguen en `draft` y `owner-review-required`. La PR #172 propone aprobar
+exactamente ocho recursos runtime; su fusión e integración se rigen por la
+autorización expresa del titular.
 
-Los atlas maestros `characters-citizens-v002`, `effects-ambient-v001` y
-`ui-icons-v001`, y los packs `characters-citizens-spare-v002`,
-`effects-ambient-future-v001` y `ui-icons-phone-v001`, quedan en `draft` o
-`prepared`, fuera de `apps/web/src/game/assets.ts` y fuera del gate. No se
-aprueban por conveniencia ni se presentan como integrados.
+El workflow `deploy-cloudflare.yml` es manual y protegido: `workflow_dispatch`
+desde `main`, solo por `Lean031110` y con `confirm_deploy=true`, después de los
+checks obligatorios, el gate de derechos, el smoke y la verificación del bundle.
 
-`ownerVisualReview: accepted-for-mvp` sigue siendo una nota de calidad visual:
-no es aprobación legal y no abre el gate. La aprobación de derechos exige el
-registro anterior y que el PNG real conserve el SHA-256 declarado.
+## 5. Pasos pendientes
 
-## 4. Backend: Render y el historial de la base
-
-La configuración efectiva del servicio Render (`srv-dcdjqi6k1f9s738rt16g`) es
-rama `main`, `autoDeploy` desactivado. El `render.yaml` de `main` declara en
-cambio `branch: feature/frontend-progressive-development` y
-`autoDeployTrigger: checksPass`. Esa rama **ya no existe** en `origin`, de modo
-que el Blueprint está desincronizado con el servicio real.
-
-No se sincroniza el Blueprint hasta que el historial de la base esté
-reconciliado: un deploy de Render ejecuta `node packages/runtime/dist/migrate-cli.js`
-al arrancar y, con la historia actual de staging, el migrador aborta por el
-nombre distinto de la migración 0018. Mantener `autoDeploy` apagado es la
-opción segura y es la que está activa.
-
-El estado de Neon confirma la divergencia documentada el 17 de diciembre:
-
-```
-0001–0017  canónicas
-0018_public_portal.sql                d9bbb854866de236de1ea963513cf0c305a6422479ea39a9092cbef67c0a8409
-0019_admin_presence_editorial.sql     9705ee30f59397568b71fc7ecec6ae7ec2c1e13722acb6902fd30ca707bea2b8
-public.schema_migration_legacy        no existe
-```
-
-Los checksums coinciden con los fixtures del repositorio
-(`tools/migrations/fixtures/legacy-portal/`), así que la prueba automatizada
-reproduce exactamente el estado real de la historia de staging.
-
-La reconciliación sigue sin aplicarse. El procedimiento no destructivo está en
-[`STAGING_RECONCILIATION_2026-12-17.md`](STAGING_RECONCILIATION_2026-12-17.md):
-copia restaurable, `--reconcile-legacy-portal --dry-run` sobre la copia,
-aplicación en la copia, validación de datos y de idempotencia, y solo después
-la ventana de mantenimiento sobre la base activa. Nada de eso se ha ejecutado
-en esta tarea, y no se debe ejecutar sobre `staging` sin copia previa.
-
-El repositorio contiene 32 migraciones (`0001`–`0032`). La base activa de
-staging sigue en 19 migraciones aplicadas; no se ha tocado en esta tarea.
-
-Cubierto hoy por CI: el check «Actualización 0001 → 0032 · PostgreSQL 17/18»
-lanza `npm run test:migrations`, que monta el estado legado desde los fixtures
-y prueba dry-run, reconciliación, preservación de datos e idempotencia. Lo que
-**no** cubre ninguna prueba es la base real de staging: hace falta la copia
-restaurable y el ensayo sobre ella. El ensayo Neon sobre una copia restaurable
-sigue pendiente y no se marca como ejecutado.
-
-`EDGE_PROXY_SECRET` en Render y `NEMESIS_EDGE_SECRET` en el Worker son el mismo
-secreto con dos nombres: deben tener el valor literal idéntico. No se renombra
-ninguno de los dos.
-
-## 5. Pasos que faltan
-
-En este orden:
-
-1. Fusionar la rama de assets revisada y confirmar que el gate pasa sobre
-   `main`. El gate local ya pasa, pero el deploy de `main` sigue detenido hasta
-   que el cambio esté fusionado.
-2. Crear una copia restaurable de la rama Neon `staging` y ensayar la
-   reconciliación sobre la copia según el procedimiento de 2026-12-17. La base
-   activa sigue en 19 migraciones.
-3. Tras el ensayo con evidencia, reconciliar la base activa en ventana de
-   mantenimiento y desplegar el backend con el SHA en `main`.
-4. Alinear `render.yaml` con la rama real cuando el punto 3 esté hecho; hasta
-   entonces, no sincronizar el Blueprint ni activar `checksPerDeploy`.
-5. Ejecutar el workflow de despliegue: compila, publica y verifica
-   `/release.json`, los hashes del bundle y el smoke E2E remoto. La
-   observabilidad del Worker (`logs` y `traces`) se aplica en ese despliegue.
-
-Ningún paso de esta lista se marca como hecho en este documento.
+1. Confirmar con evidencia de solo lectura (o ejecutar con autorización) la
+   reconciliación de la historia legada 0018/0019. **Pendiente.**
+2. Integrar los derechos de assets autorizados (#172) sin abrir el gate a otros
+   recursos.
+3. Sincronizar el Blueprint de Render solo con decisión del propietario; no se
+   sincroniza en esta fase.
+4. Desplegar desde `main` con autorización explícita; no se hace en esta fase.
+   El Worker público sigue sin bundle nuevo hasta entonces.
