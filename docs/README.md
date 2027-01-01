@@ -369,3 +369,9 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 
 - [Repositorios gratuitos de GitHub para el juego](research/GITHUB_RESOURCES_2026-12-27.md): herramientas de mapas y pixel art, packs CC0, iconografía, audio, límites territoriales y utilidades de rendimiento.
 - [Integraciones tecnológicas opcionales](architecture/OPTIONAL_GAME_TECHNOLOGY_INTEGRATIONS.md): contratos y gates para Recast Navigation JS y EffekseerForWeb. Ninguna se carga en producción por defecto.
+
+
+## Herramientas de IA para producción de recursos (2026-12-27)
+
+- [Servidores MCP para agentes](research/AI_AGENT_MCP_TOOLING_2026-12-27.md): game-assets para búsqueda y licencias, LDtk MCP Lite para inspección de mapas y Pixelorama-MCP como opción experimental.
+- [Inventario de recursos gratuitos](research/GITHUB_RESOURCES_2026-12-27.md): repositorios de mapas, sprites, audio, iconografía y utilidades.
