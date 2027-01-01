@@ -1,6 +1,14 @@
 # ART_DIRECTION — NÉMESIS CUBA
 
-Dirección aprobada: **Costumbrismo Pixel Caribeño** (documento 24). Proyección 2D
+> **Nota de vigencia (NC-107, 2026-12-25):** este documento describe la biblioteca
+> generada de la base `visual-foundation` y conserva la proyección top-down
+> oblicua 3/4 y la malla 16×16 como **histórico**. Esa proyección quedó
+> supersedida para producción. La dirección canónica vigente es
+> [VIS-002 — pixel art isométrico 2.5D 2:1](../design/ISOMETRIC_PIXEL_ART_DIRECTION.md).
+> No usar estas frases para crear assets nuevos; la migración del renderizador se
+> verifica por etapas según VIS-002.
+
+Dirección histórica de esta base: **Costumbrismo Pixel Caribeño** (documento 24). Proyección 2D
 top-down oblicua 3/4, cuadrícula ortogonal, sin diamante isométrico. Tile fuente
 16×16; personaje 16×24 (compatible con `packages/domain/src/avatarSprite.ts`).
 Nearest-neighbor, escalado entero, pivote en los pies y profundidad por Y.

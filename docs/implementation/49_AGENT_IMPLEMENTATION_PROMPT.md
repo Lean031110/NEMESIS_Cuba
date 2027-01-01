@@ -38,7 +38,7 @@ No vuelvas a preguntar al propietario decisiones ya cerradas. No inventes decisi
 ### 3. Decisiones técnicas obligatorias
 
 - Cliente web: React + TypeScript + Vite para portal, teléfono, HUD DOM, formularios y paneles.
-- Mundo 2D: Phaser 4 + TypeScript. Pixel art sencillo, top-down oblicuo 3/4, Costumbrismo Pixel Caribeño. Nada de 3D ni efectos gráficos pesados.
+- Mundo 2D: Phaser 4 + TypeScript. Pixel art isométrico 2.5D sobre rombos 2:1, tiles fuente 32×16, Costumbrismo Pixel Caribeño. TheoTown es solo benchmark de perspectiva y legibilidad; no copiar assets. Nada de 3D ni efectos pesados. Seguir VIS-002 sin alterar cuadrícula lógica ni autoridad del servidor.
 - Backend: Node.js LTS + TypeScript + Fastify como monolito modular.
 - Persistencia: PostgreSQL; migraciones versionadas SQL; transacciones ACID para operaciones críticas.
 - Tiempo real: HTTP para comandos/consultas y WebSocket autenticado para eventos, presencia y snapshots; fallback HTTP en modo degradado.

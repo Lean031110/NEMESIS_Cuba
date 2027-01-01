@@ -2,7 +2,7 @@
 
 ## 1. Política de recursos visuales y sonoros
 
-La dirección visual aprobada para el mundo es 2D. Se priorizan recursos ligeros, modulares y legibles en teléfonos modestos: sprites, tilesets, iconos, interfaz, fuentes y efectos 2D; personajes, vehículos, edificios y objetos con escala compatible; paletas coherentes por ciudad y provincia; variantes simples para interiores, negocios y viviendas; y descarga bajo demanda por región.
+La dirección visual aprobada para el mundo es pixel art 2D con proyección isométrica 2.5D 2:1 (VIS-002, NC-107). Se priorizan recursos ligeros, modulares y legibles en teléfonos modestos: sprites, tilesets, iconos, interfaz, personajes, vehículos, edificios y objetos con escala compatible; paletas coherentes; variantes para interiores, negocios y viviendas; y descarga bajo demanda por región. La proyección pertenece al cliente y no altera la cuadrícula lógica ni la autoridad del servidor.
 
 No descargar un paquete completo sin auditar su licencia. “Gratis”, “free download” o “royalty-free” no significan automáticamente que pueda redistribuirse o usarse comercialmente.
 
@@ -21,7 +21,7 @@ No integrar recursos sin ficha y comprobación. Conservar copia de los términos
 
 ## 4. Coherencia artística
 
-Crear guía de estilo con escala de tiles y proporciones; cámara 2D oblicua 3/4 aprobada por el propietario; el benchmark valida rendimiento, escala y legibilidad; paletas y códigos de color para barrios, zonas y servicios; jerarquía visual de edificios, calles e interiores; animaciones de bajo coste; contraste, tamaño de texto y accesibilidad; reglas de composición para negocios, vivienda, transporte y UI.
+Crear guía de estilo con escala de tiles y proporciones; cámara isométrica 2.5D aprobada por el propietario según VIS-002; el benchmark valida rendimiento, escala y legibilidad; paletas y códigos de color para barrios, zonas y servicios; jerarquía visual de edificios, calles e interiores; animaciones de bajo coste; contraste, tamaño de texto y accesibilidad; reglas de composición para negocios, vivienda, transporte y UI.
 
 Los paquetes gratuitos pueden servir para prototipos; no deben mezclarse sin dirección artística. La identidad visual final requiere revisión de consistencia.
 

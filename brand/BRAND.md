@@ -1,80 +1,55 @@
-# Identidad visual — NÉMESIS CUBA
+# Identidad visual oficial — NÉMESIS CUBA
 
-**Estado:** primera versión del logotipo, original y generada por código. Aprobación final del propietario pendiente.
-**Fecha:** 2026-12-03.
+**Vigente desde:** 2026-12-25 · **Decisión:** NC-107.  
+**Lema:** «El mundo que recuerda».
 
-## 1. Archivos
+## Recursos oficiales únicos
 
-| Archivo | Uso |
+| Uso | Archivo |
 |---|---|
-| `logos/nemesis-cuba-logo.svg` | Logotipo horizontal (marca + palabra). Vectorial, uso principal. |
-| `logos/nemesis-cuba-logo.png` | Exportación PNG a 1600 px de ancho. |
-| `logos/nemesis-cuba-logo-800.png` | Exportación PNG a 800 px. |
-| `logos/nemesis-cuba-icon.svg` | Marca cuadrada sin palabra, para avatares y pantallas. |
-| `logos/nemesis-cuba-icon-512.png` / `-192.png` | Iconos PWA/tienda. |
-| `logos/favicon.svg` | Favicon. |
-| `generate-logo.mjs` | Generador reproducible del logotipo (geometría + tipografía de píxeles propia). |
+| Emblema principal de marca | [logos/nemesis-cuba-logo.png](logos/nemesis-cuba-logo.png) |
+| Icono de aplicación y favicon | [apps/web/public/icon.svg](../apps/web/public/icon.svg) |
+| Imagen para compartir / Open Graph | [apps/web/public/og-image.svg](../apps/web/public/og-image.svg) |
 
-Copias servidas por el prototipo: `app/public/logo.svg`, `app/public/icon.svg`, `app/public/favicon.svg`.
+El emblema PNG es la fuente gráfica única: una palma cubana bajo un sol caribeño, rodeada por mar, vegetación y arquitectura colonial. Las versiones SVG de la aplicación y de la imagen social son envoltorios de presentación que reutilizan el mismo archivo PNG; no son logotipos alternativos.
 
-## 2. Concepto
+## Concepto
 
-La marca resume la fantasía del juego sin copiar referencias:
+- **Palma:** identidad cubana, naturaleza y vida cotidiana.
+- **Sol:** continuidad del tiempo y el ciclo del mundo.
+- **Mar:** territorio y conexión entre comunidades.
+- **Arquitectura caribeña:** barrios, viviendas y espacios compartidos.
+- **Pixel art:** coherencia con el lenguaje gráfico del videojuego.
 
-- **Sol caribeño** sobre el mar: el mundo y el paso del día.
-- **Arcada colonial**: la ciudad habitable, el portal, el barrio.
-- **Palma**: vegetación tropical y vida cotidiana.
-- **Círculo con aro dorado**: el "mundo que no se detiene", ciclo diario y moneda ficticia como acento, nunca como promesa financiera.
-- **Palabra en tipografía de píxeles 5×7 dibujada con rectángulos**: coherente con el estilo aprobado *Costumbrismo Pixel Caribeño* (NC-028) y legible a tamaño pequeño.
+La marca comunica un mundo donde cada persona construye una vida y deja una historia. No representa una institución estatal, un banco real ni una entidad oficial.
 
-No se usan fuentes, iconos ni sprites de terceros. El logotipo es original y se genera desde `generate-logo.mjs`.
+## Paleta de marca
 
-### 2.1. Significado verbal de la marca
-
-La identidad verbal oficial es **«NÉMESIS: el mundo que recuerda»**. La marca se inspira en la asociación mitológica con el equilibrio, la medida y las consecuencias, reinterpretada como una promesa de mundo persistente donde cada vida puede dejar huella. No comunica venganza ni castigo.
-
-Dentro de la ficción, NÉMESIS expande como **Núcleo de Experiencias, Memoria, Evolución, Sociedad, Identidad y Simulación**. Es un acrónimo inventado para el universo del videojuego, no una etimología griega.
-
-**Lema principal:** «El mundo no se detiene por ti. Pero nunca será el mismo después de ti».
-
-Los textos de marca, campañas y piezas de comunicación deben seguir la fuente canónica [PRODUCT_IDENTITY_AND_NAME.md](../docs/PRODUCT_IDENTITY_AND_NAME.md). Esta definición no exige rediseñar el logotipo actual ni altera sus proporciones, paleta o archivos existentes.
-
-## 3. Paleta
-
-| Token | Hex | Uso |
+| Color | Hex | Uso |
 |---|---|---|
-| deep | `#0d2f38` | Fondo principal, contorno de la marca |
-| teal | `#12606b` | Interior de la marca, paneles |
-| sea | `#1f7f8a` | Mar, acentos de información |
-| gold | `#e3b04b` | Aro, separadores, énfasis |
-| sun | `#f2c14e` | Sol y cifras destacadas |
-| cream | `#f6ead2` | Texto principal y arcada |
-| coral | `#d1603f` | "CUBA", llamadas a la acción |
-| ink | `#08181d` | Sombras y texto sobre claro |
+| Caribe profundo | `#0D2F38` | Fondo y contraste |
+| Azul petróleo | `#103C43` | Profundidad y mar |
+| Turquesa | `#0E7E9A` | Agua y acentos |
+| Oro solar | `#F2A31A` | Sol y luz |
+| Crema | `#F2E9D6` | Arquitectura y contraste |
+| Verde palma | `#63A405` | Follaje |
+| Coral | `#D66E52` | Acentos cálidos |
 
-La paleta coincide con la dirección artística del documento 24 (turquesa, crema, coral, ocre, vegetación). Cualquier ampliación debe respetar contraste y no introducir neones ajenos al estilo.
+La paleta de marca no sustituye los tokens de interfaz de `packages/design-system/tokens.css`. Los controles React siguen obedeciendo el sistema de diseño compartido.
 
-## 4. Tipografía
+## Reglas obligatorias
 
-- **Logotipo:** píxeles 5×7 propios, sin fuente externa.
-- **Interfaz:** pila del sistema (`Segoe UI`, `system-ui`) para texto; `Courier New`/monoespaciada para cifras, horas y códigos contables.
-- No se descargan fuentes de la web en el cliente del juego; si en el futuro se usa una tipografía con licencia, debe registrarse en `docs/21` y `docs/24`.
+1. `brand/logos/nemesis-cuba-logo.png` es el único emblema oficial.
+2. `apps/web/public/icon.svg` y `apps/web/public/og-image.svg` reutilizan el mismo PNG; no pueden introducir otro símbolo.
+3. Conservar proporciones, transparencia, colores y nitidez pixel-art. Al escalar, usar nearest-neighbor y evitar blur.
+4. No añadir monogramas NC, coronas, escudos, mascotas, textos internos ni símbolos secundarios.
+5. No crear logotipos por provincia, municipio, módulo, evento o agente.
+6. No redibujar el símbolo con otra geometría ni generar variantes independientes sin una nueva decisión expresa del propietario.
+7. La marca es distinta de los sprites y prefabs de gameplay: no usarla como textura repetida de edificios.
+8. No copiar marcas, sprites, mapas, interfaz o elementos reconocibles de TheoTown ni de otros juegos.
 
-## 5. Reglas de uso
+## Retirada de marcas anteriores
 
-- Área de respeto mínima: la altura de la "N" del logotipo alrededor de la marca.
-- Tamaño mínimo del logotipo horizontal: 240 px de ancho en pantalla; por debajo, usar la marca cuadrada.
-- No deformar, rotar, añadir sombras, degradados ajenos, contornos ni recolorear fuera de la paleta.
-- No colocar el logotipo sobre fondos con poco contraste; usar la versión sobre `deep` o sobre crema.
-- La marca no debe sugerir respaldo oficial del Estado cubano, de un banco real ni de una entidad financiera. El juego es ficción y su moneda no tiene valor externo.
+Quedan **retirados y vetados para uso activo** el logotipo anterior generado por código, el PNG `nemesis-cuba-logo-800.png`, el icono geométrico con la letra N y cualquier variante paralela anterior. Se eliminan del árbol de producción vigente. Las referencias dentro de snapshots o ramas archivadas se conservan únicamente como evidencia histórica y no son recursos autorizados.
 
-## 6. Licencia y derechos
-
-El repositorio padre usa PolyForm Strict 1.0.0 para software y reserva derechos sobre la documentación. El logotipo se publica en esta rama como parte del proyecto, no como recurso de uso libre. Antes de explotación comercial o de un repositorio independiente debe decidirse la licencia definitiva (NC-002, NC-012 del registro de decisiones). No se ha copiado ningún activo de terceros.
-
-## 7. Pendiente
-
-- Revisión del propietario sobre concepto y proporciones.
-- Variante monocroma para fondos claros y para impresión.
-- Animated splash y pantalla de carga con la marca (F2/F3).
-- Verificación de contraste y de legibilidad en pantallas de 320 px.
+Cualquier sustitución futura requiere decisión explícita del propietario, actualización coordinada de todos los puntos de uso y revisión en tamaños reales de aplicación, favicon y README.

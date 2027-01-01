@@ -2,7 +2,7 @@
 
 **Estado:** SPECIFIED. Documento canónico de experiencia visual y comportamiento del cliente.
 **Alcance:** portal público, entrada, HUD del mundo 2D, teléfono, paneles contextuales, navegación, estados y adaptación móvil/PC.
-**Precedencia:** complementa docs 24, 28, 34 y 39. La dirección visual 2D oblicua 3/4 y el estilo Costumbrismo Pixel Caribeño ya están aprobados. Este documento define cómo debe sentirse y comportarse la interfaz; no afirma que esté implementada.
+**Precedencia:** complementa docs 24, 28, 34 y 39. La proyección del mundo vigente es isométrica 2.5D 2:1 (NC-107/VIS-002); esta especificación define la experiencia de interfaz y mantiene planos el HUD, teléfono y paneles. No afirma que la nueva proyección esté implementada.
 
 ---
 
@@ -28,9 +28,9 @@ Principios obligatorios:
 ### 2.1 Dirección artística
 
 - Nombre: **Costumbrismo Pixel Caribeño**.
-- Cámara: 2D top-down oblicua 3/4, cuadrícula ortogonal; no usar diamantes isométricos.
-- Tile de referencia: 16×16 px; personaje aproximado 16×32 px; escalado entero y nearest-neighbor.
-- Pivote de personajes en los pies; profundidad por coordenada Y.
+- Mundo: proyección isométrica 2.5D sobre rombos 2:1; tile de referencia 32×16 px fuente y personaje orientativo 24×32 px.
+- Escalado entero y nearest-neighbor; pivote de personajes en los pies; profundidad por posición lógica, elevación y anclaje.
+- La transformación pertenece al renderizador; la cuadrícula lógica del dominio y sus contratos permanecen independientes. HUD, teléfono y paneles siguen planos en coordenadas de pantalla. Ver VIS-002.
 - Arquitectura: portales, balcones, mosaicos hidráulicos, tejas, patios, parques, bodegas, cafeterías, paradas, terminales, guaguas, almendrones, bicicletas y vegetación tropical.
 - El arte debe ser original o contar con licencia comercial compatible y atribución registrada. No copiar sprites, mapas, interfaz o personajes de Stardew Valley, Sunflower Land u otras obras.
 
