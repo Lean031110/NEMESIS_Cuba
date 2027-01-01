@@ -83,13 +83,13 @@
   "dist": {
     "total": {
       "files": 48,
-      "bytes": 2598093,
-      "gzipBytes": 747218
+      "bytes": 2603733,
+      "gzipBytes": 748815
     },
     "js": {
       "files": 28,
-      "bytes": 2269224,
-      "gzipBytes": 621585
+      "bytes": 2274864,
+      "gzipBytes": 623182
     },
     "css": {
       "files": 5,
@@ -111,18 +111,18 @@
     "normal": {
       "loaded": 8,
       "failed": [],
-      "loadMs": 33.1,
-      "decodeMs": 0.1,
-      "cellsMs": 4.1,
+      "loadMs": 28.7,
+      "decodeMs": 0,
+      "cellsMs": 5.8,
       "memoryBytes": 10000000,
       "totalBytes": 202394
     },
     "slow3g": {
       "loaded": 8,
       "failed": [],
-      "loadMs": 7435.3,
+      "loadMs": 7436.9,
       "decodeMs": 0.1,
-      "cellsMs": 4.2,
+      "cellsMs": 4,
       "memoryBytes": 10000000,
       "totalBytes": 202394
     },
@@ -131,9 +131,9 @@
       "failed": [
         "assets/generated/props/urban-props-v002.png -> TypeError: Failed to fetch"
       ],
-      "loadMs": 33.3,
+      "loadMs": 33.1,
       "decodeMs": 0,
-      "cellsMs": 4,
+      "cellsMs": 4.8,
       "memoryBytes": 10000000,
       "totalBytes": 202394
     }
