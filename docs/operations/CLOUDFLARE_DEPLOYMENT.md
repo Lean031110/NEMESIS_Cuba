@@ -10,10 +10,11 @@ rechaza un origen ajeno.
 
 El bundle estático que sirve el Worker es anterior a los últimos cambios de
 autenticación; por eso el smoke remoto de portada falla hasta ejecutar el
-despliegue. El despliegue automático está implementado, pero el Environment
-`staging` de GitHub no expone `CLOUDFLARE_API_TOKEN` en este entorno de
-ejecución. No se declara el portal como release actualizado hasta completar
-ese despliegue y repetir el smoke.
+despliegue. El despliegue es **manual y protegido**: `workflow_dispatch` desde
+`refs/heads/main`, solo por el titular `Lean031110` y con `confirm_deploy=true`;
+no tiene trigger por push ni por otra rama. El Environment `staging` de GitHub
+es el que guarda `CLOUDFLARE_API_TOKEN`. No se declara el portal como release
+actualizado hasta completar ese despliegue y repetir el smoke.
 
 ## 1. Arquitectura
 
@@ -39,7 +40,7 @@ graph LR
 | `infrastructure/cloudflare/src/proxy.mjs` | proxy, SPA, `robots.txt` y `sitemap.xml` |
 | `infrastructure/cloudflare/src/proxy.test.mjs` | 10 pruebas del contrato del borde |
 | `infrastructure/cloudflare/.dev.vars.example` | variables para `wrangler dev` |
-| `.github/workflows/deploy-cloudflare.yml` | despliegue automático tras checks verdes y smoke |
+| `.github/workflows/deploy-cloudflare.yml` | despliegue manual protegido: dispatch desde `main` por `Lean031110` con `confirm_deploy=true`, checks verdes, gate de derechos, smoke y verificación del bundle |
 | `render.yaml` | blueprint del backend, auto-deploy por checks y variables |
 
 No se versiona ningún token. `wrangler.toml` solo contiene `BACKEND_ORIGIN` y
