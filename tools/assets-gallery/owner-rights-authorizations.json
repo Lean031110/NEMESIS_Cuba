@@ -1,0 +1,280 @@
+{
+  "schema": "nemesis.owner-rights-authorizations/1",
+  "authorizationId": "NEMESIS-ASSET-RIGHTS-2026-12-30-01",
+  "holder": {
+    "githubLogin": "Lean031110",
+    "githubUserId": 100109036,
+    "repositoryOwner": true
+  },
+  "authorizedAt": "2026-12-30",
+  "authorizationType": "express-owner-rights-grant",
+  "licenseId": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+  "authorizationSource": {
+    "kind": "github-pull-request-comment",
+    "repository": "Lean031110/NEMESIS_Cuba",
+    "pullRequest": 122,
+    "commentId": 8236350541,
+    "url": "https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541"
+  },
+  "scope": "Uso, modificación e integración en el videojuego oficial NÉMESIS CUBA y distribución comercial únicamente como parte del juego, clientes web/móviles/APK, builds de prueba, actualizaciones, servicios necesarios y promoción oficial.",
+  "permissions": [
+    "Reproducción y copia técnica para desarrollo, pruebas y builds oficiales.",
+    "Modificación, adaptación, optimización, conversión y combinación dentro del videojuego.",
+    "Distribución comercial exclusivamente integrada al producto oficial NÉMESIS CUBA.",
+    "Procesamiento por proveedores de hosting/CDN/tiendas solo para operar y distribuir el juego."
+  ],
+  "restrictions": [
+    "Prohibida la venta, publicación, extracción o redistribución independiente de archivos fuente o packs.",
+    "Prohibida la reutilización fuera del videojuego oficial.",
+    "Prohibido usar los recursos para entrenar, ajustar o evaluar sistemas de IA.",
+    "No se concede ni altera ningún derecho sobre material de terceros o contribuciones cuyos permisos no controle el titular."
+  ],
+  "assets": [
+    {
+      "assetId": "generated-ground-tileset-v001",
+      "file": "assets/generated/tilesets/caribbean-ground-v001.svg",
+      "format": "SVG",
+      "sha256": "17b9f64eecce21d0093685e0b56a84ee1a27594adb26f07bbfcad4384a92680b",
+      "provider": "procedural-svg",
+      "provenance": null,
+      "integrationStatus": "not-integrated",
+      "validationStatus": null,
+      "visualReview": "not-reviewed",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    },
+    {
+      "assetId": "generated-urban-props-v001",
+      "file": "assets/generated/props/urban-props-v001.svg",
+      "format": "SVG",
+      "sha256": "f79a00fe0418fc58fb2b69edd1b36f1d7816ee3ed89ab9d403f1865042499313",
+      "provider": "procedural-svg",
+      "provenance": null,
+      "integrationStatus": "not-integrated",
+      "validationStatus": null,
+      "visualReview": "not-reviewed",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    },
+    {
+      "assetId": "generated-cuban-buildings-v001",
+      "file": "assets/generated/buildings/community-buildings-v001.svg",
+      "format": "SVG",
+      "sha256": "1973ad899b78ca1e4437c46f1308f3ba5033ec360d3d6c29d27fc511d5b582f6",
+      "provider": "procedural-svg",
+      "provenance": null,
+      "integrationStatus": "not-integrated",
+      "validationStatus": null,
+      "visualReview": "not-reviewed",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    },
+    {
+      "assetId": "generated-citizens-v001",
+      "file": "assets/generated/characters/citizens-front-v001.svg",
+      "format": "SVG",
+      "sha256": "f56ebcb69855b04513ff629a8f3778d9079d45da5e1dc94ec4a1008c9b37086d",
+      "provider": "procedural-svg",
+      "provenance": null,
+      "integrationStatus": "not-integrated",
+      "validationStatus": null,
+      "visualReview": "not-reviewed",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    },
+    {
+      "assetId": "terrain-caribbean-v002",
+      "file": "assets/generated/tilesets/caribbean-terrain-v002.png",
+      "format": "PNG",
+      "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "integrated",
+      "validationStatus": "validated",
+      "visualReview": "accepted-for-mvp",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    },
+    {
+      "assetId": "props-urban-v002",
+      "file": "assets/generated/props/urban-props-v002.png",
+      "format": "PNG",
+      "sha256": "1e210921d39dcbc2697c7bdf919ccb1bf63f52edf2c3d7497e0c22f7df7f7b03",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "integrated",
+      "validationStatus": "validated",
+      "visualReview": "accepted-for-mvp",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    },
+    {
+      "assetId": "buildings-community-v002",
+      "file": "assets/generated/buildings/community-prefabs-v002.png",
+      "format": "PNG",
+      "sha256": "a48418379519526cbaad6faf5e608708092745607482ea698236c136d380efc6",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "partially-integrated",
+      "validationStatus": "validated",
+      "visualReview": "accepted-for-mvp",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    },
+    {
+      "assetId": "characters-citizens-v002",
+      "file": "assets/generated/characters/citizens-atlas-v002.png",
+      "format": "PNG",
+      "sha256": "d50a5fb13c1512f3404c0a688665ddcbe74622f4712dbcd6fcab5c38fe62aa39",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "partially-integrated",
+      "validationStatus": "validated",
+      "visualReview": "accepted-for-mvp",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    },
+    {
+      "assetId": "vehicles-cuban-v001",
+      "file": "assets/generated/vehicles/vehicles-v001.png",
+      "format": "PNG",
+      "sha256": "aa756a09d2dc17c05458b9e405c1f80b3b9f4a3092abb111640d1b5658423d95",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "partially-integrated",
+      "validationStatus": "validated",
+      "visualReview": "accepted-for-mvp",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    },
+    {
+      "assetId": "interiors-furniture-v001",
+      "file": "assets/generated/interiors/furniture-atlas-v001.png",
+      "format": "PNG",
+      "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "integrated",
+      "validationStatus": "validated",
+      "visualReview": "accepted-for-mvp",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    },
+    {
+      "assetId": "effects-ambient-v001",
+      "file": "assets/generated/effects/ambient-fx-v001.png",
+      "format": "PNG",
+      "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "partially-integrated",
+      "validationStatus": "validated",
+      "visualReview": "accepted-for-mvp",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    },
+    {
+      "assetId": "ui-icons-v001",
+      "file": "assets/generated/ui/icons-v001.png",
+      "format": "PNG",
+      "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
+      "provider": "procedural-png",
+      "provenance": "Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.",
+      "integrationStatus": "partially-integrated",
+      "validationStatus": "validated",
+      "visualReview": "accepted-for-mvp",
+      "rightsStatus": "rights-cleared",
+      "distributionReady": false
+    }
+  ],
+  "excludedRecords": [
+    {
+      "assetId": "prefab-vivienda-economy",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-vivienda-standard",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-vivienda-family",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-vivienda-upper",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-vivienda-luxury",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-bodega",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-cadeca",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-mercado",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-escuela",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-consultorio",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-hospital",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-farmacia",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-postal",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-delegacion",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-banco",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-restaurante",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-cafeteria",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-casa",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-parque",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    },
+    {
+      "assetId": "prefab-transporte",
+      "reason": "Registro placeholder/plantilla sin archivo de arte ni SHA-256; no se aprueba como asset gráfico distribuible."
+    }
+  ],
+  "nonApprovals": [
+    "Esta autorización despeja derechos de uso para los 12 archivos enumerados, pero no cambia status=draft.",
+    "distributionReady permanece false en todos los registros; no se autoriza deploy, publicación ni lanzamiento.",
+    "Los ocho PNG mantienen sus estados técnicos actuales; cinco siguen parcialmente integrados.",
+    "Los cuatro SVG históricos no reciben aprobación visual ni se marcan como integrados.",
+    "Los 20 placeholders sin archivo quedan excluidos.",
+    "Cualquier asset futuro o de terceros necesita su propia procedencia y autorización."
+  ]
+}

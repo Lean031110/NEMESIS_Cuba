@@ -29,6 +29,7 @@ import {
   toroidalNoise,
 } from './lib/pixel.mjs';
 import { syncOwnerVisualReview } from '../assets-gallery/owner-approvals.mjs';
+import { syncOwnerRightsAuthorization } from '../assets-gallery/owner-rights-authorizations.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -2513,10 +2514,12 @@ async function main() {
 async function mergeCatalog() {
   const manifestPath = out('tools/assets-gallery/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  const legacy = manifest.assets.filter((asset) => !generated.some((item) => item.id === asset.id));
+  const legacy = manifest.assets.filter(
+    (asset) => !generated.some((item) => item.id === asset.id),
+  );
   manifest.schema = 'nemesis.assets-gallery/2';
   manifest.title = 'NEMESIS CUBA - Catálogo de producción';
-  manifest.updatedAt = '2026-12-25';
+  manifest.updatedAt = '2026-12-30';
   manifest.policy = {
     licenseId: LICENSE.id,
     licenseFile: LICENSE.file,
@@ -2525,6 +2528,8 @@ async function mergeCatalog() {
     distributionReady: false,
     requireOwnerReview: true,
     technicalValidationIsNotLegalApproval: true,
+    rightsAuthorizationRecord: 'tools/assets-gallery/owner-rights-authorizations.json',
+    rightsAuthorizationId: 'NEMESIS-ASSET-RIGHTS-2026-12-30-01',
   };
   const legacyWithLicense = legacy.map((asset) => ({
     ...asset,
@@ -2538,12 +2543,9 @@ async function mergeCatalog() {
     licenseEvidence: null,
   }));
   manifest.assets = [...legacyWithLicense, ...generated];
-  // La aceptación visual del titular vive en owner-approvals.json y se
-  // reaplica por hash y procedencia: sobrevive a una regeneración idéntica y
-  // se invalida si cambia el archivo o su procedencia. No aprueba derechos ni
-  // cambia estados legales o de integración.
+  // Aceptación visual y autorización de derechos son registros independientes.
+  // Se reaplican al final, solo si el hash/proveedor/procedencia continúan iguales.
   syncOwnerVisualReview({ manifest, registry: { assets: [] }, root });
-  await saveJson(manifestPath, manifest);
 
   const registryPath = out('tools/world-content/content/assets/registry.json');
   const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
@@ -2565,7 +2567,7 @@ async function mergeCatalog() {
     reviewedAt: null,
     licenseEvidence: null,
     integrationStatus: asset.integrationStatus,
-    note: `${asset.description} Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.`,
+    note: `${asset.description} Arte procedural; gate de distribución pendiente.`,
   }));
   const preservedWithLicense = preserved.map((asset) => {
     const fromManifest = manifest.assets.find((entry) => entry.id === asset.assetId);
@@ -2583,11 +2585,18 @@ async function mergeCatalog() {
     };
   });
   registry.assets = [...preservedWithLicense, ...newRecords];
+
   syncOwnerVisualReview({ manifest, registry, root });
+  const rightsWarnings = syncOwnerRightsAuthorization({ manifest, registry, root });
+  for (const warning of rightsWarnings) console.warn('ASSET RIGHTS ' + warning);
+  await saveJson(manifestPath, manifest);
   registry.notice =
-    'Los assets originales del proyecto se rigen por ' +
-    LICENSE.id +
-    '. La licencia autoriza la distribución integrada exclusivamente dentro del videojuego oficial (embeddedDistribution=true) y prohíbe la redistribución independiente de los archivos (standaloneRedistribution=false). Los assets de terceros conservan sus licencias originales.';
+    `Los assets originales del proyecto se rigen por ${LICENSE.id}. ` +
+    'La distribución comercial solo se permite integrada en el juego oficial; la ' +
+    'redistribución independiente y la reutilización en otros proyectos están prohibidas. ' +
+    'Los grants del titular se verifican por ruta, formato, SHA-256, proveedor y procedencia; ' +
+    'no abren automáticamente el gate de distribución. Los assets de terceros conservan ' +
+    'sus licencias originales.';
   await saveJson(registryPath, registry);
 }
 

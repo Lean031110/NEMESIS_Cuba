@@ -35,3 +35,7 @@ Todo recurso original producido para el juego debe:
 Un recurso de terceros conserva su licencia real: nunca se le debe cambiar la licencia para hacerlo pasar por propiedad del proyecto. Ningún generador o validador puede declarar por sí mismo que los derechos están aprobados.
 
 Esta política se refiere a assets, no reemplaza la licencia del código fuente ni concede permisos generales sobre el repositorio. La licencia completa es el documento normativo.
+
+## Autorización de uso registrada
+
+El titular registró una autorización expresa para 12 archivos concretos (ocho PNG y cuatro SVG históricos). El detalle por ruta y SHA-256, su alcance y sus exclusiones está en [`tools/assets-gallery/owner-rights-authorizations.json`](tools/assets-gallery/owner-rights-authorizations.json) y en [`docs/art/ASSET_RIGHTS_GENERATED_FOUNDATION.md`](docs/art/ASSET_RIGHTS_GENERATED_FOUNDATION.md). Esta autorización marca `licenseStatus=rights-cleared`, pero no equivale a `status=approved` ni a `distributionReady=true`: no autoriza por sí sola despliegue o distribución; los estados `draft` y el gate permanecen.

@@ -26,6 +26,10 @@ import {
   defaultRoot,
 } from './validate.mjs';
 import { readOwnerApprovals, syncOwnerVisualReview } from './owner-approvals.mjs';
+import {
+  syncOwnerRightsAuthorization,
+  validateOwnerRightsAuthorizationsShape,
+} from './owner-rights-authorizations.mjs';
 
 function solidPng(width, height, color, alpha = 255) {
   const png = new PNG({ width, height });
@@ -451,6 +455,24 @@ describe('validador de assets — casos negativos', () => {
     withFixture({}, (result) => {
       expect(result.errors).toEqual([]);
     });
+  });
+
+
+  it('compara evidencia JSON estructuralmente y no por identidad de objeto', () => {
+    const evidenceAsset = { source: { commentId: 8236350541 }, scope: ['game-only'] };
+    const evidenceRecord = { source: { commentId: 8236350541 }, scope: ['game-only'] };
+    withFixture(
+      {
+        asset: { licenseEvidence: evidenceAsset },
+        record: { licenseEvidence: evidenceRecord },
+      },
+      (result) => {
+        const evidenceMismatch = result.errors.some((error) =>
+          error.includes('Evidencia de derechos del registro no coincide'),
+        );
+        expect(evidenceMismatch).toBe(false);
+      },
+    );
   });
 
   it('falla si falta el PNG, el hash no coincide o falta la licencia', () => {
@@ -1194,5 +1216,90 @@ describe('validador de atlas — máscaras, frames, pivotes y huellas', () => {
         error.includes('columna inválida'),
       ),
     ).toBe(true);
+  });
+});
+
+describe('autorización de derechos del titular', () => {
+  it('preserva grants por hash y los revoca si cambia el archivo', () => {
+    const root = mkdtempSync(join(tmpdir(), 'nemesis-owner-rights-'));
+    try {
+      const file = 'assets/generated/owner-rights-test.svg';
+      const fullPath = join(root, file);
+      mkdirSync(dirname(fullPath), { recursive: true });
+      const original = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>');
+      writeFileSync(fullPath, original);
+      const sha256 = createHash('sha256').update(original).digest('hex');
+      const asset = {
+        id: 'owner-rights-test',
+        path: file,
+        format: 'SVG',
+        sha256,
+        provider: 'procedural-svg',
+        provenance: null,
+        status: 'draft',
+        licenseStatus: 'owner-review-required',
+        distributionReady: false,
+      };
+      const entry = {
+        assetId: asset.id,
+        file,
+        sha256,
+        status: 'draft',
+        licenseStatus: 'owner-review-required',
+        distributionReady: false,
+      };
+      const source = {
+        kind: 'github-pull-request-comment',
+        repository: 'Lean031110/NEMESIS_Cuba',
+        pullRequest: 122,
+        commentId: 8236350541,
+        url: 'https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541',
+      };
+      const record = {
+        schema: 'nemesis.owner-rights-authorizations/1',
+        authorizationId: 'NEMESIS-ASSET-RIGHTS-TEST',
+        holder: { githubLogin: 'Lean031110', repositoryOwner: true },
+        authorizedAt: '2026-12-30',
+        authorizationType: 'express-owner-rights-grant',
+        licenseId: 'LicenseRef-Nemesis-Cuba-Assets-1.0',
+        authorizationSource: source,
+        scope: 'Uso integrado exclusivamente en el juego oficial.',
+        permissions: ['Integrar en el juego oficial.'],
+        restrictions: ['No redistribuir de forma independiente.'],
+        assets: [{
+          assetId: asset.id,
+          file,
+          format: 'SVG',
+          sha256,
+          provider: 'procedural-svg',
+          provenance: null,
+          integrationStatus: 'not-integrated',
+          validationStatus: null,
+          visualReview: 'not-reviewed',
+          rightsStatus: 'rights-cleared',
+          distributionReady: false,
+        }],
+      };
+      expect(validateOwnerRightsAuthorizationsShape(record)).toEqual([]);
+      const manifest = { assets: [asset] };
+      const registry = { assets: [entry] };
+      expect(syncOwnerRightsAuthorization({ manifest, registry, root, record })).toEqual([]);
+      expect(asset.licenseStatus).toBe('rights-cleared');
+      expect(entry.licenseStatus).toBe('rights-cleared');
+      expect(asset.status).toBe('draft');
+      expect(asset.distributionReady).toBe(false);
+      expect(entry.licenseEvidence).toEqual(asset.licenseEvidence);
+
+      writeFileSync(fullPath, Buffer.from('<svg changed="true"/>'));
+      const warnings = syncOwnerRightsAuthorization({ manifest, registry, root, record });
+      expect(warnings.some((warning) => warning.includes('SHA-256 real cambió'))).toBe(true);
+      expect(asset.licenseStatus).toBe('owner-review-required');
+      expect(entry.licenseStatus).toBe('owner-review-required');
+      expect(asset.reviewedBy).toBe(null);
+      expect(asset.licenseEvidence).toBe(null);
+      expect(asset.distributionReady).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
