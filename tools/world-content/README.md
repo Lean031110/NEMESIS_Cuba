@@ -16,6 +16,37 @@ territorial hierarchy, 2D scenes, route graph and asset references. It also ship
 Nothing in this package is real geography or approved art. The playable demo is synthetic;
 the administrative pack is a territorial reference with no geometry.
 
+## Motor geográfico experimental (geografía nacional)
+
+`@nemesis/world-content/geo` es la entrada de Node para el motor. Exporta CRS, geometría,
+validación, grafo vial peatonal/vehicular, partición en teselas, portales, escenas,
+procedencia y cobertura. `@nemesis/world-content/geo/client` es la entrada de cliente
+(`./src/geo/scene-store.mjs`): recibe `loadScene` y comprueba `contentHash`; no importa
+módulos de Node.
+
+- **Sin geometrías reales incluidas.** El paquete no contiene extracciones OSM, `geo.json`
+  ni escenas generadas de Camagüey. El registro `data/geo-registry.json` empieza vacío:
+  los 168 municipios siguen en `reference-only`.
+- **Estado de evidencia:** los datos sintéticos de prueba son `TEST_ONLY` y no simulan
+  geografía cubana. Cualquier futura geometría real, incluido el piloto de Camagüey,
+  queda `PENDING_SOURCE_VALIDATION`: exige contraste con fuente oficial, revisión de
+  licencia y atribución, y decisión del propietario antes de publicar o jugar.
+- **Procedencia por elemento:** cada fuente declara titular, URL, fechas, licencia,
+  atribución, CRS original, transformaciones y límites. Cada elemento declara
+  `sourceId` y `dataProvenance`. Los nodos viales conservan `sourceNodeIds` para
+  reconstruir el grafo sin conectividad inventada.
+- **Hash determinista:** `contentHash` cubre el paquete normalizado y el de cada escena;
+  el cliente rechaza una escena cuyo hash no coincide.
+- La arquitectura completa está en `docs/geography/`.
+
+```sh
+npm --prefix tools/world-content run test:geo    # pruebas geográficas sintéticas
+```
+
+No se incluyen scripts de importación de OSM ni artefactos del piloto en esta entrega.
+Un resultado reproducible no acredita derechos ni precisión cartográfica, y las pruebas
+sintéticas no autorizan publicar datos reales.
+
 ## Quick start
 
 ```sh
