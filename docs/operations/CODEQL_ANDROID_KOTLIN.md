@@ -1,7 +1,8 @@
 # CodeQL: análisis real de Kotlin en `android/`
 
-**Estado:** propuesta en PR (borrador) sobre `main@48c12738`. Requiere una acción manual del
-titular en Settings antes de fusionar. Este documento es el runbook de esa migración.
+**Estado:** propuesta en la PR #188 (borrador) sobre `main@48c12738`, ejecutada en GitHub Actions
+sobre `d5d8bc3e`. Requiere una acción manual del titular en Settings antes de fusionar. Este
+documento es el runbook de esa migración.
 
 **Resumen:** el repositorio usa el *default setup* de CodeQL, que para `java-kotlin` arranca con
 `build-mode: none`. Ese modo nunca procesa Kotlin, así que el job `Analyze (java-kotlin)` falla y
@@ -133,11 +134,38 @@ termine con éxito. Se comprobó en la misma máquina:
 Ese es exactamente el «éxito falso» que hay que evitar, así que el script fuerza `clean` y además
 falla si alguna de las tres tareas de compilación Kotlin no se ejecuta de verdad.
 
+### Ejecución real en GitHub Actions
+
+Run [`53178474409`](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/53178474409) de la PR
+#188 sobre `d5d8bc3e`, job `Analyze (java-kotlin)`:
+
+| Paso | Resultado |
+| --- | --- |
+| JDK 17 (Temurin) | success |
+| Android SDK 35 / build-tools 35.0.0 | success |
+| Caché de Gradle | success |
+| Inicializar CodeQL (`build-mode: manual`) | success |
+| Compilar `android/` para extraer Kotlin | **success** — `BUILD SUCCESSFUL in 1m 56s` |
+| Analizar y subir resultados | failure: conflicto de default setup, detallado abajo |
+
+En ese run se ejecutaron las tres tareas (`:compileDebugKotlin`, `:compileDebugUnitTestKotlin`,
+`:compileDebugAndroidTestKotlin`) y **desaparece** el aviso
+`Detected 6 Kotlin files in your project that could not be processed without a build` que sí emitía
+el run `53168939177` con `build-mode: none`.
+
+El único fallo restante es el bloqueo de carga mientras el default setup siga activo:
+
+```text
+##[error]Code Scanning could not process the submitted SARIF file:
+CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled
+```
+
 ## 5. Qué no está verificado (limitación honesta)
 
-- **El workflow no se ha ejecutado en GitHub Actions.** Mientras el default setup siga activo,
-  GitHub rechaza el SARIF del advanced setup. Demostrarlo en CI requiere el cambio de Settings del
-  paso 1, que está fuera del alcance de una PR.
+- **La publicación de resultados no se ha podido verificar.** Mientras el default setup siga activo,
+  GitHub rechaza el SARIF del advanced setup con el mensaje de arriba. Confirmar que las alertas
+  aparecen en Security → Code scanning exige el paso 1 del titular; no se puede demostrar desde una
+  PR.
 - La Opción B (`autobuild` tras reactivar el default setup) no se ha probado: implica cambiar la
   configuración del repositorio.
 - Los PRs desde forks no suben resultados: reciben un `GITHUB_TOKEN` de solo lectura y el SARIF se
