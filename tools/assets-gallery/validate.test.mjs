@@ -26,6 +26,11 @@ import {
   defaultRoot,
 } from './validate.mjs';
 import { readOwnerApprovals, syncOwnerVisualReview } from './owner-approvals.mjs';
+import {
+  resolveOwnerRightsAuthorization,
+  syncOwnerRightsAuthorization,
+  validateOwnerRightsAuthorizationsShape,
+} from './owner-rights-authorizations.mjs';
 
 function solidPng(width, height, color, alpha = 255) {
   const png = new PNG({ width, height });
@@ -919,7 +924,21 @@ describe('validador de assets — aceptación visual del titular', () => {
         'https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8097483198',
       );
       expect(asset.ownerVisualReview.sha256).toBe(asset.sha256);
-      // La aceptación visual no aprueba ni abre el gate de distribución.
+      // La aceptación visual no es evidencia de derechos. Los atlas maestros
+      // sin grant siguen en draft; los integrados solo se aprueban por el
+      // registro de derechos, nunca por ownerVisualReview.
+      if (asset.status === 'approved') {
+        expect(asset.licenseStatus).toBe('rights-cleared');
+        expect(asset.distributionReady).toBe(true);
+        expect(asset.licenseEvidence?.schema).toBe('nemesis.asset-rights-evidence/1');
+      } else {
+        expect(asset.status).toBe('draft');
+        expect(asset.distributionReady).toBe(false);
+        expect(asset.licenseStatus).toBe('owner-review-required');
+      }
+    }
+    for (const id of ['characters-citizens-v002', 'effects-ambient-v001', 'ui-icons-v001']) {
+      const asset = approved.find((item) => item.id === id);
       expect(asset.status).toBe('draft');
       expect(asset.licenseStatus).toBe('owner-review-required');
       expect(asset.distributionReady).toBe(false);
@@ -1194,5 +1213,532 @@ describe('validador de atlas — máscaras, frames, pivotes y huellas', () => {
         error.includes('columna inválida'),
       ),
     ).toBe(true);
+  });
+});
+
+describe('autorización de derechos del titular', () => {
+  const PROVENANCE =
+    'Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.';
+  const PRODUCER_SOURCE =
+    'function subsetFlatAtlas(atlas, ids, targetColumns) {}\n' +
+    'function subsetCitizens(citizens, startRow, rowCount) {}\n';
+
+  function rightsFixture({ withDerived = true } = {}) {
+    const root = mkdtempSync(join(tmpdir(), 'nemesis-owner-rights-'));
+    const sourceFile = 'assets/generated/test/source.png';
+    const derivedFile = 'assets/generated/test/derived.png';
+    const sourceBytes = Buffer.from('procedural-png-source-fixture');
+    const derivedBytes = Buffer.from('procedural-png-derived-fixture');
+    const sourceSha = createHash('sha256').update(sourceBytes).digest('hex');
+    const derivedSha = createHash('sha256').update(derivedBytes).digest('hex');
+    for (const [file, bytes] of [
+      [sourceFile, sourceBytes],
+      [derivedFile, derivedBytes],
+    ]) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), bytes);
+    }
+    const sourceMetadata = {
+      schema: 'nemesis.asset-atlas/1',
+      assetId: 'test-source',
+      image: 'source.png',
+      grid: { columns: 3, rows: 1 },
+      frames: [
+        { id: 'a', frame: 0 },
+        { id: 'b', frame: 1 },
+        { id: 'c', frame: 2 },
+      ],
+      sourceAtlas: null,
+      runtimeAtlas: 'test-derived',
+    };
+    const derivedMetadata = {
+      schema: 'nemesis.asset-atlas/1',
+      assetId: 'test-derived',
+      image: 'derived.png',
+      grid: { columns: 2, rows: 1 },
+      frames: [
+        { id: 'b', frame: 0, row: 0, column: 0 },
+        { id: 'c', frame: 1, row: 0, column: 1 },
+      ],
+      sourceAtlas: 'test-source',
+      runtimeFrames: ['b', 'c'],
+    };
+    writeFileSync(join(root, 'assets/generated/test/source.json'), JSON.stringify(sourceMetadata));
+    writeFileSync(
+      join(root, 'assets/generated/test/derived.json'),
+      JSON.stringify(derivedMetadata),
+    );
+
+    const originals = { 'test-source': { file: sourceFile, sha256: sourceSha } };
+    const sources = {
+      rightsGrant: {
+        role: 'authoritative-permissions',
+        kind: 'github-pull-request-comment',
+        repository: 'Lean031110/NEMESIS_Cuba',
+        pullRequest: 122,
+        commentId: 8236350541,
+        url: 'https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236350541',
+        grants: ['reproduce', 'modify', 'adapt', 'optimize', 'combine', 'distribute-embedded'],
+        coveredAssetIds: ['test-source'],
+        coveredButNotClearedHere: [],
+      },
+      provenanceDeclaration: {
+        role: 'procedural-provenance-and-source-hashes',
+        kind: 'github-pull-request-comment',
+        repository: 'Lean031110/NEMESIS_Cuba',
+        pullRequest: 122,
+        commentId: 8236571736,
+        url: 'https://github.com/Lean031110/NEMESIS_Cuba/pull/122#issuecomment-8236571736',
+        originals: [{ assetId: 'test-source', file: sourceFile, sha256: sourceSha }],
+      },
+    };
+    const baseAuthorization = (assetId, file, sha256) => ({
+      assetId,
+      file,
+      format: 'PNG',
+      sha256,
+      provider: 'procedural-png',
+      provenance: PROVENANCE,
+      integrationStatus: 'integrated',
+      rightsStatus: 'rights-cleared',
+      distributionReady: true,
+      validationStatus: 'validated',
+    });
+    const sourceAuthorization = baseAuthorization('test-source', sourceFile, sourceSha);
+    const derivedAuthorization = withDerived
+      ? {
+          ...baseAuthorization('test-derived', derivedFile, derivedSha),
+          sourceAssetId: 'test-source',
+          sourceFile,
+          sourceSha256: sourceSha,
+          transformation: { name: 'subsetFlatAtlas', selection: { frames: ['b', 'c'] } },
+        }
+      : null;
+    const record = {
+      schema: 'nemesis.owner-rights-authorizations/2',
+      authorizationId: 'NEMESIS-ASSET-RIGHTS-TEST',
+      holder: { githubLogin: 'Lean031110', githubUserId: 100109036, repositoryOwner: true },
+      authorizedAt: '2026-12-30',
+      authorizationType: 'express-owner-rights-grant',
+      licenseId: 'LicenseRef-Nemesis-Cuba-Assets-1.0',
+      sources,
+      scope: 'Uso integrado exclusivamente en el juego oficial.',
+      permissions: ['Integrar en el juego oficial.'],
+      restrictions: ['No redistribuir de forma independiente.'],
+      assets: [
+        sourceAuthorization,
+        ...(derivedAuthorization === null ? [] : [derivedAuthorization]),
+      ],
+      sourceCommit: '0'.repeat(40),
+      distributionScope: 'embedded-in-official-game-only',
+    };
+    const baseAsset = (id, path, sha256) => ({
+      id,
+      path,
+      format: 'PNG',
+      sha256,
+      provider: 'procedural-png',
+      provenance: PROVENANCE,
+      integrationStatus: 'integrated',
+      validationStatus: 'validated',
+      status: 'draft',
+      licenseStatus: 'owner-review-required',
+      distributionReady: false,
+    });
+    const sourceAsset = baseAsset('test-source', sourceFile, sourceSha);
+    const derivedAsset = withDerived ? baseAsset('test-derived', derivedFile, derivedSha) : null;
+    const baseEntry = (assetId, file, sha256) => ({
+      assetId,
+      file,
+      sha256,
+      integrationStatus: 'integrated',
+      validationStatus: 'validated',
+      status: 'draft',
+      licenseStatus: 'owner-review-required',
+      distributionReady: false,
+    });
+    const sourceEntry = baseEntry('test-source', sourceFile, sourceSha);
+    const derivedEntry = withDerived ? baseEntry('test-derived', derivedFile, derivedSha) : null;
+    const manifest = {
+      assets: [sourceAsset, ...(derivedAsset === null ? [] : [derivedAsset])],
+    };
+    const registry = {
+      assets: [sourceEntry, ...(derivedEntry === null ? [] : [derivedEntry])],
+    };
+    const metadataById = new Map([['test-source', sourceMetadata]]);
+    if (derivedMetadata !== null) metadataById.set('test-derived', derivedMetadata);
+    const currentHashes = () => {
+      const hashes = new Map([
+        [
+          'test-source',
+          createHash('sha256')
+            .update(readFileSync(join(root, sourceFile)))
+            .digest('hex'),
+        ],
+      ]);
+      if (withDerived) {
+        hashes.set(
+          'test-derived',
+          createHash('sha256')
+            .update(readFileSync(join(root, derivedFile)))
+            .digest('hex'),
+        );
+      }
+      return hashes;
+    };
+    const context = (overrides = {}) => ({
+      manifestAssets: overrides.manifestAssets ?? manifest.assets,
+      registryAssets: overrides.registryAssets ?? registry.assets,
+      actualHashes: overrides.actualHashes ?? currentHashes(),
+      metadataById: overrides.metadataById ?? metadataById,
+      producerSource: overrides.producerSource ?? PRODUCER_SOURCE,
+      originals: overrides.originals ?? originals,
+    });
+    const resolve = (overrides = {}) =>
+      resolveOwnerRightsAuthorization(
+        overrides.record ?? record,
+        overrides.asset ?? derivedAsset ?? sourceAsset,
+        overrides.entry ?? derivedEntry ?? sourceEntry,
+        overrides.actualSha ?? (withDerived ? derivedSha : sourceSha),
+        context(overrides),
+      );
+    const sync = (overrides = {}) =>
+      syncOwnerRightsAuthorization({
+        manifest: overrides.manifest ?? manifest,
+        registry: overrides.registry ?? registry,
+        actualHashes: overrides.actualHashes ?? currentHashes(),
+        metadataById: overrides.metadataById ?? metadataById,
+        producerSource: overrides.producerSource ?? PRODUCER_SOURCE,
+        originals: overrides.originals ?? originals,
+        record: overrides.record ?? record,
+      });
+    const cleanup = () => rmSync(root, { recursive: true, force: true });
+    return {
+      root,
+      record,
+      originals,
+      manifest,
+      registry,
+      sourceAsset,
+      sourceEntry,
+      derivedAsset,
+      derivedEntry,
+      metadataById,
+      currentHashes,
+      resolve,
+      sync,
+      cleanup,
+      sourceFile,
+      sourceSha,
+      derivedSha,
+    };
+  }
+
+  it('aplica el grant con linaje verificado y conserva las dos fuentes independientes', () => {
+    const f = rightsFixture();
+    try {
+      expect(validateOwnerRightsAuthorizationsShape(f.record, { originals: f.originals })).toEqual(
+        [],
+      );
+      expect(f.sync()).toEqual([]);
+      expect(f.sourceAsset.status).toBe('approved');
+      expect(f.derivedAsset.status).toBe('approved');
+      expect(f.sourceEntry.licenseStatus).toBe('rights-cleared');
+      expect(f.derivedEntry.licenseStatus).toBe('rights-cleared');
+      const evidence = f.derivedAsset.licenseEvidence;
+      expect(evidence.schema).toBe('nemesis.asset-rights-evidence/1');
+      expect(evidence.sources.rightsGrant.commentId).toBe(8236350541);
+      expect(evidence.sources.provenanceDeclaration.commentId).toBe(8236571736);
+      expect(evidence.sources.rightsGrant.role).toBe('authoritative-permissions');
+      expect(evidence.sources.provenanceDeclaration.role).toBe(
+        'procedural-provenance-and-source-hashes',
+      );
+      expect(evidence.derivation.sourceAssetId).toBe('test-source');
+      expect(evidence.derivation.sourceSha256).toBe(f.sourceSha);
+      expect(evidence.derivation.transformation.name).toBe('subsetFlatAtlas');
+      expect(f.derivedEntry.licenseEvidence).toEqual(evidence);
+      expect(f.sourceAsset.licenseEvidence.derivation).toBe(undefined);
+      expect(f.derivedAsset.distributionReady).toBe(true);
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it('revoca el grant de un original al cambiar su integración o su hash real', () => {
+    const f = rightsFixture({ withDerived: false });
+    try {
+      expect(f.sync()).toEqual([]);
+      expect(f.sourceAsset.status).toBe('approved');
+      f.sourceAsset.integrationStatus = 'not-integrated';
+      f.sourceEntry.integrationStatus = 'not-integrated';
+      const revoked = f.sync();
+      expect(revoked.some((warning) => warning.includes('no está integrado'))).toBe(true);
+      expect(f.sourceAsset.licenseStatus).toBe('owner-review-required');
+      expect(f.sourceAsset.licenseEvidence).toBe(null);
+
+      f.sourceAsset.integrationStatus = 'integrated';
+      f.sourceEntry.integrationStatus = 'integrated';
+      writeFileSync(join(f.root, f.sourceFile), Buffer.from('changed'));
+      const changed = f.sync();
+      expect(changed.some((warning) => warning.includes('SHA-256 real cambió'))).toBe(true);
+      expect(f.sourceAsset.licenseStatus).toBe('owner-review-required');
+      expect(f.sourceEntry.licenseStatus).toBe('owner-review-required');
+      expect(f.sourceAsset.distributionReady).toBe(false);
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it('rechaza source SHA, archivo parent o identificador alterados en el registro', () => {
+    const f = rightsFixture();
+    try {
+      const badSourceSha = structuredClone(f.record);
+      badSourceSha.assets[1].sourceSha256 = 'b'.repeat(64);
+      expect(
+        validateOwnerRightsAuthorizationsShape(badSourceSha, { originals: f.originals }),
+      ).toContain(
+        'owner-rights: test-derived sourceSha256 no coincide con el comentario 8236571736',
+      );
+
+      const badSourceFile = structuredClone(f.record);
+      badSourceFile.assets[1].sourceFile = 'assets/generated/test/other.png';
+      expect(
+        validateOwnerRightsAuthorizationsShape(badSourceFile, { originals: f.originals }),
+      ).toContain('owner-rights: test-derived sourceFile no coincide con el comentario 8236571736');
+
+      const badSourceId = structuredClone(f.record);
+      badSourceId.assets[1].sourceAssetId = 'test-missing';
+      expect(
+        validateOwnerRightsAuthorizationsShape(badSourceId, { originals: f.originals }),
+      ).toContain('owner-rights: test-derived sourceAssetId no autorizado: test-missing');
+
+      const badOriginalHash = structuredClone(f.record);
+      badOriginalHash.assets[0].sha256 = 'c'.repeat(64);
+      expect(
+        validateOwnerRightsAuthorizationsShape(badOriginalHash, { originals: f.originals }),
+      ).toContain('owner-rights: test-source SHA-256 no coincide con el original autorizado');
+
+      const partialLineage = structuredClone(f.record);
+      delete partialLineage.assets[1].transformation;
+      expect(
+        validateOwnerRightsAuthorizationsShape(partialLineage, { originals: f.originals }),
+      ).toContain('owner-rights: test-derived derivado sin linaje completo');
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it('rechaza transformaciones y selecciones manipuladas', () => {
+    const f = rightsFixture();
+    try {
+      const badName = structuredClone(f.record);
+      badName.assets[1].transformation.name = 'subsetMagic';
+      expect(validateOwnerRightsAuthorizationsShape(badName, { originals: f.originals })).toContain(
+        'owner-rights: test-derived transformación desconocida: subsetMagic',
+      );
+
+      const emptySelection = structuredClone(f.record);
+      emptySelection.assets[1].transformation.selection.frames = [];
+      expect(
+        validateOwnerRightsAuthorizationsShape(emptySelection, { originals: f.originals }),
+      ).toContain('owner-rights: test-derived con selección de frames inválida');
+
+      const manipulated = structuredClone(f.record);
+      manipulated.assets[1].transformation.selection.frames = ['a', 'c'];
+      expect(
+        validateOwnerRightsAuthorizationsShape(manipulated, { originals: f.originals }),
+      ).toEqual([]);
+      expect(f.resolve({ record: manipulated }).reason).toContain(
+        'transformación subsetFlatAtlas no coincide',
+      );
+
+      const reversed = structuredClone(f.record);
+      reversed.assets[1].transformation.selection.frames = ['c', 'b'];
+      expect(f.resolve({ record: reversed }).reason).toContain(
+        'no respeta el orden del atlas fuente',
+      );
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it('rechaza grants, comentarios y URLs no canónicos', () => {
+    const f = rightsFixture();
+    try {
+      const missingGrant = structuredClone(f.record);
+      delete missingGrant.sources.rightsGrant;
+      expect(
+        validateOwnerRightsAuthorizationsShape(missingGrant, { originals: f.originals }),
+      ).toContain('owner-rights: fuente de derechos (comentario 8236350541) inválida');
+
+      const badGrantId = structuredClone(f.record);
+      badGrantId.sources.rightsGrant.commentId = 8236571736;
+      expect(
+        validateOwnerRightsAuthorizationsShape(badGrantId, { originals: f.originals }),
+      ).toContain('owner-rights: fuente de derechos (comentario 8236350541) inválida');
+
+      const badGrantUrl = structuredClone(f.record);
+      badGrantUrl.sources.rightsGrant.url = 'https://example.com/comment';
+      expect(
+        validateOwnerRightsAuthorizationsShape(badGrantUrl, { originals: f.originals }),
+      ).toContain('owner-rights: fuente de derechos (comentario 8236350541) inválida');
+
+      const missingProvenance = structuredClone(f.record);
+      delete missingProvenance.sources.provenanceDeclaration;
+      expect(
+        validateOwnerRightsAuthorizationsShape(missingProvenance, { originals: f.originals }),
+      ).toContain('owner-rights: declaración de procedencia (comentario 8236571736) inválida');
+
+      const badProvenanceId = structuredClone(f.record);
+      badProvenanceId.sources.provenanceDeclaration.commentId = 8236350541;
+      expect(
+        validateOwnerRightsAuthorizationsShape(badProvenanceId, { originals: f.originals }),
+      ).toContain('owner-rights: declaración de procedencia (comentario 8236571736) inválida');
+
+      const alteredInventory = structuredClone(f.record);
+      alteredInventory.sources.provenanceDeclaration.originals[0].sha256 = 'd'.repeat(64);
+      expect(
+        validateOwnerRightsAuthorizationsShape(alteredInventory, { originals: f.originals }),
+      ).toContain(
+        'owner-rights: inventario de originales no coincide con el comentario 8236571736',
+      );
+
+      const missingPermission = structuredClone(f.record);
+      missingPermission.sources.rightsGrant.grants = ['reproduce', 'distribute-embedded'];
+      expect(
+        validateOwnerRightsAuthorizationsShape(missingPermission, { originals: f.originals }),
+      ).toContain('owner-rights: el grant no incluye modify');
+
+      const aiTraining = structuredClone(f.record);
+      aiTraining.sources.rightsGrant.grants = [
+        ...aiTraining.sources.rightsGrant.grants,
+        'ai-training',
+      ];
+      expect(
+        validateOwnerRightsAuthorizationsShape(aiTraining, { originals: f.originals }),
+      ).toContain('owner-rights: el grant no puede incluir ai-training');
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it('revoca el derivado si metadatos, productor, manifiesto o registro se desincronizan', () => {
+    const f = rightsFixture();
+    try {
+      const badSourceAtlas = new Map(f.metadataById);
+      badSourceAtlas.set('test-derived', {
+        ...f.metadataById.get('test-derived'),
+        sourceAtlas: 'test-other',
+      });
+      expect(f.resolve({ metadataById: badSourceAtlas }).reason).toContain(
+        'sourceAtlas de los metadatos no coincide',
+      );
+
+      const badFrames = new Map(f.metadataById);
+      badFrames.set('test-derived', {
+        ...f.metadataById.get('test-derived'),
+        frames: [{ id: 'a', frame: 0 }],
+      });
+      expect(f.resolve({ metadataById: badFrames }).reason).toContain(
+        'transformación subsetFlatAtlas no coincide',
+      );
+
+      expect(f.resolve({ producerSource: 'function subsetCitizens() {}' }).reason).toContain(
+        'el productor no implementa la transformación subsetFlatAtlas',
+      );
+
+      expect(f.resolve({ metadataById: new Map() }).reason).toContain(
+        'metadatos del atlas fuente o derivado ausentes',
+      );
+
+      const badManifest = f.manifest.assets.map((asset) =>
+        asset.id === 'test-source' ? { ...asset, path: 'assets/generated/test/other.png' } : asset,
+      );
+      expect(f.resolve({ manifestAssets: badManifest }).reason).toContain(
+        'la fuente parent no coincide con el manifiesto',
+      );
+
+      const badRegistry = f.registry.assets.map((entry) =>
+        entry.assetId === 'test-source' ? { ...entry, sha256: 'e'.repeat(64) } : entry,
+      );
+      expect(f.resolve({ registryAssets: badRegistry }).reason).toContain(
+        'la fuente parent no coincide con el registro canónico',
+      );
+
+      const badSourceHash = new Map(f.currentHashes());
+      badSourceHash.set('test-source', 'f'.repeat(64));
+      expect(f.resolve({ actualHashes: badSourceHash }).reason).toContain(
+        'hash real del PNG fuente no coincide',
+      );
+
+      expect(f.resolve({ actualSha: 'a'.repeat(64) }).reason).toContain('SHA-256 real cambió');
+
+      const badDerivedEntry = f.registry.assets.map((entry) =>
+        entry.assetId === 'test-derived'
+          ? { ...entry, file: 'assets/generated/test/other.png' }
+          : entry,
+      );
+      expect(
+        f.resolve({
+          registryAssets: badDerivedEntry,
+          entry: badDerivedEntry.find((entry) => entry.assetId === 'test-derived'),
+        }).reason,
+      ).toContain('registro canónico no coincide con el archivo');
+
+      const warnings = f.sync({ metadataById: badFrames });
+      expect(warnings.some((warning) => warning.includes('transformación'))).toBe(true);
+      expect(f.derivedAsset.licenseStatus).toBe('owner-review-required');
+      expect(f.derivedAsset.status).toBe('draft');
+      expect(f.derivedEntry.distributionReady).toBe(false);
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it('no concede rights-cleared a un recurso parcial ni a un derivado sin padre autorizado', () => {
+    const f = rightsFixture();
+    try {
+      const partial = structuredClone(f.record);
+      partial.assets[1].integrationStatus = 'partially-integrated';
+      expect(validateOwnerRightsAuthorizationsShape(partial, { originals: f.originals })).toContain(
+        'owner-rights: test-derived no está integrado',
+      );
+
+      f.derivedAsset.integrationStatus = 'partially-integrated';
+      f.derivedEntry.integrationStatus = 'partially-integrated';
+      const warnings = f.sync({ record: partial });
+      expect(warnings.some((warning) => warning.includes('no está integrado'))).toBe(true);
+      expect(f.derivedAsset.licenseStatus).toBe('owner-review-required');
+      expect(f.derivedAsset.status).toBe('draft');
+      expect(f.derivedEntry.licenseStatus).toBe('owner-review-required');
+      expect(f.sourceAsset.status).toBe('approved');
+
+      const badHash = structuredClone(f.record);
+      badHash.assets[0].sha256 = 'abc';
+      expect(validateOwnerRightsAuthorizationsShape(badHash, { originals: f.originals })).toContain(
+        'owner-rights: test-source con SHA-256 inválido',
+      );
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it('acepta un atlas maestro como padre sin marcarlo rights-cleared', () => {
+    const f = rightsFixture();
+    try {
+      const masterParent = structuredClone(f.record);
+      masterParent.assets = [masterParent.assets[1]];
+      expect(
+        validateOwnerRightsAuthorizationsShape(masterParent, { originals: f.originals }),
+      ).toEqual([]);
+      expect(f.resolve({ record: masterParent }).reason).toBe(null);
+      expect(f.sync({ record: masterParent })).toEqual([]);
+      expect(f.derivedAsset.status).toBe('approved');
+      expect(f.sourceAsset.status).toBe('draft');
+      expect(f.sourceEntry.licenseStatus).toBe('owner-review-required');
+      expect(f.derivedAsset.licenseEvidence.derivation.sourceAssetId).toBe('test-source');
+    } finally {
+      f.cleanup();
+    }
   });
 });
