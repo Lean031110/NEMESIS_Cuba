@@ -133,7 +133,7 @@ No se exige al primer MVP:
 - Trading de activos reales o criptomonedas.
 - Integración automática con pagos bancarios reales. El flujo manual de NEM está especificado aparte y queda bloqueado por gates.
 - Simulación médica clínica detallada.
-- Generación de contenido con LLM.
+- Generación de contenido mediante modelos. Todo el texto del juego se redacta, revisa y versiona; su selección es determinista (AI-001).
 - Multijugador competitivo de combate.
 
 ## 9. Éxito del producto

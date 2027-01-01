@@ -369,3 +369,12 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 |---|---|---|
 | AUD-08 | Cuando el reloj ya había completado una ruta pero ninguna lectura `GET` la había cerrado, la siguiente operación la cerraba con el estado de la operación: `move()` y `cancelDestination()` la marcaban `cancelled` y `setDestination()` la marcaba `replaced`. El historial registraba como interrumpida una ruta que llegó a su destino. | Antes de cerrar la ruta activa, las tres mutaciones comprueban el progreso derivado. Si `travelled` alcanzó la longitud completa, la ruta queda `arrived` con `arrived_at_ms`, `ended_at_ms` y el progreso completo; solo si sigue avanzando se aplica `cancelled` o `replaced`. La posición persistida es el destino, la versión sube una vez, la secuencia es la del comando y la repetición idempotente devuelve el mismo estado. El evento de la ruta nueva parte de la posición derivada, no de la fila atrasada. Velocidad y límites no cambian. |
 
+
+
+## 2026-12-25 — AI-001: inteligencias propias de NÉMESIS CUBA sin LLM
+
+| ID | Decisión | Estado | Consecuencia |
+|---|---|---|---|
+| AI-001 | Ninguna funcionalidad del runtime de NÉMESIS CUBA utilizará LLM, modelos generativos locales/remotos, embeddings, RAG ni proveedores externos de inferencia. Las inteligencias serán código propio: reglas, máquinas de estado, árboles, planificación, puntuación determinista, simulaciones y contenido versionado. Las conversaciones NPC estarán escritas previamente, con múltiples intents, patrones, variantes, condiciones y transiciones; un selector determinista escogerá la respuesta según contexto, personalidad, relación, memoria y hechos del mundo. | **Aprobada expresamente por el propietario — SPECIFIED; implementación por fases pendiente.** | Fuentes canónicas: `docs/architecture/AI_ARCHITECTURE.md` y `docs/architecture/NPC_CONVERSATION_CONTENT_SYSTEM.md`. El prompt de implementación está en `docs/implementation/AI_NATIVE_SYSTEMS_NO_LLM_IMPLEMENTATION_PROMPT.md`. No integrar proveedores o modelos ni marcar como implementada una capacidad sin código, pruebas y SHA. |
+
+La decisión cubre NPC, percepción, memoria, conversación, relaciones sociales, economía, NGE, narrativa, ambiente, seguridad, asistencia y optimización. No altera la autoridad del servidor ni los gates de economía, privacidad, seguridad, capacidad o release. La conversación entre jugadores continúa siendo un sistema distinto del diálogo NPC.

@@ -74,7 +74,7 @@ mundo distinto.
    modo que dos envíos concurrentes no comparten `seq`.
 10. El mensaje y su auditoría se confirman en la misma transacción.
 11. La retirada es lógica (`deleted_at`); no se borra historial.
-12. Un NPC o LLM no puede ejecutar moderación ni publicar avisos sin una
+12. El motor de diálogo NPC no puede ejecutar moderación ni publicar avisos sin una
     ruta administrativa autenticada.
 13. Un moderador solo puede mutear a miembros existentes; no puede usar
     `mute` para incorporar a un tercero.

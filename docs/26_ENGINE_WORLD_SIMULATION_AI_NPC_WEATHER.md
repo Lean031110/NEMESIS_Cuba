@@ -53,6 +53,6 @@ Servidor valida posición/transacciones; políticas reproducibles; NPC no bloque
 
 El documento 32 desarrolla la arquitectura de servidor y los tres niveles de NPC. Regla obligatoria: el cliente dibuja y transmite intenciones; el servidor valida el estado y ejecuta las reglas; la población fuera de cámara se simula por eventos/lotes y agregados, nunca por un tick costoso por individuo a cada frame.
 
-La IA estatal se divide en controladores deterministas para economía/tesorería, electricidad, abastecimiento, movilidad, misiones/eventos y supervisión. Un modelo generativo, si se usa, solo propone texto de ambientación filtrado y aprobado; nunca tiene autoridad monetaria, electoral, contractual o sancionadora.
+La IA estatal se divide en controladores deterministas para economía/tesorería, electricidad, abastecimiento, movilidad, misiones/eventos y supervisión. No se utiliza ningún modelo generativo ni LLM para ambientación, diálogo o decisiones. El texto de ambientación procede de catálogos escritos y versionados; los motores deterministas seleccionan contenido mediante reglas y contexto.
 
 La electricidad se describe en documento 30: generación regional, subestaciones, circuitos por barrio y medidores de hogar. Las fachadas residenciales e interiores privados se describen en el mismo documento. No desarrollar un motor gráfico propio.

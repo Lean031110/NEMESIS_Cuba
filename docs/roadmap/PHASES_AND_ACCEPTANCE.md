@@ -71,7 +71,7 @@ cuando el código está integrado, probado y `main` sigue compilando.
 
 - NPC con percepción, memoria y decisión determinista.
 - Carga selectiva y límites de recursos.
-- LLM opcional, nunca autoridad.
+- Prohibición total de LLM en runtime: conversación mediante contenido escrito, intents, árboles y selección determinista; ningún proveedor externo o modelo local.
 - Gobierno con propuestas y autorización.
 - **No iniciada.**
 
