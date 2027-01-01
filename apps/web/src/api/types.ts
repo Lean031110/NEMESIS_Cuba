@@ -1,16 +1,8 @@
-export interface WalletBalances {
-  readonly CUP: number;
-  readonly NEM: number;
-  readonly 'CUP-R': number;
-}
+import type { WalletBalances, WorldClockView } from '@nemesis/contracts';
 
-export interface ClockView {
-  readonly worldId: string;
-  readonly worldTimeMs: number;
-  readonly tick: number;
-  readonly tickMs: number;
-  readonly version: number;
-}
+export type { WalletBalances } from '@nemesis/contracts';
+/** Alias conservado: el contrato compartido lo llama `WorldClockView`. */
+export type ClockView = WorldClockView;
 
 export interface LifeSnapshot {
   readonly worldId: string;
