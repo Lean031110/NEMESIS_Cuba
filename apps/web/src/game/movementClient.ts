@@ -139,6 +139,12 @@ export interface MovementClientOptions {
   readonly onState?: (state: AuthoritativeState) => void;
   readonly onConflict?: (reason: 'version' | 'sequence', state: AuthoritativeState) => void;
   readonly onRejected?: (reason: string) => void;
+  /**
+   * Rechazo de una intención de destino (fijar, sustituir o cancelar una
+   * ruta). Un paso cardinal rechazado no invalida el destino elegido por el
+   * jugador: se notifica solo en `onRejected`.
+   */
+  readonly onDestinationRejected?: (reason: string) => void;
   readonly onTransportError?: (message: string) => void;
   /** Máximo de intenciones pendientes. Al llenarse se rechaza la nueva. */
   readonly maxQueue?: number;
@@ -207,6 +213,7 @@ export class AuthoritativeMovementClient {
   readonly #onState?: (state: AuthoritativeState) => void;
   readonly #onConflict?: (reason: 'version' | 'sequence', state: AuthoritativeState) => void;
   readonly #onRejected?: (reason: string) => void;
+  readonly #onDestinationRejected?: (reason: string) => void;
   readonly #onTransportError?: (message: string) => void;
   readonly #maxQueue: number;
   readonly #retryLimit: number;
@@ -297,6 +304,7 @@ export class AuthoritativeMovementClient {
     this.#onState = options.onState;
     this.#onConflict = options.onConflict;
     this.#onRejected = options.onRejected;
+    this.#onDestinationRejected = options.onDestinationRejected;
     this.#onTransportError = options.onTransportError;
     this.#maxQueue = options.maxQueue ?? 32;
     this.#retryLimit = options.retryLimit ?? 3;
@@ -594,6 +602,7 @@ export class AuthoritativeMovementClient {
     if (this.#disposed) return Promise.resolve();
     if (this.#state === null) {
       this.#onRejected?.('not_synchronized');
+      this.#onDestinationRejected?.('not_synchronized');
       return Promise.resolve();
     }
     this.#destinationCounter += 1;
@@ -664,6 +673,7 @@ export class AuthoritativeMovementClient {
           continue;
         }
         this.#onRejected?.(result.kind === 'invalid' ? result.reason : result.kind);
+        this.#onDestinationRejected?.(result.kind === 'invalid' ? result.reason : result.kind);
         return;
       }
     };
@@ -752,12 +762,14 @@ export class AuthoritativeMovementClient {
         if (this.#api.setDestination === undefined) {
           this.#destinationRequest = null;
           this.#onRejected?.('unavailable');
+          this.#onDestinationRejected?.('unavailable');
           break;
         }
         const state = this.#state;
         if (state === null) {
           this.#destinationRequest = null;
           this.#onRejected?.('not_synchronized');
+          this.#onDestinationRejected?.('not_synchronized');
           break;
         }
         let retries = 0;
@@ -823,11 +835,13 @@ export class AuthoritativeMovementClient {
             this.#destinationInFlight = null;
             this.#resolveUnresolvedDestination(request.key);
             this.#onRejected?.(result.reason);
+            this.#onDestinationRejected?.(result.reason);
             done = true;
           } else {
             this.#destinationInFlight = null;
             this.#resolveUnresolvedDestination(request.key);
             this.#onRejected?.(result.kind);
+            this.#onDestinationRejected?.(result.kind);
             done = true;
           }
         }
@@ -850,6 +864,7 @@ export class AuthoritativeMovementClient {
         if (this.#destinationRequest?.key === request.key) {
           if (!done && !this.#disposed) {
             this.#onRejected?.('not_synchronized');
+            this.#onDestinationRejected?.('not_synchronized');
           }
           this.#destinationRequest = null;
         }
