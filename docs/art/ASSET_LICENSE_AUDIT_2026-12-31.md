@@ -5,8 +5,11 @@ estados de licencia y no abre el gate de distribución, publicación ni
 staging.** La aprobación legal y artística corresponde al titular de los
 derechos.
 
-Base auditada: `main` en `7e4ddd9a3555d18075461bd0fd29fbf6903a0628`
-(integraciones #173, #160, #161 y #162 ya aplicadas; #163 y #159 todavía no).
+Base auditada inicialmente: `main` en `7e4ddd9a3555d18075461bd0fd29fbf6903a0628`.
+Revisión posterior sobre `main` en `bbbbcb440c40a44ce4df1d15738c19b1fdd64075`
+(#160–#163, #159, #179 y #174 aplicadas). La autorización del titular de #170
+y el motor procedural de #149/#172 se revisaron en sus ramas abiertas; no están
+integrados en `main`.
 Fuentes leídas: `tools/world-content/content/assets/registry.json` (registro
 canónico), `tools/assets-gallery/manifest.json` (catálogo visual),
 `tools/assets-gallery/owner-approvals.json`, `LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md`,
@@ -129,6 +132,32 @@ derechos, identificación del titular y decisión de sustituirlos por arte final
 | `prefab-parque` | Prefab de parque |
 | `prefab-transporte` | Prefab de transporte |
 
+## 5b. Autorización del titular en #170 (revisada, no integrada)
+
+La PR #170 (`legal/assets-owner-rights-clearance-2026-12-30`) registra la
+autorización expresa `NEMESIS-ASSET-RIGHTS-2026-12-30-01` del titular
+`Lean031110` (cuenta de GitHub 100109036, propietaria del repositorio), tomada
+del comentario `8236350541` de la PR #122. El registro
+`tools/assets-gallery/owner-rights-authorizations.json` enumera 12 archivos
+concretos: 8 atlas PNG `procedural-png` y 4 SVG `procedural-svg`.
+
+Verificación ejecutada de forma independiente el 2027-01-01 UTC: se calcularon
+de nuevo los SHA-256 de los 12 archivos en `main` y coinciden los 12 con los
+hashes declarados en el registro de #170 (`12/12`). La autorización cubre solo
+esos 12 archivos: uso, modificación e integración y distribución comercial
+únicamente dentro del juego oficial. Excluye los 20 placeholders sin archivo y
+cualquier recurso nuevo o modificado. Marca `licenseStatus=rights-cleared`,
+pero **no** cambia `status=draft`, **no** pone `distributionReady=true`, **no**
+aprueba visualmente los 4 SVG y **no** abre el gate de distribución. #170 sigue
+abierta sin fusionar; mientras no se integre, el estado de `main` continúa con
+`licenseStatus=owner-review-required` en los 12.
+
+La PR #149 (`feat/procedural-asset-engine`, borrador, sin integrar) mantiene su
+propio registro de 41 recursos, todos `draft` y `owner-review-required`, con
+0 aprobados. La PR #172 (`assets/mvp-runtime-packs-rights-2026-12-30`, abierta)
+propone linaje de derechos de packs MVP y #170 es su predecesora funcional; no
+se ha duplicado ni fusionado aquí.
+
 ## 6. Evidencia pendiente del titular
 
 Para cada recurso que se quiera aprobar (`status=approved`), el propio contrato
@@ -162,6 +191,14 @@ ha convertido en `licenseEvidence` ni en `approved`.
 
 No se modificó ningún asset, metadato, manifiesto, registro, estado de licencia
 ni gate. No se desplegó ni publicó nada.
+
+## 7b. Revisión posterior
+
+Tras revisar #170, #149 y #175 de forma conjunta: el gate
+`node tools/assets-gallery/distribution-gate.mjs` sigue **BLOQUEADO** en `main`
+porque ningún recurso está `approved`; la autorización de #170 no se extiende a
+placeholders, recursos nuevos ni archivos cuyo hash cambie. No se modificó
+ningún asset, metadato ni estado.
 
 ## 8. Próxima tarea concreta
 
