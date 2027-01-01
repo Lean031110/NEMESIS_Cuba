@@ -25,8 +25,33 @@ describe('saneado de contenido', () => {
     expect(sanitizeText('<img src=x onerror=alert(1)>aviso', 100)).toBe('aviso');
   });
 
+  it('no deja etiquetas reconstruidas por anidamiento', () => {
+    for (const payload of [
+      '<<script>script>alert(1)<</script>/script>',
+      '<scr<script>ipt>alert(1)</script>',
+      '<<b>>negrita<</b>>',
+    ]) {
+      const clean = sanitizeText(payload, 200);
+      expect(clean, payload).not.toContain('<');
+      expect(clean.toLowerCase(), payload).not.toContain('<script');
+    }
+  });
+
+  it('descarta aperturas sin cerrar que un `>` posterior convertiría en etiqueta', () => {
+    expect(sanitizeText('Hola <img src=x onerror=alert(1)', 100)).toBe('Hola');
+    expect(sanitizeText('UN CLIENTE \u003cscript\u003e', 100)).toBe('UN CLIENTE');
+    expect(sanitizeText('<b>Hola</b> mundo', 100)).toBe('Hola mundo');
+    expect(sanitizeText('precio < 100 CUP y 7 > 4', 100)).toBe('precio 100 CUP y 7 > 4');
+  });
+
   it('recorta la vista previa con elipsis', () => {
     expect(sanitizePreview('abcdefghij', 5)).toBe('abcd…');
+  });
+
+  it('sanea entradas patológicas en tiempo lineal', () => {
+    const started = Date.now();
+    expect(sanitizeText('<'.repeat(200_000), 100)).toBe('');
+    expect(Date.now() - started).toBeLessThan(1_000);
   });
 });
 
