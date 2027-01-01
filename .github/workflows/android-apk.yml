@@ -77,11 +77,35 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug assembleRelease testDebugUnitTest lintDebug
+      - name: Generar SHA-256 e identificación de la APK debug
+        working-directory: android
+        run: |
+          set -euo pipefail
+          APK=build/outputs/apk/debug/NemesisCuba-debug.apk
+          mkdir -p build/outputs/apk/debug
+          sha256sum "$APK" | awk '{print $1 "  NemesisCuba-debug.apk"}' > build/outputs/apk/debug/SHA256SUMS.txt
+          {
+            echo "artifact=nemesis-cuba-debug-apk"
+            echo "apk=NemesisCuba-debug.apk"
+            echo "commit=${{ github.event.pull_request.head.sha || github.sha }}"
+            echo "versionName=0.1.0"
+            echo "versionCode=1"
+            echo "applicationId=cu.nemesis.cuba"
+            echo "buildType=debug"
+            echo "minSdk=26"
+            echo "targetSdk=35"
+            echo "notice=APK de depuracion para pruebas. No es una version de produccion ni esta firmada para distribucion."
+          } > build/outputs/apk/debug/BUILD_INFO.txt
+          cat build/outputs/apk/debug/SHA256SUMS.txt
+          cat build/outputs/apk/debug/BUILD_INFO.txt
       - name: Publicar APK debug instalable
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: nemesis-cuba-debug-apk
-          path: android/build/outputs/apk/debug/NemesisCuba-debug.apk
+          path: |
+            android/build/outputs/apk/debug/NemesisCuba-debug.apk
+            android/build/outputs/apk/debug/SHA256SUMS.txt
+            android/build/outputs/apk/debug/BUILD_INFO.txt
           if-no-files-found: error
           retention-days: 30
       - name: Publicar APK release sin firma

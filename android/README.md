@@ -67,6 +67,38 @@ adb shell am start -n cu.nemesis.cuba/cu.nemesis.cuba.MainActivity \
 Sin `https://` no se puede iniciar sesión: el servidor emite cookies `__Host-`
 con `Secure` y el `WebView` las descarta sobre `http://`.
 
+## Entrega de depuración (APK de pruebas)
+
+Cada ejecución del workflow `Android APK` (`.github/workflows/android-apk.yml`)
+publica el artefacto **`nemesis-cuba-debug-apk`** con:
+
+- `NemesisCuba-debug.apk`: APK de depuración.
+- `SHA256SUMS.txt`: SHA-256 del APK.
+- `BUILD_INFO.txt`: commit compilado (`commit`), `versionName`, `versionCode`,
+  `applicationId`, `minSdk`, `targetSdk` y aviso de que es una APK de depuración.
+
+La versión se identifica por `versionName` `0.1.0` y `versionCode` `1`, y el
+commit exacto queda en `BUILD_INFO.txt` y en `BuildConfig.BUILD_COMMIT`.
+Requisitos mínimos: Android 8.0 (API 26), `minSdk 26`, `targetSdk 35`.
+
+**Limitaciones conocidas:** es una APK de depuración (`debuggable`, sin firma de
+producción y con `usesCleartextTraffic` para pruebas locales). No debe
+presentarse como versión de producción ni distribuirse como release. No se ha
+medido la comparación de rendimiento con Chrome en teléfono físico. Las pruebas
+instrumentadas corren en emulador API 34; la validación en dos teléfonos reales
+(uno modesto y uno de gama media) sigue pendiente y se realiza con
+`docs/operations/ANDROID_DEVICE_BENCHMARK.md`.
+
+### Instalar y configurar el servidor
+
+1. Descarga el artefacto del run de GitHub Actions y comprueba el hash con
+   `sha256sum -c SHA256SUMS.txt`.
+2. Instala con `adb install -r NemesisCuba-debug.apk`.
+3. Abre la app: en el primer inicio pide la URL HTTPS del portal (por ejemplo
+   `https://nemesis-cuba-edge.lean031110-lba.workers.dev/`).
+4. Para cambiar la URL después, usa el acceso directo **Configurar servidor**
+   o `adb shell am start -n cu.nemesis.cuba/cu.nemesis.cuba.MainActivity --es serverUrl https://...`.
+
 ## Compilar
 
 Requisitos: JDK 17, Android SDK 35 y `ANDROID_HOME` configurado.
