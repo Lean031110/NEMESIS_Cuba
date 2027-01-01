@@ -9,13 +9,16 @@
  * `docs/art/evidence/`. Requiere `npx playwright install chromium`.
  */
 import { createServer } from 'node:http';
-import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const outDir = resolve(root, 'docs/art/evidence');
+const manifest = JSON.parse(readFileSync(new URL('./manifest.json', import.meta.url), 'utf8'));
+const integrationCount = (status) =>
+  manifest.assets.filter((asset) => asset.integrationStatus === status).length;
 const viewports = [
   { width: 360, height: 640 },
   { width: 390, height: 844 },
@@ -149,14 +152,21 @@ async function main() {
     await page.screenshot({ path: join(outDir, 'gallery-detail-frames.png') });
     await page.locator('#close').click();
 
-    await page.locator('#integration').selectOption('partially-integrated');
-    const partialCount = await page.locator('.card').count();
-    if (partialCount < 4) {
-      throw new Error(`esperaba al menos 4 recursos parcialmente integrados; hay ${partialCount}`);
+    for (const status of ['partially-integrated', 'prepared']) {
+      await page.locator('#integration').selectOption(status);
+      const filteredCount = await page.locator('.card').count();
+      const expected = integrationCount(status);
+      if (filteredCount !== expected) {
+        throw new Error(
+          `el filtro ${status} muestra ${filteredCount} recursos; el manifiesto declara ${expected}`,
+        );
+      }
     }
-    await page.locator('#integration').selectOption('');
+    await page.locator('#integration').selectOption({ index: 0 });
 
-    const citizensCard = page.locator('.card', { hasText: 'Atlas de ciudadanos' });
+    const citizensCard = page.locator('.card', {
+      hasText: 'Ciudadanos con animaciones (runtime)',
+    });
     await citizensCard.getByRole('button', { name: 'Ficha técnica' }).click();
     await page.locator('#detail[open]').waitFor();
     const animationCanvas = page.locator('#detail .previews .animation-canvas').first();
@@ -180,7 +190,8 @@ async function main() {
         frameExplorerScales: scales,
         frameExplorerCanvases: frameCount,
         comparisonItems,
-        partialFilterCards: partialCount,
+        partialFilterCards: integrationCount('partially-integrated'),
+        preparedFilterCards: integrationCount('prepared'),
         animationFramesChange: animates,
       },
     });

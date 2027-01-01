@@ -9,7 +9,9 @@
     "commercialUse": true,
     "modification": true,
     "embeddedDistribution": true,
-    "standaloneRedistribution": false
+    "standaloneRedistribution": false,
+    "thirdPartyReuse": false,
+    "aiTraining": false
   },
   "image": "community-prefabs-v002.png",
   "cell": { "width": 64, "height": 64 },
