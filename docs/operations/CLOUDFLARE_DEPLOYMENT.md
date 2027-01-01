@@ -91,9 +91,13 @@ Requisitos:
    `APP_ORIGIN` y conserva `MAIL_TRANSPORT` con `sync: false`.
 
 ```bash
-npm run build -w @nemesis/web
+npm run build            # incluye los paquetes workspace que consume @nemesis/web
 npx -y wrangler@4 deploy --config wrangler.toml
 ```
+
+`npm run build -w @nemesis/web` **no** sirve en un checkout limpio: `vite`
+falla con `Failed to resolve entry for package "@nemesis/territory"` porque los
+`dist` de los paquetes workspace aún no existen (run 52147444394).
 
 En CI, el workflow `Desplegar staging — Worker y assets` se dispara cuando
 termina `CI` en `main` o en `feature/frontend-progressive-development`, espera
@@ -102,9 +106,33 @@ PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y secretos),
 ejecuta el gate de derechos de assets, compila el portal, despliega y ejecuta
 smoke HTTP más el E2E remoto.
 
-El `preflight` omite el despliegue con un aviso explícito si falta
-`CLOUDFLARE_API_TOKEN`; no finge un despliegue. La ejecución manual
-`workflow_dispatch` mantiene el mismo control de checks y secretos.
+Si falta `CLOUDFLARE_API_TOKEN`, el `preflight` **falla** con un error
+explícito. Antes emitía un aviso y dejaba el run en verde con el job de
+despliegue omitido; esa omisión silenciosa mantuvo staging cinco días con un
+bundle anterior mientras los runs de `main` parecían correctos. La ejecución
+manual `workflow_dispatch` mantiene el mismo control de checks y secretos.
+
+### Verificación del release publicado
+
+El despliegue y el smoke diario ejecutan
+`tools/release/verify-deployed-bundle.mjs`, que compara el build local con el
+contenido servido:
+
+1. Lee los bundles que referencia `apps/web/dist/index.html` y los chunks que
+   esos bundles importan.
+2. Pide el HTML con una URL provista de nonce para obtener la copia del origen
+   aunque el borde tenga HTML cacheado. No purga caché, no usa credenciales y
+   no escribe nada remoto.
+3. Exige que el HTML servido referencie exactamente esos bundles, que cada
+   archivo responda `200` y que su SHA-256 coincida con el del build.
+4. Compara el commit de `/release.json` con el commit desplegado.
+5. Rechaza HTML reutilizable sin revalidar y reporta aparte la copia cacheada
+   del borde (`cf-cache-status`) como aviso, nunca como falso PASS.
+
+Los assets llevan hash de contenido y hoy responden
+`cache-control: public, max-age=0, must-revalidate`; el HTML debe seguir
+revalidando para que un despliegue nuevo no quede oculto. No hay service worker
+que invalide.
 
 ## 6. Verificación manual
 
@@ -123,15 +151,52 @@ Resultados esperados:
 - Render directo `/health` → `200`.
 - Cualquier `503 backend_not_configured` no es un despliegue correcto.
 
-## 7. Bloqueos actuales
+## 7. Observabilidad del Worker
+
+`[observability] enabled = true` solo declara la observabilidad; en Wrangler 4
+los logs y las trazas tienen su propio bloque. Sin ellos el panel muestra ambas
+pestañas desactivadas aunque `enabled` sea `true`, que es lo que pasa con la
+versión desplegada el 2026-12-11:
+
+```toml
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+persist = true
+```
+
+La configuración se comprueba antes de desplegar:
+
+```bash
+npm run test:edge                      # incluye wrangler-config.test.mjs
+npx -y wrangler@4 deploy --dry-run     # valida el esquema sin publicar
+```
+
+`--dry-run` no habla con la cuenta ni aplica la configuración. Los logs y las
+trazas empiezan a verse en el panel después del siguiente despliegue
+autorizado; hasta entonces siguen desactivados y no se anuncia lo contrario.
+
+## 8. Bloqueos actuales
+
+Estado verificado el 2026-12-30 en
+[`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md):
 
 | Bloqueo | Consecuencia |
 |---|---|
-| Environment `staging` sin `CLOUDFLARE_API_TOKEN` visible | el workflow omite el despliegue; el Worker conserva el bundle anterior |
+| Gate de derechos de assets con 8 packs en `draft` | el job se detiene antes del build; no hay publicación ni smoke |
 | Bundle anterior en el Worker | el smoke remoto de portada falla; no se anuncia como release actualizado |
-| `CLOUDFLARE_ACCOUNT_ID` ausente | se resuelve con la API; si el token no tiene permiso, el despliegue falla de forma explícita |
-| Sin `E2E_USERNAME`/`E2E_PASSWORD` | el smoke remoto valida el portal público, no la sesión autenticada |
+| Historial de migraciones de staging sin reconciliar | el backend no puede desplegarse desde `main` |
+| `render.yaml` apunta a una rama que no existe | Blueprint y servicio real desincronizados; no sincronizar |
 
-El backend, la base de datos, el secreto del borde y el correo de staging sí
-responden. Estos bloqueos son externos y verificables. No se sustituyen por una
-URL inventada ni por un despliegue simulado.
+El Environment `staging` sí tiene `CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID`, `STAGING_SITE_ORIGIN`, `E2E_USERNAME` y
+`E2E_PASSWORD`. El backend, la base de datos, el secreto del borde y el correo
+de staging responden. Estos bloqueos son externos y verificables. No se
+sustituyen por una URL inventada ni por un despliegue simulado.

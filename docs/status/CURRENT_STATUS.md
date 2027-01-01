@@ -27,8 +27,11 @@ Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
   (`--reconcile-legacy-portal`), con archivo completo en
   `schema_migration_legacy`, reparación de `character_origin` y transacción
   única. Probada en PG17 desechable; **no aplicada aún a staging**.
-- `render.yaml` apunta a `main`; los checks obligatorios de
-  `deploy-cloudflare.yml` reflejan la actualización 0001 → 0030.
+- Los checks obligatorios de `deploy-cloudflare.yml` reflejan la actualización
+  0001 → 0030. `render.yaml` **no** coincide con el servicio real: el archivo
+  declara `feature/frontend-progressive-development` (rama que ya no existe) y
+  el servicio Render usa `main` con `autoDeploy` apagado. Estado verificado en
+  [STAGING_READINESS_2026-12-30.md](../operations/STAGING_READINESS_2026-12-30.md).
 - Rescatados #99 completo y el commit accesible de #102.
 <!-- coderabbit-ai-generated:v1 -->
 
@@ -610,11 +613,14 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
 ## 10. Fase 2 del barrio: interiores y motor visual (2026-12-25)
 
 - Rama original: `feat/neighborhood-interiors-phase2` (PR #141), apilada sobre
-  la fundación de #122. #122 ya se integró en `main` mediante squash
+  la fundación de #122. #122 se integró en `main` mediante squash
   (`52312712`); la fase 2 se reaplicó sobre ese `main` en la rama
   `feat/neighborhood-interiors-phase2-main` (PR #155), cuyo diff contiene solo
-  los 65 archivos de fase 2. La rama y la PR originales no se modificaron ni se
-  cerraron. No se aprobó ningún asset, no se abrió el gate y no hubo despliegue.
+  los 65 archivos de fase 2. **#155 se integró en `main` por squash el
+  2026-12-29** (commit `d1a0ccd544dacbda7a48448fe2db0c02d40f7abc`, árbol
+  idéntico al HEAD validado `2c8058d9`); **#141 se cerró como sustituida** por
+  #155 sin fusionar. Las ramas históricas se conservan sin borrar. No se aprobó
+  ningún asset, no se abrió el gate y no hubo despliegue.
 - Terreno: las 15 familias tienen consumidor real derivado de la geometría
   autoritativa (`integrated`): calles con bordillo (`curb`), zócalos por
   arquetipo (`patio`, `commercial-tile`, `cobblestone`), senderos (`path`),
@@ -894,6 +900,48 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   build web PASS. La verificación completa (CI, PostgreSQL, P1/P2, Economía, E2E
   y artefacto) se registra sobre el HEAD de la PR #155.
 
+## Integración de la fase 2 en `main` y cierre de SonarQube (29/12)
+
+- **SonarQube** sobre la PR #155 (`0c834bea`): Quality Gate `FAILED` por
+  `Reliability Rating on New Code = D` (1 bug crítico `typescript:S2871` en
+  `apps/web/src/game/territory/ambientEffects.ts` y 2 code smells menores
+  `javascript:S7773` en `tools/e2e/run.mjs`). Corregido en `a8b3b167` sin
+  silenciar reglas ni excluir archivos: `sort()` con `localeCompare`, `NaN` →
+  `Number.NaN`. SonarQube Cloud del PR #155 quedó en `OK`, Reliability A
+  (`new_reliability_rating 1.0`, `new_bugs 0`, `new_code_smells 0`) y los 3
+  issues `CLOSED / FIXED`.
+- **Órdenes cardinales sin confirmar**: `#unresolvedCommand` (ranura única) se
+  sustituyó por `#unresolvedCommands`; la barrera reenvía todas con su misma
+  dirección, clave, secuencia y versión antes de abrir un interior. Prueba nueva
+  de dos órdenes cardinales pendientes; la mutación a ranura única la hace
+  fallar, igual que las mutaciones de destinos múltiples, guardas `#disposed` y
+  guarda `resting`.
+- **Verificación**: `2c8058d9` con 18 checks en `success` (Node 22, Chromium
+  5 viewports, PG17/18, migraciones, P1/P2, Economía, contenedor, CodeQL y
+  SonarCloud) y CodeRabbit `skipped`; 61 archivos / 559 pruebas web locales;
+  ESLint, Prettier, `design:check` y build OK. Artefacto E2E
+  `e2e-browser-52604797713`: 5 viewports, 265 PNG, 30 trazas, 0
+  `failure.json`; posición exterior `(5500, 5700)` sin cambios antes de entrar,
+  tras salir y al volver al barrio; `app-oculta` conserva `before == after`.
+- **Integración**: squash `d1a0ccd5` en `main`; el árbol de `main` es igual al
+  de `2c8058d9`. #141 cerrada con comentario que enlaza #155. Los tres
+  seguimientos menores de revisión (fachadas por categoría de vivienda, huellas
+  de decoraciones e inventario real de vehículos) pasan a las PR siguientes.
+
 ### E2E de `4671ef51`: liberación de teclas en el arnés
 
 La E2E de `4671ef51` falló solo en `1366x768` en `ruta-obstaculo-preparacion (d)`: al soltar `s` y pulsar `d`, Phaser seguía considerando `s` pulsada y el personaje continuó hacia el sur hasta chocar (422). El resto de checks quedó en `success` y los otros cuatro viewports pasaron. `NeighborhoodScene` publica ahora `movementPressed` en el dataset del lienzo y el arnés espera a que quede vacío tras cada `keyup` antes de pulsar otra tecla (con reintento de `keyup` y fallo explícito si no se libera). No se relajó ninguna aserción ni se añadieron timeouts nuevos.
+
+## Evolución posterior a #155: cierre técnico de #160–#163 y #159 (30/12)
+
+Actualizado tras la autorización del propietario en #164 y la integración ejecutada el 31/12 UTC. `main` pasó de `d1a0ccd5` a `507aaee0d9bdcaedb58f2e7b3dbf38ffd5f81736` tras #173, #160, #161, #162 y #163; #159 es la última PR de la secuencia y se fusiona cuando su CI esté verde. El gate de assets sigue cerrado y no hubo despliegues. La trazabilidad se conserva con una PR por fase. El orden, las reglas y el historial real están en [PHASE2_INTEGRATION_PROCEDURE.md](../operations/PHASE2_INTEGRATION_PROCEDURE.md).
+
+- **#173 · estabilidad E2E y avisos de dependencias** (`fix/e2e-browser-stability`, `46f7b2cf208a3712c098555dd9d368365185039f`): PR previa necesaria porque la CI de #160 falló por dos causas reales (fallos E2E de `destino-toque` e `interior-bodega` y TTL de 60 ms en notificaciones) y por `npm audit`. Corrige el arnés E2E, añade `onDestinationRejected` en `movementClient`, hace determinista la prueba de TTL, actualiza el lockfile por `npm audit fix` y documenta en `docs/operations/E2E_BROWSER_STABILITY.md`. CI 19/19 `success`, `CLEAN`; fusionada por squash `3628b3cc7b595fe855de15d055ba23096dc483d3`.
+
+- **#160 · fachadas por categoría de vivienda** (`feat/housing-category-profiles`, `06ac6aa01a18b4731ab93154859faec02f454063`): revisión independiente sin defectos. `housingCategory` se valida en `parseSceneConfig`, `validateSceneConfig`, el paquete de escenas y `scene-export`; solo elige el frame de fachada y no cambia `x/y/width/height`, colisión ni profundidad; si falta el frame hay fallback al arquetipo y, sin atlas, al dibujo geométrico. 19/19 checks en `success` (18 comprobaciones reales + CodeRabbit `SKIPPED`, no contabilizado como revisión), Quality Gate `OK`, `mergeable=CLEAN`. Actualizada con `main` `3628b3cc` (merge `d7a2c971e167a189bae0a85f4241edea2eaf9812`); CI 19/19 `success`, `CLEAN`; fusionada por squash `6b0f5ccf98c80c1baacd795e1f1c9f029d9642e8`.
+- **#161 · huellas y anclajes de decoraciones** (`fix/decoration-footprints-anchors`, `fcd6f8664592e32faf1ae8326910c0c3fbde3b7a`): revisión independiente sin defectos. La prueba recalcula las 30 huellas desde el alfa real de `urban-props-v002.png` y `vehicles-v001.png` a `TILE_SCALE=2` y comprueba que el borde inferior de cada prop coincide con su pivote real; las 5 posiciones corregidas de `costa-sintetica` son válidas y `DECORATION_OUTSIDE_SCENE` rechaza cualquier sprite fuera de la escena. No cambian coordenadas lógicas del mundo ni geometría del servidor. 19/19 checks en `success` (18 + CodeRabbit `SKIPPED`), Quality Gate `OK`, `mergeable=CLEAN`; E2E en 5 ventanas. Actualizada con `main` `6b0f5ccf` (merge `1578be11c5becd597a2b9046d4f7cad6b0c3694c`); conflictos en `assetConsumers.test.ts`, `scene-content.test.mjs` y `playable-scenes.json` resueltos conservando ambos lados y regenerados con `npm run scenes:export`; CI 19/19 `success`, `CLEAN`; fusionada por squash `4891d0c62578049e62576c6aed6808128af8964d`.
+- **#162 · inventario real de vehículos** (`docs/vehicle-inventory`, `bd4910cc94d63b8d5f921f6a93696d36a90aae2b`): revisión independiente sin defectos. La prueba recalcula 8 celdas consumidas y 24 sin consumidor y confirma píxel a píxel que las columnas 0/2 y 1/3 son idénticas: hay dos dibujos por modelo, no cuatro; la documentación lo dice así. Los coches siguen siendo decoración estática, sin conducción ni colisión simuladas. 19/19 checks en `success` (18 + CodeRabbit `SKIPPED`), Quality Gate `OK`, `mergeable=CLEAN`. Actualizada con `main` `4891d0c6` (merge `29375c142cacbadfca17312028ce0f93dbee270a`); conflicto de importaciones en `assetConsumers.test.ts` resuelto conservando ambos lados; CI 19/19 `success`, `CLEAN`; fusionada por squash `7e4ddd9a3555d18075461bd0fd29fbf6903a0628`.
+- **#163 · sonda de rendimiento y preparación Android** (`perf/android-readiness`, `dc94f9dfe4e10af91a532c08c0db6b46768dc556`): incluye las tres correcciones de `5a325218` (heap real de `globalThis.performance.memory` con prueba sobre `performance` y `null` sin la API; ventana nueva al salir de un interior; timestamp regresivo sin tocar la referencia válida) y añade en `docs/operations/ANDROID_DEVICE_BENCHMARK.md` procesador, RAM y la lista exacta de evidencia pendiente. Ciclo de vida de `perfProbe`: sin listeners ni timers propios; un `recordFrame` por frame y heap/detalles una vez por segundo; búfer circular de 300 muestras; `GameView` retira `window.__NEMESIS_PERF__` al desmontar y destruye el canvas; no se presentan estimaciones como mediciones. CI de `dc94f9df`: 19/19 en `success` (18 comprobaciones reales + CodeRabbit `SKIPPED`), Quality Gate `OK`, `mergeStateStatus=CLEAN`, E2E de 5 ventanas `success`. Actualizada con `main` `7e4ddd9a` (merge `e8045c89ee82eede37e984e5d61c47d7c0a14011`), sin conflictos; CI 19/19 `success`, `CLEAN`; fusionada por squash `507aaee0d9bdcaedb58f2e7b3dbf38ffd5f81736`, que es el `main` vigente al cerrar #160–#163.
+- **Integración conjunta en rama temporal (#164, `5d9586878b7dc9ed0a1005fc7c3d0ca0282c6e78`)**: `main` + #160–#163 actualizadas. Revisión independiente sin defectos nuevos; pruebas locales sobre el árbol: web 77/77 en los archivos de huellas, escenas, sonda e interiores (4 archivos), `world-content` 19/19, `scenes:check` OK, `assets:validate` OK y `npm run typecheck` OK tras `npm ci` limpio. CI de `5d958687`: 18/18 checks en `success`, `mergeStateStatus=CLEAN`, Quality Gate `OK` y CodeQL sin alertas; el primer intento de E2E falló de forma transitoria y el reintento del job terminó en `success` (run `52760396860`). La #164 sigue en borrador y no se fusiona.
+- **Duplicidad local de Vite en `typecheck`**: no se reproduce con una instalación limpia. Con `npm ci` usando npm 10.9.2 y Node 24.22.1 queda un solo `node_modules/vite@7.3.8` (hoisted), compatible con `@vitejs/plugin-react@5.2.0` y `vitest@4.1.12`, y `npm run typecheck` termina en 0. El fallo local anterior venía de un `node_modules` contaminado, no del `package-lock.json`; no se cambió ninguna dependencia. Nota de entorno: npm 11.19.1 rechaza este `npm ci` porque el lockfile solo lista binarios opcionales de linux-x64 (`@esbuild`, `@rollup`); se usó npm 10 como la CI de Node 22 y no se modificó el lockfile.
+- **Límites y pendientes**: #173 y #160–#163 están fusionadas; #159 es la última PR de la secuencia y se fusiona con su propia CI verde; #164 sigue en borrador y se cierra como sustituida sin borrar su rama. #174 (lockfile compatible con npm 11) y #175 (auditoría de assets) están abiertas como PR independientes. Assets en `draft`, `owner-review-required` y `distributionReady=false` (sin `true` en el manifiesto; registro 32 `draft` y 32 `distributionReady=false`), gate cerrado. No hay medición en Android físico: solo existe `docs/art/evidence/performance-local.json` (Chromium headless de escritorio/VM) y la evidencia pendiente de los dos teléfonos está listada en `ANDROID_DEVICE_BENCHMARK.md` (modelo, procesador, RAM, Android, Chrome, SHA, FPS, p50/p95/máximo, frames lentos, heap, carga inicial, 10 ciclos de interior y estabilidad). No se fijan umbrales hasta medir. Los vehículos siguen sin colisión ni conducción.

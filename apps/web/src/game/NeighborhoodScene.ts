@@ -23,6 +23,7 @@ import { actorVisualStateFor, npcVisualState, type ActorVisualState } from './ac
 import { GAME_ASSETS } from './assets';
 import { assetLoadFailures, loadedAssetCount, preloadGameAssets } from './sceneAssets';
 import { ensureAtlasFrames, frameIndexFor, readAtlas } from './textureAtlas';
+import { perfProbe, readHeapSnapshot } from './perfProbe';
 import { remainingPath, ConfirmedMotion, footDepth, smoothing } from './presentation';
 import {
   AMBIENT_DUST_INTERVAL_MS,
@@ -403,6 +404,11 @@ export class NeighborhoodScene extends Phaser.Scene {
       canvasData['assetsFailed'] = assetLoadFailures(this).join(',') || 'none';
       canvasData['doors'] = String(this.#doors.length);
     }
+    perfProbe.enter('neighborhood', {
+      actors: this.#npcSprites.size + 1,
+      assetsLoaded: loadedAssetCount(this),
+      assetsFailed: assetLoadFailures(this).length,
+    });
     this.#player = this.#actor.container.setVisible(false);
     this.#playerHalo = this.add
       .ellipse(
@@ -1180,11 +1186,28 @@ export class NeighborhoodScene extends Phaser.Scene {
       this.#frames = 0;
       return;
     }
+    perfProbe.recordFrame(time);
     if (!this.#windowStart) this.#windowStart = time;
     if (this.game?.canvas && time - this.#windowStart >= 1000) {
       const data = this.game.canvas.dataset;
       data['sceneFps'] = String(Math.round((this.#frames * 1000) / (time - this.#windowStart)));
       data['actors'] = String(this.#npcSprites.size + 1);
+      const frames = perfProbe.frameStats();
+      if (frames !== null) {
+        data['frameMsP50'] = frames.frameMsP50.toFixed(1);
+        data['frameMsP95'] = frames.frameMsP95.toFixed(1);
+        data['frameMsMax'] = frames.frameMsMax.toFixed(1);
+        data['longFrames'] = String(frames.longFrames);
+        data['frameSamples'] = String(frames.samples);
+      }
+      const heap = readHeapSnapshot();
+      if (heap !== null) data['jsHeapUsedBytes'] = String(heap.usedBytes);
+      else delete data['jsHeapUsedBytes'];
+      perfProbe.setDetails({
+        actors: this.#npcSprites.size + 1,
+        assetsLoaded: loadedAssetCount(this),
+        assetsFailed: assetLoadFailures(this).length,
+      });
       this.#frames = 0;
       this.#windowStart = time;
     }
