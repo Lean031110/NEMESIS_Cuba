@@ -717,36 +717,60 @@ async function main() {
     });
 
     await test('expiración de 24 h (TTL corto verificable)', async () => {
+      const enqueueFriendRequest = async (requestId) => {
+        await pool.query(
+          `INSERT INTO notification_event
+             (world_id, event_type, actor_id, aggregate_id, dedupe_key, payload)
+           VALUES ($1, 'social.friend_request.created', $2, $3, $4, $5::jsonb)`,
+          [
+            WORLD,
+            alice,
+            requestId,
+            `expiry-${requestId}`,
+            JSON.stringify({ requestId, fromId: alice, toId: bob }),
+          ],
+        );
+      };
+
+      // 1) El TTL de 60 ms se comprueba en la fila, no con una consulta que
+      // podría llegar después de caducar en un runner lento.
+      const shortTTLRequest = randomUUID();
+      await enqueueFriendRequest(shortTTLRequest);
       const shortDispatcher = new NotificationDispatcher({
         pool,
         owner: 'lab-short-ttl',
         batchSize: 10,
         ttlMs: 60,
       });
-      const requestId = randomUUID();
-      await pool.query(
-        `INSERT INTO notification_event
-           (world_id, event_type, actor_id, aggregate_id, dedupe_key, payload)
-         VALUES ($1, 'social.friend_request.created', $2, $3, $4, $5::jsonb)`,
-        [
-          WORLD,
-          alice,
-          requestId,
-          `expiry-${requestId}`,
-          JSON.stringify({ requestId, fromId: alice, toId: bob }),
-        ],
-      );
       await shortDispatcher.dispatchOnce();
+      const stored = await pool.query(
+        `SELECT ROUND(EXTRACT(EPOCH FROM (expires_at - created_at)) * 1000)::int AS ttl_ms
+           FROM notification
+          WHERE world_id = $1 AND origin_id = $2 AND character_id = $3::uuid`,
+        [WORLD, shortTTLRequest, bob],
+      );
+      assert.equal(stored.rowCount, 1, 'la notificación de TTL corto se creó');
+      assert.equal(stored.rows[0].ttl_ms, 60, 'el despachador aplica el TTL configurado');
+
+      // 2) Para visible -> caducada -> barrido se usa un TTL de 1 h y se fuerza
+      // la caducidad en la fila: así ninguna consulta depende de una espera real.
+      const requestId = randomUUID();
+      await enqueueFriendRequest(requestId);
+      const hourDispatcher = new NotificationDispatcher({
+        pool,
+        owner: 'lab-hour-ttl',
+        batchSize: 10,
+        ttlMs: 3_600_000,
+      });
+      await hourDispatcher.dispatchOnce();
       const visible = await store.list(WORLD, bob, { limit: 100 });
       const created = visible.items.find((item) => item.origin.id === requestId);
       assert.ok(created, 'visible antes de expirar');
       assert.equal(
         Date.parse(created.expiresAt) - Date.parse(created.createdAt),
-        60,
+        3_600_000,
         'el despachador aplica el TTL configurado',
       );
-      // La caducidad se fuerza en la fila: una espera real de 60 ms depende de
-      // que la consulta termine antes del plazo y falla en runners lentos.
       await pool.query(
         `UPDATE notification
             SET created_at = now() - interval '1 hour',
