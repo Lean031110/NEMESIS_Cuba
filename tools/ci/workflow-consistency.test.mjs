@@ -198,7 +198,11 @@ test('el workflow de despliegue no tiene trigger automático por push', () => {
   const trigger = triggerBlock(deployWorkflow());
 
   assert.doesNotMatch(trigger, /^ {2}push:/m, 'el despliegue no puede dispararse por push');
-  assert.doesNotMatch(trigger, /^ {2}pull_request:/m, 'el despliegue no puede dispararse por pull_request');
+  assert.doesNotMatch(
+    trigger,
+    /^ {2}pull_request:/m,
+    'el despliegue no puede dispararse por pull_request',
+  );
   assert.doesNotMatch(trigger, /^ {2}schedule:/m, 'el despliegue no puede dispararse por horario');
   assert.doesNotMatch(
     trigger,
@@ -207,7 +211,11 @@ test('el workflow de despliegue no tiene trigger automático por push', () => {
   );
 
   const triggers = [...trigger.matchAll(/^ {2}([a-zA-Z_]+):/gm)].map((match) => match[1]);
-  assert.deepEqual(triggers, ['workflow_dispatch'], 'el único trigger permitido es workflow_dispatch');
+  assert.deepEqual(
+    triggers,
+    ['workflow_dispatch'],
+    'el único trigger permitido es workflow_dispatch',
+  );
 });
 
 test('confirm_deploy es booleano y está desactivado por defecto', () => {
@@ -221,36 +229,64 @@ test('confirm_deploy es booleano y está desactivado por defecto', () => {
 
   assert.match(input, /^ {8}type: boolean$/m, 'confirm_deploy debe ser booleano');
   assert.match(input, /^ {8}default: false$/m, 'confirm_deploy debe estar desactivado por defecto');
-  assert.doesNotMatch(input, /default:\s*true/, 'confirm_deploy no puede estar activado por defecto');
+  assert.doesNotMatch(
+    input,
+    /default:\s*true/,
+    'confirm_deploy no puede estar activado por defecto',
+  );
 });
 
 test('autorizacion rechaza otra rama, otro usuario y la falta de confirmación', () => {
   const workflow = deployWorkflow();
   const guard = jobBlock(workflow, 'autorizacion');
 
-  assert.match(guard, /CONFIRM_DEPLOY: \$\{\{ inputs\.confirm_deploy \}\}/, 'la guarda debe leer confirm_deploy');
-  assert.match(guard, /GITHUB_REF[^\n]*refs\/heads\/main|refs\/heads\/main/, 'la guarda debe exigir refs/heads/main');
+  assert.match(
+    guard,
+    /CONFIRM_DEPLOY: \$\{\{ inputs\.confirm_deploy \}\}/,
+    'la guarda debe leer confirm_deploy',
+  );
+  assert.match(
+    guard,
+    /GITHUB_REF[^\n]*refs\/heads\/main|refs\/heads\/main/,
+    'la guarda debe exigir refs/heads/main',
+  );
   assert.match(guard, /GITHUB_ACTOR[^\n]*Lean031110/, 'la guarda debe exigir el actor Lean031110');
   assert.match(
     guard,
     /GITHUB_TRIGGERING_ACTOR[^\n]*Lean031110/,
     'la guarda debe exigir el usuario que dispara Lean031110',
   );
-  assert.match(guard, /CONFIRM_DEPLOY[^\n]*!= "true"|!= "true"[^\n]*CONFIRM_DEPLOY/, 'la guarda debe exigir confirm_deploy=true');
+  assert.match(
+    guard,
+    /CONFIRM_DEPLOY[^\n]*!= "true"|!= "true"[^\n]*CONFIRM_DEPLOY/,
+    'la guarda debe exigir confirm_deploy=true',
+  );
 });
 
 test('preflight y deploy solo se ejecutan en main, por Lean031110 y con confirmación', () => {
   const workflow = deployWorkflow();
   for (const job of ['preflight', 'deploy']) {
     const condition = jobCondition(workflow, job);
-    assert.match(condition, /github\.ref == 'refs\/heads\/main'/, `${job} debe restringirse a main`);
-    assert.match(condition, /github\.actor == 'Lean031110'/, `${job} debe restringirse al titular Lean031110`);
+    assert.match(
+      condition,
+      /github\.ref == 'refs\/heads\/main'/,
+      `${job} debe restringirse a main`,
+    );
+    assert.match(
+      condition,
+      /github\.actor == 'Lean031110'/,
+      `${job} debe restringirse al titular Lean031110`,
+    );
     assert.match(
       condition,
       /github\.triggering_actor == 'Lean031110'/,
       `${job} debe restringirse al usuario que dispara Lean031110`,
     );
-    assert.match(condition, /inputs\.confirm_deploy == true/, `${job} debe exigir confirm_deploy=true`);
+    assert.match(
+      condition,
+      /inputs\.confirm_deploy == true/,
+      `${job} debe exigir confirm_deploy=true`,
+    );
   }
 });
 
@@ -295,7 +331,8 @@ test('se conservan los checks obligatorios, el gate de derechos y los smoke test
     assert.ok(deploy.includes(`name: ${step}`), `deploy debe conservar el paso "${step}"`);
   }
   assert.ok(
-    deploy.indexOf('Gate de derechos de assets') < deploy.indexOf('name: Desplegar Worker y assets'),
+    deploy.indexOf('Gate de derechos de assets') <
+      deploy.indexOf('name: Desplegar Worker y assets'),
     'el gate de derechos debe ejecutarse antes de desplegar',
   );
 });
