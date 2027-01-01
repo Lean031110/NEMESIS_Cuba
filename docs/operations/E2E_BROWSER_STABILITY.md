@@ -65,14 +65,18 @@ aprobación: cada uno tenía una causa reproducible en el código.
 ### 2.3 `notifications-lab`: TTL de 60 ms contra el reloj real
 
 - La prueba insertaba una notificación con `ttlMs: 60` y esperaba que una
-  consulta `expires_at > now()` la encontrara visible. Under carga, la consulta
+  consulta `expires_at > now()` la encontrara visible. Bajo carga, la consulta
   podía empezar después de 60 ms y la notificación ya caducaba: es una carrera
   del laboratorio, no un defecto del TTL.
-- Corrección (`tools/notifications-lab/run.mjs`): se mantiene el TTL de 60 ms,
-  se comprueba que `expiresAt − createdAt = 60 ms` en la fila creada y la
-  caducidad se fuerza con un `UPDATE` que fija `expires_at` en el pasado. Así se
-  prueban las dos ramas (visible / desaparece y `purgeExpired`) sin depender de
-  la velocidad del runner.
+- El primer arreglo de #173 mantuvo el TTL de 60 ms para la rama «visible» y
+  falló otra vez en `main` (`527fbcda`, job E2E del run `53045407401`): entre el
+  `INSERT` y el `list` podían pasar más de 60 ms. La comprobación de visibilidad
+  no puede depender del reloj real.
+- Corrección definitiva (`tools/notifications-lab/run.mjs`): el TTL de 60 ms se
+  verifica en la fila con `SELECT` (`expires_at − created_at = 60 ms`), sin
+  consultar la lista. La rama `visible → caducada → purgeExpired` usa otro aviso
+  con TTL de 1 h y fuerza la caducidad con un `UPDATE` que fija `expires_at` en
+  el pasado. Ninguna de las dos ramas depende de una espera real.
 
 ## 3. Pruebas de estabilidad
 

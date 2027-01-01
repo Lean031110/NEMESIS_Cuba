@@ -1,24 +1,32 @@
-# Plan de la siguiente fase (fuera de la PR #141)
+# Plan de la siguiente fase
 
-**Estado:** planificación. Nada de este documento está implementado ni medido
-en dispositivo físico. La PR #141 no incluye estos trabajos.
+**Estado:** el rendimiento en dispositivo físico sigue sin medirse. La sonda y
+el procedimiento están preparados; ver `docs/operations/ANDROID_DEVICE_BENCHMARK.md`.
+No se presentan resultados de hardware inventados ni de emulador.
 
 ## 1. Rendimiento y dispositivos
 
 Objetivo: medir antes de optimizar. No hay resultados de Android físico; el
 `performance-local.json` existente es de Chromium headless en escritorio.
 
-- Prueba en Android físico (gama modesta y media):
+- Sonda real `apps/web/src/game/perfProbe.ts`: FPS/frame time p50/p95/máximo y
+  frames lentos por escena, heap vía `performance.memory` (o `null` si no
+  existe), contadores de escena; accesible en `window.__NEMESIS_PERF__` y en
+  `canvas.dataset` del barrio.
+- Prueba en Android físico (gama modesta y media) con el procedimiento de
+  `docs/operations/ANDROID_DEVICE_BENCHMARK.md`:
   - FPS con el barrio completo, con interiores abiertos y con muchos NPC.
   - Memoria JS/GPU antes y después de entrar y salir de un interior 10 veces.
   - Tiempo de carga inicial de `/juego` y de la primera entrada en un interior.
   - Uso de red al pedir `game:interiors` y su JSON.
 - Fugas: comprobar texturas, frames registrados, listeners de puntero/teclado,
   `RenderTexture`, colecciones `#leaves`/`#ripples`/`#transients` y escenas tras
-  ciclos repetidos. El atlas interior ya se libera al salir; el barrio no se
-  destruye.
-- Escenas con muchos objetos y NPC: medir `sceneFps` y `actors` del diagnóstico
-  del canvas y la memoria con la lista de NPC ampliada.
+  ciclos repetidos (prueba de 10 ciclos en `InteriorScene.test.ts` y
+  `sceneAssets.test.ts`). El atlas interior ya se libera al salir; el barrio no
+  se destruye.
+- Escenas con muchos objetos y NPC: `stressPlanning.test.ts` cubre de forma
+  determinista 1800 decoraciones, 600 edificios y 600 celdas; los NPC reales se
+  miden en dispositivo con `actors` y la lista del servidor.
 - Registrar los resultados en un documento nuevo con dispositivo, navegador y
   huella del build; no mezclarlos con pruebas de escritorio.
 
