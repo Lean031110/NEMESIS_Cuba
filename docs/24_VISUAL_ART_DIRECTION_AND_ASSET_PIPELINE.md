@@ -82,8 +82,13 @@ escuela, consultorio, hospital, farmacia, oficina postal, delegación, banco,
 restaurante, cafetería, vivienda, parque y transporte.
 
 Las cinco categorías residenciales tienen perfil visual y reglas de colocación
-en `packages/domain/src/housing-visual.ts`. Sus fachadas todavía no son arte
-aprobado: VIS-001 permanece parcial y ninguna categoría se marca `approved`.
+en `packages/domain/src/housing-visual.ts`. El contenido puede declarar
+`housingCategory` en un edificio `casa`; `buildings.ts` resuelve entonces la
+fachada compartida de la categoría (convención `prefab-vivienda-<sufijo>` →
+frame `vivienda-<sufijo>`) sin cambiar tamaño, colisión ni profundidad. Sus
+fachadas todavía no son arte aprobado: VIS-001 permanece parcial y ninguna
+categoría se marca `approved`. El procedimiento para añadir categorías está en
+[`art/ASSET_INTEGRATION_STATUS.md`](art/ASSET_INTEGRATION_STATUS.md).
 
 
 ## 15. Registro ampliado de recursos gratuitos (2026-12-27)
