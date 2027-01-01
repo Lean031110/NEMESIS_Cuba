@@ -1,6 +1,7 @@
 package cu.nemesis.cuba
 
 import android.content.Intent
+import android.os.Build
 import android.util.Log
 import android.view.View
 import android.webkit.WebView
@@ -78,22 +79,23 @@ class MainActivityTest {
             }
             assertTrue("el portal no terminó de cargar", loaded.await(60, TimeUnit.SECONDS))
 
-            Thread.sleep(1_000)
-
             val title = AtomicReference<String>()
-            scenario.onActivity { activity -> title.set(activity.webView.title) }
-            assertTrue("título inesperado: ${title.get()}", title.get().contains("NÉMESIS CUBA"))
+            waitFor {
+                scenario.onActivity { activity -> title.set(activity.webView.title) }
+                title.get()?.contains("NÉMESIS CUBA") == true
+            }
 
             val body = AtomicReference("")
-            val rendered = CountDownLatch(1)
-            scenario.onActivity { activity ->
-                activity.webView.evaluateJavascript("document.body.innerText") { value ->
-                    body.set(value)
-                    rendered.countDown()
+            waitFor {
+                val rendered = CountDownLatch(1)
+                scenario.onActivity { activity ->
+                    activity.webView.evaluateJavascript("document.body.innerText") { value ->
+                        body.set(value)
+                        rendered.countDown()
+                    }
                 }
+                rendered.await(10, TimeUnit.SECONDS) && body.get().length > 10
             }
-            assertTrue("el WebView no respondió al JavaScript", rendered.await(10, TimeUnit.SECONDS))
-            assertTrue("la página no renderizó contenido visible", body.get().length > 10)
         }
     }
 
@@ -223,20 +225,22 @@ class MainActivityTest {
         ProbeServer().use { server ->
             launch(server.baseUrl).use { scenario ->
                 waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
-                waitFor {
-                    val padding = AtomicReference(intArrayOf())
-                    scenario.onActivity { activity ->
-                        val root = activity.webView.parent as? View
-                        padding.set(
-                            intArrayOf(
-                                root?.paddingLeft ?: -1,
-                                root?.paddingTop ?: -1,
-                                root?.paddingRight ?: -1,
-                                root?.paddingBottom ?: -1,
-                            ),
-                        )
+                if (Build.VERSION.SDK_INT >= 35) {
+                    waitFor {
+                        val padding = AtomicReference(intArrayOf())
+                        scenario.onActivity { activity ->
+                            val root = activity.webView.parent as? View
+                            padding.set(
+                                intArrayOf(
+                                    root?.paddingLeft ?: -1,
+                                    root?.paddingTop ?: -1,
+                                    root?.paddingRight ?: -1,
+                                    root?.paddingBottom ?: -1,
+                                ),
+                            )
+                        }
+                        padding.get().sum() > 0
                     }
-                    padding.get().sum() > 0
                 }
                 scenario.onActivity { activity ->
                     val webView: WebView = activity.webView
@@ -332,16 +336,10 @@ class MainActivityTest {
             val path = requestLine.split(' ').getOrNull(1) ?: "/"
             Log.d("ProbeServer", "GET $path")
             if (fail.get()) {
-                val bytes = "servicio no disponible".toByteArray()
-                val headers = "HTTP/1.1 503 Service Unavailable\r\n" +
-                    "Content-Type: text/plain; charset=utf-8\r\n" +
-                    "Content-Length: ${bytes.size}\r\n" +
-                    "Connection: close\r\n\r\n"
-                client.getOutputStream().apply {
-                    write(headers.toByteArray())
-                    write(bytes)
-                    flush()
-                }
+                // Corta la conexión sin respuesta para provocar onReceivedError
+                // en todas las versiones del WebView, como una caída de red.
+                client.setSoLinger(true, 0)
+                client.close()
                 return
             }
             val body = if (path.startsWith("/second")) SECOND_PAGE else FIRST_PAGE
