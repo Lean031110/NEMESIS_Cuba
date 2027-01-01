@@ -56,7 +56,9 @@ Requisitos del proxy:
 Usar Workers Static Assets. Configurar la integración Git de Cloudflare con el repositorio Lean031110/NEMESIS_Cuba.
 
 - Build desde la raíz del monorepo.
-- Build command: npm ci && npm run build -w @nemesis/web.
+- Build command: npm ci && npm run build (el build de la raíz compila las
+  dependencias internas y @nemesis/web; `npm run build -w @nemesis/web` a secas
+  falla en un árbol limpio porque esos paquetes se consumen desde `dist/`).
 - Output: apps/web/dist.
 - Configuración Wrangler en la raíz del repositorio.
 - Activar Preview Builds para ramas y PR.

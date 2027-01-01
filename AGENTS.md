@@ -55,7 +55,9 @@ LD_LIBRARY_PATH=$PWD/tools/runtime-hardening-pg17/node_modules/@embedded-postgre
 ```
 
 El E2E sirve `apps/web/dist`, así que hay que ejecutar `npm run build -w @nemesis/web`
-antes de probar cambios de UI.
+antes de probar cambios de UI. En un árbol recién clonado hay que construir antes
+las dependencias internas (`npm run build` en la raíz) porque `@nemesis/web`
+importa `@nemesis/territory` y `@nemesis/domain` desde su `dist/`.
 
 ## Arquitectura que no se debe romper
 
@@ -104,7 +106,7 @@ antes de probar cambios de UI.
 - `tools/admin-lab/run.mjs`: MFA, CSRF, CMS, publicación, auditoría,
   moderación de chat, canales, jugadores y seguridad administrativa.
 - `tools/admin-lab/ui.mjs`: panel `/admin` en navegador real con axe, teclado y
-  capturas en los cinco tamaños. Requiere `npm run build -w @nemesis/web`.
+  capturas en los cinco tamaños. Requiere `apps/web/dist` (ver el build de arriba).
 - `tools/e2e/run.mjs`: Playwright en 360×640, 390×844, 768×1024, 1280×720 y
   1366×768. Incluye axe (WCAG 2.2 AA), desbordamiento horizontal y consola.
 - `artifacts/` está ignorado por git; las capturas se citan desde la última
