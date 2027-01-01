@@ -129,6 +129,16 @@ físico verificado; no se debe afirmar lo contrario. El emulador API 34 no fuerz
 compilación, lint y revisión de código, no con una prueba instrumentada: hay que
 confirmarlo en un dispositivo con Android 15 o superior.
 
+### Depuración remota de la APK debug
+
+La build debug habilita `WebView.setWebContentsDebuggingEnabled(true)` (la
+release no). Con el teléfono por USB y depuración activada, el `WebView` aparece
+en `chrome://inspect/#devices` como cualquier pestaña de Chrome, así que se puede
+leer la consola del portal y `window.__NEMESIS_PERF__` siguiendo
+`docs/operations/ANDROID_DEVICE_BENCHMARK.md`. Ese documento describe el
+procedimiento; **no hay mediciones reales de teléfono todavía** y la APK no
+aporta ninguna métrica propia.
+
 ## Seguridad y límites
 
 - La APK no contiene `ADMIN_TOKEN` ni secretos de administración.
