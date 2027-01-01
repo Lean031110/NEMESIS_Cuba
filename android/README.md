@@ -91,7 +91,7 @@ Requisitos mínimos: Android 8.0 (API 26), `minSdk 26`, `targetSdk 35`.
 producción y con `usesCleartextTraffic` para pruebas locales). No debe
 presentarse como versión de producción ni distribuirse como release. No se ha
 medido la comparación de rendimiento con Chrome en teléfono físico. Las pruebas
-instrumentadas corren en emulador API 34; la validación en dos teléfonos reales
+instrumentadas corren en emulador API 26, 34 y 35; la validación en dos teléfonos reales
 (uno modesto y uno de gama media) sigue pendiente y se realiza con
 `docs/operations/ANDROID_DEVICE_BENCHMARK.md`.
 

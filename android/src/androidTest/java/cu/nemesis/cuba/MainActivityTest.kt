@@ -2,6 +2,8 @@ package cu.nemesis.cuba
 
 import android.content.Intent
 import android.util.Log
+import android.view.View
+import android.webkit.WebView
 import android.webkit.CookieManager
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -29,6 +31,14 @@ import java.util.concurrent.atomic.AtomicReference
  */
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
+    private fun launchWithoutExtra(): ActivityScenario<MainActivity> {
+        val intent = Intent(
+            ApplicationProvider.getApplicationContext(),
+            MainActivity::class.java,
+        )
+        return ActivityScenario.launch(intent)
+    }
+
     private fun launch(url: String): ActivityScenario<MainActivity> {
         val intent = Intent(
             ApplicationProvider.getApplicationContext(),
@@ -150,6 +160,96 @@ class MainActivityTest {
     }
 
     @Test
+    fun reutilizaElServidorGuardadoAlReabrirLaAplicacion() {
+        ProbeServer().use { server ->
+            launch(server.baseUrl).use { scenario ->
+                assertTrue("la primera página no terminó de cargar", scenarioAwaitLoaded(scenario))
+                waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
+            }
+            launchWithoutExtra().use { scenario ->
+                waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
+                assertFalse(scenarioShowingError(scenario))
+            }
+        }
+    }
+
+    @Test
+    fun recuperaLaCargaCuandoVuelveLaRed() {
+        ProbeServer().use { server ->
+            server.fail.set(true)
+            launch(server.baseUrl).use { scenario ->
+                waitFor { scenarioShowingError(scenario) }
+                server.fail.set(false)
+                val retried = AtomicBoolean(false)
+                scenario.onActivity { activity -> retried.set(activity.retryWhenNetworkAvailable()) }
+                assertTrue("la actividad debía reintentar la carga tras el error", retried.get())
+                waitFor { scenarioUrl(scenario)?.endsWith("/") == true && !scenarioShowingError(scenario) }
+            }
+        }
+    }
+
+    @Test
+    fun conservaLaCookieAlRecrearLaActividad() {
+        ProbeServer().use { server ->
+            launch(server.baseUrl).use { scenario ->
+                waitFor {
+                    CookieManager.getInstance().getCookie(server.baseUrl)?.contains("shell_probe=1") == true
+                }
+                scenario.recreate()
+                waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
+                assertTrue(
+                    "la cookie no sobrevivió a la recreación",
+                    CookieManager.getInstance().getCookie(server.baseUrl)?.contains("shell_probe=1") == true,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun sobreviveAPausaYReanudacion() {
+        ProbeServer().use { server ->
+            launch(server.baseUrl).use { scenario ->
+                waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
+                scenario.moveToState(Lifecycle.State.STARTED)
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
+                assertFalse(scenarioShowingError(scenario))
+            }
+        }
+    }
+
+    @Test
+    fun mantieneElContenidoDentroDeLosInsetsDelSistema() {
+        ProbeServer().use { server ->
+            launch(server.baseUrl).use { scenario ->
+                waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
+                waitFor {
+                    val padding = AtomicReference(intArrayOf())
+                    scenario.onActivity { activity ->
+                        val root = activity.webView.parent as? View
+                        padding.set(
+                            intArrayOf(
+                                root?.paddingLeft ?: -1,
+                                root?.paddingTop ?: -1,
+                                root?.paddingRight ?: -1,
+                                root?.paddingBottom ?: -1,
+                            ),
+                        )
+                    }
+                    padding.get().sum() > 0
+                }
+                scenario.onActivity { activity ->
+                    val webView: WebView = activity.webView
+                    val root = webView.parent as View
+                    assertTrue("el WebView debe caber dentro de la raíz", webView.width <= root.width)
+                    assertTrue("el WebView debe caber dentro de la raíz", webView.height <= root.height)
+                    assertTrue("padding del sistema no negativo", root.paddingTop >= 0)
+                }
+            }
+        }
+    }
+
+    @Test
     fun restauraLaPaginaAlRecrearLaActividad() {
         ProbeServer().use { server ->
             launch(server.baseUrl).use { scenario ->
@@ -195,6 +295,7 @@ class MainActivityTest {
         private val socket = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
         private val executor = Executors.newCachedThreadPool()
         private val running = AtomicBoolean(true)
+        val fail = AtomicBoolean(false)
 
         val baseUrl: String
             get() = "http://127.0.0.1:${socket.localPort}/"
@@ -230,6 +331,19 @@ class MainActivityTest {
             }
             val path = requestLine.split(' ').getOrNull(1) ?: "/"
             Log.d("ProbeServer", "GET $path")
+            if (fail.get()) {
+                val bytes = "servicio no disponible".toByteArray()
+                val headers = "HTTP/1.1 503 Service Unavailable\r\n" +
+                    "Content-Type: text/plain; charset=utf-8\r\n" +
+                    "Content-Length: ${bytes.size}\r\n" +
+                    "Connection: close\r\n\r\n"
+                client.getOutputStream().apply {
+                    write(headers.toByteArray())
+                    write(bytes)
+                    flush()
+                }
+                return
+            }
             val body = if (path.startsWith("/second")) SECOND_PAGE else FIRST_PAGE
             val bytes = body.toByteArray()
             val headers = buildString {

@@ -73,11 +73,7 @@ class MainActivity : Activity() {
     /** Reintenta la carga cuando vuelve la red y la pantalla de error está visible. */
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            runOnUiThread {
-                if (errorPanel.visibility == View.VISIBLE) {
-                    serverUri?.let { loadServer(it.toString()) }
-                }
-            }
+            runOnUiThread { retryWhenNetworkAvailable() }
         }
     }
 
@@ -200,6 +196,17 @@ class MainActivity : Activity() {
 
     /** Solo para pruebas instrumentadas: estado de la pantalla de error. */
     fun isShowingError(): Boolean = errorPanel.visibility == View.VISIBLE
+
+    /**
+     * Reintenta la carga si la pantalla de error está visible. La invoca el
+     * callback de red al recuperar conectividad y también la prueba instrumentada.
+     */
+    fun retryWhenNetworkAvailable(): Boolean {
+        val uri = serverUri ?: return false
+        if (errorPanel.visibility != View.VISIBLE) return false
+        loadServer(uri.toString())
+        return true
+    }
 
     /** Solo para pruebas instrumentadas: URL actual del WebView. */
     fun currentUrl(): String? = if (this::webView.isInitialized) webView.url else null
