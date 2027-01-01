@@ -897,7 +897,10 @@ async function stageNorthOfMarket(page, network, tracePath, expectedWalls) {
   let unchanged = 0;
   try {
     for (let attempt = 0; attempt < 50; attempt += 1) {
-      const position = await readConfirmedPosition(page);
+      // La lectura del HUD puede ir un paso por detrás de la cola confirmada:
+      // sin asentarla, el bucle enviaría otra tecla ya dentro de la franja y
+      // chocaría contra el mercado antes de comprobar el destino.
+      const position = await settleMovement(page);
       assert.ok(position !== null, 'sin posición confirmada durante la preparación del rodeo');
       if (
         position.y >= 7_500 &&
