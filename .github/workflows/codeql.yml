@@ -1,0 +1,89 @@
+name: CodeQL
+
+# Análisis estático en modo avanzado para los tres lenguajes que cubría el
+# default setup: actions, javascript-typescript y java-kotlin.
+#
+# El default setup no puede analizar el Kotlin de android/: se habilitó cuando el
+# repositorio solo tenía Java, quedó en build-mode none y ese modo nunca procesa
+# .kt. Aquí java-kotlin se compila con Gradle antes del análisis.
+#
+# Requiere que el titular desactive el default setup antes de fusionar. Mientras
+# siga activo, GitHub rechaza el SARIF de este workflow con "CodeQL analyses from
+# advanced configurations cannot be processed when the default setup is enabled".
+# Procedimiento completo en docs/operations/CODEQL_ANDROID_KOTLIN.md.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Semanal. El default setup usaba un horario propio que no es visible ni
+    # versionable; este lo sustituye.
+    - cron: '41 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    # Los PRs de forks reciben un GITHUB_TOKEN de solo lectura, así que la carga
+    # del SARIF fallaría con 403 y dejaría un check rojo que no refleja ningún
+    # problema del código. Esos PRs se analizan al fusionarse (push a main).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # Lista en línea a propósito: tools/ci/workflow-consistency.test.mjs
+        # expande el nombre del job a partir de este formato.
+        language: [actions, javascript-typescript, java-kotlin]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: JDK 17 (solo java-kotlin)
+        if: matrix.language == 'java-kotlin'
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK (solo java-kotlin)
+        if: matrix.language == 'java-kotlin'
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -name sdkmanager -type f | head -1)"
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Caché de Gradle (solo java-kotlin)
+        if: matrix.language == 'java-kotlin'
+        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      - name: Inicializar CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          # Kotlin solo se extrae compilando; los otros dos no necesitan build.
+          build-mode: ${{ matrix.language == 'java-kotlin' && 'manual' || 'none' }}
+
+      - name: Compilar android/ para extraer Kotlin (solo java-kotlin)
+        if: matrix.language == 'java-kotlin'
+        run: tools/ci/codeql-android-build.sh
+
+      - name: Analizar y subir resultados
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}

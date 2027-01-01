@@ -14,3 +14,7 @@ Staging de frontend: **Cloudflare Workers Builds + Workers Static Assets + Worke
 - [NEON_TEST_DATABASE.md](./NEON_TEST_DATABASE.md): proyecto histórico; el proyecto vigente es `nemesis-cuba-test`.
 - [TEST_EVIDENCE_2026-12-10.md](./TEST_EVIDENCE_2026-12-10.md): comandos, resultados y límites de la verificación.
 - [STAGING_VERIFICATION_2026-12-11.md](./STAGING_VERIFICATION_2026-12-11.md): estado real de Render, Worker, correo y bloqueos del despliegue.
+
+## Análisis estático
+
+- [CODEQL_ANDROID_KOTLIN.md](./CODEQL_ANDROID_KOTLIN.md): por qué el default setup de CodeQL no analiza el Kotlin de `android/` y cómo migrar a advanced setup con build manual. Requiere un paso manual del titular en Settings antes de fusionar.
