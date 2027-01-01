@@ -132,12 +132,13 @@ recomienda: #142 es la PR con más migraciones y menos base estable.
 - Local: `npm ci --prefix tools/runtime-hardening-pg17` y
   `node tools/migrations/sequence-lab/run.mjs`.
 - PostgreSQL 18 local: `PGBIN=/ruta/a/postgres-18/bin node ...`.
-- CI: el job nuevo de `pg-lab.yml` usa el servicio `postgres:17-alpine` y
-  `postgres:18-alpine` con `NEMESIS_TEST_PG_URL`, sin base real.
+- CI: el paso nuevo del job `lab` de `pg-lab.yml` usa el servicio
+  `postgres:17-alpine` y `postgres:18-alpine` con `NEMESIS_TEST_PG_URL`, sin
+  base real.
 
-Los 11 SQL de la secuencia están copiados como fixtures de solo lectura en
-`tools/migrations/sequence-lab/fixtures/` con `manifest.json` (PR, archivo
-origen, HEAD y SHA-256). No sustituyen a las PR: sirven para probar la
+Los 11 SQL de la secuencia están copiados como fixtures inertes (`.sql.txt`) de
+solo lectura en `tools/migrations/sequence-lab/fixtures/` con `manifest.json`
+(PR, archivo origen, HEAD y SHA-256). No sustituyen a las PR: sirven para probar la
 combinación antes de tocar ninguna rama.
 
 Comprobaciones ejecutadas por el laboratorio:
@@ -153,7 +154,8 @@ Comprobaciones ejecutadas por el laboratorio:
 
 Evidencia de esta sesión (2027-01-01): el laboratorio pasa en PostgreSQL 17 y 18
 embebidos (versiones impresas en la salida), exit 0. La evidencia de CI se
-publica en los jobs «Secuencia canónica 0033 → 0043» para ambos motores.
+publica en los artefactos `pg17-evidence` y `pg18-evidence` del job «Laboratorio
+PG17/PG18», que ejecuta el paso «Secuencia canónica 0033 → 0043».
 
 ## 6. Pasos de integración cuando el titular apruebe
 

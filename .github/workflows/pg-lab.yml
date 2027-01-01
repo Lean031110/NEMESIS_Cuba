@@ -74,6 +74,9 @@ jobs:
           fi
           exit "$status"
 
+      - name: Secuencia canónica 0033 → 0043 contra PostgreSQL ${{ matrix.pg }}
+        run: node tools/migrations/sequence-lab/run.mjs --evidence tools/runtime-hardening-pg17/evidence-sequence-pg${{ matrix.pg }}.json
+
       - name: Publicar evidencia
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -81,6 +84,7 @@ jobs:
           name: pg${{ matrix.pg }}-evidence
           path: |
             tools/runtime-hardening-pg17/evidence-pg${{ matrix.pg }}.json
+            tools/runtime-hardening-pg17/evidence-sequence-pg${{ matrix.pg }}.json
             tools/runtime-hardening-pg17/lab.log
           if-no-files-found: warn
 
@@ -128,54 +132,3 @@ jobs:
 
       - name: Actualización con datos sintéticos
         run: npm run test:migrations
-
-  sequence-lab:
-    name: Secuencia canónica 0033 → 0043 · PostgreSQL ${{ matrix.pg }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        pg: ['17', '18']
-    services:
-      postgres:
-        image: postgres:${{ matrix.pg }}-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ci_local_only
-          POSTGRES_DB: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    env:
-      NEMESIS_TEST_PG_URL: postgres://postgres:ci_local_only@127.0.0.1:5432/postgres
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - name: Node 22 (.nvmrc)
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Instalación reproducible
-        run: npm ci
-
-      - name: Build del runtime
-        run: npm run build -w @nemesis/runtime
-
-      - name: Secuencia canónica y rollback en base desechable
-        run: node tools/migrations/sequence-lab/run.mjs --evidence sequence-evidence-pg${{ matrix.pg }}.json
-
-      - name: Publicar evidencia
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: sequence-pg${{ matrix.pg }}-evidence
-          path: sequence-evidence-pg${{ matrix.pg }}.json
-          if-no-files-found: warn

@@ -52,9 +52,13 @@ function validateFixtures() {
   assert.equal(manifest.baseLast, '0032');
   assert.equal(manifest.migrations.length, 11);
   const canonicalNames = manifest.migrations.map((item) => item.canonical);
-  assert.deepEqual(canonicalNames, [...canonicalNames].sort(), 'fixtures en orden canónico');
+  assert.deepEqual(
+    canonicalNames,
+    [...canonicalNames].sort((a, b) => a.localeCompare(b)),
+    'fixtures en orden canónico',
+  );
   for (const item of manifest.migrations) {
-    const sql = readFileSync(path.join(FIXTURE_DIR, item.canonical), 'utf8');
+    const sql = readFileSync(path.join(FIXTURE_DIR, `${item.canonical}.txt`), 'utf8');
     assert.equal(sha256(sql), item.checksum, `checksum de fixture ${item.canonical}`);
   }
   return manifest;
@@ -69,7 +73,7 @@ function assemble(manifest) {
     copyFileSync(path.join(MIGRATIONS_DIR, name), path.join(dir, name));
   }
   for (const item of manifest.migrations) {
-    copyFileSync(path.join(FIXTURE_DIR, item.canonical), path.join(dir, item.canonical));
+    copyFileSync(path.join(FIXTURE_DIR, `${item.canonical}.txt`), path.join(dir, item.canonical));
   }
   return dir;
 }
@@ -94,7 +98,7 @@ async function main() {
   assert.equal(files.at(-1).version, '0043');
   const base = files.filter((file) => file.version <= '0032');
 
-  const server = await startPostgres({ database: 'postgres' });
+  const server = await startPostgres({ database: 'seq_lab' });
   const evidence = {
     postgres: server.version ?? null,
     canonicalLast: files.at(-1).name,

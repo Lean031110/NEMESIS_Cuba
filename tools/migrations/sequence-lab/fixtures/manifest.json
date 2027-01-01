@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "description": "Propuesta de secuencia canónica: main 0001–0032 + #143 + #139 + #142 renumeradas. Fixtures de solo lectura para el laboratorio; no sustituyen los archivos de las PR.",
+  "description": "Propuesta de secuencia canónica: main 0001–0032 + #143 + #139 + #142 renumeradas. Copias inertes (.sql.txt) de solo lectura para el laboratorio; no sustituyen los archivos de las PR.",
   "baseLast": "0032",
   "migrations": [
     {
