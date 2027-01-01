@@ -957,3 +957,49 @@ Actualizado tras la autorización del propietario en #164 y la integración ejec
 - Android: PR #118 (`feature/android-apk-shell`) actualizada con `main`; el workflow `Android APK` (run `53066439488`) compila la APK de depuración, pasa pruebas unitarias, `lintDebug` y 6/6 pruebas instrumentadas en emulador API 34, y publica el artefacto `nemesis-cuba-debug-apk` con `NemesisCuba-debug.apk`, `SHA256SUMS.txt` y `BUILD_INFO.txt` (versión 0.1.0, versionCode 1, minSdk 26, targetSdk 35). Es una APK de depuración, no una versión de producción. La medición en dos teléfonos físicos sigue pendiente.
 - Vehículos: #178 es solo propuesta de arquitectura; no se implementa V1 hasta su aceptación. El servidor sigue siendo la autoridad.
 - Servicios (GET de solo lectura, 2027-01-01): Worker `nemesis-cuba-edge` `/health` 200, `/ready` 200 (32/32 migraciones, kernel READY), `/public/status` 200, `/auth/session` 401, `/release.json` devuelve HTML del SPA (marcador no publicado); Render `/ready` 200 y `/health/live` 200; `/release.json` y `/public/status` directos responden 403 (solo borde). No se desplegó ni sincronizó Render ni se tocó Neon o Cloudflare.
+
+## Actualización 2027-01-01 (auditoría) — base `main` `474e615a`
+
+Auditoría completa en [AUDIT_2027-01-01.md](../audit/AUDIT_2027-01-01.md).
+Base verificada con la API y `ls-remote`: `main` =
+`474e615aafa717e6d79fb95231cf7f6de7886f2a` (#180). No se fusionó, desplegó ni
+sincronizó nada; no se escribió en Render, Neon ni Cloudflare.
+
+- **Despliegue de staging (#177, #182, #183):** cada push a `main` sigue
+  terminando en `failure` en el gate de derechos de assets (runs `53150260841`
+  y anteriores). La corrección está en #172 (assets) y #181 (CI), **ninguna
+  fusionada**. En el head de #181 (`c9221556`) el despliegue pasa a ser
+  **manual**, solo `workflow_dispatch` desde `main`, por `Lean031110` y con
+  `confirm_deploy=true`: si se fusiona así, `staging` deja de actualizarse solo.
+  Decisión pendiente del titular, con las dos variantes documentadas.
+- **Etiqueta de migraciones:** el check dice `0001 → 0032` y coincide con
+  `0032_continuous_world_clock.sql`. #143 añade `0033`, así que el orden de
+  fusión es #172 → #181 → #143 **actualizando la etiqueta a 0033 en el mismo
+  cambio**; la guarda de `tools/ci/workflow-consistency.test.mjs` lo exige
+  (comprobado con una prueba negativa).
+- **Economía CUP/NEM (auditada con PostgreSQL 17 real):** 46/46 en
+  `tools/economy-core`, 17/17 en `tools/ledger-hardening`, 39/39 unitarias. Sin
+  doble gasto, sin emisión por rutas no autorizadas, CADECA unidireccional con
+  tasa versionada y auditable, diarios inmutables y conservación de saldos. No
+  existe moneda de gemas/diamantes en el código.
+- **Reloj y simulación:** 19/19 en `tools/p1-foundation` (reloj 1:1, reinicio,
+  dos workers, sin deriva), 65/65 en `tools/game-core` (la siesta no congela el
+  reloj), 16/16 en `tools/npc-lab` (recuperación de lease, dead-letter,
+  aislamiento por mundo). Ninguna dependencia de LLM en ningún paquete.
+- **Geografía (#143):** 73/73 pruebas del paquete, `generate --check` sin
+  deriva con **168/168** municipios y manifiesto `f64cfa7c944e1df4`. Jugable
+  con contenido autoral solo el municipio `2301` (Playa, barrio piloto); el
+  resto es mundo procedural generado y validado, no cartografía oficial.
+- **Assets (#172):** la autorización del titular es real (comentarios
+  `8236350541` y `8236571736` de #122, verificados por API). Los 8 packs de
+  ejecución tienen hash correcto, `rights-cleared`, integrados y aprobados; el
+  gate falla con 6 bloqueos si se degrada uno. Sigue **sin** aprobación visual
+  ni autorización de publicación: el gate verde no autoriza publicar.
+- **Android (#118):** APK debug (`versionCode 1`, `minSdk 26`, `targetSdk 35`),
+  sin `signingConfigs`. Bloqueante nuevo: las cookies `__Host-` + `Secure` no
+  se almacenan sobre HTTP, así que login y WebSocket autenticado exigen un
+  origen HTTPS (procedimiento en `ANDROID_DEVICE_BENCHMARK.md` §7). No hay
+  mediciones físicas.
+- **PR duplicadas:** #170 queda sustituida por #172 (mismo archivo y mismo
+  propósito); #149 choca con #172 en el registro canónico; #144 tiene
+  conflictos; #151 (arreglo de #153) sigue abierta y en draft.
