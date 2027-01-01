@@ -11,9 +11,9 @@ editó migraciones; la base se actualizó con `git merge origin/main` en
 
 | Ref | SHA | Migraciones |
 | --- | --- | --- |
-| `main` | `1c651d49c7668750a96a8fda77b25a4ab53663f1` | 0001–0032; los commits nuevos son assets, interiores, web, lockfile y documentación, sin migraciones |
+| `main` | `87a438b86c29334292cf30447e65d65a16ff8996` | 0001–0032; los commits nuevos son assets, interiores, web, rendimiento, lockfile y documentación, sin migraciones |
 | PR #139 `integration/base-ready-v1` | `97a7c318963e64b8e52a00b3e0149f32ef7ccde9` | añade 0033_player_zone, 0034_route_zone |
-| PR #142 `feat/ai-native-intelligences-2026-12-25` | `5cc1c5fe4377ed8908c31253d0b95b0e8e2271c0` | añade 0033–0040; fusiona main hasta `bbbbcb4` y recibe `1c651d4` en el merge documental posterior |
+| PR #142 `feat/ai-native-intelligences-2026-12-25` | `cfd032f612b5cac029ef40be51da700b9ba4c450` | añade 0033–0040; fusiona main hasta `87a438b` en merges no destructivos |
 
 Ambas PR comparten el merge-base histórico `387e84aca6fff6a4f9b6764265e5f3fe072abcf5`.
 Desde entonces `main` recibió documentación, assets, interiores y la fase 2 del
