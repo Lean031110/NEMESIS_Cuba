@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "description": "Propuesta de secuencia canónica: main 0001–0032 + #143 + #139 + #142 renumeradas. Fixtures de solo lectura para el laboratorio; no sustituyen los archivos de las PR.",
+  "baseLast": "0032",
+  "migrations": [
+    {
+      "canonical": "0033_player_geography_zone.sql",
+      "pr": "#143",
+      "sourceFile": "0033_player_geography_zone.sql",
+      "head": "9ce85c3ad337cbbc6766361de63f7ff1b0a70ff8",
+      "checksum": "148e07faf9c5718aa271b64e77959c46adfde31261fac46658486967f99337c3"
+    },
+    {
+      "canonical": "0034_player_zone.sql",
+      "pr": "#139",
+      "sourceFile": "0033_player_zone.sql",
+      "head": "97a7c318963e64b8e52a00b3e0149f32ef7ccde9",
+      "checksum": "88618d6194724fbd10c2931db6e1adbf53b2cd15c41470a6275bafd851870e56"
+    },
+    {
+      "canonical": "0035_route_zone.sql",
+      "pr": "#139",
+      "sourceFile": "0034_route_zone.sql",
+      "head": "97a7c318963e64b8e52a00b3e0149f32ef7ccde9",
+      "checksum": "292a6e3821b798ddb88feb48ac3d92f134506b82ed028c84675ac55d427bc12d"
+    },
+    {
+      "canonical": "0036_npc_dialogue.sql",
+      "pr": "#142",
+      "sourceFile": "0033_npc_dialogue.sql",
+      "head": "6590d0e6bb436763d059158abf5e75c104e9783c",
+      "checksum": "1bf320576d5b56288a3e619e45f3bfe35a033b997ecde49f8343b84a77cc3524"
+    },
+    {
+      "canonical": "0037_npc_social_bonds.sql",
+      "pr": "#142",
+      "sourceFile": "0034_npc_social_bonds.sql",
+      "head": "6590d0e6bb436763d059158abf5e75c104e9783c",
+      "checksum": "6680563d0ac73240208193ecf78078875ad339f8dbd74998c49797be9b471954"
+    },
+    {
+      "canonical": "0038_world_narrative.sql",
+      "pr": "#142",
+      "sourceFile": "0035_world_narrative.sql",
+      "head": "6590d0e6bb436763d059158abf5e75c104e9783c",
+      "checksum": "3fcaae32cec9e7842665b3a182f7de221b83519ddf640867c6e06bc90ee8152b"
+    },
+    {
+      "canonical": "0039_world_safety_heartbeat.sql",
+      "pr": "#142",
+      "sourceFile": "0036_world_safety_heartbeat.sql",
+      "head": "6590d0e6bb436763d059158abf5e75c104e9783c",
+      "checksum": "b53e3f12ec64918b6149269a2c6e80debd23c940b9fc7ba15d706a9daa7b0e45"
+    },
+    {
+      "canonical": "0040_npc_market_quotes.sql",
+      "pr": "#142",
+      "sourceFile": "0037_npc_market_quotes.sql",
+      "head": "6590d0e6bb436763d059158abf5e75c104e9783c",
+      "checksum": "2415c3852968954fcf0449104622db38e3aa6a2c610406baeae648e0f231cf61"
+    },
+    {
+      "canonical": "0041_state_intelligence.sql",
+      "pr": "#142",
+      "sourceFile": "0038_state_intelligence.sql",
+      "head": "6590d0e6bb436763d059158abf5e75c104e9783c",
+      "checksum": "d3dd1cfe71a64b88f71dbb146053e2fd198555283a647437b84490523ed6bbb0"
+    },
+    {
+      "canonical": "0042_npc_employment_households.sql",
+      "pr": "#142",
+      "sourceFile": "0039_npc_employment_households.sql",
+      "head": "6590d0e6bb436763d059158abf5e75c104e9783c",
+      "checksum": "4350e796bc86ba3db8046219f21aa09e69e77a747d920b1ab5cfccc3a7431503"
+    },
+    {
+      "canonical": "0043_npc_activity_buying.sql",
+      "pr": "#142",
+      "sourceFile": "0040_npc_activity_buying.sql",
+      "head": "6590d0e6bb436763d059158abf5e75c104e9783c",
+      "checksum": "ca5c009f75fca8fb23512233ccbeb7e0a5722b8a7aa20cfcff65c850cb3eb5f1"
+    }
+  ]
+}
