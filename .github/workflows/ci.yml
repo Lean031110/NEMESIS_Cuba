@@ -54,6 +54,9 @@ jobs:
       - name: Pruebas del verificador visual
         run: npm run test:design-system
 
+      - name: Consistencia de los workflows de despliegue
+        run: npm run test:ci-workflows
+
       - name: Formato (archivos cambiados)
         run: npm run format:check
 

@@ -14,7 +14,6 @@ on:
   push:
     branches:
       - main
-      - feature/frontend-progressive-development
 
 permissions:
   actions: read
@@ -28,7 +27,7 @@ concurrency:
 jobs:
   preflight:
     name: Comprobar secretos y rama
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/frontend-progressive-development'
+    if: github.ref == 'refs/heads/main'
     environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -93,8 +92,8 @@ jobs:
             "Laboratorio PG18"
             "Escaneo de secretos (árbol actual)"
             "Imagen de contenedor y Compose"
-            "Actualización 0001 → 0030 · PostgreSQL 17"
-            "Actualización 0001 → 0030 · PostgreSQL 18"
+            "Actualización 0001 → 0032 · PostgreSQL 17"
+            "Actualización 0001 → 0032 · PostgreSQL 18"
           )
           deadline=$((SECONDS + 1800))
           while :; do
