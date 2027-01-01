@@ -81,6 +81,8 @@ La versión se identifica por `versionName` `0.1.0` y `versionCode` `1`, y el
 commit exacto queda en `BUILD_INFO.txt` y en `BuildConfig.BUILD_COMMIT`.
 Requisitos mínimos: Android 8.0 (API 26), `minSdk 26`, `targetSdk 35`.
 
+**Estado del proyecto y límites:** [`docs/status/CURRENT_STATUS.md`](../docs/status/CURRENT_STATUS.md) y [auditoría de `main`](../docs/status/AUDIT_2026-12-31_MAIN.md).
+
 **Limitaciones conocidas:** es una APK de depuración (`debuggable`, sin firma de
 producción y con `usesCleartextTraffic` para pruebas locales). No debe
 presentarse como versión de producción ni distribuirse como release. No se ha
