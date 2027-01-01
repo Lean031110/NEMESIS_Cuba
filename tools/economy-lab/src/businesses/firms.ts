@@ -61,6 +61,61 @@ export const RECIPES: Readonly<Record<SectorId, SectorRecipe>> = {
   },
 };
 
+type Phase =
+  'operating' | 'illiquid' | 'default' | 'suspended' | 'insolvent' | 'restructuring' | 'recovered';
+const transitions: Record<Phase, readonly Phase[]> = {
+  operating: ['illiquid', 'default', 'insolvent'],
+  illiquid: ['operating', 'default', 'suspended', 'insolvent'],
+  default: ['suspended', 'insolvent', 'restructuring'],
+  suspended: ['insolvent', 'restructuring'],
+  insolvent: ['restructuring'],
+  restructuring: ['recovered', 'insolvent'],
+  recovered: ['operating', 'insolvent'],
+};
+type Change = Readonly<{ day: number; phase: Phase; reason: string }>;
+
+/** TEST_ONLY. Replay validates the whole journal before changing an existing firm. */
+export function restoreTransitions(firm: Firm, text: string): void {
+  const data = JSON.parse(text);
+  if (data?.mode !== 'TEST_ONLY' || data.firm !== firm.id || !Array.isArray(data.changes))
+    throw new Error('Registro incompatible');
+  const changes: Change[] = [];
+  for (const entry of data.changes) {
+    const previous = changes.at(-1);
+    if (
+      !Number.isSafeInteger(entry?.day) ||
+      entry.day < (previous?.day ?? 0) ||
+      typeof entry.reason !== 'string' ||
+      !entry.reason.trim() ||
+      !transitions[previous?.phase ?? 'operating'].includes(entry.phase)
+    )
+      throw new Error('Transición inválida');
+    changes.push({ phase: entry.phase, day: entry.day, reason: entry.reason });
+  }
+  if (
+    firm.changes.some(
+      (entry, i) =>
+        entry.phase !== changes[i]?.phase ||
+        entry.day !== changes[i]?.day ||
+        entry.reason !== changes[i]?.reason,
+    )
+  )
+    throw new Error('Historial divergente');
+  const last = changes.at(-1)?.phase ?? 'operating';
+  firm.active = ['operating', 'illiquid', 'default', 'recovered'].includes(last);
+  firm.bankruptDay = changes.findLast((c) => c.phase === 'insolvent')?.day ?? null;
+  firm.changes = changes;
+}
+export function exportTransitions(firm: Firm): string {
+  return JSON.stringify({ mode: 'TEST_ONLY', firm: firm.id, changes: firm.changes });
+}
+export function transition(firm: Firm, change: Change): void {
+  restoreTransitions(
+    firm,
+    JSON.stringify({ mode: 'TEST_ONLY', firm: firm.id, changes: [...firm.changes, change] }),
+  );
+}
+
 export interface Firm {
   readonly id: string;
   readonly regionIndex: number;
@@ -84,6 +139,7 @@ export interface Firm {
   salesToday: number;
   unmetDemandToday: number;
   arrears: number;
+  changes: readonly Change[];
   active: boolean;
   bankruptDay: number | null;
   loanPrincipal: number;
@@ -132,6 +188,7 @@ export function createFirms(config: LabConfig): FirmWorld {
           salesToday: 0,
           unmetDemandToday: 0,
           arrears: 0,
+          changes: [],
           active: true,
           bankruptDay: null,
           loanPrincipal: 0,

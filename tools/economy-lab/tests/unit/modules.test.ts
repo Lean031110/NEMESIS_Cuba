@@ -142,6 +142,7 @@ test('Tesorería: gasto con caja, impuestos y cobertura', () => {
 
 test('empresas: producción limitada por insumos, precio, nómina y reparto', () => {
   const firm: Firm = {
+    changes: [],
     id: 'f',
     regionIndex: 0,
     sector: 'goods',

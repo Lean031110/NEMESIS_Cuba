@@ -46,6 +46,7 @@ import {
   activeFirms,
   createFirms,
   firmsInRegion,
+  transition,
   type Firm,
   type FirmWorld,
 } from '../businesses/firms.ts';
@@ -585,8 +586,11 @@ export class Simulation {
 
   #bankruptFirm(firm: Firm, atMinute: number, forced = false): void {
     if (!firm.active) return;
-    firm.active = false;
-    firm.bankruptDay = this.clock.dayIndex;
+    transition(firm, {
+      day: this.clock.dayIndex,
+      phase: 'insolvent',
+      reason: forced ? 'choque de escenario' : 'impago y falta de liquidez',
+    });
     this.#bankruptcyCount += 1;
     const firmIndex = this.firmWorld.firms.indexOf(firm);
     for (let i = 0; i < this.agents.count; i += 1) {
@@ -596,10 +600,8 @@ export class Simulation {
       this.agents.wage[i] = 0;
     }
     firm.workers = 0;
-    // La mercancía perecedera se pierde; el efectivo permanece en la cuenta para acreedores.
-    firm.inventory = 0;
-    firm.inputStock = 0;
-    void forced;
+    // ECON-106: el cierre inmoviliza mercancía e insumos. Las rutas de compra,
+    // venta y producción excluyen empresas inactivas. Una merma requiere evidencia.
     void atMinute;
   }
 
@@ -781,7 +783,7 @@ export class Simulation {
       }
       // Importación desde vecinos con coste logístico y pérdida.
       if (need > 0) {
-        const capacity = Math.ceil((need * shocks.transportBp) / 10_000);
+        let capacity = Math.ceil((need * shocks.transportBp) / 10_000);
         for (const neighbor of neighbors(REGIONS[firm.regionIndex] ?? REGIONS[0]!, 600)) {
           if (need <= 0) break;
           const targetIndex = REGIONS.findIndex((region) => region.id === neighbor.id);
@@ -832,6 +834,7 @@ export class Simulation {
           firm.inputCostToday += totalCost;
           cash -= totalCost;
           need -= quantity;
+          capacity -= quantity;
           void regionPrice;
           this.#invalidateFirm(firm);
           this.#invalidateFirm(seller);
