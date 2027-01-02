@@ -11,6 +11,7 @@ Staging de frontend: **Cloudflare Workers Builds + Workers Static Assets + Worke
 - [FREE_TIER_RUNBOOK.md](./FREE_TIER_RUNBOOK.md): pasos exactos para Render, Cloudflare, Brevo y verificación remota.
 - [TEST_ENVIRONMENT.md](./TEST_ENVIRONMENT.md): arquitectura, límites Free, variables y estado verificado.
 - [CLOUDFLARE_DEPLOYMENT.md](./CLOUDFLARE_DEPLOYMENT.md): Worker, assets, secreto de borde y bloqueos.
+- [FIRST_ANDROID_DEVICE_TEST.md](./FIRST_ANDROID_DEVICE_TEST.md): checklist ordenado de la primera prueba en teléfono Android, con HTTPS, cookies `__Host-`, sesión, WebSocket y captura de logs (2027-01-02).
 - [NEON_TEST_DATABASE.md](./NEON_TEST_DATABASE.md): proyecto histórico; el proyecto vigente es `nemesis-cuba-test`.
 - [TEST_EVIDENCE_2026-12-10.md](./TEST_EVIDENCE_2026-12-10.md): comandos, resultados y límites de la verificación.
 - [STAGING_VERIFICATION_2026-12-11.md](./STAGING_VERIFICATION_2026-12-11.md): estado real de Render, Worker, correo y bloqueos del despliegue.

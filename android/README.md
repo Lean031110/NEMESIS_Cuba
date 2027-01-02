@@ -79,6 +79,10 @@ publica el artefacto **`nemesis-cuba-debug-apk`** con:
 
 Para la prueba manual en dos teléfonos físicos, seguir el procedimiento de
 [`docs/operations/ANDROID_TWO_DEVICE_TEST.md`](../docs/operations/ANDROID_TWO_DEVICE_TEST.md).
+La primera prueba en un solo teléfono, con verificación de HTTPS, cookies
+`__Host-`, `/auth/session`, WebSocket `wss`, movimiento autoritativo y reloj
+mundial, está en
+[`docs/operations/FIRST_ANDROID_DEVICE_TEST.md`](../docs/operations/FIRST_ANDROID_DEVICE_TEST.md).
 Todavía no hay resultados en dispositivos físicos.
 
 La versión se identifica por `versionName` `0.1.0` y `versionCode` `1`, y el
