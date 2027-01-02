@@ -75,6 +75,13 @@ jobs:
       - name: Economía nacional viva contra PostgreSQL real
         run: npm run test:economy-world
 
+      - name: Mundo autónomo y diálogo NPC contra PostgreSQL embebido
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/tools/runtime-hardening-pg17/node_modules/@embedded-postgres/linux-x64/native/lib
+        run: |
+          npm run test:world-lab
+          npm run test:dialogue-lab
+
       - name: Endurecimiento del ledger (0006)
         run: npm run test:ledger
 

@@ -1,10 +1,12 @@
 # Arquitectura de IA y NPC
 
-**Estado:** núcleo determinista implementado en `@nemesis/npc` (decisión,
-memoria, necesidades y validación de acciones) con 7 pruebas. El estado, las
-decisiones y las acciones ya se persisten en `npc_agent`/`npc_decision_log` y se
-exponen por API con administración deny-by-default. Faltan percepción automática
-desde el mundo y simulación por lotes.
+**Estado:** AI-001 canónico. NÉMESIS CUBA no usa LLM, modelos generativos,
+embeddings, RAG ni servicios externos de inferencia en ninguna función del
+juego. El núcleo determinista vive en `@nemesis/npc`, `@nemesis/dialogue`,
+`@nemesis/priority`, `@nemesis/narrative`, `@nemesis/state-intelligence`,
+`@nemesis/simulation-budget`, `@nemesis/safety` y `@nemesis/economic-intelligence`.
+El estado, las decisiones y las acciones se persisten en PostgreSQL y se
+exponen por API con administración deny-by-default.
 
 ## 1. Principio de autoridad
 
@@ -33,8 +35,6 @@ graph TD
   NPC --> DEC[Decisor determinista]
   DEC --> VAL[Validación de servidor]
   VAL --> ECON[Economía / Mundo]
-  DEC -. opcional .-> LLM[Adaptador LLM]
-  LLM --> DEC
   GOV[IA de gobierno] --> PROP[Propuestas]
   PROP --> AUTH[Autorización humana]
   AUTH --> RULES[Motor de reglas]
@@ -44,8 +44,6 @@ graph TD
 - **Memoria:** eventos resumidos y relaciones; límites de tamaño y retención.
 - **Necesidades:** reutiliza las reglas de metabolismo.
 - **Decisor determinista:** puntuación de acciones con RNG por stream.
-- **Adaptador LLM:** opcional, reemplazable y desactivado por defecto. Si se usa,
-  su salida es una propuesta, nunca una orden.
 - **Carga selectiva:** un NPC solo activa los módulos que necesita; no todos los
   NPC están simulados a la vez.
 
@@ -75,14 +73,32 @@ explicables y reproducibles cuando sea técnicamente posible.
 ## 5. Fases pendientes
 
 1. Percepción desde el mundo persistido y activación por necesidad.
-2. Rutinas y simulación por lotes; presupuesto de CPU y memoria.
-3. Adaptador LLM opcional con timeout, coste y fallback.
-4. Servicio de gobierno con propuestas y autorización.
-5. Detección de abuso y retención de decisiones.
+2. Rutinas, cohortes y presupuesto adaptativo de CPU/memoria.
+3. Estado virtual con propuestas, autorización humana y rollback.
+4. Detección de abuso, alertas operativas y retención de decisiones.
+5. Benchmarks de hardware modesto y pruebas de recuperación tras reinicio.
 
-El motor puro ya rechaza acciones privilegiadas (`admin.*`, `ledger.*`,
-`policy.*`, `treasury.*`, `grant.*`) y no depende de ningún LLM. Un adaptador
-externo solo podrá proponer; la validación sigue en el servidor.
+El motor puro rechaza acciones privilegiadas (`admin.*`, `ledger.*`,
+`policy.*`, `treasury.*`, `grant.*`). La selección de conversación, precios,
+políticas y alertas es determinista y explicable. No existe proveedor LLM
+opcional ni dependencia de inferencia: el contenido se escribe, versiona y
+prueba.
 
-No se crea un servicio vacío ni se conecta un LLM obligatorio para arrancar el
-juego.
+## 6. Estado implementado en la rama AI (2026-12-25)
+
+La rama `feat/ai-native-intelligences-2026-12-25` implementa y prueba:
+
+- diálogo escrito con selector determinista, memoria limitada, presencia
+  autoritativa y API persistente;
+- vínculos NPC-NPC, narrativa durable, mercado NPC, Estado virtual, seguridad
+  operativa, empleo, hogares y compras contextuales;
+- presupuesto adaptativo, reanudación durable y mundo autónomo sin jugadores;
+- contrato de UI de diálogo sin editar las rutas reservadas del juego.
+
+Siguen siendo límites explícitos: la UI de diálogo no está anunciada en
+`/juego`, la autorización/rollback del Estado virtual y las recompensas
+narrativas requieren decisión del propietario, y el orden definitivo frente a
+la PR #139 está pendiente. La matriz real está en
+`docs/implementation/AI_NATIVE_IMPLEMENTATION_STATUS.md`, la auditoría
+económica en `docs/implementation/AI_NATIVE_EFFECT_AUDIT.md` y la secuencia de
+migraciones en `docs/implementation/MIGRATION_SEQUENCE_139_142.md`.

@@ -3,7 +3,17 @@ import type { Pool } from 'pg';
 import { buildApp } from './app.js';
 import { StaticAdminResolver } from './admin.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
-import type { InstitutionPort, NpcService } from './npc.js';
+import type {
+  InstitutionPort,
+  NarrativePort,
+  NpcAutonomyPort,
+  NpcHouseholdPort,
+  NpcMarketPort,
+  NpcSafetyPort,
+  NpcService,
+  NpcSocialPort,
+  NpcStatePort,
+} from './npc.js';
 import type { NpcAgentView, NpcPublicView } from '@nemesis/game-store';
 
 const PUBLIC: NpcPublicView = {
@@ -91,7 +101,19 @@ function fakeInstitutions(): InstitutionPort {
   };
 }
 
-function appWith(service: NpcService, institutions?: InstitutionPort) {
+function appWith(
+  service: NpcService,
+  institutions?: InstitutionPort,
+  extras?: {
+    social?: NpcSocialPort;
+    narrative?: NarrativePort;
+    safety?: NpcSafetyPort;
+    market?: NpcMarketPort;
+    state?: NpcStatePort;
+    autonomy?: NpcAutonomyPort;
+    households?: NpcHouseholdPort;
+  },
+) {
   return buildApp({
     pool: {} as Pool,
     nodeEnv: 'test',
@@ -105,6 +127,13 @@ function appWith(service: NpcService, institutions?: InstitutionPort) {
       }),
       admins: new StaticAdminResolver({ 'admin-token': 'admin' }),
       ...(institutions === undefined ? {} : { institutions }),
+      ...(extras?.social === undefined ? {} : { social: extras.social }),
+      ...(extras?.narrative === undefined ? {} : { narrative: extras.narrative }),
+      ...(extras?.safety === undefined ? {} : { safety: extras.safety }),
+      ...(extras?.market === undefined ? {} : { market: extras.market }),
+      ...(extras?.state === undefined ? {} : { state: extras.state }),
+      ...(extras?.autonomy === undefined ? {} : { autonomy: extras.autonomy }),
+      ...(extras?.households === undefined ? {} : { households: extras.households }),
       now: () => 1_000,
     },
   });
@@ -284,5 +313,261 @@ describe('services/api — NPC', () => {
     });
     expect(ok.statusCode).toBe(200);
     await app.close();
+  });
+});
+
+describe('services/api — mundo autónomo', () => {
+  const BOND = {
+    partnerId: 'npc-2',
+    direction: 'outgoing',
+    level: 'conocido',
+    familiarity: 24,
+    trust: 8,
+    affinity: 6,
+    conflict: 0,
+    meetings: 5,
+    eventId: 'social:event',
+    lastEventAtMs: 1_000,
+    dayKey: '2026-12-25',
+  };
+  const BEAT = {
+    beatKey: 'narrative:0',
+    turn: 1,
+    storyletId: 'apagon',
+    title: 'Se fue la luz',
+    summary: 'El bloque se queda sin corriente.',
+    placeId: 'bodega-la-esquina',
+    actorIds: ['npc-1'],
+    tags: ['barrio'],
+    tensionBefore: 0.2,
+    tensionAfter: 0.28,
+    reason: 'elegido apagon (5)',
+    occurredAt: '2026-12-25T16:00:00.000Z',
+  };
+
+  function fakeSocial(): NpcSocialPort {
+    return {
+      listBonds: vi.fn(async () => [BOND]),
+      recentEncounters: vi.fn(async () => []),
+    };
+  }
+
+  function fakeNarrative(): NarrativePort {
+    return {
+      latest: vi.fn(async () => [BEAT]),
+      state: vi.fn(async () => ({
+        worldId: 'cuba',
+        turn: 1,
+        tension: 0.28,
+        lastStoryletId: 'apagon',
+      })),
+    };
+  }
+
+  it('expone vínculos del NPC con autenticación', async () => {
+    const app = appWith(fakeService(), undefined, { social: fakeSocial() });
+    const denied = await app.inject({ method: 'GET', url: '/worlds/cuba/npcs/npc-1/bonds' });
+    expect(denied.statusCode).toBe(401);
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-1/bonds?limit=5',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().bonds[0].partnerId).toBe('npc-2');
+    await app.close();
+  });
+
+  it('publica la crónica narrativa y valida el límite', async () => {
+    const app = appWith(fakeService(), undefined, { narrative: fakeNarrative() });
+    const invalid = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/chronicle?limit=999',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(invalid.statusCode).toBe(400);
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/chronicle',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().beats[0].storyletId).toBe('apagon');
+    expect(ok.json().state.lastStoryletId).toBe('apagon');
+    await app.close();
+  });
+
+  it('expone la evaluación de seguridad solo al administrador', async () => {
+    const safety: NpcSafetyPort = {
+      evaluate: vi.fn(async () => ({
+        policyVersion: 'world-safety-v1',
+        evaluatedAtMs: 1_000,
+        status: 'attention',
+        alerts: [{ code: 'npc.queue.backlog', severity: 'warning' }],
+      })),
+    };
+    const app = appWith(fakeService(), undefined, { safety });
+    const denied = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/npcs/safety',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(denied.statusCode).toBe(403);
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/npcs/safety',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().status).toBe('attention');
+    expect(safety.evaluate).toHaveBeenCalledWith('cuba', 1_000);
+    await app.close();
+  });
+
+  it('expone el hogar NPC con autenticación y aislamiento de mundo', async () => {
+    const households: NpcHouseholdPort = {
+      householdForNpc: vi.fn(async (_worldId: string, npcId: string) =>
+        npcId === 'npc-1'
+          ? {
+              householdId: 'hogar-1',
+              displayName: 'Hogar de Vecino',
+              homePlaceId: 'casa-de-barrio',
+              members: [{ npcId: 'npc-1', role: 'jefe_de_hogar' }],
+            }
+          : null,
+      ),
+    };
+    const app = appWith(fakeService(), undefined, { households });
+    const denied = await app.inject({ method: 'GET', url: '/worlds/cuba/npcs/npc-1/household' });
+    expect(denied.statusCode).toBe(401);
+    const foreign = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-1/household',
+      headers: { authorization: 'Bearer token-otro' },
+    });
+    expect(foreign.statusCode).toBe(403);
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-1/household',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().household.members[0].role).toBe('jefe_de_hogar');
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-2/household',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(missing.statusCode).toBe(404);
+    await app.close();
+  });
+
+  it('expone el resumen autónomo del mundo solo a administración', async () => {
+    const autonomy: NpcAutonomyPort = {
+      queueStats: vi.fn(async () => ({})),
+      recentRuns: vi.fn(async () => []),
+      worldOverview: vi.fn(async () => ({
+        worldId: 'cuba',
+        agents: 6,
+        employed: 4,
+        households: 2,
+        workShifts: 3,
+      })),
+    };
+    const app = appWith(fakeService(), undefined, { autonomy });
+    const denied = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/world/overview',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(denied.statusCode).toBe(403);
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/world/overview',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({ agents: 6, employed: 4, households: 2, workShifts: 3 });
+    await app.close();
+  });
+
+  it('degrada con 503 si los puertos no están cableados', async () => {
+    const app = appWith(fakeService());
+    const bonds = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-1/bonds',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(bonds.statusCode).toBe(503);
+    const chronicle = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/chronicle',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(chronicle.statusCode).toBe(503);
+    const household = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-1/household',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(household.statusCode).toBe(503);
+    const overview = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/world/overview',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(overview.statusCode).toBe(503);
+    await app.close();
+  });
+
+  it('publica cotizaciones del mercado y exige autenticación', async () => {
+    const market: NpcMarketPort = {
+      latest: vi.fn(async () => [
+        {
+          productId: 'pan',
+          priceMinor: 1_200,
+          reason: 'escasez',
+          policyVersion: 'npc-price-v1',
+        },
+      ]),
+    };
+    const app = appWith(fakeService(), undefined, { market });
+    const denied = await app.inject({ method: 'GET', url: '/worlds/cuba/market/quotes' });
+    expect(denied.statusCode).toBe(401);
+    const response = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/market/quotes?limit=5',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().items).toHaveLength(1);
+    expect(market.latest).toHaveBeenCalledWith('cuba', 5);
+  });
+
+  it('expone el Estado virtual solo a administración', async () => {
+    const state: NpcStatePort = {
+      latestPolicy: vi.fn(async () => ({ cycleKey: 'state:1' })),
+      latestLegitimacy: vi.fn(async () => ({ score: 72, band: 'estable' })),
+      listRequests: vi.fn(async () => [{ requestId: 'req-1', status: 'served' }]),
+    };
+    const app = appWith(fakeService(), undefined, { state });
+    const denied = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/state',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(denied.statusCode).toBe(403);
+    const response = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/state?limit=5',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      worldId: 'cuba',
+      policy: { cycleKey: 'state:1' },
+      legitimacy: { band: 'estable' },
+    });
+    expect(state.listRequests).toHaveBeenCalledWith('cuba', 5);
   });
 });

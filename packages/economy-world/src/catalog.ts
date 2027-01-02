@@ -1037,6 +1037,13 @@ export const COMPANY_SEEDS: readonly CompanySeed[] = [
     sector: 'manufactura',
     initialCapitalMinor: 800_000,
   },
+  {
+    companyId: 'servicios_barrio',
+    displayName: 'Servicios del Barrio',
+    ownership: 'state',
+    sector: 'servicios',
+    initialCapitalMinor: 500_000,
+  },
 ];
 
 export interface WarehouseSeed {
@@ -1681,7 +1688,7 @@ export const PRODUCTION_SEEDS: readonly ProductionSeed[] = [
 export interface JobSeed {
   readonly jobId: string;
   readonly companyId: string;
-  readonly facilityId: string;
+  readonly facilityId: string | null;
   readonly profession: string;
   readonly positions: number;
   readonly wageMinor: number;
@@ -1795,6 +1802,42 @@ export const JOB_SEEDS: readonly JobSeed[] = [
     profession: 'oficial',
     positions: 5,
     wageMinor: 1_600,
+    shift: 'day',
+  },
+  {
+    jobId: 'job-barrio-bodega',
+    companyId: 'servicios_barrio',
+    facilityId: null,
+    profession: 'dependiente',
+    positions: 1,
+    wageMinor: 1_300,
+    shift: 'day',
+  },
+  {
+    jobId: 'job-barrio-escuela',
+    companyId: 'servicios_barrio',
+    facilityId: null,
+    profession: 'maestro',
+    positions: 1,
+    wageMinor: 1_500,
+    shift: 'day',
+  },
+  {
+    jobId: 'job-barrio-consultorio',
+    companyId: 'servicios_barrio',
+    facilityId: null,
+    profession: 'medico',
+    positions: 1,
+    wageMinor: 1_700,
+    shift: 'day',
+  },
+  {
+    jobId: 'job-barrio-parque',
+    companyId: 'servicios_barrio',
+    facilityId: null,
+    profession: 'promotor_cultural',
+    positions: 1,
+    wageMinor: 1_200,
     shift: 'day',
   },
 ];

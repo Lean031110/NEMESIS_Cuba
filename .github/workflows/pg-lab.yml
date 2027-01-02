@@ -85,7 +85,7 @@ jobs:
           if-no-files-found: warn
 
   migration-upgrade:
-    name: Actualización 0001 → 0032 · PostgreSQL ${{ matrix.pg }}
+    name: Actualización 0001 → 0040 · PostgreSQL ${{ matrix.pg }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -128,3 +128,6 @@ jobs:
 
       - name: Actualización con datos sintéticos
         run: npm run test:migrations
+
+      - name: Secuencia #139 → #142 con datos sintéticos
+        run: npm run test:migration-reconcile

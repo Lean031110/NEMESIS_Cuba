@@ -25,6 +25,7 @@ import { registerEconomyWorldRoutes, type EconomyWorldRouteOptions } from './eco
 import { registerMovementRoutes, type MovementService } from './movement.js';
 import { registerGameRoutes, type GameRouteOptions } from './game.js';
 import { registerNpcRoutes, type NpcRouteOptions } from './npc.js';
+import { registerDialogueRoutes, type DialogueRouteOptions } from './dialogue.js';
 import { registerMissionRoutes, type MissionRouteOptions } from './missions.js';
 import { registerEventRoutes, type EventRouteOptions } from './events.js';
 import { registerSocialRoutes, type SocialRouteOptions } from './social.js';
@@ -101,6 +102,8 @@ export interface BuildAppOptions {
   readonly game?: GameRouteOptions;
   /** NPC: estado persistente, decisiones y acciones. */
   readonly npc?: NpcRouteOptions;
+  /** Conversación escrita con NPC, con presencia verificada. */
+  readonly dialogue?: DialogueRouteOptions;
   /** Misiones y recompensas idempotentes. */
   readonly missions?: MissionRouteOptions;
   /** Log durable de eventos del mundo. */
@@ -358,6 +361,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.npc !== undefined) {
     registerNpcRoutes(app, options.npc);
+  }
+
+  if (options.dialogue !== undefined) {
+    registerDialogueRoutes(app, options.dialogue);
   }
 
   if (options.missions !== undefined) {

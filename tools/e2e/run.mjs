@@ -3412,10 +3412,17 @@ async function main() {
     await waitForHttp(`${WEB_ORIGIN}/`);
     writeFileSync(apiLog, apiOutput);
 
-    browser = await launchBrowser();
     for (const viewport of VIEWPORTS) {
-      console.log(`\n▶ ${viewport.name}`);
-      await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN);
+      // Un navegador por viewport: la suite completa acumula memoria en SwiftShader
+      // y Chromium puede cerrar la página antes de la última captura.
+      browser = await launchBrowser();
+      try {
+        console.log(`\n▶ ${viewport.name}`);
+        await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN);
+      } finally {
+        await browser.close().catch(() => undefined);
+        browser = null;
+      }
     }
 
     writeFileSync(

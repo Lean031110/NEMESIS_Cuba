@@ -231,6 +231,10 @@ export interface NpcPerceptionSources {
   readonly selected: RoutineSelection;
   readonly nearbyNpcIds: readonly string[];
   readonly foodUnits: number;
+  /** Producto y precio que el NPC puede comprar en el lugar actual. */
+  readonly foodProductId?: string;
+  readonly foodPriceMinor?: number;
+  readonly canBuyHere?: boolean;
   readonly recentEventIds: readonly string[];
   /** `null` = el dominio económico no tiene una cuenta para este NPC. */
   readonly moneyMinor: number | null;
@@ -303,6 +307,21 @@ export function buildNpcPerception(sources: NpcPerceptionSources): NpcPerception
       durationMinutes: 20,
       effects: { hunger: 40 },
       moodDelta: 3,
+    });
+  } else if (
+    sources.canBuyHere === true &&
+    sources.moneyMinor !== null &&
+    sources.foodProductId !== undefined &&
+    sources.foodPriceMinor !== undefined &&
+    sources.foodPriceMinor > 0 &&
+    sources.moneyMinor >= sources.foodPriceMinor
+  ) {
+    actions.push({
+      id: `npc.buy:${sources.foodProductId}`,
+      kind: 'buy',
+      durationMinutes: 10,
+      requires: { moneyMinor: sources.foodPriceMinor },
+      effects: { hunger: 5, purpose: 2 },
     });
   }
 

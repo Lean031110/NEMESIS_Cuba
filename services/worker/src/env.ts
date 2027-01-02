@@ -29,6 +29,16 @@ export interface WorkerEnv {
   npcSimulationCycleMs: number;
   npcSimulationBatch: number;
   npcSimulationLeaseMs: number;
+  /** Narrativa autónoma del mundo, sin jugadores. */
+  narrativeEnabled: boolean;
+  narrativeCycleTicks: number;
+  /** Evaluación periódica de salud y anomalías del mundo. */
+  safetyEnabled: boolean;
+  safetyEveryTicks: number;
+  /** Recotización determinista del mercado NPC. */
+  marketRepriceEveryTicks: number;
+  /** Ciclo del Estado virtual: cartera, cola de servicios y legitimidad. */
+  stateIntelligenceEveryTicks: number;
 }
 
 export interface WorkerEnvIssue {
@@ -141,6 +151,32 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     }
   }
 
+  const rawNarrative = source['NARRATIVE_ENABLED']?.trim().toLowerCase();
+  let narrativeEnabled = true;
+  if (rawNarrative !== undefined && rawNarrative !== '') {
+    if (rawNarrative !== 'true' && rawNarrative !== 'false') {
+      issues.push({
+        field: 'NARRATIVE_ENABLED',
+        message: `se esperaba true o false, recibido: ${rawNarrative}`,
+      });
+    } else {
+      narrativeEnabled = rawNarrative === 'true';
+    }
+  }
+
+  const rawSafety = source['SAFETY_ENABLED']?.trim().toLowerCase();
+  let safetyEnabled = true;
+  if (rawSafety !== undefined && rawSafety !== '') {
+    if (rawSafety !== 'true' && rawSafety !== 'false') {
+      issues.push({
+        field: 'SAFETY_ENABLED',
+        message: `se esperaba true o false, recibido: ${rawSafety}`,
+      });
+    } else {
+      safetyEnabled = rawSafety === 'true';
+    }
+  }
+
   const seed = (source['WORLD_SEED'] ?? 'nemesis-cuba-dev').trim();
   if (seed === '') {
     issues.push({ field: 'WORLD_SEED', message: 'no puede estar vacío' });
@@ -205,6 +241,19 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
       30_000,
       1_000,
       600_000,
+      issues,
+    ),
+    narrativeEnabled,
+    narrativeCycleTicks: integer(source, 'NARRATIVE_CYCLE_TICKS', 360, 1, 1_000_000, issues),
+    safetyEnabled,
+    safetyEveryTicks: integer(source, 'SAFETY_EVERY_TICKS', 10, 1, 10_000, issues),
+    marketRepriceEveryTicks: integer(source, 'MARKET_REPRICE_EVERY_TICKS', 10, 1, 10_000, issues),
+    stateIntelligenceEveryTicks: integer(
+      source,
+      'STATE_INTELLIGENCE_EVERY_TICKS',
+      60,
+      1,
+      10_000,
       issues,
     ),
   };

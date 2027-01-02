@@ -151,6 +151,10 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | `../README.md` | Presentación del producto y lectura obligatoria |
 | `../AGENT_GUIDE.md` | Reglas de trabajo para agentes |
 | `../MASTER_PROMPT.md` | Prompt maestro de arquitectura |
+| `implementation/AI_NATIVE_IMPLEMENTATION_STATUS.md` | Estado real por inteligencia en la rama AI, módulos, pruebas y límites |
+| `implementation/AI_NATIVE_EFFECT_AUDIT.md` | Qué inteligencias pueden tocar el ledger y qué pruebas lo demuestran |
+| `implementation/MIGRATION_SEQUENCE_139_142.md` | Secuencia propuesta y ensayada entre PR #139 y #142 |
+| `architecture/NPC_DIALOGUE_UI_CONTRACT.md` | Contrato de la futura UI de diálogo; no autoriza editar rutas reservadas |
 
 ## 3. Fuentes canónicas por dominio
 
@@ -335,7 +339,7 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `architecture/KERNEL.md` | kernel y contratos |
 | `architecture/SERVICE_CATALOG.md` | servicios implementados/parciales/pendientes |
 | `architecture/DEPENDENCY_GRAPH.md` | dependencias y eventos |
-| `architecture/AI_ARCHITECTURE.md` | diseño de NPC e IA (no implementado) |
+| `architecture/AI_ARCHITECTURE.md` | AI-001 canónico; estado real en `implementation/AI_NATIVE_IMPLEMENTATION_STATUS.md` |
 | `architecture/FRONTEND_CONTRACT.md` | contrato para el frontend |
 | `notifications/README.md` | centro de notificaciones, chat, API, preferencias y evidencia NC-022 |
 | `api/NOTIFICATIONS_OPENAPI.yaml` | contrato OpenAPI de la bandeja persistente |

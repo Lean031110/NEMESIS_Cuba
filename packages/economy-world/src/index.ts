@@ -6,6 +6,7 @@ export * from './households.js';
 export * from './logistics.js';
 export * from './company.js';
 export * from './indicators.js';
+export * from './merchant.js';
 export * from './types.js';
 export { EconomyWorldStore } from './store.js';
 export type { EconomyWorldStoreOptions } from './store.js';

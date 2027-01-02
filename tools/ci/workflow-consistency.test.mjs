@@ -313,8 +313,8 @@ test('se conservan los checks obligatorios, el gate de derechos y los smoke test
     'Laboratorio PG18',
     'Escaneo de secretos (árbol actual)',
     'Imagen de contenedor y Compose',
-    'Actualización 0001 → 0032 · PostgreSQL 17',
-    'Actualización 0001 → 0032 · PostgreSQL 18',
+    'Actualización 0001 → 0040 · PostgreSQL 17',
+    'Actualización 0001 → 0040 · PostgreSQL 18',
   ];
   const declared = deploy.match(/required=\(\n([\s\S]*?)\n {10}\)/);
   assert.ok(declared, 'deploy debe declarar la lista required de checks');

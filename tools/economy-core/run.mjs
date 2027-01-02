@@ -205,6 +205,95 @@ async function main() {
       assert.equal(rows[0].status, 'TEST_ONLY');
     });
 
+    await suite.test(
+      'un diario de otro actor no suprime el asiento inicial del bootstrap',
+      async () => {
+        const poisonPool = await freshDb('bootstrap_poison');
+        created.push('bootstrap_poison');
+        const poisonClient = await poisonPool.connect();
+        try {
+          await poisonClient.query('BEGIN');
+          await poisonClient.query(
+            `INSERT INTO economy_institution
+               (world_id, code, institution_type, display_name)
+             VALUES ($1, 'BCN', 'central_bank', 'BCN de prueba')`,
+            [WORLD],
+          );
+          await poisonClient.query(
+            `INSERT INTO economy_ledger_book (world_id, book_code, institution_code, currency)
+             VALUES ($1, 'BCN_CUP_CLEARING', 'BCN', 'CUP')`,
+            [WORLD],
+          );
+          await poisonClient.query(
+            `INSERT INTO economy_account
+               (world_id, id, book_code, code, kind, owner_kind, owner_id, currency, allow_negative)
+             VALUES
+               ($1, gen_random_uuid(), 'BCN_CUP_CLEARING', 'SYSTEM_CUP_ISSUER',
+                'issuance', 'system', 'issuer', 'CUP', true),
+               ($1, gen_random_uuid(), 'BCN_CUP_CLEARING', 'ROGUE_COUNTERPARTY',
+                'system', 'system', 'intruder', 'CUP', false)`,
+            [WORLD],
+          );
+          const rogue = await poisonClient.query(
+            `INSERT INTO economy_journal
+               (world_id, id, idempotency_key, operation, rule_set, actor_id, memo)
+             VALUES ($1, gen_random_uuid(), 'bootstrap:treasury:initial',
+                     'economy.bootstrap', 'economy-v0', 'intruder', 'prueba de actor')
+             RETURNING id`,
+            [WORLD],
+          );
+          const rogueId = rogue.rows[0].id;
+          await poisonClient.query(
+            `INSERT INTO economy_posting
+               (world_id, journal_id, line_no, account_id, currency, amount_minor)
+             SELECT $1, $2::uuid, 1, id, 'CUP', -100
+               FROM economy_account
+              WHERE world_id = $1 AND book_code = 'BCN_CUP_CLEARING'
+                AND code = 'SYSTEM_CUP_ISSUER'
+             UNION ALL
+             SELECT $1, $2::uuid, 2, id, 'CUP', 100
+               FROM economy_account
+              WHERE world_id = $1 AND book_code = 'BCN_CUP_CLEARING'
+                AND code = 'ROGUE_COUNTERPARTY'`,
+            [WORLD, rogueId],
+          );
+          await poisonClient.query(
+            `UPDATE economy_account SET balance_minor = -100
+              WHERE world_id = $1 AND book_code = 'BCN_CUP_CLEARING'
+                AND code = 'SYSTEM_CUP_ISSUER'`,
+            [WORLD],
+          );
+          await poisonClient.query(
+            `UPDATE economy_account SET balance_minor = 100
+              WHERE world_id = $1 AND book_code = 'BCN_CUP_CLEARING'
+                AND code = 'ROGUE_COUNTERPARTY'`,
+            [WORLD],
+          );
+          await poisonClient.query('COMMIT');
+        } finally {
+          poisonClient.release();
+        }
+        const poisonStore = new EconomyStore({ pool: poisonPool });
+        await poisonStore.bootstrap(WORLD);
+        const journals = await poisonPool.query(
+          `SELECT actor_id, idempotency_key FROM economy_journal
+            WHERE world_id = $1 AND idempotency_key LIKE 'bootstrap:%'
+            ORDER BY actor_id, idempotency_key`,
+          [WORLD],
+        );
+        assert.deepEqual(
+          journals.rows.map((row) => row.actor_id),
+          ['intruder', 'system-bootstrap', 'system-bootstrap'],
+        );
+        assert.equal(
+          journals.rows.filter((row) => row.actor_id === 'system-bootstrap').length,
+          2,
+          'los dos asientos iniciales usan la identidad de bootstrap',
+        );
+        await poisonPool.end();
+      },
+    );
+
     await pool.end();
   });
 
@@ -266,6 +355,37 @@ async function main() {
         assert.equal(journals.rows[0].n, 1);
       },
     );
+
+    await suite.test('la misma clave usada por dos actores no colisiona', async () => {
+      const sharedKey = 'actor-shared-key-0001';
+      const ana = await app.inject({
+        method: 'POST',
+        url: `/worlds/${WORLD}/economy/transfers`,
+        headers: authHeaders('token-ana', sharedKey),
+        payload: { toCharacterId: 'beto', amountMinor: 500 },
+      });
+      const beto = await app.inject({
+        method: 'POST',
+        url: `/worlds/${WORLD}/economy/transfers`,
+        headers: authHeaders('token-beto', sharedKey),
+        payload: { toCharacterId: 'carla', amountMinor: 500 },
+      });
+      assert.equal(ana.statusCode, 200);
+      assert.equal(beto.statusCode, 200);
+      assert.notEqual(ana.json().journalId, beto.json().journalId);
+      assert.equal(ana.json().replayed, false);
+      assert.equal(beto.json().replayed, false);
+      const rows = await pool.query(
+        `SELECT actor_id, count(*)::int AS total FROM economy_journal
+          WHERE world_id = $1 AND idempotency_key LIKE '%actor-shared-key-0001%'
+          GROUP BY actor_id ORDER BY actor_id`,
+        [WORLD],
+      );
+      assert.deepEqual(rows.rows, [
+        { actor_id: 'ana', total: 1 },
+        { actor_id: 'beto', total: 1 },
+      ]);
+    });
 
     await suite.test('la misma clave con otro contenido es conflicto 409', async () => {
       await app.inject({
