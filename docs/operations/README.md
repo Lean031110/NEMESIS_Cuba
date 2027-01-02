@@ -14,3 +14,18 @@ Staging de frontend: **Cloudflare Workers Builds + Workers Static Assets + Worke
 - [NEON_TEST_DATABASE.md](./NEON_TEST_DATABASE.md): proyecto histórico; el proyecto vigente es `nemesis-cuba-test`.
 - [TEST_EVIDENCE_2026-12-10.md](./TEST_EVIDENCE_2026-12-10.md): comandos, resultados y límites de la verificación.
 - [STAGING_VERIFICATION_2026-12-11.md](./STAGING_VERIFICATION_2026-12-11.md): estado real de Render, Worker, correo y bloqueos del despliegue.
+
+## Android: emuladores, teléfonos y compatibilidad de WebView
+
+- [ANDROID_EMULATOR_MATRIX.md](./ANDROID_EMULATOR_MATRIX.md): matriz de
+  emuladores API 26/34/35, conteos por nivel y artefactos de CI.
+- [ANDROID_WEBVIEW_API26.md](./ANDROID_WEBVIEW_API26.md): por qué el nivel 26
+  pasa las pruebas y aun así no valida el render; opciones y quién decide.
+- [ANDROID_TWO_DEVICE_TEST.md](./ANDROID_TWO_DEVICE_TEST.md): procedimiento en
+  dos teléfonos, selección por serial, versión de WebView por dispositivo y
+  captura de logs sin datos personales.
+- [ANDROID_DEVICE_BENCHMARK.md](./ANDROID_DEVICE_BENCHMARK.md): medición de
+  rendimiento en hardware real y origen HTTPS obligatorio.
+
+Ninguna de estas pruebas se ha ejecutado en teléfonos físicos. La cobertura
+actual es de emuladores en CI; no se anota como medición de hardware.
