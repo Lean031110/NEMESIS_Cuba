@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@nemesis/contracts": "*",
     "@nemesis/domain": "*",
     "@nemesis/economy": "*",
     "@nemesis/economy-store": "*",

@@ -142,14 +142,12 @@ function withFixture(callback) {
 }
 
 describe('gate de distribución de assets', () => {
-  it('bloquea el catálogo real mientras los recursos de ejecución sigan en draft', () => {
+  it('aprueba el catálogo real con los 8 recursos de ejecución integrados y evidenciados', () => {
     const result = evaluateDistributionGate(defaultRoot);
-    assert.equal(result.ok, false);
+    assert.deepEqual(result.errors, []);
+    assert.equal(result.ok, true);
     // Terreno, props, edificios, ciudadanos, vehículos, efectos, iconos e interiores.
     assert.equal(result.runtimeAssets.length, 8);
-    assert.ok(result.errors.some((error) => error.includes('sin aprobación del titular')));
-    assert.ok(result.errors.some((error) => error.includes('distributionReady=false')));
-    assert.ok(result.errors.some((error) => error.includes('sin evidencia de derechos')));
   });
 
   it('aprueba solo cuando todos los recursos de ejecución tienen aprobación, evidencia y archivos reales', () => {

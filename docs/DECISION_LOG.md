@@ -2,8 +2,8 @@
 
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 
-**Reglas de lectura vigentes (actualización 2026-12-17):**
-- Las decisiones NC-101–NC-105 y `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` superseden cualquier regla histórica de congelación del reloj durante la siesta, pausa global o control cardinal como mecánica principal. NC-101/102 aún no están implementadas por completo en `main`.
+**Reglas de lectura vigentes (actualización 2027-01-01):**
+- Las decisiones NC-101–NC-105 y `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` superseden cualquier regla histórica de congelación del reloj durante la siesta, pausa global o control cardinal como mecánica principal. NC-101–NC-105 están implementadas en `main` tras la integración de #160–#163 y #159 (reloj continuo y siesta, movimiento por destino, cámara y zoom); la evidencia de integración está en `docs/status/CURRENT_STATUS.md`. La nota del 2026-12-17 que decía «NC-101/102 aún no están implementadas por completo en `main`» se conserva solo como snapshot histórico de esa fecha.
 - NC-068 supersede el ranking preliminar de motores: Phaser 4 + TypeScript es la selección de producción web; Godot/Defold no se mantienen como alternativas activas.
 - NC-072 supersede NC-060: Workers Builds + Static Assets + Worker Previews es la ruta elegida; no usar Pages como recomendación vigente.
 - Las menciones históricas a repositorio privado describen la decisión inicial de migración, no la visibilidad actual. `Lean031110/NEMESIS_Cuba` es público en el corte actual; no cambiar la visibilidad sin autorización específica.
