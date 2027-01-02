@@ -17,6 +17,8 @@ Se comprueba:
 - Configuración de la URL del portal y persistencia entre reinicios.
 - Carga del portal público con `https://` y uso básico de una cuenta sintética.
 - Comportamiento al girar, cambiar de app, volver y perder/recuperar red.
+- Cookies `__Host-` con `Secure`, `/auth/session`, WebSocket `wss://`, movimiento
+  autoritativo y reloj mundial (siempre con `https://` y cuenta sintética).
 - Lectura de la consola (`chrome://inspect`) y de `adb logcat` para fallos.
 
 No está implementado y no debe anotarse como funcionando:
@@ -134,6 +136,39 @@ adb logcat -d > android-log-<dispositivo>.txt
 
 Buscar errores del `WebView`, del puente nativo o de la red (`ERR_*`).
 
+### 5.1 Cookies `__Host-`, `/auth/session`, `wss://`, movimiento y reloj
+
+Estas comprobaciones exigen `https://` real y una cuenta sintética. Si no hay
+staging HTTPS disponible, marcarlas **Bloqueado: falta staging HTTPS** y no
+anotar resultados parciales como aprobados. No copiar nunca el valor de una
+cookie, token o contraseña en el registro.
+
+10. **Cookies `__Host-` con `Secure`.** Con la app abierta en el teléfono,
+abrir `chrome://inspect/#devices` en el PC → *inspect* de la WebView →
+pestaña *Application* → *Cookies*. Tras iniciar sesión, comprobar que la
+cookie de sesión empieza por `__Host-`, tiene `Secure` y `HttpOnly`, `Path=/` y
+no tiene `Domain`. Anotar solo el nombre y los flags.
+11. **`/auth/session`.** Sin sesión, `GET /auth/session` debe devolver `401`
+con `{"error":"unauthenticated"}`. Con la sesión iniciada en la app, en la
+consola de `chrome://inspect` ejecutar
+`fetch('/auth/session', {credentials:'include'}).then(r=>r.status)` y anotar
+`200`; tras cerrar sesión, repetir y anotar `401`.
+12. **WebSocket `wss://`.** En `chrome://inspect` → *Network* → filtro *WS*,
+con `/juego` o el chat abiertos, comprobar que las conexiones a `/ws/...` usan
+`wss://` (nunca `ws://`) y que el handshake responde `101`. Si no se observa
+tráfico WS, anotar «no observado», no «correcto».
+13. **Movimiento autoritativo.** En `/juego`, pedir un destino. Comprobar que
+el movimiento avanza según la respuesta del servidor
+(`/worlds/<worldId>/players/me/movement` y
+`.../movement/destination`) y que, tras recargar la página, la posición coincide
+con la última confirmada por el servidor. El cliente no decide coordenadas. Si
+no hay personaje o el mundo no carga, marcar **Bloqueado** con el error visible.
+14. **Reloj mundial.** Consultar `GET /worlds/<worldId>/world-clock` (el
+`worldId` que usa la app; en staging `render.yaml` declara `cuba-dev`) en la
+pestaña Network o en el PC; anotar `worldTimeMs`, `tick` y `tickMs`. Esperar
+unos segundos y repetir: `worldTimeMs` debe crecer y no retroceder. Anotar
+también si el reloj visible del HUD cambia.
+
 ## 6. Registro de resultados (rellenar solo con teléfonos reales)
 
 | Campo | Teléfono A | Teléfono B |
@@ -146,6 +181,11 @@ Buscar errores del `WebView`, del puente nativo o de la red (`ERR_*`).
 | URL usada (`https://` o local) | pendiente | pendiente |
 | Pasos 1–5 y 8–9 | pendiente | pendiente |
 | Sesión con cuenta sintética (paso 6) | pendiente | pendiente |
+| Cookies `__Host-`/`Secure` (paso 10) | pendiente | pendiente |
+| `/auth/session` 200/401 (paso 11) | pendiente | pendiente |
+| WebSocket `wss://` (paso 12) | pendiente | pendiente |
+| Movimiento autoritativo (paso 13) | pendiente | pendiente |
+| Reloj mundial (paso 14) | pendiente | pendiente |
 | `/juego` (paso 7) | pendiente | pendiente |
 | Observaciones y `logcat` | pendiente | pendiente |
 
