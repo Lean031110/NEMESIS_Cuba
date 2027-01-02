@@ -15,6 +15,7 @@
     "test": "echo 'las pruebas de integración viven en tools/economy-core (laboratorio PostgreSQL)'"
   },
   "dependencies": {
+    "@nemesis/contracts": "*",
     "@nemesis/domain": "*",
     "@nemesis/economy": "*",
     "@nemesis/notifications": "*",

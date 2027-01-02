@@ -4,17 +4,13 @@
  * Ninguna dependencia HTTP: las rutas viven en services/api/src/economy.ts;
  * la implementación autoritativa, en store.ts (PostgreSQL).
  */
-export type WalletBalances = {
-  readonly CUP: number;
-  readonly NEM: number;
-  readonly 'CUP-R': number;
-};
+import type {
+  EconomyWalletView as ContractEconomyWalletView,
+  WalletBalances as ContractWalletBalances,
+} from '@nemesis/contracts';
 
-export interface EconomyWalletView {
-  readonly worldId: string;
-  readonly characterId: string;
-  readonly balances: WalletBalances;
-}
+export type WalletBalances = ContractWalletBalances;
+export type EconomyWalletView = ContractEconomyWalletView;
 
 export interface CadecaRatePublic {
   readonly rateVersion: number;

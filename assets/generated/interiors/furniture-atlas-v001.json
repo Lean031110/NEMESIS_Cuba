@@ -9,7 +9,9 @@
     "commercialUse": true,
     "modification": true,
     "embeddedDistribution": true,
-    "standaloneRedistribution": false
+    "standaloneRedistribution": false,
+    "thirdPartyReuse": false,
+    "aiTraining": false
   },
   "image": "furniture-atlas-v001.png",
   "cell": { "width": 32, "height": 32 },

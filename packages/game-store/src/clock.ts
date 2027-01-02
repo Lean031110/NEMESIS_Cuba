@@ -1,3 +1,4 @@
+import type { WorldClockView } from '@nemesis/contracts';
 import type { Pool } from 'pg';
 
 export interface ClockRow {
@@ -8,13 +9,7 @@ export interface ClockRow {
   readonly version: number;
 }
 
-export interface ClockView {
-  readonly worldId: string;
-  readonly worldTimeMs: number;
-  readonly tick: number;
-  readonly tickMs: number;
-  readonly version: number;
-}
+export type ClockView = WorldClockView;
 
 /**
  * Tiempo del mundo en `nowMs`. Escala 1:1 con el reloj real del servidor y no
