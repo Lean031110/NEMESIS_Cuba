@@ -232,3 +232,87 @@ canónica 0033 → 0043».
    reutilizan checks antiguos.
 
 Hasta entonces, #143, #142 y #139 permanecen abiertas y sin fusionar.
+
+## 7. Re-verificación 2027-01-02
+
+Esta rama se actualizó con `main@61009d39ca2a724f5e8c7eb2e3f7cef4ad313eba`
+mediante merge normal, sin conflictos. El diff frente a `main` queda reducido a
+los 15 archivos propios de esta auditoría (documento, laboratorio y fixtures).
+
+### 7.1 Los fixtures siguen siendo válidos
+
+Los 11 fixtures se compararon byte a byte (SHA-256) contra el head **vigente**
+de cada PR, no contra el que se registró al capturarlos:
+
+| PR | Head actual | Fixtures | Resultado |
+| --- | --- | --- | --- |
+| #143 | `3c466cf2d614` | `0033_player_geography_zone` | coincide |
+| #139 | `97a7c318963e` | `0033_player_zone`, `0034_route_zone` | coincide |
+| #142 | `1f43da0a9e67` | `0033`–`0040` (8 archivos) | coincide |
+
+Ningún `checksum` cambió. Lo único obsoleto era el campo informativo `head` del
+manifiesto, que apuntaba a los heads `9ce85c3a` (#143) y `6590d0e6` (#142) del
+momento de la captura: esas PR se actualizaron con `main` sin tocar el SQL de
+migraciones. Se actualizó `head` a los valores vigentes y se añadió `verifiedAt`
+y `headNote`; el invariante que el laboratorio exige sigue siendo `checksum`.
+
+### 7.2 Resultado del laboratorio (PostgreSQL 17 desechable)
+
+Ejecutado en este checkout con PostgreSQL 17.12 embebido, sin tocar Neon ni
+ninguna base real:
+
+```text
+fresh:        applied 43, historial 0001 → 0043
+upgrade:      applied 11 desde 0032, 15 tablas nuevas
+preservado:   x_milli=100, y_milli=200, facing=north, version=1,
+              municipality_code=2301, scene_id y zone_id del barrio piloto
+checksumDrift: detectada
+rollback:     historial vuelve a 0042, restricción restaurada
+```
+
+También se ejecutó la suite del repositorio sobre el `main` actual:
+
+```text
+npm run test:migrations
+RESULTADO: MIGRACIONES OK — 0016 → 0032, origen cerrado por FK, portal sobre
+0024, economía viva, ruta de destino persistente, reloj continuo sin pausa y
+actualización desde 0021 con datos preservados
+RESULTADO: RECONCILIACIÓN LEGADO OK — 0018/0019 legados archivados, portal 0025
+reparado, historial 0001 → 0032 sin reescribir archivos
+```
+
+Esto confirma dos cosas: `0032` sigue siendo la última migración de `main` y la
+propuesta `0033 → 0043` se aplica sobre ella sin perder datos sintéticos.
+
+### 7.3 Lo que no se ejecutó aquí
+
+**PostgreSQL 18 no se ejecutó en local.** No hay Docker ni servicio PostgreSQL
+18 disponible en este entorno y el laboratorio embebido solo trae 17.12. La
+cobertura de PG18 depende del job `Laboratorio PG18` de `pg-lab.yml`, que ya
+incluye el paso de secuencia canónica; el resultado se lee en el SHA que se
+empuje, no se infiere de ejecuciones anteriores. Ninguna afirmación de PG18 en
+este documento procede de una ejecución local.
+
+### 7.4 Recomendación sobre #139 y #143 (no la decide este documento)
+
+El solapamiento de §2.2 sigue intacto y **no se resuelve renumerando**. Tres
+opciones coherentes, en orden de menor riesgo:
+
+1. **#143 primero, #139 aparcada.** Integrar #143 como `0033` (geografía
+   municipal, `municipio` + `scene_id`, ya con base actual y CI verde). Dejar
+   #139 fuera hasta que exista una decisión de modelo de zona. #142 pasaría a
+   `0034`–`0041`. Es la opción con menos superficie de conflicto porque #143 ya
+   está reconciliada con `main` y #139 está `dirty`.
+2. **#139 primero, #143 encima.** Integrar #139 como `0033`–`0034` y reescribir
+   #143 para componer sobre `zone_id`. Exige que el titular confirme que
+   `zone_id` y `municipio`/`scene_id` conviven como conceptos distintos.
+3. **Ambas con renumeración doble (propuesta actual de este documento).**
+   `0033` #143, `0034`–`0035` #139, `0036`–`0043` #142. Válida técnicamente y
+   probada, pero mantiene dos modelos de zona en el mismo `world_player_state`
+   y deja la decisión de producto para después.
+
+**No se renumeró ninguna migración, no se modificó ninguna de esas PR y no se
+fusionó nada.** La elección entre 1, 2 y 3 es del titular; este documento solo
+deja el coste de cada camino y la evidencia de que la secuencia 3 es aplicable.
+Si se elige 1 o 2, el manifiesto y los fixtures deben regenerarse antes de
+volver a ejecutar el laboratorio.
