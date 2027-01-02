@@ -208,6 +208,14 @@ class MainActivity : Activity() {
         return true
     }
 
+    /**
+     * Solo para pruebas instrumentadas: callback que el sistema tiene registrado
+     * ahora mismo, o `null` si la actividad está en pausa o el registro falló.
+     * La prueba entrega `onAvailable` a este objeto, nunca llama al reintento.
+     */
+    fun registeredNetworkCallback(): ConnectivityManager.NetworkCallback? =
+        if (networkCallbackRegistered) networkCallback else null
+
     /** Solo para pruebas instrumentadas: URL actual del WebView. */
     fun currentUrl(): String? = if (this::webView.isInitialized) webView.url else null
 

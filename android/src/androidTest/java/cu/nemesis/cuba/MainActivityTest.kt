@@ -1,6 +1,9 @@
 package cu.nemesis.cuba
 
+import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
 import android.util.Log
 import android.view.View
@@ -12,6 +15,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -184,15 +189,74 @@ class MainActivityTest {
     }
 
     @Test
-    fun recuperaLaCargaCuandoVuelveLaRed() {
+    fun reintentaLaCargaAlRecibirOnAvailableDelCallbackRegistrado() {
         ProbeServer().use { server ->
+            server.fail.set(true)
+            launch(server.baseUrl).use { scenario ->
+                waitFor { scenarioShowingError(scenario) }
+                server.fail.set(false)
+                assertTrue(
+                    "sin el evento de red la pantalla de error no debe desaparecer sola",
+                    scenarioShowingError(scenario),
+                )
+
+                val registered = requireNotNull(scenarioNetworkCallback(scenario)) {
+                    "la actividad debía registrar el callback de red en el sistema"
+                }
+                val network = requireNotNull(awaitActiveNetwork()) {
+                    "el emulador debe tener una red activa para entregar onAvailable"
+                }
+
+                // El sistema entrega onAvailable al callback registrado. La prueba
+                // reproduce ese evento y no invoca el reintento directamente.
+                scenario.onActivity { registered.onAvailable(network) }
+
+                waitFor(diagnostics = { diagnostics(scenario) }) {
+                    scenarioUrl(scenario)?.endsWith("/") == true && !scenarioShowingError(scenario)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun registraYDaDeBajaElCallbackDeRedConElCicloDeVida() {
+        ProbeServer().use { server ->
+            launch(server.baseUrl).use { scenario ->
+                waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
+                assertNotNull(
+                    "en primer plano el callback debe estar registrado en el sistema",
+                    scenarioNetworkCallback(scenario),
+                )
+                scenario.moveToState(Lifecycle.State.STARTED)
+                assertNull(
+                    "en pausa el callback debe quedar dado de baja",
+                    scenarioNetworkCallback(scenario),
+                )
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                assertNotNull(
+                    "al volver a primer plano debe registrarse de nuevo",
+                    scenarioNetworkCallback(scenario),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun elHelperDeReintentoRecargaSoloConLaPantallaDeErrorVisible() {
+        ProbeServer().use { server ->
+            launch(server.baseUrl).use { scenario ->
+                waitFor { scenarioUrl(scenario)?.endsWith("/") == true }
+                val retried = AtomicBoolean(true)
+                scenario.onActivity { activity -> retried.set(activity.retryWhenNetworkAvailable()) }
+                assertFalse("sin error visible el helper no debe recargar", retried.get())
+            }
             server.fail.set(true)
             launch(server.baseUrl).use { scenario ->
                 waitFor { scenarioShowingError(scenario) }
                 server.fail.set(false)
                 val retried = AtomicBoolean(false)
                 scenario.onActivity { activity -> retried.set(activity.retryWhenNetworkAvailable()) }
-                assertTrue("la actividad debía reintentar la carga tras el error", retried.get())
+                assertTrue("con error visible el helper debe recargar", retried.get())
                 waitFor { scenarioUrl(scenario)?.endsWith("/") == true && !scenarioShowingError(scenario) }
             }
         }
@@ -297,6 +361,32 @@ class MainActivityTest {
         val showing = AtomicBoolean(false)
         scenario.onActivity { activity -> showing.set(activity.isShowingError()) }
         return showing.get()
+    }
+
+    /** Callback que la actividad tiene registrado en el sistema, o `null` si está en pausa. */
+    private fun scenarioNetworkCallback(
+        scenario: ActivityScenario<MainActivity>,
+    ): ConnectivityManager.NetworkCallback? {
+        val callback = AtomicReference<ConnectivityManager.NetworkCallback?>()
+        scenario.onActivity { activity -> callback.set(activity.registeredNetworkCallback()) }
+        return callback.get()
+    }
+
+    /** Red que el sistema reporta; `onAvailable` la recibe como parámetro. */
+    private fun activeNetwork(): Network? {
+        val manager = ApplicationProvider.getApplicationContext<Context>()
+            .getSystemService(ConnectivityManager::class.java)
+        return manager.activeNetwork ?: manager.allNetworks.firstOrNull()
+    }
+
+    /** Espera a que el emulador reporte red; tras el arranque puede tardar unos segundos. */
+    private fun awaitActiveNetwork(timeoutMs: Long = 20_000): Network? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            activeNetwork()?.let { return it }
+            Thread.sleep(100)
+        }
+        return null
     }
 
     /**

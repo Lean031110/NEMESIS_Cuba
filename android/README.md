@@ -156,7 +156,12 @@ cd android
   - persistencia de la cookie del portal al pausar la actividad;
   - navegación atrás entre documentos cargados por la aplicación;
   - pantalla de error cuando el servidor no responde;
-  - restauración de la página al recrear la actividad.
+  - restauración de la página al recrear la actividad;
+  - reintento automático entregando `onAvailable` al callback que la actividad
+    registró en `ConnectivityManager` (la prueba no llama al reintento), y
+    registro y baja de ese callback con `onResume`/`onPause`;
+  - el helper de reintento por separado: no recarga sin error visible y sí
+    recarga cuando la pantalla de error está visible.
 - El workflow `.github/workflows/android-apk.yml` compila, ejecuta unitarias,
   lint y las pruebas instrumentadas en emuladores API 26 (Pixel 2), API 34 y
   API 35 (Pixel 6), y publica la APK debug, la APK release sin firma y los
