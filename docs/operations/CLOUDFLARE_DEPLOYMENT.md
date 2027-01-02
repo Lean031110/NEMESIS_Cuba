@@ -76,7 +76,7 @@ npx -y wrangler@4 secret put NEMESIS_EDGE_SECRET --config wrangler.toml
 
 ### Staging público frente a preview de QA
 
-- **Staging (`deploy-cloudflare.yml`) es un entorno público de distribución.** El Worker expone el portal y el juego en una URL pública (`workers.dev` o `STAGING_SITE_ORIGIN`). Por eso el workflow ejecuta obligatoriamente `node tools/assets-gallery/distribution-gate.mjs` antes de compilar y publicar. Mientras los recursos de ejecución sigan en `draft`, el gate bloquea el despliegue aunque los checks de CI estén verdes.
+- **Staging (`deploy-cloudflare.yml`) es un entorno público de distribución.** El Worker expone el portal y el juego en una URL pública (`workers.dev` o `STAGING_SITE_ORIGIN`). Por eso el workflow ejecuta obligatoriamente `node tools/assets-gallery/distribution-gate.mjs` antes de compilar y publicar. En `main@61009d39` el gate pasa con los 8 packs de ejecución integrados en #172; sigue bloqueando cualquier recurso nuevo sin derechos aprobados para el alcance del juego. El gate verde no es aprobación visual ni autoriza packs fuera del producto.
 - **Las previews locales y de CI son QA protegido, no distribución.** `npm run build -w @nemesis/web`, las pruebas, Vitest y E2E local sirven arte en `draft` solo para revisión técnica. No tienen URL pública de distribución y no pasan por el gate. No se debe publicar ese build en un host público sin ejecutar el gate.
 - **`npm run deploy:edge`** ejecuta `predeploy:edge` (`distribution-gate.mjs`) automáticamente antes de compilar y llamar a `wrangler deploy`; no existe una ruta npm que publique sin el gate.
 - El deploy directo con `npx wrangler deploy` fuera de npm o del workflow es un uso manual no soportado: debe ejecutarse antes `node tools/assets-gallery/distribution-gate.mjs`. El smoke con los checks de staging no sustituye esa comprobación.
@@ -100,12 +100,15 @@ npx -y wrangler@4 deploy --config wrangler.toml
 falla con `Failed to resolve entry for package "@nemesis/territory"` porque los
 `dist` de los paquetes workspace aún no existen (run 52147444394).
 
-En CI, el workflow `Desplegar staging — Worker y assets` se dispara cuando
-termina `CI` en `main` o en `feature/frontend-progressive-development`, espera
-a que todos los checks obligatorios del mismo SHA estén verdes (CI, E2E,
-PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y secretos),
-ejecuta el gate de derechos de assets, compila el portal, despliega y ejecuta
-smoke HTTP más el E2E remoto.
+El workflow `Desplegar staging — Worker y assets` **solo** se ejecuta por
+`workflow_dispatch` desde `main`, por `Lean031110` y con `confirm_deploy=true`.
+No se dispara al terminar `CI` ni por `push`. Antes de desplegar espera a que
+los 14 checks obligatorios del mismo SHA estén verdes (CI, E2E, PostgreSQL
+17/18, P1, P2, economía, migraciones, contenedor y secretos), ejecuta el gate de
+derechos de assets, compila el portal, despliega y ejecuta smoke HTTP más el E2E
+remoto. El procedimiento completo, con la auditoría de esos 14 checks y el
+rollback conocido, está en
+[DEPLOY_STAGING_PREFLIGHT.md](./DEPLOY_STAGING_PREFLIGHT.md).
 
 Si falta `CLOUDFLARE_API_TOKEN`, el `preflight` **falla** con un error
 explícito. Antes emitía un aviso y dejaba el run en verde con el job de
@@ -187,30 +190,36 @@ mediante la API de Cloudflare y el GET de `script-settings` confirmó
 `logs.persist=true`, `traces.enabled=true` y `traces.persist=true`. Por tanto,
 los logs y las trazas ya están habilitados para el Worker actualmente activo.
 Esto no publica un bundle nuevo: la versión de código sigue siendo la del
-2026-12-11, y la publicación del nuevo bundle continúa bloqueada por el gate
-de derechos de assets. El próximo deploy autorizado publicará el código nuevo
-con esta observabilidad ya habilitada.
+2026-12-11. La publicación del nuevo bundle ya no está bloqueada por el gate de
+derechos —el gate pasa en `main@61009d39`— sino por la decisión del titular de
+ejecutar el despliegue manual.
 
-## 8. Bloqueos actuales
+## 8. Estado de despliegue y bloqueos
 
-Estado verificado el 2026-12-31 en
-[`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md):
+Actualizado el 2027-01-02 con evidencia de solo lectura del titular:
 
-| Bloqueo | Consecuencia |
+| Elemento | Estado |
 |---|---|
-| Gate de derechos de assets con 8 packs en `draft` | el job se detiene antes del build; no hay publicación ni smoke |
-| Bundle anterior en el Worker (2026-12-11) | el smoke remoto de portada falla; no se anuncia como release actualizado |
+| Gate de derechos de assets | **PASA** en `main@61009d39` con 8 packs de ejecución aprobados para el alcance del juego |
+| Worker | sirve la versión **6** (`e8bbbf57-668f-485c-a25f-8b35fb49df6f`), creada el 2026-12-11 00:50:58 UTC, 100 % de tráfico |
+| Publicación de `main@61009d39` | **no realizada**. No hay run de `deploy-cloudflare.yml` para ese SHA |
 
-Siguen siendo bloqueos reales:
+Siguen siendo límites reales:
 
-- **Historial legado 0018/0019:** reconciliación pendiente / no demostrada. Los
-  GET solo muestran 32/32 migraciones aplicadas de la base en uso; no exponen
-  `schema_migration_legacy`. No se ejecutaron escrituras en Neon.
-- **Despliegue desde `main`:** no realizado. El backend está operativo, pero no
-  se demostró que corra desde `main`. `render.yaml` declara `branch: main` y
-  `autoDeployTrigger: off`; el Blueprint no se sincroniza y fusionar el archivo
-  no aplica configuración.
-- **Worker:** sin bundle nuevo publicado.
+- **Historial legado 0018/0019 en Neon:** la rama `staging`
+  (`br-misty-sky-bdjuwvex`) del proyecto `nemesis-cuba-test`
+  (`frosty-resonance-96688864`) muestra 32 migraciones canónicas 0001–0032 y
+  `schema_migration_legacy` con `0018_public_portal.sql → 0025` y
+  `0019_admin_presence_editorial.sql → 0026`, archivadas el
+  2026-12-30T22:30:18Z. Eso confirma la reconciliación **en esa rama**. **No
+  está demostrado que Render use esa rama.** No se ejecutó SQL ni se escribió en
+  Neon.
+- **Despliegue desde `main`:** no realizado. `render.yaml` declara
+  `branch: main` y `autoDeployTrigger: off`; el Blueprint no se sincroniza y
+  fusionar el archivo no aplica configuración.
+- **Worker:** sin bundle nuevo publicado. El marcador `/release.json` sigue sin
+  acreditar un build de `main`. La preparación exacta está en
+  [DEPLOY_STAGING_PREFLIGHT.md](./DEPLOY_STAGING_PREFLIGHT.md).
 
 El Environment `staging` sí tiene `CLOUDFLARE_API_TOKEN`,
 `CLOUDFLARE_ACCOUNT_ID`, `STAGING_SITE_ORIGIN`, `E2E_USERNAME` y
