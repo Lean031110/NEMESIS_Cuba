@@ -1,20 +1,23 @@
 # Despliegue del borde en Cloudflare
 
-**Estado real (2026-12-11):** el Worker `nemesis-cuba-edge` responde en
-`https://nemesis-cuba-edge.lean031110-lba.workers.dev`, el backend Render
-`https://nemesis-cuba-test-api-74wj.onrender.com` está listo (`/ready` con 19
-migraciones aplicadas y base de datos OK) y el secreto compartido del borde
-funciona: `/public/status` devuelve 200 a través del Worker y 403 directamente
-en Render. El `APP_ORIGIN` de Render acepta exactamente el origen del Worker y
-rechaza un origen ajeno.
+**Estado real (2027-01-02):** el Worker `nemesis-cuba-edge` responde en
+`https://nemesis-cuba-edge.lean031110-lba.workers.dev` con la versión **7**
+(`5bb3a70b-30b2-4717-9970-93ac3b11a3ac`) publicada desde
+`main@61009d39ca2a724f5e8c7eb2e3f7cef4ad313eba` por el run `53308003681`, y
+`/release.json` declara ese commit. El backend Render
+`https://nemesis-cuba-test-api-74wj.onrender.com` está operativo (`/ready` con
+32/32 migraciones, base OK y kernel `READY`), pero su deploy live sigue en
+`77ba3931`, no en `main`. El secreto compartido del borde funciona:
+`/public/status` devuelve 200 a través del Worker y 403 directamente en Render.
 
-El bundle estático que sirve el Worker es anterior a los últimos cambios de
-autenticación; por eso el smoke remoto de portada falla hasta ejecutar el
-despliegue. El despliegue es **manual y protegido**: `workflow_dispatch` desde
+El despliegue es **manual y protegido**: `workflow_dispatch` desde
 `refs/heads/main`, solo por el titular `Lean031110` y con `confirm_deploy=true`;
 no tiene trigger por push ni por otra rama. El Environment `staging` de GitHub
-es el que guarda `CLOUDFLARE_API_TOKEN`. No se declara el portal como release
-actualizado hasta completar ese despliegue y repetir el smoke.
+es el que guarda `CLOUDFLARE_API_TOKEN`. El run `53308003681` publicó el bundle y
+pasó el smoke HTTP y el verificador del bundle, pero quedó en `failure` por dos
+respuestas `503` en el smoke E2E remoto (§9): el portal está publicado, el run
+no está verde. El estado por capas está en §8 y el procedimiento completo en
+[DEPLOY_STAGING_PREFLIGHT.md](./DEPLOY_STAGING_PREFLIGHT.md).
 
 ## 1. Arquitectura
 
@@ -189,40 +192,68 @@ mediante la API de Cloudflare y el GET de `script-settings` confirmó
 `observability.enabled=true`, `logs.enabled=true`, `logs.invocation_logs=true`,
 `logs.persist=true`, `traces.enabled=true` y `traces.persist=true`. Por tanto,
 los logs y las trazas ya están habilitados para el Worker actualmente activo.
-Esto no publica un bundle nuevo: la versión de código sigue siendo la del
-2026-12-11. La publicación del nuevo bundle ya no está bloqueada por el gate de
-derechos —el gate pasa en `main@61009d39`— sino por la decisión del titular de
-ejecutar el despliegue manual.
+En el corte del 2027-01-02 la versión de código ya es la del bundle de
+`main@61009d39` (versión 7); la observabilidad descrita arriba se mantiene en el
+Worker activo.
 
-## 8. Estado de despliegue y bloqueos
+## 8. Estado de despliegue por capas
 
-Actualizado el 2027-01-02 con evidencia de solo lectura del titular:
+Actualizado el 2027-01-02. El detalle, la evidencia y los límites de cada capa
+están en [DEPLOY_STAGING_PREFLIGHT.md](./DEPLOY_STAGING_PREFLIGHT.md) §2; aquí
+solo se resume.
 
-| Elemento | Estado |
+| Capa | Estado |
 |---|---|
 | Gate de derechos de assets | **PASA** en `main@61009d39` con 8 packs de ejecución aprobados para el alcance del juego |
-| Worker | sirve la versión **6** (`e8bbbf57-668f-485c-a25f-8b35fb49df6f`), creada el 2026-12-11 00:50:58 UTC, 100 % de tráfico |
-| Publicación de `main@61009d39` | **no realizada**. No hay run de `deploy-cloudflare.yml` para ese SHA |
+| Worker de borde | versión **7** (`5bb3a70b-30b2-4717-9970-93ac3b11a3ac`), deployment `6f4d2158-632c-4746-a62b-b7473161afce`, 100 % de tráfico; `release.json` declara `commit: 61009d39` |
+| Publicación de `main@61009d39` | **realizada** por el run `53308003681`; el run quedó en `failure` solo por el smoke E2E remoto (§9) |
+| Backend de Render | servicio `srv-dcdjqi6k1f9s738rt16g` activo, rama `main`, `autoDeployTrigger: off`; el deploy live sigue en `77ba3931`, **18 commits por detrás** de `main` |
+| Base de datos (Neon) | Render usa el endpoint `ep-lingering-term-bd271k1j` → `nemesis-cuba-test`, rama `staging` (`br-misty-sky-bdjuwvex`); 32 migraciones aplicadas, 0 pendientes y kernel `READY` en los logs del 2-ene |
+| Blueprint de Render | `exs-dcdjg1d9fdbs739rgm80` **pausado**, `autoSync: false`, rama antigua `feature/frontend-progressive-development`, última sincronización el 11-dic |
 
-Siguen siendo límites reales:
+Límites reales de este corte:
 
-- **Historial legado 0018/0019 en Neon:** la rama `staging`
-  (`br-misty-sky-bdjuwvex`) del proyecto `nemesis-cuba-test`
-  (`frosty-resonance-96688864`) muestra 32 migraciones canónicas 0001–0032 y
-  `schema_migration_legacy` con `0018_public_portal.sql → 0025` y
-  `0019_admin_presence_editorial.sql → 0026`, archivadas el
-  2026-12-30T22:30:18Z. Eso confirma la reconciliación **en esa rama**. **No
-  está demostrado que Render use esa rama.** No se ejecutó SQL ni se escribió en
-  Neon.
-- **Despliegue desde `main`:** no realizado. `render.yaml` declara
-  `branch: main` y `autoDeployTrigger: off`; el Blueprint no se sincroniza y
-  fusionar el archivo no aplica configuración.
-- **Worker:** sin bundle nuevo publicado. El marcador `/release.json` sigue sin
-  acreditar un build de `main`. La preparación exacta está en
-  [DEPLOY_STAGING_PREFLIGHT.md](./DEPLOY_STAGING_PREFLIGHT.md).
+- **Backend desfasado:** el Worker sirve `61009d39` y la API no. Publicar el
+  backend exige un deploy explícito del titular; este workflow no lo hace y
+  `autoDeployTrigger` sigue en `off`.
+- **Blueprint no vigente:** está pausado y apunta a una rama retirada. No es la
+  fuente de la configuración del servicio en ejecución; reanudarlo o aprobar su
+  plan es una decisión del titular y requiere leer el plan antes (§5 del
+  preflight).
+- **Smoke E2E remoto:** dos respuestas `503` sin recurso identificable hicieron
+  fallar el run. No se atribuyen a una capa concreta; el artifact no incluía la
+  URL y el mensaje de consola no la aporta (§9).
+- **Historial legado 0018/0019 en Neon:** confirmado en la rama que usa Render
+  (`0018_public_portal.sql → 0025`, `0019_admin_presence_editorial.sql → 0026`,
+  archivadas el 2026-12-30T22:30:18Z). No se ejecutó SQL ni se escribió en Neon.
 
 El Environment `staging` sí tiene `CLOUDFLARE_API_TOKEN`,
 `CLOUDFLARE_ACCOUNT_ID`, `STAGING_SITE_ORIGIN`, `E2E_USERNAME` y
 `E2E_PASSWORD`. El backend, la base de datos, el secreto del borde y el correo
 de staging responden. Estos bloqueos son externos y verificables. No se
 sustituyen por una URL inventada ni por un despliegue simulado.
+
+## 9. Smoke E2E remoto del 2027-01-02
+
+El paso «Smoke E2E remoto» del run `53308003681` falló con dos errores de
+consola en el viewport `1280x720`:
+
+```
+Failed to load resource: the server responded with a status of 503 ()
+Failed to load resource: the server responded with a status of 503 ()
+```
+
+- El mensaje de Chromium **no incluye la URL** y el artifact
+  `staging-deploy-53308003681` (`18470156441`) solo contenía capturas y
+  `deploy.log`. **El recurso afectado no se identificó** y no se atribuye al
+  Worker, al backend ni a un asset concreto.
+- `/ready`, `/public/status`, `/public/stats`, `/robots.txt` y las rutas HTML
+  respondieron `200` en el mismo despliegue, y los logs de request de Render del
+  E2E no muestran `503`. `/auth/session` `401` sin cookie es normal.
+- Una re-medición de solo lectura del 2027-01-02 (smoke público, sin
+  credenciales, solo `GET`) pasó en `360x640` y `1280x720` con **0 respuestas
+  `5xx`**: el fallo no se reproduce hoy.
+- `tools/e2e/remote.mjs` registra desde este corte cada respuesta `>= 400` y
+  cada petición sin respuesta (método, ruta sin query, estado y `resourceType`)
+  en el log y en `artifacts/e2e-remote/<run>/network-<viewport>.json`. Un `5xx`
+  sigue haciendo fallar el smoke; no se relajó ningún umbral.
