@@ -16,10 +16,21 @@ function parseExample(source) {
     const separator = trimmed.indexOf('=');
     assert.notEqual(separator, -1, `línea ${index + 1} de .env.example sin '=': ${trimmed}`);
 
-    entries.push({ line: index + 1, name: trimmed.slice(0, separator).trim() });
+    entries.push({
+      line: index + 1,
+      name: trimmed.slice(0, separator).trim(),
+      value: trimmed.slice(separator + 1).trim(),
+    });
   });
 
   return entries;
+}
+
+// Misma semántica que un archivo .env: la última asignación de una clave gana.
+function effectiveValues(entries) {
+  const values = new Map();
+  for (const entry of entries) values.set(entry.name, entry.value);
+  return values;
 }
 
 test('.env.example no repite ninguna clave', () => {
@@ -46,4 +57,36 @@ test('.env.example usa nombres de variable en mayúsculas con guion bajo', () =>
       `nombre inválido en la línea ${entry.line}: ${entry.name}`,
     );
   }
+});
+
+test('el parser ignora comentarios y líneas vacías, conserva valores vacíos y la última asignación', () => {
+  const source = [
+    '# comentario completo',
+    '',
+    '   # comentario con sangría',
+    'PRIMERA=1',
+    'VACIA=',
+    'PRIMERA=2',
+    'CON_ESPACIOS= valor ',
+  ].join('\n');
+
+  const entries = parseExample(source);
+  assert.deepEqual(
+    entries.map(({ line, name, value }) => ({ line, name, value })),
+    [
+      { line: 4, name: 'PRIMERA', value: '1' },
+      { line: 5, name: 'VACIA', value: '' },
+      { line: 6, name: 'PRIMERA', value: '2' },
+      { line: 7, name: 'CON_ESPACIOS', value: 'valor' },
+    ],
+  );
+
+  assert.deepEqual(
+    [...effectiveValues(entries)],
+    [
+      ['PRIMERA', '2'],
+      ['VACIA', ''],
+      ['CON_ESPACIOS', 'valor'],
+    ],
+  );
 });
