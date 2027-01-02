@@ -2,8 +2,8 @@
 
 **Rama:** `feat/ai-native-intelligences-2026-12-25`
 **Base de código:** `31798b3` (motor de diálogo), `886353b` (NPC), `83d6e04` (prioridades y comercio), `4e8cf74` (narrativa y Estado), `2d06340` (API de diálogo).
-**Base de main actualizada:** `21c2269731a0904db5cd92ccf33414a82dbc48f8`, con los avances posteriores `bbbbcb440c40a44ce4df1d15738c19b1fdd64075` (lockfile), `1c651d49c7668750a96a8fda77b25a4ab53663f1` (auditoría de assets) y `87a438b86c29334292cf30447e65d65a16ff8996` (sonda de rendimiento). Fusionados en `ac2f4d84ba64ac86a3690a78f8e91ac6641bb99d`, `5cc1c5fe4377ed8908c31253d0b95b0e8e2271c0`, `bd4f9e7011def67769c3f9fccdbe13ee46c1dafb` y `cfd032f612b5cac029ef40be51da700b9ba4c450`. **No se añadieron migraciones** después de 0032.
-**Último commit de código con CI remoto cerrado:** `5cc1c5fe4377ed8908c31253d0b95b0e8e2271c0` (merge no destructivo de main, aislamiento de Chromium por viewport, vitest 4 alineado, comparadores deterministas y alcance de duplicación de Sonar). CI remoto: **18/18 checks en success** sobre ese SHA. El merge posterior `cfd032f` incorpora solo la sonda de rendimiento de main y se validó localmente con typecheck, pruebas y build web; su CI se ejecuta sobre el HEAD documental.
+**Base de main actualizada:** `61009d39ca2a724f5e8c7eb2e3f7cef4ad313eba`, con los avances `bbbbcb440c40a44ce4df1d15738c19b1fdd64075` (lockfile), `1c651d49c7668750a96a8fda77b25a4ab53663f1` (auditoría de assets), `87a438b86c29334292cf30447e65d65a16ff8996` (sonda de rendimiento), `954195422377d3efcc448787976133aa32daec0b` (vehículos) y `61009d39ca2a724f5e8c7eb2e3f7cef4ad313eba` (contratos, CSRF, Android y assets). Fusionados en `ac2f4d84ba64ac86a3690a78f8e91ac6641bb99d`, `5cc1c5fe4377ed8908c31253d0b95b0e8e2271c0`, `bd4f9e7011def67769c3f9fccdbe13ee46c1dafb`, `cfd032f612b5cac029ef40be51da700b9ba4c450`, `6590d0e6bb436763d059158abf5e75c104e9783c` y `e457ee059f518ea130ed6adb028b4b3340672939`. **No se añadieron migraciones** después de 0032.
+**Último commit de integración:** `e457ee059f518ea130ed6adb028b4b3340672939` (merge normal de `main` `61009d3`; resolución de `package.json` y `package-lock.json` conservando contratos y paquetes de IA nativa). El HEAD anterior `6590d0e` tenía **18/18 checks en success**. La validación local de `e457ee0` repitió migraciones, laboratorios PG17/PG18, ledger, economía, NPC y E2E; el CI del HEAD documental final se registra en la PR.
 **Regla:** cero LLM, modelos generativos, embeddings, RAG, servicios externos de inferencia y dependencias de inferencia. Todo el contenido es escrito, versionado y validado.
 
 Requiere la PR #140 para las fuentes AI-001 que se citan (`docs/architecture/AI_ARCHITECTURE.md` y el prompt operativo); el código de esta rama no depende de esos archivos.
@@ -137,9 +137,10 @@ reanudación de la cola, los vínculos y la narrativa avanzan solos.
   esté vivo.
 - `GET /worlds/:worldId/admin/npcs/safety` expone el informe a administración.
 
-## 7. PR #139 y #140
+## 7. PR #139, #143 y #140
 
 - **PR #139** (`integration/base-ready-v1`, head `97a7c318963e64b8e52a00b3e0149f32ef7ccde9`, Draft, base `main` `387e84aca6fff6a4f9b6764265e5f3fe072abcf5`): se inspeccionaron sus 138 archivos. Su `services/api/src/dialogue.ts` es un proveedor de cuatro frases por actividad (`working`, `resting`, `eating`, `greeting`) con caché, cola y timeouts; no tiene intents, condiciones, memoria ni catálogo. **No se reutilizó** porque no cumple AI-001. Sus migraciones `0033_player_zone.sql` y `0034_route_zone.sql` chocan con `0033_npc_dialogue.sql`–`0040` de esta rama. La secuencia propuesta y ensayada es **#139 primero** y renumerar en #142 solo las migraciones no aplicadas a 0035–0042; el detalle y la condición de historial están en `docs/implementation/MIGRATION_SEQUENCE_139_142.md`. No se renumeró ni se reescribió ningún historial aplicado.
+- **PR #143** (`feat/national-geography-complete`, head `9ce85c3ad337cbbc6766361de63f7ff1b0a70ff8`, base `main` `474e615aafa717e6d79fb95231cf7f6de7886f2a`): añade `0033_player_geography_zone.sql`, con `municipality_code`, `scene_id`, su índice y `player_geography_travel`. Es DDL aditivo y no comparte columnas con #139 ni con #142; la única colisión es la versión 0033. La matriz de órdenes y versiones está en `docs/implementation/MIGRATION_SEQUENCE_139_142.md`. No se renumeró ni se ejecutó ninguna opción de orden.
 - **PR #140** (`docs(ai)`, head `cab56a03281e4ea1a6c3c071f25d22a24d58a10f`): se leyeron desde su head los documentos obligatorios `AI_NATIVE_SYSTEMS_NO_LLM_IMPLEMENTATION_PROMPT.md` y `NPC_CONVERSATION_CONTENT_SYSTEM.md`, ausentes en esta rama. No se fusionó ni se copió contenido no compatible.
 - No se modificó `main`, no se fusionó ninguna PR y no se cerraron ramas de terceros.
 
@@ -165,24 +166,30 @@ npm run design:check        # no hay cambios de UI, pero el control es obligator
 
 El laboratorio de diálogo usa PostgreSQL 17 real: aplica todas las migraciones, comprueba presencia autoritativa dentro y fuera del radio, hechos de mercado, vacantes reales, memoria, auditoría sin texto y conflicto de turno. El laboratorio de mundo comprueba que no hace falta ninguna fila de jugador para que el mundo viva, que el presupuesto adaptativo no pierde hechos, que el mercado es reproducible y no crea asientos, que la cola estatal decide con reglas escritas y que la seguridad distingue un mundo sano de un worker detenido. También comprueba cuatro empleos NPC, dos hogares, nómina sin doble pago, un turno ligado a `job-barrio-bodega`, una compra contextual que descuenta exactamente el precio de la cartera y cero derivas de ledger/inventario al final. `npm run test:migration-reconcile` levanta PostgreSQL real y prueba la secuencia #139 → #142 con datos sintéticos, checksums y rollback atómico.
 
-### Evidencia local de `fec075fefaa89e540b7ccc87ad6c8d734f18c390`
+### Evidencia local de `e457ee059f518ea130ed6adb028b4b3340672939`
 
 | Comando | Resultado |
 | --- | --- |
-| `npm run typecheck` | OK, 25 workspaces |
-| `npm run lint` | OK |
-| `npm run format:check:all` | OK |
-| `npm run build` | OK |
-| `npm test` | 16 suites de workspace, todas verdes |
-| `npm run test:economy-core` | 48/48, incluido bootstrap envenenado y clave compartida entre actores |
-| `npm run test:economy-world` | 28/28 |
-| `npm run test:migrations` | OK `0016 → 0040` y reconciliación legado |
-| `npm run test:migration-reconcile` | OK, 42 migraciones tras #139, checksums y rollback |
-| `npm run test:world-lab` | OK, conciliación final 0/0 |
-| `npm run test:dialogue-lab` | OK |
+| `npm ci` / `npm audit` | 370 paquetes, 396 auditados, 0 vulnerabilidades |
+| `npm run typecheck` | exit 0 |
+| `npm run lint` | exit 0 |
+| `npm run format:check:all` | exit 0 |
+| `npm test` | 7/7 pruebas |
+| `npm run test:ci-workflows` | 11/11 |
+| `npm run test:tools` | 8/8 |
 | `npm run design:check` | OK |
 | `npm run test:design-system` | 4/4 |
-| `npm run test:e2e` | OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768; axe WCAG 2.2 AA sin hallazgos |
+| `npm run build` | OK |
+| `npm run test:migrations` PG17/PG18 | `0016 → 0040`, reconciliación legado OK |
+| `npm run test:migration-reconcile` PG17/PG18 | 42 migraciones tras #139, checksums y rollback |
+| Ledger PG17/PG18 | 17/17 en ambos |
+| `npm run test:economy-core` PG17/PG18 | 48/48 en ambos |
+| `npm run test:economy-world` PG17/PG18 | 28/28 en ambos |
+| P1 / P2 / auth PG17/PG18 | 19/19, 36/36, 18/18 en ambos |
+| `npm test -w @nemesis/npc` PG17/PG18 | 16/16 en ambos |
+| `npm run test:world-lab` PG17/PG18 | OK, conciliación final 0/0 |
+| `npm run test:dialogue-lab` PG17/PG18 | OK |
+| `npm run test:e2e` | OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768; axe WCAG 2.2 AA sin hallazgos; artefacto `artifacts/e2e/mydq5qnm_9q58` |
 
 ## 9. Límites explícitos
 
@@ -207,13 +214,13 @@ agente:
 
 | Tema | Estado | Motivo y siguiente paso |
 |---|---|---|
-| Orden de migraciones frente a PR #139 | Pendiente de decisión del propietario; ensayo listo | #139 aporta `0033_player_zone.sql` y `0034_route_zone.sql`; esta rama ocupa `0033`–`0040`. La secuencia propuesta es #139 primero y #142 renumera solo las no aplicadas a 0035–0042. `npm run test:migration-reconcile` prueba ambos escenarios con checksums y rollback. No se renumeró nada. |
+| Orden de migraciones frente a #139 y #143 | Pendiente de decisión del propietario; análisis listo | #139 aporta `0033_player_zone.sql` y `0034_route_zone.sql`; #143 aporta `0033_player_geography_zone.sql`; esta rama ocupa `0033`–`0040`. Las tres reclaman 0033. La matriz de órdenes y versiones está en `docs/implementation/MIGRATION_SEQUENCE_139_142.md`. `npm run test:migration-reconcile` prueba #139 → #142 con checksums y rollback; #143 se revisó por SQL y no se ensayó su orden. No se renumeró nada. |
 | Autorización y rollback de políticas NGE | Bloqueado por decisión del propietario | Requiere definir autoridad, efecto contable y reversión. No se simula un gasto ni un rollback ficticio. El worker solo planifica y el laboratorio demuestra que no hay asientos nuevos. |
 | Recompensas de narrativa | Bloqueado por decisión del propietario | Los storylets escriben beats y outbox; no conceden dinero ni objetos. La recompensa debe autorizarla el servicio dueño, no el director narrativo. |
 | Saldo o transferencias compartidas en hogares | Deliberadamente fuera de alcance | El ledger pertenece a cuentas individuales. Un fondo familiar exige una regla económica/legal nueva; no se implementa un ledger doméstico paralelo. |
 | Superficie de ayuda y UI de diálogo en `/juego` | Contrato cerrado; ubicación pendiente | El catálogo/motor y la API existen. `docs/architecture/NPC_DIALOGUE_UI_CONTRACT.md` fija endpoints, estados, errores y accesibilidad; falta coordinar archivos/rutas y prueba E2E antes de anunciarlo. No se tocaron `apps/web/src/game/**` ni Phaser. |
 | Ampliación de empleo a más NPC | Pendiente de contenido | Solo se ocupan cuatro puestos escritos. Crear puestos nuevos sin catálogo aprobado inventaría economía; no se hace. |
-| Evidencia PostgreSQL 18, CodeQL, Sonar y escaneo de secretos | Verificado en CI remoto | **18/18 checks en success** sobre `5cc1c5fe4377ed8908c31253d0b95b0e8e2271c0`: Node 22, migraciones y laboratorios PG17/PG18, economía PG17/PG18, Chromium en cinco viewports, CodeQL, SonarCloud, escaneo de secretos, imagen y Compose. Tras fusionar main se repitieron localmente typecheck, pruebas, build web, reconciliación PG17/PG18, ledger 17/17 en ambos, economía 48/48 en ambos, migraciones, mundo, diálogo y E2E completo (artefacto `artifacts/e2e/myc9cysl_b8c1`). El merge `cfd032f` de la sonda de rendimiento pasó typecheck, pruebas y build web locales. |
+| Evidencia PostgreSQL 18, CodeQL, Sonar y escaneo de secretos | Local completo; CI del HEAD final en la PR | **18/18 checks en success** sobre `6590d0e6bb436763d059158abf5e75c104e9783c`. El merge `e457ee0` repitió localmente typecheck, lint, formato, pruebas, workflows, tools, diseño, build, migraciones, reconciliación, ledger, economía, P1/P2/auth, NPC, mundo, diálogo y E2E completo (artefacto `artifacts/e2e/mydq5qnm_9q58`). El CI del commit documental final se consulta en la PR #142; no se adelanta un resultado remoto que no se haya leído. |
 
 No se modificó `main`, no se fusionó ninguna PR, no se cerraron ramas de
 terceros y no se habilitó ningún proveedor de inferencia.
