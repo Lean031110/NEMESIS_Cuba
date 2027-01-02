@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-31 (UTC).
-**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `954195422377d3efcc448787976133aa32daec0b` (2027-01-01), con las integraciones #173, #160–#163, #159, #179, #174, #175, #176 y #178. El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
+**Última revisión documental:** 2027-01-02 (UTC).
+**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`. Este índice no fija el SHA de `main`: el estado actual, las integraciones y los límites se mantienen en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
@@ -209,7 +209,7 @@ Los informes `status/50`, `CONSISTENCY_REPORT_2026-12-03`, los informes de ramas
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El estado de `main` no se determina por este índice. Al corte 2027-01-01 UTC, `main` tiene HEAD `954195422377d3efcc448787976133aa32daec0b` y migraciones SQL `0001`–`0032`; integra #173, #160–#163, #159, #179, #174, #175, #176 y #178. NC-101–NC-105 están implementadas en `main` (reloj continuo y siesta, movimiento por destino, cámara y zoom). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates; los assets siguen `draft` y con el gate de distribución cerrado. Véase [CURRENT_STATUS](status/CURRENT_STATUS.md) y [la auditoría de main del 2026-12-31](status/AUDIT_2026-12-31_MAIN.md).
+El estado de `main` no se determina por este índice. Este documento no fija el SHA de `main` ni el número de migraciones vigente: ambos cambian con cada fusión y se leen en [CURRENT_STATUS](status/CURRENT_STATUS.md). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates. Los assets de ejecución están aprobados con linaje de derechos y el gate de distribución pasa; los recursos no runtime siguen en `draft` y el gate sigue siendo obligatorio para cualquier recurso nuevo. Véase [CURRENT_STATUS](status/CURRENT_STATUS.md) y [la auditoría de main](audit/AUDIT_2027-01-01.md).
 
 ## 6. Árbol de carpetas
 
@@ -237,7 +237,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 
 ## 7. Novedades de la revisión 2026-12-03
 
-> **HISTORICAL_SNAPSHOT.** Esta sección registra una entrega documental/migración del 2026-12-03; sus ramas, recuentos, PR y estados de CI son los observados entonces. No sustituyen el inventario de `main` del 2026-12-17.
+> **HISTORICAL_SNAPSHOT.** Esta sección registra una entrega documental/migración del 2026-12-03; sus ramas, recuentos, PR y estados de CI son los observados entonces. No sustituyen el estado vigente de `main` en [CURRENT_STATUS](status/CURRENT_STATUS.md).
 
 - Índice reconstruido con registro 01–46 y estados documentales.
 - Documento 02 armonizado con el modelo de tres saldos (25) y con la separación Némesis Bank / BCN / Tesorería (04, 37).

@@ -12,7 +12,7 @@
 
 <!-- coderabbit-ai-generated-section:v1:855e2d6341be2459fb205d47102990e2a14e25a5d0b32d92e8e7fa88ccbc9d34 -->
 
-**Corte de documentación: 2027-01-01 UTC.** El HEAD de `main` es `954195422377d3efcc448787976133aa32daec0b`; el repositorio es público y usa `main` como rama predeterminada. Este corte integra #173, #160–#163, #159, #179, #174, #175, #176 y #178. El estado integrado vigente, las funciones parciales y los límites pendientes están en [CURRENT_STATUS](docs/status/CURRENT_STATUS.md). La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). NC-101–NC-105 están implementadas en `main` (reloj continuo y siesta, movimiento por destino, cámara y zoom); los límites reales y las funciones pendientes se mantienen en CURRENT_STATUS.
+**Corte de documentación: 2027-01-02 UTC.** El repositorio es público y usa `main` como rama predeterminada. Este README no fija el SHA de `main`: cambia con cada fusión y un hash escrito aquí envejece en horas. El estado integrado vigente, las funciones parciales y los límites pendientes están en [CURRENT_STATUS](docs/status/CURRENT_STATUS.md), que es la fuente para el estado de `main`. La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). NC-101–NC-105 están implementadas en `main` (reloj continuo y siesta, movimiento por destino, cámara y zoom); los límites reales y las funciones pendientes se mantienen en CURRENT_STATUS.
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -66,7 +66,7 @@ La explicación canónica del nombre, el acrónimo ficticio y su trasfondo se de
 
 ## Repositorio de trabajo
 
-Repositorio de trabajo: `https://github.com/Lean031110/NEMESIS_Cuba` (público; estado comprobado el 2026-12-17).
+Repositorio de trabajo: `https://github.com/Lean031110/NEMESIS_Cuba` (público; estado comprobado el 2027-01-02).
 
 El corpus se migró desde `Lean031110/NEMESIS_MCA` en la rama `game/nemesis-cuba-foundation-2026-12-02` (commit `d0486920221bd44cf864a234fe33b253f5509dbd`). El registro de la migración y su alcance está en [`MIGRATION.md`](MIGRATION.md).
 
@@ -200,7 +200,7 @@ NC-068 selecciona Phaser 4 + TypeScript para el mundo web; React + Vite gestiona
 
 ## Repositorio de producción
 
-Este repositorio independiente y público es la fuente de trabajo de NÉMESIS CUBA (comprobado el 2026-12-09). El expediente original se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La fundación de producción está en PR #1 Draft y no se considera integrada hasta cerrar CI y pruebas de la auditoría 54. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
+Este repositorio independiente y público es la fuente de trabajo de NÉMESIS CUBA (comprobado el 2026-12-09). El expediente original se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La fundación de producción se integró en `main`; la entrega inicial y su revisión histórica están en `docs/implementation/53` y `docs/implementation/54`. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
 
 
 La auditoría histórica del prototipo está en el documento 50. La entrega de Fase A se describe en el doc 53 y la revisión vigente del titular está en doc 54. Los informes anteriores conservan valor histórico; DECISION_LOG, checklist 42 y las fuentes canónicas del dominio gobiernan el estado actual.

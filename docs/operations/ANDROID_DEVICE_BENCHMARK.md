@@ -146,3 +146,86 @@ medición de hardware Android.
 
 Estas pruebas no miden GPU, batería ni memoria del dispositivo real; para eso
 está el procedimiento de las secciones 1–4.
+
+## 7. Origen HTTPS obligatorio: cookies `__Host-` y WebSocket autenticado
+
+**Requisito previo a cualquier medición de las secciones 1–4.** Si el origen no
+es HTTPS, la sesión no existe y las cifras no significan nada.
+
+### 7.1 Por qué
+
+`services/api/src/auth.ts` emite dos cookies:
+
+```
+__Host-nemesis_session  Path=/; Secure; SameSite=Lax; HttpOnly
+__Host-nemesis_csrf     Path=/; Secure; SameSite=Lax
+```
+
+El prefijo `__Host-` **exige** `Secure`, y Chromium —también el WebView— **no
+almacena** cookies `Secure` recibidas por HTTP. El manifiesto de depuración
+permite texto claro solo hacia `10.0.2.2`, `127.0.0.1` y `localhost`, que son
+justo los orígenes donde la cookie se descarta. Síntoma típico: el `POST` de
+login responde 200, la pantalla avanza, y la siguiente petición vuelve a dar
+401 porque no había cookie.
+
+### 7.2 Cómo preparar el origen
+
+Cualquiera de estas tres, en este orden de preferencia:
+
+1. **Staging real por HTTPS** (lo definitivo): `serverUrl` apunta al dominio del
+   Worker. Requiere el despliegue, que es decisión del titular.
+2. **Túnel TLS hacia el API local** (por ejemplo un túnel HTTPS con certificado
+   válido delante de `http://127.0.0.1:PUERTO`). Vale para probar el flujo de
+   sesión sin desplegar. El host del túnel debe ser el mismo en `serverUrl`,
+   porque `originAllowed` solo admite el origen configurado.
+3. **Certificado propio** instalado como CA del sistema en ambos teléfonos.
+   Requiere `adb` y reinicio del dispositivo; no usar en teléfonos de terceros.
+
+No se modifica el código para aceptar HTTP: `Secure` y `__Host-` son requisitos
+de seguridad, no un obstáculo que se pueda relajar para la prueba.
+
+### 7.3 Comprobación de la cookie (antes de medir)
+
+En cada teléfono:
+
+1. Instalar la APK con `serverUrl` apuntando al origen HTTPS.
+2. Iniciar sesión. Antes de continuar, abrir inspección remota
+   (`chrome://inspect` en el escritorio con el teléfono conectado por `adb`) y
+   comprobar en `Application → Cookies` del origen:
+   - existe `__Host-nemesis_session` con `Secure` ✔, `HttpOnly` ✔, `Path=/` ✔,
+     sin `Domain`;
+   - existe `__Host-nemesis_csrf` **sin** `HttpOnly` (el cliente debe poder
+     leerla para la cabecera CSRF);
+   - ninguna de las dos aparece en `localStorage` ni en `sessionStorage`.
+3. `GET /auth/session` responde 200 y devuelve el mismo `playerId` tras
+   recargar la página y tras cerrar y reabrir la app (la sesión sobrevive
+   porque `onPause` hace `CookieManager.flush()`).
+
+Evidencia a archivar: captura de las dos cookies (valor recortado), código de
+estado de `/auth/session` y salida de `adb shell run-as` **no** usada (no se
+extraen cookies de disco).
+
+### 7.4 Comprobación del WebSocket autenticado
+
+1. Con la sesión del punto 7.3, abrir el chat privado.
+2. En la pestaña Network del inspector, confirmar que el handshake del
+   WebSocket viaja al mismo origen (`wss://`), envía la cookie de sesión y
+   **no** lleva token, `playerId` ni secreto en la URL ni en la query.
+3. Enviar un mensaje desde el teléfono A y comprobarlo en el B; cortar la red
+   del A (modo avión 10 s) y confirmar que al volver reconecta y no duplica
+   mensajes ni salta huecos de secuencia.
+4. Cerrar sesión desde el teléfono B y confirmar que el socket del A deja de
+   entregar mensajes de esa conversación.
+
+Evidencia: captura del handshake con la cabecera `Cookie` recortada, la
+secuencia de mensajes en ambos teléfonos y los errores de consola.
+
+### 7.5 Qué no se declara
+
+- No hay mediciones físicas todavía. Este documento no contiene FPS, memoria ni
+  batería de ningún teléfono real.
+- Una APK **debug** no es una versión de producción: `android/build.gradle.kts`
+  no define `signingConfigs`, así que la release no está firmada y no se
+  distribuye.
+- No se crea ni se modifica ningún keystore desde aquí.
+

@@ -1,5 +1,22 @@
 # Estado actual de NÉMESIS CUBA
 
+
+**Actualización 2027-01-01 — base `main@61009d39ca2a724f5e8c7eb2e3f7cef4ad313eba`.** Integradas por squash: #181 (despliegue solo manual), #171 (`render.yaml` sin auto-deploy), #172 (ocho packs runtime y gate de derechos), #118 (APK debug en emulador), #186 (CSRF) y #185 (DTO compartidos, con CI verde sobre `8b4e2bdc`). Pendiente: reconciliar #143/#142/#139 (propuesta en PR #189, sin fusionar), actualizar la evidencia de Android en dispositivos físicos (matriz de emuladores API 26/34/35 en PR #190) y resolver CodeQL Java/Kotlin (#187; #188 requiere cambio manual de Settings). No se desplegó, no se sincronizó Render, no se tocó Neon ni Settings. Detalle en `docs/audit/AUDIT_2027-01-01.md` §0.
+
+**Actualización 2027-01-02 — re-verificación sobre el mismo `main@61009d39ca2a724f5e8c7eb2e3f7cef4ad313eba`.** Este bloque es el estado vigente; los anteriores son historia.
+
+- **CI de `main`:** 26 check-runs sobre el SHA exacto, todos `success`. Los 14 nombres que exige `deploy-cloudflare.yml` están presentes y verdes; también los de Android, SonarCloud, CodeQL JS/TS y Actions.
+- **Gate de derechos de assets: PASA.** `node tools/assets-gallery/distribution-gate.mjs` devuelve `DISTRIBUTION GATE PASS — 8 recursos de ejecución aprobados`. Registro: 38 assets → 8 `approved`/`rights-cleared` (runtime) + 30 `draft`/`owner-review-required` (no runtime). El bloqueo de assets descrito el 2027-01-01 queda **retirado**.
+- **Despliegue del Worker: REALIZADO el 2027-01-02** (run `53308003681`, `workflow_dispatch` sobre `61009d39`). Versión **7**, ID `5bb3a70b-30b2-4717-9970-93ac3b11a3ac`, deployment `6f4d2158-632c-4746-a62b-b7473161afce`, 100 % de tráfico; `/release.json` declara `commit: 61009d39`. Pasaron el gate de assets, el build, el upload de 49 archivos, el smoke HTTP y el verificador del bundle. El run quedó en `failure` **solo** por el smoke E2E remoto: dos respuestas `503` en consola a `1280x720` sin recurso identificado (el artifact no incluía la URL). Corrige el bloque del 2027-01-01, que decía «sigue sin ejecutarse» y «versión 6».
+- **Backend de Render: sigue desfasado.** Servicio `srv-dcdjqi6k1f9s738rt16g` activo, rama `main`, `autoDeployTrigger: off`; el deploy live es **`77ba3931`**, 18 commits por detrás de `main`. `render.yaml` mantiene `branch: main` y `autoDeployTrigger: off`; el Blueprint no se sincronizó.
+- **Blueprint de Render:** `exs-dcdjg1d9fdbs739rgm80` **pausado**, `autoSync: false`, rama antigua `feature/frontend-progressive-development`, última sincronización el 11-dic. No es la fuente de la configuración vigente; reanudarlo exige leer el plan antes.
+- **Neon:** la rama `staging` (`br-misty-sky-bdjuwvex`) del proyecto `nemesis-cuba-test` (`frosty-resonance-96688864`) está **reconciliada**: 32 migraciones canónicas 0001–0032 y `schema_migration_legacy` con `0018_public_portal.sql → 0025` y `0019_admin_presence_editorial.sql → 0026`, archivadas el 2026-12-30T22:30:18Z. `staging-pre-reconcile` conserva 19 migraciones sin la tabla; `staging-reconcile-rehearsal` tiene 32 canónicas y los dos mappings. **Confirmado que Render usa esa rama:** su endpoint es `ep-lingering-term-bd271k1j`, y sus logs de arranque del 2-ene informan `32 migraciones already applied, 0 pending` y kernel `READY`. El **esquema** está confirmado; el **código** del backend no. No se escribió ni migró nada.
+- **CodeQL:** #187 abierto. #188 tiene la parte técnica funcionando (Gradle/JDK17 compila Kotlin y CodeQL lo extrae), pero los tres `Analyze` fallan porque GitHub rechaza el SARIF mientras el **default setup** siga activo: `CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`. Requiere cambio manual en Settings; no se intentó.
+- **Migraciones:** #143 (`3c466cf2d614`, base `61009d39`, `clean`), #142 (`1f43da0a9e67`, base `61009d39`, `clean`) y #139 (`97a7c318963e`, base `387e84ac`, `dirty`). Las tres proponen `0033` en adelante y su solapamiento es funcional sobre `world_player_state`; no se renumeró ni se modificó ninguna.
+- **Android:** #190 en borrador, run `53226440941`, cinco jobs verdes, **13 pruebas por API** (26/34/35) con 0 fallos. En API 26 el WebView es Chromium 69 y el bundle moderno lanza `Unexpected token ?`, así que ese API **no valida el render**. Ningún teléfono físico.
+- **Documentación de staging:** PR #195 es la fuente canónica del preflight y del estado por capas (Worker, backend Render, Neon, Blueprint); PR #194 queda como runbook operativo y remite a ella. Ambas en borrador. PR #200 añade al smoke E2E remoto el registro de método, ruta sin query, estado y tipo de recurso de cada fallo de red.
+- **Guardián 2027-01-02:** informe declarado **INCOMPLETE** (no auditó a fondo 126 ramas ni 78 PR; no ejecutó varias suites PG/Playwright locales). Creó #192 (duplicados de `.env.example`), CI 18/18 verde en `c6736d28`, en borrador.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:250e963cee85825c14190514917489b5eb088d3d9b733e47f3f6e9a42e5efe80 -->
@@ -985,7 +1002,53 @@ Actualizado tras la autorización del propietario en #164 y la integración ejec
 - Cada PR se actualizó con el `main` real mediante merge no destructivo y se fusionó solo con su CI completa (18 checks `success` + CodeRabbit `SKIPPED`) sobre el SHA validado: #174 `2242aa4bfdbe34e25106170fddf35e0167458258`, #175 `0adc6ce5a48785eb221edbc02baa62aadcb16850`, #176 `50f8b63f5c90a9a8aa380b748036f0fe6345a0ca`, #178 `1c5ef0949d9f5e4d17a3c0adee860493c7359276`.
 - Seguridad y dependencias: `npm audit` (todos los niveles) da 0 vulnerabilidades con el lockfile vigente; `ws` está en 8.23.4 y `minimatch` en 11.0.31 (árbol typescript-eslint). Las PR de Dependabot #169 (`ws`) y #165 (`minimatch`) están cerradas sin fusionar porque el arreglo ya está en `main`. `npm ci` limpio funciona con npm 11.19.1 y Node 24.22.1 tras #174.
 - CI/E2E de `main` en `21c22697` y en los SHA integrados: `Node 22`, `Chromium headless · 5 viewports` (5 ventanas), PostgreSQL 17/18, P1/P2, economía, migraciones, contenedor, secretos, SonarCloud y CodeQL en `success`. El workflow de staging `Desplegar staging — Worker y assets` (run `53049444764`) falla en el paso `distribution-gate.mjs` (exit 1) con el gate de assets cerrado; no despliega nada.
-- Assets: el gate sigue **BLOQUEADO**; ningún recurso `approved`. La auditoría #175 verificó que los 12 SHA-256 de la autorización del titular de #170 (PR abierta) coinciden con los archivos reales; la autorización no abre el gate ni cubre placeholders ni recursos nuevos. #149 y #172 siguen abiertas.
+- Assets: el gate sigue **BLOQUEADO**; ningún recurso `approved`. La auditoría #175 verificó que los 12 SHA-256 de la autorización del titular de #170 (PR abierta) coinciden con los archivos reales; la autorización no abre el gate ni cubre placeholders ni recursos nuevos. #149 y #172 siguen abiertas. **Corrección 2027-01-02:** #172 se fusionó el 2027-01-01 y el gate pasa con 8 recursos runtime aprobados; este párrafo describe el corte del 2027-01-01 y queda superado.
 - Android: PR #118 (`feature/android-apk-shell`) actualizada con `main`; el workflow `Android APK` (run `53066439488`) compila la APK de depuración, pasa pruebas unitarias, `lintDebug` y 6/6 pruebas instrumentadas en emulador API 34, y publica el artefacto `nemesis-cuba-debug-apk` con `NemesisCuba-debug.apk`, `SHA256SUMS.txt` y `BUILD_INFO.txt` (versión 0.1.0, versionCode 1, minSdk 26, targetSdk 35). Es una APK de depuración, no una versión de producción. La medición en dos teléfonos físicos sigue pendiente.
 - Vehículos: #178 es solo propuesta de arquitectura; no se implementa V1 hasta su aceptación. El servidor sigue siendo la autoridad.
 - Servicios (GET de solo lectura, 2027-01-01): Worker `nemesis-cuba-edge` `/health` 200, `/ready` 200 (32/32 migraciones, kernel READY), `/public/status` 200, `/auth/session` 401, `/release.json` devuelve HTML del SPA (marcador no publicado); Render `/ready` 200 y `/health/live` 200; `/release.json` y `/public/status` directos responden 403 (solo borde). No se desplegó ni sincronizó Render ni se tocó Neon o Cloudflare.
+
+## Actualización 2027-01-01 (auditoría) — base `main` `474e615a` al inicio de esa sesión (histórico; vigente en §0.9 de la auditoría)
+
+Auditoría completa en [AUDIT_2027-01-01.md](../audit/AUDIT_2027-01-01.md).
+Base verificada con la API y `ls-remote`: `main` =
+`474e615aafa717e6d79fb95231cf7f6de7886f2a` (#180). No se fusionó, desplegó ni
+sincronizó nada; no se escribió en Render, Neon ni Cloudflare.
+
+- **Despliegue de staging (#177, #182, #183):** cada push a `main` sigue
+  terminando en `failure` en el gate de derechos de assets (runs `53150260841`
+  y anteriores). La corrección está en #172 (assets) y #181 (CI), **ninguna
+  fusionada**. En el head de #181 (`c9221556`) el despliegue pasa a ser
+  **manual**, solo `workflow_dispatch` desde `main`, por `Lean031110` y con
+  `confirm_deploy=true`: si se fusiona así, `staging` deja de actualizarse solo.
+  Decisión pendiente del titular, con las dos variantes documentadas.
+- **Etiqueta de migraciones:** el check dice `0001 → 0032` y coincide con
+  `0032_continuous_world_clock.sql`. #143 añade `0033`, así que el orden de
+  fusión es #172 → #181 → #143 **actualizando la etiqueta a 0033 en el mismo
+  cambio**; la guarda de `tools/ci/workflow-consistency.test.mjs` lo exige
+  (comprobado con una prueba negativa).
+- **Economía CUP/NEM (auditada con PostgreSQL 17 real):** 46/46 en
+  `tools/economy-core`, 17/17 en `tools/ledger-hardening`, 39/39 unitarias. Sin
+  doble gasto, sin emisión por rutas no autorizadas, CADECA unidireccional con
+  tasa versionada y auditable, diarios inmutables y conservación de saldos. No
+  existe moneda de gemas/diamantes en el código.
+- **Reloj y simulación:** 19/19 en `tools/p1-foundation` (reloj 1:1, reinicio,
+  dos workers, sin deriva), 65/65 en `tools/game-core` (la siesta no congela el
+  reloj), 16/16 en `tools/npc-lab` (recuperación de lease, dead-letter,
+  aislamiento por mundo). Ninguna dependencia de LLM en ningún paquete.
+- **Geografía (#143):** 73/73 pruebas del paquete, `generate --check` sin
+  deriva con **168/168** municipios y manifiesto `f64cfa7c944e1df4`. Jugable
+  con contenido autoral solo el municipio `2301` (Playa, barrio piloto); el
+  resto es mundo procedural generado y validado, no cartografía oficial.
+- **Assets (#172):** la autorización del titular es real (comentarios
+  `8236350541` y `8236571736` de #122, verificados por API). Los 8 packs de
+  ejecución tienen hash correcto, `rights-cleared`, integrados y aprobados; el
+  gate falla con 6 bloqueos si se degrada uno. Sigue **sin** aprobación visual
+  ni autorización de publicación: el gate verde no autoriza publicar.
+- **Android (#118):** APK debug (`versionCode 1`, `minSdk 26`, `targetSdk 35`),
+  sin `signingConfigs`. Bloqueante nuevo: las cookies `__Host-` + `Secure` no
+  se almacenan sobre HTTP, así que login y WebSocket autenticado exigen un
+  origen HTTPS (procedimiento en `ANDROID_DEVICE_BENCHMARK.md` §7). No hay
+  mediciones físicas.
+- **PR duplicadas:** #170 queda sustituida por #172 (mismo archivo y mismo
+  propósito); #149 choca con #172 en el registro canónico; #144 tiene
+  conflictos; #151 (arreglo de #153) sigue abierta y en draft.
