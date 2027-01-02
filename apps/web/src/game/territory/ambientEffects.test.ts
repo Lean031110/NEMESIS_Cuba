@@ -24,7 +24,7 @@ const { PNG } = require('pngjs') as { PNG: { sync: { read: (bytes: Buffer) => Pn
 
 const effectsJson = JSON.parse(
   readFileSync(
-    new URL('../../../../../assets/generated/effects/ambient-fx-v001.json', import.meta.url),
+    new URL('../../../../../assets/generated/effects/ambient-fx-core-v001.json', import.meta.url),
     'utf8',
   ),
 ) as {
@@ -35,7 +35,7 @@ const effectsJson = JSON.parse(
 };
 const effectsPng = PNG.sync.read(
   readFileSync(
-    new URL('../../../../../assets/generated/effects/ambient-fx-v001.png', import.meta.url),
+    new URL('../../../../../assets/generated/effects/ambient-fx-core-v001.png', import.meta.url),
   ),
 );
 
@@ -109,9 +109,9 @@ function opaqueCell(id: string): boolean {
   return cellOpaqueIn(effectsJson, effectsPng, id);
 }
 
-describe('efectos ambientales con effects-ambient-v001', () => {
+describe('efectos ambientales con effects-ambient-core-v001', () => {
   it('usa el atlas real y todos los frames del plan existen con píxeles', () => {
-    expect(effectsJson.assetId).toBe('effects-ambient-v001');
+    expect(effectsJson.assetId).toBe('effects-ambient-core-v001');
     const pilot = scene('barrio-primer-encuentro');
     const coastal = scene('costa-sintetica');
     const frames = new Set<string>([
@@ -185,7 +185,7 @@ describe('efectos ambientales con effects-ambient-v001', () => {
   it('opaqueCell valida límites completos de celda, bytes disponibles y alfa definido', () => {
     const base = {
       cell: { width: 16, height: 16 },
-      grid: { columns: 8, rows: 2 },
+      grid: { columns: 7, rows: 1 },
       frames: [{ id: 'x', frame: 0 }],
     };
     expect(cellOpaqueIn(base, effectsPng, 'x')).toBe(true);
@@ -205,7 +205,7 @@ describe('efectos ambientales con effects-ambient-v001', () => {
       false,
     );
     // Celda real en la esquina inferior derecha: si faltan bytes del PNG, falla.
-    const lastFrame = { ...base, frames: [{ id: 'x', frame: 15 }] };
+    const lastFrame = { ...base, frames: [{ id: 'x', frame: 6 }] };
     expect(cellOpaqueIn(lastFrame, effectsPng, 'x')).toBe(true);
     const truncated = {
       width: effectsPng.width,
@@ -283,12 +283,12 @@ describe('efectos ambientales con effects-ambient-v001', () => {
       // El nombre declarado en el JSON no es un frame de la textura.
       expect(frames.has(id)).toBe(false);
     }
-    expect(frameIndexFor(atlas, 'leaf-a')).toBe(5);
-    expect(frameIndexFor(atlas, 'leaf-b')).toBe(6);
-    expect(frameIndexFor(atlas, 'ripple-a')).toBe(3);
-    expect(frameIndexFor(atlas, 'ripple-b')).toBe(4);
-    expect(frameIndexFor(atlas, 'dust')).toBe(15);
-    expect(frameIndexFor(atlas, 'sparkle')).toBe(9);
-    expect(frameIndexFor(atlas, 'soft-shadow')).toBe(14);
+    expect(frameIndexFor(atlas, 'ripple-a')).toBe(0);
+    expect(frameIndexFor(atlas, 'ripple-b')).toBe(1);
+    expect(frameIndexFor(atlas, 'leaf-a')).toBe(2);
+    expect(frameIndexFor(atlas, 'leaf-b')).toBe(3);
+    expect(frameIndexFor(atlas, 'sparkle')).toBe(4);
+    expect(frameIndexFor(atlas, 'soft-shadow')).toBe(5);
+    expect(frameIndexFor(atlas, 'dust')).toBe(6);
   });
 });

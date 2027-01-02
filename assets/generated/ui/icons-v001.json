@@ -9,7 +9,9 @@
     "commercialUse": true,
     "modification": true,
     "embeddedDistribution": true,
-    "standaloneRedistribution": false
+    "standaloneRedistribution": false,
+    "thirdPartyReuse": false,
+    "aiTraining": false
   },
   "image": "icons-v001.png",
   "cell": { "width": 16, "height": 16 },
@@ -51,5 +53,7 @@
   ],
   "sizes": [16, 24, 32],
   "scaling": "nearest-neighbor entero",
-  "textFree": true
+  "textFree": true,
+  "sourceAtlas": null,
+  "runtimeAtlas": "ui-icons-world-v001"
 }

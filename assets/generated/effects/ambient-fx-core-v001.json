@@ -1,0 +1,33 @@
+{
+  "schema": "nemesis.asset-atlas/1",
+  "assetId": "effects-ambient-core-v001",
+  "license": {
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "version": "1.0",
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+    "scope": "nemesis-cuba-game-only",
+    "commercialUse": true,
+    "modification": true,
+    "embeddedDistribution": true,
+    "standaloneRedistribution": false,
+    "thirdPartyReuse": false,
+    "aiTraining": false
+  },
+  "image": "ambient-fx-core-v001.png",
+  "cell": { "width": 16, "height": 16 },
+  "grid": { "columns": 7, "rows": 1 },
+  "origin": "top-left",
+  "frames": [
+    { "id": "ripple-a", "frame": 0, "flags": "one-shot", "row": 0, "column": 0 },
+    { "id": "ripple-b", "frame": 1, "flags": "one-shot", "row": 0, "column": 1 },
+    { "id": "leaf-a", "frame": 2, "flags": "one-shot", "row": 0, "column": 2 },
+    { "id": "leaf-b", "frame": 3, "flags": "one-shot", "row": 0, "column": 3 },
+    { "id": "sparkle", "frame": 4, "flags": "one-shot", "row": 0, "column": 4 },
+    { "id": "soft-shadow", "frame": 5, "flags": "loop", "row": 0, "column": 5 },
+    { "id": "dust", "frame": 6, "flags": "loop", "row": 0, "column": 6 }
+  ],
+  "reducedMotion": "usable con movimiento reducido eligiendo flags one-shot o desactivando el bucle",
+  "loopHazards": false,
+  "sourceAtlas": "effects-ambient-v001",
+  "runtimeFrames": ["ripple-a", "ripple-b", "leaf-a", "leaf-b", "sparkle", "soft-shadow", "dust"]
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NÉMESIS CUBA</string>
+    <string name="loading">Cargando NÉMESIS CUBA…</string>
+    <string name="error_title">No se pudo abrir el portal</string>
+    <string name="error_network">Comprueba la conexión y la dirección del servidor. %1$s</string>
+    <string name="error_http">El servidor respondió con el código %1$d.</string>
+    <string name="error_tls">La conexión no es segura. Revisa el certificado del servidor.</string>
+    <string name="retry">Reintentar</string>
+    <string name="change_server">Cambiar servidor</string>
+    <string name="server_title">Servidor de NÉMESIS CUBA</string>
+    <string name="server_message">Introduce la dirección pública del portal. En producción debe usar HTTPS.</string>
+    <string name="server_hint">https://juego.ejemplo.com</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="exit">Salir</string>
+    <string name="invalid_server">Dirección no válida. Usa una URL HTTPS sin credenciales.</string>
+    <string name="shortcut_server_short">Servidor</string>
+    <string name="shortcut_server_long">Configurar servidor</string>
+</resources>

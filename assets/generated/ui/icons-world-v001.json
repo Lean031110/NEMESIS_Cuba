@@ -1,0 +1,26 @@
+{
+  "schema": "nemesis.asset-atlas/1",
+  "assetId": "ui-icons-world-v001",
+  "license": {
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "version": "1.0",
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md",
+    "scope": "nemesis-cuba-game-only",
+    "commercialUse": true,
+    "modification": true,
+    "embeddedDistribution": true,
+    "standaloneRedistribution": false,
+    "thirdPartyReuse": false,
+    "aiTraining": false
+  },
+  "image": "icons-world-v001.png",
+  "cell": { "width": 16, "height": 16 },
+  "grid": { "columns": 1, "rows": 1 },
+  "origin": "top-left",
+  "frames": [{ "id": "door", "frame": 0, "usage": "phone-hud", "row": 0, "column": 0 }],
+  "sizes": [16, 24, 32],
+  "scaling": "nearest-neighbor entero",
+  "textFree": true,
+  "sourceAtlas": "ui-icons-v001",
+  "runtimeFrames": ["door"]
+}
