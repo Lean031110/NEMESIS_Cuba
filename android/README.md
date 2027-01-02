@@ -91,7 +91,7 @@ Requisitos mínimos: Android 8.0 (API 26), `minSdk 26`, `targetSdk 35`.
 producción y con `usesCleartextTraffic` para pruebas locales). No debe
 presentarse como versión de producción ni distribuirse como release. No se ha
 medido la comparación de rendimiento con Chrome en teléfono físico. Las pruebas
-instrumentadas corren en emulador API 34; la validación en dos teléfonos reales
+instrumentadas corren en emulador API 26, 34 y 35; la validación en dos teléfonos reales
 (uno modesto y uno de gama media) sigue pendiente y se realiza con
 `docs/operations/ANDROID_DEVICE_BENCHMARK.md`.
 
@@ -156,16 +156,31 @@ cd android
   - persistencia de la cookie del portal al pausar la actividad;
   - navegación atrás entre documentos cargados por la aplicación;
   - pantalla de error cuando el servidor no responde;
-  - restauración de la página al recrear la actividad.
+  - restauración de la página al recrear la actividad;
+  - reintento automático entregando `onAvailable` al callback que la actividad
+    registró en `ConnectivityManager` (la prueba no llama al reintento), y
+    registro y baja de ese callback con `onResume`/`onPause`;
+  - el helper de reintento por separado: no recarga sin error visible y sí
+    recarga cuando la pantalla de error está visible.
 - El workflow `.github/workflows/android-apk.yml` compila, ejecuta unitarias,
-  lint y las pruebas instrumentadas en un Pixel 6 API 34, y publica la APK
-  debug, la APK release sin firma y los informes.
+  lint y las pruebas instrumentadas en emuladores API 26 (Pixel 2), API 34 y
+  API 35 (Pixel 6), y publica la APK debug, la APK release sin firma y los
+  informes por API (`android-emulator-reports-api26/34/35`).
 
-La matriz probada es un emulador Pixel 6 API 34 en CI. No hay dispositivo
-físico verificado; no se debe afirmar lo contrario. El emulador API 34 no fuerza
-*edge-to-edge*, así que el relleno de insets de Android 15 se cubre con
-compilación, lint y revisión de código, no con una prueba instrumentada: hay que
-confirmarlo en un dispositivo con Android 15 o superior.
+La matriz probada en CI es emulador API 26 (Pixel 2) y API 34/35 (Pixel 6). No
+hay dispositivo físico verificado; no se debe afirmar lo contrario.
+
+- **API 26 (imagen de CI):** el WebView antiguo de esa imagen no analiza el
+  bundle moderno del portal (`SyntaxError: Unexpected token ?`). Las pruebas
+  verifican que la actividad arranca, carga el portal sin pantalla de error,
+  conserva cookies y recupera la red; el render de contenido se valida en API
+  34/35. En un dispositivo API 26 real con WebView actualizado no está medido;
+  para soporte pleno habría que transpilar el bundle o fijar un requisito de
+  WebView.
+- **API 35:** al ser *edge-to-edge* por `targetSdk 35`, la prueba comprueba que
+  la raíz recibe padding de insets y que el WebView cabe dentro; el teclado
+  (IME) se incluye en el cálculo de insets, pero no se mide con el teclado
+  abierto en CI.
 
 ### Depuración remota de la APK debug
 

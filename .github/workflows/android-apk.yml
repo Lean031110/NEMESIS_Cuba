@@ -128,10 +128,20 @@ jobs:
           retention-days: 7
 
   emulator:
-    name: Prueba instrumentada en emulador
+    name: Prueba instrumentada en emulador API ${{ matrix.api-level }}
     needs: [web, apk]
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api-level: 26
+            profile: pixel_2
+          - api-level: 34
+            profile: pixel_6
+          - api-level: 35
+            profile: pixel_6
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
@@ -146,7 +156,7 @@ jobs:
           fi
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "platforms;android-34" "build-tools;35.0.0" "build-tools;34.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "platforms;android-34" "platforms;android-26" "build-tools;35.0.0" "build-tools;34.0.0"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: android-web-dist
@@ -165,10 +175,10 @@ jobs:
       - name: Ejecutar pruebas instrumentadas
         uses: reactivecircus/android-emulator-runner@b530d96654c385303d652368551fb075bc2f0b6b # v2.35.0
         with:
-          api-level: 34
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ matrix.profile }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
@@ -177,7 +187,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: android-emulator-reports
+          name: android-emulator-reports-api${{ matrix.api-level }}
           path: |
             android/build/reports/androidTests
             android/build/outputs/androidTest-results
