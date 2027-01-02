@@ -90,10 +90,21 @@ ninguna de las dos se hizo aquí.
 El gate `tools/assets-gallery/distribution-gate.mjs` exige que los 8 packs
 runtime tengan `status: approved`, `licenseStatus: rights-cleared`,
 `distributionReady: true`, `reviewedBy`, `reviewedAt` y `licenseEvidence`
-coherentes en manifiesto y registro, además de hashes correctos. En `main` esos
-packs siguen en `draft` y `owner-review-required`. La PR #172 propone aprobar
-exactamente ocho recursos runtime; su fusión e integración se rigen por la
-autorización expresa del titular.
+coherentes en manifiesto y registro, además de hashes correctos.
+
+**Actualización 2027-01-02:** #172 se integró en `main` el 2027-01-01
+(`7f23f299ac82`). Sobre `main@61009d39` el gate **PASA**:
+
+```text
+$ node tools/assets-gallery/distribution-gate.mjs
+DISTRIBUTION GATE PASS — 8 recursos de ejecución aprobados con evidencia de derechos.
+```
+
+El registro tiene 8 recursos `approved`/`rights-cleared` y 30
+`draft`/`owner-review-required` que no son de ejecución. Por tanto el gate ya
+**no** bloquea el despliegue; la afirmación anterior («8 packs en `draft`
+detienen el job») queda retirada. El gate sigue siendo obligatorio y volverá a
+fallar si se añade un recurso runtime sin aprobación.
 
 El workflow `deploy-cloudflare.yml` es manual y protegido: `workflow_dispatch`
 desde `main`, solo por `Lean031110` y con `confirm_deploy=true`, después de los
@@ -103,8 +114,9 @@ checks obligatorios, el gate de derechos, el smoke y la verificación del bundle
 
 1. Confirmar con evidencia de solo lectura (o ejecutar con autorización) la
    reconciliación de la historia legada 0018/0019. **Pendiente.**
-2. Integrar los derechos de assets autorizados (#172) sin abrir el gate a otros
-   recursos.
+2. Derechos de assets autorizados (#172): **integrado** el 2027-01-01; el gate
+   pasa con 8 recursos runtime. Mantener el gate cerrado a cualquier recurso
+   nuevo sin aprobación del titular.
 3. Sincronizar el Blueprint de Render solo con decisión del propietario; no se
    sincroniza en esta fase.
 4. Desplegar desde `main` con autorización explícita; no se hace en esta fase.

@@ -1,20 +1,25 @@
 # Despliegue del borde en Cloudflare
 
-**Estado real (2026-12-11):** el Worker `nemesis-cuba-edge` responde en
-`https://nemesis-cuba-edge.lean031110-lba.workers.dev`, el backend Render
-`https://nemesis-cuba-test-api-74wj.onrender.com` está listo (`/ready` con 19
-migraciones aplicadas y base de datos OK) y el secreto compartido del borde
-funciona: `/public/status` devuelve 200 a través del Worker y 403 directamente
-en Render. El `APP_ORIGIN` de Render acepta exactamente el origen del Worker y
-rechaza un origen ajeno.
+**Estado observado (2026-12-11, histórico).** En ese corte el Worker
+`nemesis-cuba-edge` respondía en
+`https://nemesis-cuba-edge.lean031110-lba.workers.dev` y el backend Render
+`https://nemesis-cuba-test-api-74wj.onrender.com` informaba `/ready` con **19**
+migraciones aplicadas. Ese dato es del build de entonces y ya no describe la
+base en uso: la referencia vigente es `applied:32 / expected:32`, verificada por
+GET y registrada en
+[STAGING_READINESS_2026-12-30.md](./STAGING_READINESS_2026-12-30.md). El
+secreto compartido del borde funcionaba: `/public/status` devolvía 200 a través
+del Worker y 403 directamente en Render, y el `APP_ORIGIN` de Render aceptaba
+exactamente el origen del Worker.
 
-El bundle estático que sirve el Worker es anterior a los últimos cambios de
-autenticación; por eso el smoke remoto de portada falla hasta ejecutar el
-despliegue. El despliegue es **manual y protegido**: `workflow_dispatch` desde
+El bundle estático que sirve el Worker sigue siendo el del 2026-12-11. El
+despliegue es **manual y protegido**: `workflow_dispatch` desde
 `refs/heads/main`, solo por el titular `Lean031110` y con `confirm_deploy=true`;
-no tiene trigger por push ni por otra rama. El Environment `staging` de GitHub
-es el que guarda `CLOUDFLARE_API_TOKEN`. No se declara el portal como release
-actualizado hasta completar ese despliegue y repetir el smoke.
+**no** tiene trigger por push ni por otra rama. El Environment `staging` de
+GitHub es el que guarda `CLOUDFLARE_API_TOKEN`. No se declara el portal como
+release actualizado hasta completar ese despliegue y repetir el smoke. Los
+pasos, los criterios de PASS/FAIL y la reversión están en
+[STAGING_DEPLOY_RUNBOOK.md](./STAGING_DEPLOY_RUNBOOK.md).
 
 ## 1. Arquitectura
 
@@ -100,12 +105,13 @@ npx -y wrangler@4 deploy --config wrangler.toml
 falla con `Failed to resolve entry for package "@nemesis/territory"` porque los
 `dist` de los paquetes workspace aún no existen (run 52147444394).
 
-En CI, el workflow `Desplegar staging — Worker y assets` se dispara cuando
-termina `CI` en `main` o en `feature/frontend-progressive-development`, espera
-a que todos los checks obligatorios del mismo SHA estén verdes (CI, E2E,
-PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y secretos),
-ejecuta el gate de derechos de assets, compila el portal, despliega y ejecuta
-smoke HTTP más el E2E remoto.
+En CI, el workflow `Desplegar staging — Worker y assets` **solo** se ejecuta por
+`workflow_dispatch` desde `main`, por el titular y con `confirm_deploy=true`. No
+se dispara al terminar `CI` ni por push, ni en `main` ni en ninguna otra rama.
+Cuando se ejecuta, espera a que todos los checks obligatorios del mismo SHA
+estén verdes (CI, E2E, PostgreSQL 17/18, P1, P2, economía, migraciones,
+contenedor y secretos), ejecuta el gate de derechos de assets, compila el
+portal, despliega y ejecuta smoke HTTP más el E2E remoto.
 
 Si falta `CLOUDFLARE_API_TOKEN`, el `preflight` **falla** con un error
 explícito. Antes emitía un aviso y dejaba el run en verde con el job de
@@ -193,13 +199,27 @@ con esta observabilidad ya habilitada.
 
 ## 8. Bloqueos actuales
 
-Estado verificado el 2026-12-31 en
-[`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md):
+Estado re-verificado el 2027-01-02 sobre
+`main@61009d39ca2a724f5e8c7eb2e3f7cef4ad313eba`. El detalle de solo lectura está
+en [`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md):
 
 | Bloqueo | Consecuencia |
 |---|---|
-| Gate de derechos de assets con 8 packs en `draft` | el job se detiene antes del build; no hay publicación ni smoke |
 | Bundle anterior en el Worker (2026-12-11) | el smoke remoto de portada falla; no se anuncia como release actualizado |
+| Ningún despliegue ejecutado desde el `main` actual | el Worker no sirve `/release.json` con el SHA vigente |
+
+El gate de derechos de assets **ya no bloquea**. La afirmación anterior («8 packs
+en `draft` detienen el job») quedó obsoleta al integrarse #172: sobre
+`main@61009d39` el registro tiene 8 recursos `approved`/`rights-cleared` y 30
+`draft`/`owner-review-required` que no son de ejecución, y
+
+```text
+$ node tools/assets-gallery/distribution-gate.mjs
+DISTRIBUTION GATE PASS — 8 recursos de ejecución aprobados con evidencia de derechos.
+```
+
+El gate sigue siendo obligatorio y puede volver a fallar si se añade un recurso
+runtime sin aprobación; lo que se retira es la afirmación de que hoy bloquea.
 
 Siguen siendo bloqueos reales:
 

@@ -14,3 +14,14 @@ Staging de frontend: **Cloudflare Workers Builds + Workers Static Assets + Worke
 - [NEON_TEST_DATABASE.md](./NEON_TEST_DATABASE.md): proyecto histórico; el proyecto vigente es `nemesis-cuba-test`.
 - [TEST_EVIDENCE_2026-12-10.md](./TEST_EVIDENCE_2026-12-10.md): comandos, resultados y límites de la verificación.
 - [STAGING_VERIFICATION_2026-12-11.md](./STAGING_VERIFICATION_2026-12-11.md): estado real de Render, Worker, correo y bloqueos del despliegue.
+
+## Despliegue de staging
+
+- [STAGING_DEPLOY_RUNBOOK.md](./STAGING_DEPLOY_RUNBOOK.md): pasos, checks obligatorios, criterios de PASS/FAIL, aborto, reversión, artefactos y qué acción cambia el estado. Es el procedimiento operativo; el estado vivo no se infiere de aquí.
+- [STAGING_READINESS_2026-12-30.md](./STAGING_READINESS_2026-12-30.md): estado de solo lectura separado por conceptos (migraciones, historial legado, backend operativo, despliegue desde `main`, bundle del Worker).
+
+Los dos servicios de staging son **distintos** y no se sincronizan: el Worker de
+Cloudflare publica `apps/web/dist` mediante `deploy-cloudflare.yml` (manual y
+protegido), y la API Fastify de Render se despliega por su dashboard con
+`autoDeployTrigger: off` en `render.yaml`. Un push a `main` no despliega
+ninguno de los dos.

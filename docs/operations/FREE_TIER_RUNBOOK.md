@@ -32,7 +32,11 @@
 
 Este documento refleja el estado observado de los proveedores y de la PR #44. Los valores secretos no se documentan aquí.
 
-## 1. Estado real verificado
+## 1. Estado observado el 2026-12-10 (histórico)
+
+Las cifras de esta tabla son del snapshot; no son el estado vigente. En
+particular, «19 migraciones (0001–0019)» corresponde al build de entonces: la
+base en uso informa hoy `applied:32 / expected:32`.
 
 | Componente | Estado |
 |---|---|
