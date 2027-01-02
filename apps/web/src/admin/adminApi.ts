@@ -1,7 +1,6 @@
 import type { ApiResult } from '../api/client';
+import { readAdminCsrfToken } from '../api/csrf';
 import { apiClient } from '../api/defaultClient';
-
-const ADMIN_CSRF_COOKIE = '__Host-nemesis_admin_csrf';
 
 export interface AdminIdentity {
   readonly id: string;
@@ -15,14 +14,9 @@ export interface AdminSessionView {
   readonly expiresAt: string;
 }
 
+/** Se conserva el contrato previo: sin cookie válida se envía cadena vacía. */
 function readAdminCsrf(): string {
-  for (const part of document.cookie.split(';')) {
-    const separator = part.indexOf('=');
-    if (separator !== -1 && part.slice(0, separator).trim() === ADMIN_CSRF_COOKIE) {
-      return decodeURIComponent(part.slice(separator + 1).trim());
-    }
-  }
-  return '';
+  return readAdminCsrfToken() ?? '';
 }
 
 export class AdminApiError extends Error {

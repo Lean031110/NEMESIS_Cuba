@@ -1,7 +1,14 @@
 # Reconciliación del historial de migraciones de staging — 2026-12-17
 
-**Estado:** implementado y probado en PostgreSQL 17 desechable. **No aplicado
-todavía a la base activa de staging**: falta una copia recuperable nueva.
+**Estado (revisado 2027-01-01):** implementado y probado en PostgreSQL
+desechable con los fixtures legados. **La reconciliación de la rama activa de
+staging NO está demostrada:** los GET públicos solo muestran 32/32 migraciones
+aplicadas y no exponen `schema_migration_legacy`; el último informe de solo
+lectura del titular mantiene pendiente la reconciliación de la historia legada
+0018/0019. No se ejecutaron migraciones, reconciliaciones, restauraciones ni
+escrituras en Neon. Ver
+[`STAGING_READINESS_2026-12-30.md`](STAGING_READINESS_2026-12-30.md) y
+[DECISION_LOG.md](../DECISION_LOG.md) NC-106.
 
 ## 1. Diagnóstico
 
@@ -22,7 +29,7 @@ El servicio Render de staging aplicó 19 migraciones desde la rama
 0020 … 0024
 0025_public_portal.sql
 0026_admin_presence_editorial.sql
-0027 … 0030
+0027 … 0032
 ```
 
 El migrador rechaza cualquier diferencia de nombre o checksum. Por eso el
@@ -52,14 +59,16 @@ aplicado, no se cambian checksums, no se borra historial ni se ejecuta reset.
    `character.origin_territory_id` solo si es NULL y la provincia existe en
    `origin_territory_reference` (si no, abortar); retirar `province_id`.
 6. Aplicar 0025 y 0026 canónicas (idempotentes sobre las tablas ya creadas).
-7. Aplicar 0027–0030 y posteriores.
+7. Aplicar 0027–0032 (incluidas `0031_player_destination_route.sql` y
+   `0032_continuous_world_clock.sql`) y posteriores.
 
 Todo ocurre en una transacción con advisory lock. `--dry-run` no escribe.
 
 ## 3. Procedimiento operativo
 
 1. **Copia recuperable**: crear una rama Neon desde `staging` y verificar que se
-   puede consultar. Sin este paso, no continuar.
+   puede consultar. Sin este paso, no continuar. **Estado: pendiente de
+   confirmar.** Ninguna copia se borra.
 2. **Ensayo en copia**:
    ```bash
    MIGRATION_DATABASE_URL=<conexión directa a la copia> \
@@ -67,20 +76,27 @@ Todo ocurre en una transacción con advisory lock. `--dry-run` no escribe.
    node packages/runtime/dist/migrate-cli.js --reconcile-legacy-portal --dry-run
    ```
    Revisar que `status = reconciled`, `archived` contiene las dos filas legadas
-   y `applied` llega a `0030_economy_production.sql`.
+   y `applied` llega a `0032_continuous_world_clock.sql`.
 3. Ejecutar sin `--dry-run` sobre la copia. Comprobar:
-   - `schema_migrations` tiene 0001–0030 canónicas y ningún nombre legado.
+   - `schema_migrations` tiene 0001–0032 canónicas y ningún nombre legado.
    - `schema_migration_legacy` tiene las 2 filas.
    - `SELECT count(*) FROM municipality_reference` = 167.
    - Los datos previos (cuentas, personajes, `character_origin`, reportes)
      siguen presentes; `character.origin_territory_id` recibe la provincia
      legada cuando estaba vacío.
 4. Repetir el comando: debe responder `already_reconciled`.
-5. Ejecutar el migrador normal: debe informar 0 pendientes y `/ready` con 30
+5. Ejecutar el migrador normal: debe informar 0 pendientes y `/ready` con 32
    esperadas.
 6. Repetir sobre la base de staging en ventana de mantenimiento, con los
-   escritores detenidos.
+   escritores detenidos. **Pendiente de evidencia; no demostrado.**
 7. Desplegar el SHA candidato y comprobar `/health/live` y `/ready`.
+   **No realizado en este ciclo**: Render está operativo, pero no se demostró
+   que esté desplegado desde `main`.
+Los pasos 1 a 6 son procedimiento de solo lectura o de ejecución autorizada.
+La afirmación anterior de un `rehearsal PASS` y de un `active staging RECONCILED
+PASS` sobre ramas concretas de Neon queda retirada: no está respaldada por
+evidencia de solo lectura disponible y el último informe del titular mantiene la
+reconciliación como pendiente.
 
 ## 4. Prueba automatizada
 
@@ -90,13 +106,18 @@ dry-run, reconciliación, preservación de datos, esquema resultante,
 idempotencia y migrador normal. Resultado local 2026-12-17 (PG17 embebido):
 
 ```
-RESULTADO: MIGRACIONES OK — 0016 → 0030, origen cerrado por FK, portal sobre 0024, economía viva y actualización desde 0021 con datos preservados
-RESULTADO: RECONCILIACIÓN LEGADO OK — 0018/0019 legados archivados, portal 0025 reparado, historial 0001 → 0030 sin reescribir archivos
+RESULTADO: MIGRACIONES OK — 0016 → 0032, origen cerrado por FK, portal sobre 0024, economía viva, ruta de destino persistente, reloj continuo sin pausa y actualización desde 0021 con datos preservados
+RESULTADO: RECONCILIACIÓN LEGADO OK — 0018/0019 legados archivados, portal 0025 reparado, historial 0001 → 0032 sin reescribir archivos
 ```
+
+La prueba automatizada en PostgreSQL con fixtures es la red de seguridad, no
+la evidencia del estado de la base real. El estado de la historia legada en
+staging sigue **pendiente de demostrar**.
 
 ## 5. Rollback
 
 - Antes de confirmar: rollback automático de la transacción; nada queda escrito.
 - Después de confirmar: restaurar la copia previa de staging y desplegar el
-  binario anterior (`fe4dd71`), que espera 19 migraciones. Mantener
-  `schema_migration_legacy` como evidencia de auditoría.
+  binario anterior, que espera 19 migraciones. Mantener
+  `schema_migration_legacy` como evidencia de auditoría. Las ramas de copia y
+  ensayo que existan en Neon no se borran.

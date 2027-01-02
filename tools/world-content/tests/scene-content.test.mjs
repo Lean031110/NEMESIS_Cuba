@@ -159,7 +159,22 @@ test('rechaza un sobre con formato o hash ausente', () => {
 test('el registro de activos exige procedencia y licencia', async () => {
   const { assetRegistry } = await loadInputs();
   assert.deepEqual(blockingAssetFindings(validateAssetRegistry(assetRegistry)), []);
-  assert.ok(assetRegistry.assets.every((asset) => asset.status === 'draft'));
+  const rights = await readFile(
+    path.join(REPO_ROOT, 'tools/assets-gallery/owner-rights-authorizations.json'),
+    'utf8',
+  ).then(JSON.parse);
+  const authorized = new Set(rights.assets.map((asset) => asset.assetId));
+  const approved = assetRegistry.assets.filter((asset) => asset.status !== 'draft');
+  assert.deepEqual(approved.map((asset) => asset.assetId).sort(), [...authorized].sort());
+  for (const asset of approved) {
+    assert.equal(asset.status, 'approved');
+    assert.equal(asset.integrationStatus, 'integrated');
+    assert.equal(asset.licenseStatus, 'rights-cleared');
+    assert.equal(asset.distributionReady, true);
+  }
+  for (const asset of assetRegistry.assets.filter((entry) => entry.status === 'draft')) {
+    assert.equal(asset.distributionReady, false);
+  }
   assert.deepEqual(
     blockingAssetFindings(validateAssetRegistry({ assets: [{ assetId: 'x' }] })).length > 0,
     true,

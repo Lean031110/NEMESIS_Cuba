@@ -9,7 +9,9 @@
     "commercialUse": true,
     "modification": true,
     "embeddedDistribution": true,
-    "standaloneRedistribution": false
+    "standaloneRedistribution": false,
+    "thirdPartyReuse": false,
+    "aiTraining": false
   },
   "image": "citizens-atlas-v002.png",
   "cell": { "width": 16, "height": 24 },
@@ -154,5 +156,7 @@
     "sit": ["idle"],
     "phone": ["idle"]
   },
-  "events": { "interact": 1, "phone": 0 }
+  "events": { "interact": 1, "phone": 0 },
+  "sourceAtlas": null,
+  "runtimeAtlas": "characters-citizens-core-v002"
 }

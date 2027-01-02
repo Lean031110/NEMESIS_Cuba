@@ -21,6 +21,14 @@ import {
   sameReview,
   validateOwnerApprovalsShape,
 } from './owner-approvals.mjs';
+import {
+  OWNER_RIGHTS_EVIDENCE_SCHEMA,
+  OWNER_RIGHTS_FILE,
+  OWNER_RIGHTS_STATUS,
+  readOwnerRightsAuthorizations,
+  resolveOwnerRightsAuthorization,
+  validateOwnerRightsAuthorizationsShape,
+} from './owner-rights-authorizations.mjs';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 export const defaultRoot = resolve(scriptDir, '../..');
@@ -558,6 +566,7 @@ export function validateRepository(root = defaultRoot) {
   const registryPath = resolve(root, 'tools/world-content/content/assets/registry.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
+  const metadataById = new Map();
 
   if (manifest.policy?.licenseId !== 'LicenseRef-Nemesis-Cuba-Assets-1.0') {
     errors.push('policy.licenseId debe ser LicenseRef-Nemesis-Cuba-Assets-1.0');
@@ -586,6 +595,7 @@ export function validateRepository(root = defaultRoot) {
   const ids = new Set();
   const paths = new Set();
   const hashes = new Map();
+  const actualHashes = new Map();
 
   for (const asset of manifest.assets ?? []) {
     if (ids.has(asset.id)) errors.push(`ID duplicado en galería: ${asset.id}`);
@@ -639,6 +649,7 @@ export function validateRepository(root = defaultRoot) {
     }
     const bytes = readFileSync(file);
     const digest = hash(bytes);
+    actualHashes.set(asset.id, digest);
     if (digest !== asset.sha256) errors.push(`SHA-256 no coincide: ${asset.path}`);
     if (hashes.has(digest)) errors.push(`Hash duplicado (${hashes.get(digest)} y ${asset.id})`);
     hashes.set(digest, asset.id);
@@ -745,6 +756,7 @@ export function validateRepository(root = defaultRoot) {
           errors.push(`Metadatos ausentes: ${asset.metadataPath}`);
         } else {
           const metadata = JSON.parse(readFileSync(metadataFile, 'utf8'));
+          metadataById.set(asset.id, metadata);
           if (metadata.image !== basename(asset.path)) {
             errors.push(`${asset.metadataPath}: image no coincide con el PNG`);
           }
@@ -821,7 +833,10 @@ export function validateRepository(root = defaultRoot) {
       if ((registered.reviewedAt ?? null) !== (asset.reviewedAt ?? null)) {
         errors.push(`Fecha de revisión del registro no coincide: ${asset.id}`);
       }
-      if ((registered.licenseEvidence ?? null) !== (asset.licenseEvidence ?? null)) {
+      if (
+        JSON.stringify(registered.licenseEvidence ?? null) !==
+        JSON.stringify(asset.licenseEvidence ?? null)
+      ) {
         errors.push(`Evidencia de derechos del registro no coincide: ${asset.id}`);
       }
       if (registered.integrationStatus !== asset.integrationStatus) {
@@ -905,6 +920,134 @@ export function validateRepository(root = defaultRoot) {
         !approvedIds.has(entry.assetId)
       ) {
         errors.push(`Registro con ownerVisualReview sin aprobación válida: ${entry.assetId}`);
+      }
+    }
+  }
+
+  // Autorización expresa del titular: independiente de la aceptación visual y
+  // del gate de distribución. Un recurso solo puede tener rights-cleared si
+  // está integrado y su hash real coincide con la declaración.
+  const rightsRecord = readOwnerRightsAuthorizations();
+  const manifestRightsAssets = manifestAssets.filter(
+    (asset) => asset.licenseEvidence?.schema === OWNER_RIGHTS_EVIDENCE_SCHEMA,
+  );
+  const rightsRecordDeclared = manifest.policy?.rightsAuthorizationRecord === OWNER_RIGHTS_FILE;
+  if (rightsRecordDeclared || manifestRightsAssets.length > 0) {
+    if (rightsRecord === null) {
+      errors.push(`owner-rights: falta el registro canónico ${OWNER_RIGHTS_FILE}`);
+    } else {
+      for (const message of validateOwnerRightsAuthorizationsShape(rightsRecord)) {
+        errors.push(message);
+      }
+      const producerSource = readFileSync(
+        fileURLToPath(new URL('../asset-production/produce.mjs', import.meta.url)),
+        'utf8',
+      );
+      const lineageContext = {
+        manifestAssets,
+        registryAssets,
+        actualHashes,
+        metadataById,
+        producerSource,
+      };
+      if (!rightsRecordDeclared) {
+        errors.push('owner-rights: manifiesto sin rightsAuthorizationRecord canónico');
+      }
+      if (manifest.policy?.rightsAuthorizationId !== rightsRecord.authorizationId) {
+        errors.push('owner-rights: rightsAuthorizationId no coincide con el registro canónico');
+      }
+      const authorizedIds = new Set();
+      for (const authorization of rightsRecord.assets ?? []) {
+        const id = authorization?.assetId;
+        if (typeof id !== 'string') continue;
+        authorizedIds.add(id);
+        const asset = manifestAssets.find((item) => item.id === id);
+        const entry = registryAssets.find((item) => item.assetId === id);
+        if (asset === undefined) {
+          errors.push(`owner-rights: recurso autorizado ausente del manifiesto: ${id}`);
+          continue;
+        }
+        if (entry === undefined) {
+          errors.push(`owner-rights: recurso autorizado ausente del registro: ${id}`);
+          continue;
+        }
+        const resolved = resolveOwnerRightsAuthorization(
+          rightsRecord,
+          asset,
+          entry,
+          actualHashes.get(id),
+          lineageContext,
+        );
+        if (resolved.reason !== null) {
+          errors.push(`Autorización de derechos invalidada: ${resolved.reason}`);
+        }
+        const evidence = resolved.evidence;
+        if (
+          asset.licenseStatus !== OWNER_RIGHTS_STATUS ||
+          entry.licenseStatus !== OWNER_RIGHTS_STATUS
+        ) {
+          errors.push(`owner-rights: ${id} no conserva licenseStatus=rights-cleared`);
+        }
+        if (
+          asset.reviewedBy !== rightsRecord.holder?.githubLogin ||
+          entry.reviewedBy !== rightsRecord.holder?.githubLogin
+        ) {
+          errors.push(`owner-rights: ${id} tiene titular/revisor incorrecto`);
+        }
+        if (
+          asset.reviewedAt !== rightsRecord.authorizedAt ||
+          entry.reviewedAt !== rightsRecord.authorizedAt
+        ) {
+          errors.push(`owner-rights: ${id} tiene fecha de autorización incorrecta`);
+        }
+        if (
+          JSON.stringify(asset.licenseEvidence ?? null) !== JSON.stringify(evidence) ||
+          JSON.stringify(entry.licenseEvidence ?? null) !== JSON.stringify(evidence)
+        ) {
+          errors.push(`owner-rights: ${id} tiene evidencia desincronizada o ausente`);
+        }
+        if (asset.integrationStatus !== 'integrated' || entry.integrationStatus !== 'integrated') {
+          errors.push(`owner-rights: ${id} aprobado sin integración completa`);
+        }
+        if (asset.validationStatus !== 'validated' || entry.validationStatus !== 'validated') {
+          errors.push(`owner-rights: ${id} aprobado sin validación técnica`);
+        }
+        if (asset.status === 'approved') {
+          if (
+            entry.status !== 'approved' ||
+            asset.distributionReady !== true ||
+            entry.distributionReady !== true
+          ) {
+            errors.push(
+              `owner-rights: ${id} aprobado sin distribución lista en manifiesto y registro`,
+            );
+          }
+        } else if (
+          asset.status !== 'draft' ||
+          entry.status !== 'draft' ||
+          asset.distributionReady !== false ||
+          entry.distributionReady !== false
+        ) {
+          errors.push(`owner-rights: ${id} no separa derechos de distribución`);
+        }
+      }
+      for (const asset of manifestAssets) {
+        if (asset.licenseStatus === OWNER_RIGHTS_STATUS && !authorizedIds.has(asset.id)) {
+          errors.push(`owner-rights: ${asset.id} tiene rights-cleared sin grant registrado`);
+        }
+        if (asset.status === 'approved') {
+          if (
+            asset.integrationStatus !== 'integrated' ||
+            asset.validationStatus !== 'validated' ||
+            asset.licenseStatus !== OWNER_RIGHTS_STATUS ||
+            asset.distributionReady !== true ||
+            !asset.licenseEvidence
+          ) {
+            errors.push(
+              `owner-rights: ${asset.id} aprobado sin integración, validación, derechos y evidencia`,
+            );
+          }
+        }
       }
     }
   }

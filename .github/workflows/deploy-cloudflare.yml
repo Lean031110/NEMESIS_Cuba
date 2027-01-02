@@ -1,9 +1,15 @@
 name: Desplegar staging — Worker y assets
 
-# Se ejecuta en cada push a la rama de staging y espera a que *todos* los
-# checks obligatorios del mismo SHA estén verdes antes de desplegar:
-# CI, E2E, PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y
-# escaneo de secretos. Render usa `autoDeployTrigger: checksPass`.
+# Despliegue manual y protegido de staging. NO tiene trigger automático: solo
+# se ejecuta por workflow_dispatch desde `main`, por el titular Lean031110 y
+# con la confirmación explícita `confirm_deploy=true`. Un despliegue omitido no
+# es un despliegue: el entorno sigue sirviendo el build anterior.
+#
+# Antes de desplegar espera a que *todos* los checks obligatorios del mismo SHA
+# estén verdes: CI, E2E, PostgreSQL 17/18, P1, P2, economía, migraciones,
+# contenedor y escaneo de secretos. Después ejecuta el gate de derechos de
+# assets, el smoke y la verificación del bundle. Render se rige por
+# `render.yaml` (`autoDeployTrigger: off`) y no se sincroniza desde aquí.
 on:
   workflow_dispatch:
     inputs:
@@ -11,10 +17,11 @@ on:
         description: Origen canónico opcional (por defecto el de wrangler.toml)
         required: false
         type: string
-  push:
-    branches:
-      - main
-      - feature/frontend-progressive-development
+      confirm_deploy:
+        description: Confirmar el despliegue a staging (true). Sin esto no se despliega.
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
@@ -26,9 +33,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  autorizacion:
+    name: Verificar autorización de despliegue
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      CONFIRM_DEPLOY: ${{ inputs.confirm_deploy }}
+    steps:
+      - name: Exigir main, titular Lean031110 y confirmación explícita
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Despliegue bloqueado: solo se permite desde refs/heads/main (ref recibida: $GITHUB_REF)."
+            exit 1
+          fi
+          if [ "$GITHUB_ACTOR" != "Lean031110" ] || [ "$GITHUB_TRIGGERING_ACTOR" != "Lean031110" ]; then
+            echo "::error::Despliegue bloqueado: solo el titular Lean031110 puede ejecutarlo (actor: $GITHUB_ACTOR, triggering: $GITHUB_TRIGGERING_ACTOR)."
+            exit 1
+          fi
+          if [ "$CONFIRM_DEPLOY" != "true" ]; then
+            echo "::error::Despliegue bloqueado: falta la confirmación explícita confirm_deploy=true."
+            exit 1
+          fi
+          echo "::notice::Despliegue autorizado por el titular desde main con confirm_deploy=true."
+
   preflight:
     name: Comprobar secretos y rama
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/frontend-progressive-development'
+    needs: autorizacion
+    if: github.ref == 'refs/heads/main' && github.actor == 'Lean031110' && github.triggering_actor == 'Lean031110' && inputs.confirm_deploy == true
     environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -54,7 +86,8 @@ jobs:
 
   deploy:
     name: Esperar checks, desplegar y hacer smoke
-    needs: preflight
+    needs: [autorizacion, preflight]
+    if: github.ref == 'refs/heads/main' && github.actor == 'Lean031110' && github.triggering_actor == 'Lean031110' && inputs.confirm_deploy == true
     environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -93,8 +126,8 @@ jobs:
             "Laboratorio PG18"
             "Escaneo de secretos (árbol actual)"
             "Imagen de contenedor y Compose"
-            "Actualización 0001 → 0030 · PostgreSQL 17"
-            "Actualización 0001 → 0030 · PostgreSQL 18"
+            "Actualización 0001 → 0033 · PostgreSQL 17"
+            "Actualización 0001 → 0033 · PostgreSQL 18"
           )
           deadline=$((SECONDS + 1800))
           while :; do
@@ -238,7 +271,7 @@ jobs:
             echo "- URL: ${{ steps.deploy.outputs.url }}"
             echo "- Resultado: ${{ job.status }}"
             echo "- Checks: todos los obligatorios verificados antes de desplegar"
-            echo "- Render: despliegue automático condicionado a checks verdes"
+            echo "- Render: sin despliegue automático (autoDeployTrigger: off); el Blueprint no se sincroniza desde este workflow"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
