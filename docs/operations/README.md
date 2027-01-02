@@ -20,8 +20,11 @@ Staging de frontend: **Cloudflare Workers Builds + Workers Static Assets + Worke
 - [STAGING_DEPLOY_RUNBOOK.md](./STAGING_DEPLOY_RUNBOOK.md): pasos, checks obligatorios, criterios de PASS/FAIL, aborto, reversión, artefactos y qué acción cambia el estado. Es el procedimiento operativo; el estado vivo no se infiere de aquí.
 - [STAGING_READINESS_2026-12-30.md](./STAGING_READINESS_2026-12-30.md): estado de solo lectura separado por conceptos (migraciones, historial legado, backend operativo, despliegue desde `main`, bundle del Worker).
 
-Los dos servicios de staging son **distintos** y no se sincronizan: el Worker de
+Staging son **cuatro** capas distintas que no se sincronizan: el Worker de
 Cloudflare publica `apps/web/dist` mediante `deploy-cloudflare.yml` (manual y
-protegido), y la API Fastify de Render se despliega por su dashboard con
-`autoDeployTrigger: off` en `render.yaml`. Un push a `main` no despliega
-ninguno de los dos.
+protegido), la API Fastify de Render se despliega por su dashboard con
+`autoDeployTrigger: off` en `render.yaml`, la base de datos Neon la actualiza el
+migrador del `startCommand` y el Blueprint de Render solo aporta configuración
+declarada (y está pausado). Un push a `main` no despliega ninguna de las cuatro.
+El estado de cada capa y el preflight están en
+[DEPLOY_STAGING_PREFLIGHT.md](./DEPLOY_STAGING_PREFLIGHT.md).

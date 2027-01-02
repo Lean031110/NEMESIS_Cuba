@@ -1,29 +1,42 @@
 # Runbook de despliegue de staging
 
 Procedimiento operativo para publicar staging y para decidir si el resultado es
-**PASS** o **FAIL**. Es un documento de ejecución, no de estado: el estado vivo
-se consulta en [CURRENT_STATUS](../status/CURRENT_STATUS.md) y en
+**PASS** o **FAIL**. Es un documento de ejecución, no de estado.
+
+**Fuente canónica del preflight:** [DEPLOY_STAGING_PREFLIGHT.md](./DEPLOY_STAGING_PREFLIGHT.md)
+(PR #195). Allí viven la auditoría de los 14 checks, el estado publicado por
+capas, el preflight de Render/Neon/Blueprint de solo lectura y el rollback
+conocido. Este runbook **no los repite**: describe qué hace el titular, cuándo
+un resultado es PASS o FAIL y qué evidencia queda.
+
+Estado vivo: [CURRENT_STATUS](../status/CURRENT_STATUS.md) y
 [STAGING_READINESS_2026-12-30.md](./STAGING_READINESS_2026-12-30.md).
 
 Ninguna afirmación de este runbook sustituye a una comprobación real. Un
 despliegue omitido, abortado o no verificado **no es** un despliegue correcto.
 
-## 0. Dos servicios distintos
+## 0. Cuatro capas distintas
 
-Staging son **dos** despliegues independientes que no se sincronizan entre sí:
+Staging son **cuatro** superficies independientes que no se sincronizan entre
+sí. Confundirlas produce diagnósticos falsos: un Worker publicado no arregla el
+backend, y un backend antiguo no invalida la base de datos.
 
-| Servicio | Qué publica | Cómo se publica | Estado del disparo |
+| Capa | Qué publica | Cómo se publica | Estado al 2027-01-02 |
 |---|---|---|---|
-| Cloudflare Worker `nemesis-cuba-edge` | `apps/web/dist` (HTML, JS, CSS, assets) y proxy de rutas dinámicas | `.github/workflows/deploy-cloudflare.yml` | **Manual y protegido**: `workflow_dispatch` desde `main`, solo `Lean031110`, `confirm_deploy=true` |
-| API Fastify en Render `nemesis-cuba-test-api` | `services/api` + migrador | Dashboard/Blueprint de Render | `autoDeployTrigger: off` en `render.yaml`; no hay despliegue automático |
+| Cloudflare Worker `nemesis-cuba-edge` | `apps/web/dist` (HTML, JS, CSS, assets) y proxy de rutas dinámicas | `.github/workflows/deploy-cloudflare.yml`: **manual y protegido** (`workflow_dispatch` desde `main`, solo `Lean031110`, `confirm_deploy=true`) | versión **7** (`5bb3a70b`), `release.json` = `61009d39`, 100 % de tráfico |
+| API Fastify en Render `srv-dcdjqi6k1f9s738rt16g` | `services/api` + migrador | dashboard de Render; `autoDeployTrigger: off` en `render.yaml` | deploy live **`77ba3931`**, 18 commits por detrás de `main` |
+| Base de datos Neon | esquema y datos | migrador del `startCommand` en cada arranque | endpoint `ep-lingering-term-bd271k1j` → `nemesis-cuba-test`, rama `staging` (`br-misty-sky-bdjuwvex`); 32/32, kernel `READY` |
+| Blueprint de Render `exs-dcdjg1d9fdbs739rgm80` | configuración declarada del servicio | sync del Blueprint | **pausado**, `autoSync: false`, rama antigua `feature/frontend-progressive-development`, última sync 11-dic |
 
 Consecuencias que hay que tener presentes:
 
 - Publicar el Worker **no** actualiza la API. Un bundle nuevo contra una API
   vieja es un estado mixto y se reporta como tal.
-- Un `git push` a `main` **no** despliega ninguno de los dos.
-- Fusionar `render.yaml` **no** sincroniza el Blueprint con el servicio real.
+- Un `git push` a `main` **no** despliega ninguna de las cuatro.
+- Fusionar `render.yaml` **no** sincroniza el Blueprint ni el servicio real.
 - Un despliegue de Render es una acción de dashboard reservada al titular.
+- El Blueprint pausado no es la fuente de la configuración vigente: reanudarlo
+  exige leer antes el plan (puede recrear el servicio).
 
 ## 1. Requisitos previos
 
@@ -44,26 +57,11 @@ Consecuencias que hay que tener presentes:
 
 ## 2. Checks obligatorios que el workflow verifica por nombre
 
-Sobre `main@61009d39ca2a724f5e8c7eb2e3f7cef4ad313eba` los 14 nombres del
-workflow existen y están en `success`. Si se renombra un job en otro workflow,
-el despliegue se bloquea con `missing`.
-
-```text
-Node 22 — formato, diseño, lint, tipos, pruebas y build
-Chromium headless · 5 viewports
-Economía PG17
-Laboratorio P1 · PostgreSQL 17
-Laboratorio P2 · PostgreSQL 17
-Laboratorio PG17
-Economía PG18
-Laboratorio P1 · PostgreSQL 18
-Laboratorio P2 · PostgreSQL 18
-Laboratorio PG18
-Escaneo de secretos (árbol actual)
-Imagen de contenedor y Compose
-Actualización 0001 → 0032 · PostgreSQL 17
-Actualización 0001 → 0032 · PostgreSQL 18
-```
+El workflow exige los 14 nombres **por nombre exacto**. La lista vigente, la
+auditoría check por check y la guarda contra la deriva están en
+[DEPLOY_STAGING_PREFLIGHT.md](./DEPLOY_STAGING_PREFLIGHT.md) §3; aquí solo queda
+la regla operativa: si un job se renombra en otro workflow, el despliegue se
+bloquea con `missing` y no se añade un bypass.
 
 `Actualización 0001 → 0032` es correcto mientras el historial de `main` llegue a
 `0032`. Si se integra una PR con migraciones nuevas, el nombre del check debe
@@ -130,24 +128,52 @@ seguro y no cambia nada. El entorno sigue sirviendo el build anterior. Un run
 abortado se documenta como *no desplegado*, nunca como éxito.
 
 **Después de publicar**: el Worker no tiene «deshacer» en este workflow. La
-reversión es publicar de nuevo un SHA anterior conocido-bueno:
+reversión es volver a una versión anterior del Worker con
+`npx -y wrangler@4 rollback`, o publicar el build de un SHA anterior
+conocido-bueno. Las versiones concretas, el comando y los efectos sobre
+`/release.json` están en
+[DEPLOY_STAGING_PREFLIGHT.md](./DEPLOY_STAGING_PREFLIGHT.md) §7.
 
-1. Identificar el SHA anterior que sí pasó los criterios de §4.
-2. Ejecutar el mismo workflow con ese SHA como `main` **no** es posible sin
-   mover `main`; por eso la reversión se hace con
-   `npx -y wrangler@4 rollback --config wrangler.toml` desde un entorno
-   autorizado, o publicando el build de ese SHA con `wrangler deploy`.
-3. Repetir §4 completo sobre la URL real. La reversión solo cuenta como
+Reglas que no cambian:
+
+1. Identificar la versión o el SHA anterior que sí pasó los criterios de §4.
+2. Repetir §4 completo sobre la URL real. La reversión solo cuenta como
    completada con verificación de bundle y smoke.
-4. Registrar el incidente y el SHA restaurado.
+3. Registrar el incidente y el SHA restaurado.
 
-**Render** no se revierte desde aquí: es una acción de dashboard del titular.
+**Render** no se revierte desde aquí: es una acción de dashboard del titular, y
+la base de datos no se revierte (las migraciones son solo de avance).
+
+## 6.1 Ejecución real del 2027-01-02 (run `53308003681`)
+
+Sirve de ejemplo de un resultado **mixto**, que es el caso que más se presta a
+error de lectura:
+
+| Paso | Resultado |
+|---|---|
+| Autorización, secretos y rama, espera de los 14 checks | `success` |
+| Gate de derechos de assets, `npm ci`, build completo | `success` |
+| `wrangler deploy` | `success` — 49 archivos, versión 7 publicada |
+| Smoke HTTP posterior al despliegue | `success` |
+| Verificación del bundle publicado (`release.json` = `61009d39`) | `success` |
+| Smoke E2E remoto | **`failure`** — dos respuestas `503` en `1280x720` |
+
+Lectura correcta: **el bundle se publicó** (el Worker sirve `61009d39`), y el
+run **no es PASS** porque el E2E remoto falló. No se declara «despliegue
+fallido» ni «no publicado»: se declara *publicado con verificación E2E
+pendiente*. El recurso de los dos `503` no se identificó: el mensaje de consola
+no incluye la URL y el artifact solo tenía capturas y `deploy.log`. Desde el PR
+#200 el smoke registra método, ruta sin query, estado y tipo de recurso en
+`artifacts/e2e-remote/<run>/network-<viewport>.json`.
+
+Un `5xx` sigue siendo FAIL. No se reintenta el run para ocultarlo y no se
+relajan los criterios de §5.
 
 ## 7. Artefactos que deja el run
 
 | Artefacto | Contenido | Retención |
 |---|---|---|
-| `staging-deploy-<run_id>` | `deploy.log` y `artifacts/e2e-remote` | 14 días |
+| `staging-deploy-<run_id>` | `deploy.log`, `artifacts/e2e-remote` (capturas y, desde el PR #200, `network-<viewport>.json`) | 14 días |
 | Step summary | commit, URL, resultado del job, nota de Render | el run |
 
 `deploy.log` contiene la salida de `wrangler deploy` y de ahí se extrae la URL.
