@@ -4,15 +4,22 @@
  * No crea cuentas ni lee correo: si E2E_USERNAME/E2E_PASSWORD están definidos,
  * comprueba login, sesión, onboarding y logout. Si no, valida el portal público.
  *
+ * Registra además cada respuesta >= 400 y cada petición sin respuesta (método,
+ * ruta sin query, estado y tipo de recurso) en
+ * `artifacts/e2e-remote/<run>/network-<viewport>.json` y en el log del job: un
+ * error de consola «Failed to load resource: 503 ()» no identifica el recurso.
+ * Las respuestas 5xx siempre hacen fallar el smoke.
+ *
  *   E2E_BASE_URL=https://... npm run test:e2e:remote
  */
 import assert from 'node:assert/strict';
 /* global document */
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { createNetworkRecorder, summarizeNetwork } from './network-log.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
@@ -107,6 +114,9 @@ async function main() {
         if (message.type() === 'error') consoleErrors.push(message.text());
       });
       page.on('pageerror', (error) => consoleErrors.push(String(error)));
+      const network = createNetworkRecorder();
+      page.on('response', network.onResponse);
+      page.on('requestfailed', network.onRequestFailed);
 
       for (const pathname of PUBLIC_PATHS) {
         await page.goto(urlFor(pathname), { waitUntil: 'domcontentloaded' });
@@ -151,12 +161,35 @@ async function main() {
         await page.waitForURL(/\/entrar/, { timeout: 30_000 });
       }
 
+      const networkEntries = network.entries();
+      writeFileSync(
+        path.join(ARTIFACTS, `network-${viewport.name}.json`),
+        `${JSON.stringify(networkEntries, null, 2)}\n`,
+      );
+      if (networkEntries.length > 0) {
+        console.log(`RED ${viewport.name} ${summarizeNetwork(networkEntries).join(' | ')}`);
+      }
+      const serverErrors = networkEntries.filter(
+        (entry) => entry.kind === 'response' && entry.status >= 500,
+      );
+      assert.deepEqual(
+        serverErrors,
+        [],
+        `respuestas 5xx en ${viewport.name}: ${summarizeNetwork(serverErrors).join('; ')}`,
+      );
+
       const unexpected = consoleErrors.filter(
         (text) =>
           !text.includes('401 (Unauthorized)') &&
           !text.includes('Failed to load resource: the server responded with a status of 401'),
       );
-      assert.deepEqual(unexpected, [], `errores de consola en ${viewport.name}`);
+      assert.deepEqual(
+        unexpected,
+        [],
+        `errores de consola en ${viewport.name}: ${JSON.stringify(unexpected)}; red: ${
+          summarizeNetwork(networkEntries).join('; ') || 'sin respuestas >= 400'
+        }`,
+      );
       await context.close();
     }
 
