@@ -1,6 +1,7 @@
 # Estabilidad del E2E de navegador real y de los laboratorios PostgreSQL
 
-Corte: 2026-12-30. Evidencia de fallos intermitentes en `e2e-browser.yml` y en el
+Corte: 2026-12-30; ampliado 2027-01-02 con §2.4 (smoke E2E remoto). Evidencia de
+fallos intermitentes en `e2e-browser.yml` y en el
 paso previo de laboratorios PostgreSQL. Este documento describe los fallos
 observados, su causa y la corrección aplicada. No cambia umbrales de producto ni
 afirma que el hardware Android esté medido.
@@ -77,6 +78,30 @@ aprobación: cada uno tenía una causa reproducible en el código.
   consultar la lista. La rama `visible → caducada → purgeExpired` usa otro aviso
   con TTL de 1 h y fuerza la caducidad con un `UPDATE` que fija `expires_at` en
   el pasado. Ninguna de las dos ramas depende de una espera real.
+
+### 2.4 Smoke E2E remoto: dos `503` sin recurso identificable (2027-01-02)
+
+- Run `53308003681` (despliegue de `main@61009d39` en staging): el gate de
+  derechos, el build, el upload de 49 archivos, el smoke HTTP y
+  `verify-deployed-bundle` pasaron. El run quedó en `failure` porque el paso
+  «Smoke E2E remoto» registró dos errores de consola en el viewport `1280x720`:
+  `Failed to load resource: the server responded with a status of 503 ()`.
+- El mensaje de consola de Chromium no incluye la URL, y el artifact del
+  despliegue (`18470156441`) solo contenía capturas y `deploy.log`. Sin la URL
+  no se puede distinguir entre el Worker, el backend de Render y un asset: no se
+  identificó el recurso y no se atribuye a una causa concreta.
+- Corrección de diagnóstico (no de umbral): `tools/e2e/remote.mjs` registra
+  ahora cada respuesta `>= 400` y cada petición sin respuesta con método, ruta
+  sin query ni fragmento, estado y tipo de recurso, en el log del job y en
+  `artifacts/e2e-remote/<run>/network-<viewport>.json`. El saneado vive en
+  `tools/e2e/network-log.mjs` con pruebas en `tools/e2e/network-log.test.mjs`
+  (`npm run test:tools`): nunca se guardan query, fragmento, cabeceras, cookies,
+  cuerpos ni credenciales, y los segmentos de ruta largos se redactan.
+- La exigencia no se relaja: cualquier respuesta `5xx` hace fallar el smoke con
+  la lista de recursos afectados, y la aserción de errores de consola sigue
+  ignorando solo el `401` esperado de `/auth/session`.
+- `net::ERR_ABORTED` en `/public/*` es normal: son peticiones en vuelo que la
+  navegación siguiente cancela. Se registran para poder descartarlas con datos.
 
 ## 3. Pruebas de estabilidad
 
