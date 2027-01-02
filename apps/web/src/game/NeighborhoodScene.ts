@@ -38,12 +38,15 @@ import {
   DEFAULT_APPEARANCE,
   FIRST_NEIGHBORHOOD,
   type CharacterAppearance,
+  type Neighborhood,
   type PlayerPosition,
 } from '@nemesis/domain';
 import type { NpcView } from '../api/types';
 import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
 import { drawTerritoryScene } from './territory/drawTerritoryScene';
 import { PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './territory/pilotScene';
+import type { SectorLoader, SectorPartition, SettlementSectorPayload } from '@nemesis/geography';
+import { PhaserGeographyStream, type SectorViewRenderer } from './geography/phaserGeography';
 import { findPlaceAtPoint, touchRadiusInWorld } from './placeInteraction';
 import { planRoute } from './routePlan';
 import {
@@ -61,7 +64,6 @@ import {
   zoomFactorLabel,
 } from './cameraView';
 
-const SCALE = PILOT_PIXELS_PER_UNIT;
 const INTENT_INTERVAL_MS = 180;
 /** El servidor avanza la ruta; se consulta como máximo ~2 veces/s, no por frame. */
 const ROUTE_REFRESH_MS = 550;
@@ -186,8 +188,130 @@ export function entryDoorStillInReach(
   return isSelectedDoorInReach(doors, selected, x, y);
 }
 
+export interface GeographySceneVisual {
+  readonly partition: SectorPartition;
+  readonly loader: SectorLoader;
+}
+
+export interface InteriorRoomVisual {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: string;
+  /** Coordenadas locales en miliunidades. */
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface InteriorDoorVisual {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly connectsTo: string;
+  readonly exterior: boolean;
+}
+
+export interface InteriorSceneVisual {
+  readonly buildingId: string;
+  readonly buildingName: string;
+  readonly interiorName: string;
+  readonly rooms: readonly InteriorRoomVisual[];
+  readonly doors: readonly InteriorDoorVisual[];
+  readonly exit: { readonly x: number; readonly y: number };
+}
+
+export interface NeighborhoodSceneOptions {
+  readonly zone?: Neighborhood;
+  readonly pixelsPerMilliunit?: number;
+  readonly geography?: GeographySceneVisual;
+  readonly interior?: InteriorSceneVisual;
+}
+
+/** Dibuja cada sector con la misma escala del paquete municipal. */
+class PhaserSectorRenderer implements SectorViewRenderer {
+  readonly #scene: Phaser.Scene;
+  readonly #unit: number;
+  readonly #objects = new Map<string, Phaser.GameObjects.GameObject[]>();
+
+  constructor(scene: Phaser.Scene, pixelsPerUnit: number) {
+    this.#scene = scene;
+    this.#unit = pixelsPerUnit;
+  }
+
+  addSector(payload: SettlementSectorPayload): void {
+    const data = payload.data;
+    const graphics = this.#scene.add.graphics().setDepth(2);
+    for (const road of data.roads) {
+      graphics.fillStyle(0x35302a, 1);
+      if (road.orientation === 'vertical') {
+        graphics.fillRect(
+          road.at * this.#unit,
+          data.sector.bounds.y * this.#unit,
+          road.width * this.#unit,
+          data.sector.bounds.height * this.#unit,
+        );
+      } else {
+        graphics.fillRect(
+          data.sector.bounds.x * this.#unit,
+          road.at * this.#unit,
+          data.sector.bounds.width * this.#unit,
+          road.width * this.#unit,
+        );
+      }
+    }
+    graphics.fillStyle(0x2f4a2e, 1);
+    for (const park of data.parks) {
+      graphics.fillEllipse(
+        park.center.x * this.#unit,
+        park.center.y * this.#unit,
+        park.bounds.width * this.#unit,
+        park.bounds.height * this.#unit,
+      );
+    }
+    for (const building of data.buildings) {
+      graphics.fillStyle(building.interactive ? 0x6f4a2f : 0x403a33, 1);
+      graphics.fillRect(
+        building.x * this.#unit,
+        building.y * this.#unit,
+        building.width * this.#unit,
+        building.height * this.#unit,
+      );
+      graphics.lineStyle(1, building.interactive ? 0xffc46b : 0x5c554b, 1);
+      graphics.strokeRect(
+        building.x * this.#unit,
+        building.y * this.#unit,
+        building.width * this.#unit,
+        building.height * this.#unit,
+      );
+    }
+    graphics.fillStyle(0xf97316, 0.85);
+    for (const portal of data.portals) {
+      graphics.fillCircle(portal.point.x * this.#unit, portal.point.y * this.#unit, 5);
+    }
+    this.#objects.set(payload.sectorId, [graphics]);
+  }
+
+  removeSector(sectorId: string): void {
+    for (const object of this.#objects.get(sectorId) ?? []) object.destroy();
+    this.#objects.delete(sectorId);
+  }
+
+  setActiveSector(_sectorId: string): void {
+    // La cámara del jugador ya identifica el sector activo; no se recolorea
+    // cada carga para evitar parpadeos al cruzar un borde.
+  }
+}
+
 export class NeighborhoodScene extends Phaser.Scene {
   readonly #client: AuthoritativeMovementClient;
+  readonly #zone: Neighborhood;
+  readonly #scale: number;
+  readonly #geography?: GeographySceneVisual;
+  readonly #interior?: InteriorSceneVisual;
+  #stream?: PhaserGeographyStream;
+  #streamBusy = false;
+  #streamRefreshAt = 0;
   readonly #isActive: () => boolean;
   readonly #onSelect: (npc: NpcView | null) => void;
   readonly #onSelectPlace: (placeId: string | null) => void;
@@ -265,9 +389,14 @@ export class NeighborhoodScene extends Phaser.Scene {
     onCameraChange: (state: CameraUiState) => void = () => undefined,
     onDoorChange: (door: DoorInfo | null) => void = () => undefined,
     onEnterDoor: (door: DoorInfo) => void = () => undefined,
+    options: NeighborhoodSceneOptions = {},
   ) {
     super('Neighborhood');
     this.#client = client;
+    this.#zone = options.zone ?? FIRST_NEIGHBORHOOD;
+    this.#scale = options.pixelsPerMilliunit ?? PILOT_PIXELS_PER_UNIT;
+    this.#geography = options.geography;
+    this.#interior = options.interior;
     this.#isActive = isActive;
     this.#onSelect = onSelect;
     this.#npcs = npcs;
@@ -330,8 +459,8 @@ export class NeighborhoodScene extends Phaser.Scene {
   }
 
   create(): void {
-    const width = FIRST_NEIGHBORHOOD.width * SCALE;
-    const height = FIRST_NEIGHBORHOOD.height * SCALE;
+    const width = this.#zone.width * this.#scale;
+    const height = this.#zone.height * this.#scale;
     const camera = this.cameras.main;
     camera.setBackgroundColor('#16120f');
     // La cámara nunca muestra terreno fuera de la escena, con cualquier zoom.
@@ -339,24 +468,34 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#zoomIndex = recalledZoomIndex();
     this.#zoomTarget = zoomFactor(this.#zoomIndex);
     camera.setZoom(this.#zoomTarget);
-
-    // Capas y elementos vienen del config de la escena, no de este archivo.
-    const config = pilotNeighborhoodScene();
-    this.#placeLabels = drawTerritoryScene(this, config).map((text) => ({
-      text,
-      bounds: text.getBounds(),
-    }));
     this.#reduced = prefersReducedMotion();
-    this.#ambient = ambientEffectPlan(config, this.#reduced);
-    this.#effectsReady =
-      ensureAtlasFrames(this, GAME_ASSETS.effects.key) &&
-      readAtlas(this, GAME_ASSETS.effects.key) !== null;
-    this.#effectFrames = this.#resolveEffectFrames();
-    this.#doors = enterableDoors(config);
-    this.#createDoorMarkers();
-    this.#createAmbient(config);
+
+    // En el municipio generado el contenido llega por sectores; el barrio
+    // piloto conserva su configuración local autoritativa. El interior es un
+    // plano local dibujado aquí, sin streaming municipal.
+    if (this.#interior !== undefined) {
+      this.#drawInterior(this.#interior, width, height);
+    } else if (this.#geography === undefined) {
+      const config = pilotNeighborhoodScene();
+      this.#placeLabels = drawTerritoryScene(this, config).map((text) => ({
+        text,
+        bounds: text.getBounds(),
+      }));
+      this.#ambient = ambientEffectPlan(config, this.#reduced);
+      this.#effectsReady =
+        ensureAtlasFrames(this, GAME_ASSETS.effects.key) &&
+        readAtlas(this, GAME_ASSETS.effects.key) !== null;
+      this.#effectFrames = this.#resolveEffectFrames();
+      this.#doors = enterableDoors(config);
+      this.#createDoorMarkers();
+      this.#createAmbient(config);
+    } else {
+      this.add.rectangle(width / 2, height / 2, width, height, 0x16120f).setDepth(-10);
+    }
 
     this.events.once('shutdown', () => {
+      this.#stream?.dispose();
+      this.#stream = undefined;
       this.#pointers.clear();
       this.#npcSprites.clear();
       this.#placeMarkers.clear();
@@ -390,8 +529,8 @@ export class NeighborhoodScene extends Phaser.Scene {
 
     this.#actor = createActor(
       this,
-      FIRST_NEIGHBORHOOD.spawn.x * SCALE,
-      FIRST_NEIGHBORHOOD.spawn.y * SCALE,
+      this.#zone.spawn.x * this.#scale,
+      this.#zone.spawn.y * this.#scale,
       0xf97316,
       'Tú',
       'Tu personaje',
@@ -412,8 +551,8 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#player = this.#actor.container.setVisible(false);
     this.#playerHalo = this.add
       .ellipse(
-        FIRST_NEIGHBORHOOD.spawn.x * SCALE,
-        FIRST_NEIGHBORHOOD.spawn.y * SCALE + 9,
+        this.#zone.spawn.x * this.#scale,
+        this.#zone.spawn.y * this.#scale + 9,
         18,
         7,
         0xffedd5,
@@ -428,6 +567,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     const lerp = followLerp(prefersReducedMotion());
     camera.startFollow(this.#player, true, lerp, lerp);
     this.#emitCamera();
+    if (this.#interior === undefined) this.#startGeographyStream();
 
     for (const npc of this.#npcs) this.#upsertNpc(npc);
     this.#createPlaceMarkers();
@@ -492,19 +632,126 @@ export class NeighborhoodScene extends Phaser.Scene {
   }
 
   /**
+   * Plano interior: suelo, habitaciones, puertas y salida. Las coordenadas del
+   * visual ya vienen normalizadas a miliunidades locales por `zoneClient`; la
+   * colisión y la posición siguen viniendo del servidor.
+   */
+  #drawInterior(visual: InteriorSceneVisual, width: number, height: number): void {
+    const scale = this.#scale;
+    this.add.rectangle(width / 2, height / 2, width, height, 0x2a241e).setDepth(-10);
+    const roomColors: Readonly<Record<string, number>> = {
+      hall: 0x8a7658,
+      living: 0x9a8060,
+      kitchen: 0x8f7a5a,
+      bedroom: 0x80705a,
+      bathroom: 0x71808a,
+      counter: 0x8a6f4a,
+      ward: 0x84959a,
+      office: 0x7d725e,
+      classroom: 0x8f8668,
+      storage: 0x6f6658,
+    };
+    for (const room of visual.rooms) {
+      const color = roomColors[room.kind] ?? 0x7d725e;
+      this.add
+        .rectangle(
+          (room.x + room.width / 2) * scale,
+          (room.y + room.height / 2) * scale,
+          room.width * scale,
+          room.height * scale,
+          color,
+          1,
+        )
+        .setDepth(-8);
+      this.add
+        .rectangle(
+          (room.x + room.width / 2) * scale,
+          (room.y + room.height / 2) * scale,
+          room.width * scale,
+          room.height * scale,
+          0x000000,
+          0,
+        )
+        .setStrokeStyle(3, 0xd7c5a3, 0.85)
+        .setDepth(-6);
+      this.add
+        .text((room.x + room.width / 2) * scale, (room.y + room.height / 2) * scale, room.name, {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#2b2117',
+          align: 'center',
+        })
+        .setOrigin(0.5)
+        .setDepth(-4);
+    }
+    for (const door of visual.doors) {
+      const color = door.exterior ? 0x7cb342 : 0xe0b060;
+      this.add
+        .circle(door.x * scale, door.y * scale, 7, color, 0.95)
+        .setStrokeStyle(2, 0x2b2117, 1)
+        .setDepth(2);
+    }
+    this.add
+      .circle(visual.exit.x * scale, visual.exit.y * scale, 14, 0x7cb342, 0.25)
+      .setStrokeStyle(3, 0x7cb342, 1)
+      .setDepth(3);
+    this.add
+      .text(12, 12, visual.buildingName, {
+        fontFamily: 'monospace',
+        fontSize: '14px',
+        color: '#ffe7bf',
+        backgroundColor: '#1b1209cc',
+        padding: { x: 6, y: 3 },
+      })
+      .setDepth(40);
+  }
+
+  #startGeographyStream(): void {
+    const geography = this.#geography;
+    if (geography === undefined) return;
+    this.#stream = new PhaserGeographyStream({
+      loader: geography.loader,
+      partition: geography.partition,
+      renderer: new PhaserSectorRenderer(this, this.#scale * 1_000),
+      initialPoint: {
+        x: this.#zone.spawn.x / 1_000,
+        y: this.#zone.spawn.y / 1_000,
+      },
+    });
+    this.#refreshStream();
+  }
+
+  #refreshStream(): void {
+    if (this.#stream === undefined || this.#streamBusy) return;
+    const state = this.#client.state;
+    const point =
+      state === null
+        ? { x: this.#zone.spawn.x / 1_000, y: this.#zone.spawn.y / 1_000 }
+        : { x: state.x / 1_000, y: state.y / 1_000 };
+    this.#stream.setPlayerPosition(point);
+    this.#streamBusy = true;
+    void this.#stream
+      .update()
+      .catch(() => undefined)
+      .finally(() => {
+        this.#streamBusy = false;
+      });
+  }
+
+  /**
    * Marcadores visibles de los siete lugares.
    *
-   * Se dibujan con `FIRST_NEIGHBORHOOD.places` (el mismo catálogo que valida el
+   * Se dibujan con `this.#zone.places` (el mismo catálogo que valida el
    * servidor y que la escena ya pinta). No hay una segunda tabla de
    * coordenadas: `pilotNeighborhoodScene()` comprueba que cada punto de
    * interacción coincide con el dominio antes de dibujar.
    */
   #createPlaceMarkers(): void {
-    for (const place of FIRST_NEIGHBORHOOD.places) {
-      const x = place.x * SCALE;
-      const y = place.y * SCALE;
+    for (const place of this.#zone.places) {
+      const x = place.x * this.#scale;
+      const y = place.y * this.#scale;
       const radiusCircle = this.add
-        .circle(x, y, place.radius * SCALE, PLACE_COLOR, 0)
+        .circle(x, y, place.radius * this.#scale, PLACE_COLOR, 0)
         .setStrokeStyle(1, PLACE_COLOR, 0.35)
         .setDepth(17)
         .setVisible(false);
@@ -651,14 +898,14 @@ export class NeighborhoodScene extends Phaser.Scene {
   /**
    * Radio de acierto de un marcador, en unidades del dominio, para un objetivo
    * táctil de 44 px CSS. Se convierte píxel CSS → píxel de escena
-   * (`#worldPerCssPixel`), píxel de escena → miliunidad (`SCALE`) y se divide
+   * (`#worldPerCssPixel`), píxel de escena → miliunidad (`#scale`) y se divide
    * por el zoom efectivo: al ampliar, un píxel de pantalla cubre menos mundo.
    */
   #placeTouchRadius(): number {
     return touchRadiusInWorld({
       touchCssPx: PLACE_TOUCH_CSS_PX,
       scenePixelsPerCssPixel: this.#worldPerCssPixel(),
-      unitsPerScenePixel: SCALE,
+      unitsPerScenePixel: this.#scale,
       zoom: this.cameras.main.zoom,
     });
   }
@@ -748,8 +995,8 @@ export class NeighborhoodScene extends Phaser.Scene {
   #handleTap(pointer: Phaser.Input.Pointer): void {
     // Phaser ya convierte pantalla → mundo con zoom y scroll de la cámara.
     const scenePoint = { x: pointer.worldX, y: pointer.worldY };
-    const point = { x: scenePoint.x / SCALE, y: scenePoint.y / SCALE };
-    const hit = findPlaceAtPoint(FIRST_NEIGHBORHOOD.places, point, this.#placeTouchRadius());
+    const point = { x: scenePoint.x / this.#scale, y: scenePoint.y / this.#scale };
+    const hit = findPlaceAtPoint(this.#zone.places, point, this.#placeTouchRadius());
     if (hit !== null) {
       if (this.#destination !== null) {
         this.setDestination(null);
@@ -860,7 +1107,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     const state = this.#client.state;
     // La ruta del cliente es solo previsualización. El servidor calcula la
     // ruta canónica al recibir la intención de destino.
-    const preview = planRoute(FIRST_NEIGHBORHOOD, state, point);
+    const preview = planRoute(this.#zone, state, point);
     if (!preview.ok) {
       // El servidor aún conserva el recorrido anterior; no perder su sondeo.
       if (this.#destination !== null || this.#pendingCancel !== null) return;
@@ -941,11 +1188,11 @@ export class NeighborhoodScene extends Phaser.Scene {
         this.#doors,
         capturedDoor ?? null,
         this.#nearDoor,
-        state.x * SCALE,
-        state.y * SCALE,
+        state.x * this.#scale,
+        state.y * this.#scale,
       )
     ) {
-      this.#updateDoor(state.x * SCALE, state.y * SCALE);
+      this.#updateDoor(state.x * this.#scale, state.y * this.#scale);
       return false;
     }
     if (this.#destination !== null || this.#pendingCancel !== null) {
@@ -1049,7 +1296,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#destinationMarker?.setVisible(false);
     this.#destinationLabel?.setVisible(false);
     if (status === 'arrived' && point !== null && this.#ambient.sparkle) {
-      this.#spawnTransient('sparkle', point.x * SCALE, point.y * SCALE - 10, 520, 0.9);
+      this.#spawnTransient('sparkle', point.x * this.#scale, point.y * this.#scale - 10, 520, 0.9);
     }
     this.#onDestinationChange(status, point);
   }
@@ -1062,15 +1309,15 @@ export class NeighborhoodScene extends Phaser.Scene {
     }
     graphics.clear();
     this.#destinationMarker
-      ?.setPosition(destination.x * SCALE, destination.y * SCALE)
+      ?.setPosition(destination.x * this.#scale, destination.y * this.#scale)
       .setVisible(true);
     this.#destinationLabel
-      ?.setPosition(destination.x * SCALE, destination.y * SCALE - 14)
+      ?.setPosition(destination.x * this.#scale, destination.y * this.#scale - 14)
       .setVisible(true);
     graphics.lineStyle(2, ROUTE_COLOR, 0.6);
-    let previous = from === null ? null : { x: from.x * SCALE, y: from.y * SCALE };
+    let previous = from === null ? null : { x: from.x * this.#scale, y: from.y * this.#scale };
     for (const waypoint of this.#route) {
-      const next = { x: waypoint.x * SCALE, y: waypoint.y * SCALE };
+      const next = { x: waypoint.x * this.#scale, y: waypoint.y * this.#scale };
       if (previous !== null) {
         graphics.lineBetween(previous.x, previous.y, next.x, next.y);
       }
@@ -1114,8 +1361,8 @@ export class NeighborhoodScene extends Phaser.Scene {
   }
 
   #upsertNpc(npc: NpcView, index = this.#npcSprites.size): void {
-    const x = npc.positionX * SCALE;
-    const y = npc.positionY * SCALE;
+    const x = npc.positionX * this.#scale;
+    const y = npc.positionY * this.#scale;
     const existing = this.#npcSprites.get(npc.npcId);
     if (existing !== undefined) {
       existing.container.setPosition(x, y).setDepth(footDepth(y));
@@ -1233,8 +1480,8 @@ export class NeighborhoodScene extends Phaser.Scene {
     const state = this.#client.state;
     if (state !== null && this.#player !== undefined) {
       const pose = this.#motion.sample(state, delta, this.#reduced);
-      const x = pose.x * SCALE,
-        y = pose.y * SCALE;
+      const x = pose.x * this.#scale,
+        y = pose.y * this.#scale;
       if (!this.#player.visible || this.#player.x !== x || this.#player.y !== y) {
         this.#player.setVisible(true).setPosition(x, y).setDepth(footDepth(y));
         this.#playerHalo?.setVisible(true).setPosition(x, y);
@@ -1258,7 +1505,7 @@ export class NeighborhoodScene extends Phaser.Scene {
       );
       // La cercanía a la puerta usa la posición confirmada, no la
       // interpolación del render (contrato de FIRST_NEIGHBORHOOD.md).
-      this.#updateDoor(state.x * SCALE, state.y * SCALE);
+      this.#updateDoor(state.x * this.#scale, state.y * this.#scale);
       if (
         this.#ambient.dust &&
         pose.walking &&
@@ -1314,6 +1561,10 @@ export class NeighborhoodScene extends Phaser.Scene {
 
     if (state === null) {
       return;
+    }
+    if (time - this.#streamRefreshAt >= 450) {
+      this.#streamRefreshAt = time;
+      this.#refreshStream();
     }
     // La ruta autoritativa viene del servidor; el cliente solo la dibuja y
     // consulta su avance a un ritmo acotado, nunca por frame.

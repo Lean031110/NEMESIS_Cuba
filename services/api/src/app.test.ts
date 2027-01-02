@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { MigrationIdentity } from '@nemesis/runtime';
 import { API_SERVICE_ID, buildApp } from './app.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
-import type { MovementService, PlayerStateView } from './movement.js';
+import { parseTravelBody, type MovementService, type PlayerStateView } from './movement.js';
 
 interface PoolBehaviour {
   connect?: () => Promise<void>;
@@ -451,6 +451,82 @@ describe('services/api — identidad y contrato de movimiento', () => {
     });
     expect(response.json().places.length).toBeGreaterThanOrEqual(5);
     expect(response.json().places[0]).toMatchObject({ kind: 'bodega', app: 'economy' });
+  });
+
+  const TRAVEL = {
+    method: 'POST' as const,
+    url: '/worlds/test-zone-01/players/me/travel',
+    headers: {
+      authorization: 'Bearer test-token',
+      'if-match': '"1"',
+      'idempotency-key': 'travel-0001',
+    },
+    payload: { destination: '3008', mode: 'car', sequence: 1 },
+  };
+
+  it('el viaje exige precondición, clave y un cuerpo estricto', async () => {
+    const app = movementApp({
+      async travel() {
+        return { kind: 'ok', state: STATE, replayed: false };
+      },
+    });
+    const noVersion = await app.inject({
+      ...TRAVEL,
+      headers: { authorization: 'Bearer test-token', 'idempotency-key': 'travel-0001' },
+    });
+    expect(noVersion.statusCode).toBe(428);
+    for (const payload of [
+      {},
+      { destination: '3008', mode: 'car' },
+      { destination: '300', mode: 'car', sequence: 1 },
+      { destination: '3008', mode: 'teleport', sequence: 1 },
+      { destination: '3008', mode: 'car', sequence: 0 },
+      { destination: '3008', mode: 'car', sequence: 1, extra: true },
+    ]) {
+      const bad = await app.inject({ ...TRAVEL, payload });
+      expect(bad.statusCode).toBe(400);
+    }
+  });
+
+  it('parsea el viaje con modo y destino válidos', () => {
+    expect(parseTravelBody({ destination: '3008', mode: 'car', sequence: 1 })).toEqual({
+      destination: '3008',
+      mode: 'car',
+      sequence: 1,
+    });
+    expect(parseTravelBody({ destination: '3008', mode: 'car', sequence: 1, x: 1 })).toBeNull();
+    expect(parseTravelBody({ destination: '3008', mode: 'car', sequence: 1.5 })).toBeNull();
+  });
+
+  it('el servidor devuelve la zona nueva al viajar', async () => {
+    const zone = {
+      municipalityCode: '3008',
+      municipalityName: 'Camagüey',
+      sceneId: 'geo-3008',
+      contentHash: 'a'.repeat(64),
+      sceneVersion: '1',
+      width: 1_900_000,
+      height: 1_500_000,
+      spawn: { x: 950_000, y: 750_000 },
+      pixelsPerMilliunit: 0.004,
+      synthetic: true,
+    };
+    const app = movementApp({
+      async travel(request) {
+        expect(request.destination).toBe('3008');
+        expect(request.mode).toBe('car');
+        return {
+          kind: 'ok',
+          replayed: false,
+          state: { ...STATE, x: zone.spawn.x, y: zone.spawn.y, zone },
+        };
+      },
+    });
+    const response = await app.inject(TRAVEL);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().zone.municipalityCode).toBe('3008');
+    expect(response.json().zone.sceneId).toBe('geo-3008');
+    expect(response.headers['etag']).toBe('"1"');
   });
 });
 

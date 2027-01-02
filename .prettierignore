@@ -16,3 +16,7 @@ tools/runtime-hardening-pg17/evidence-*.json
 tools/world-content/**/*.json
 
 apps/web/src/game/territory/data/playable-scenes.json
+
+# Geografía: JSON y catálogo generados; su formato lo fija el generador
+packages/geography/data/
+packages/geography/src/data/*.generated.ts

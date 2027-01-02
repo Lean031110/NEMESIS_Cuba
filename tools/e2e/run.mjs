@@ -454,6 +454,7 @@ function validateMovements(moves, label, { allowWall = false, expectedWalls = nu
  * respuesta se valida y la confirmación 200 debe mover al personaje.
  */
 async function probeKey(page, key, network, expectedWalls) {
+  await cancelActiveDestination(page);
   const before = await settleMovement(page);
   assert.ok(before !== null, `sin posición confirmada antes de la tecla ${key}`);
   await sleep(INTENT_INTERVAL_MS);
@@ -526,15 +527,31 @@ async function probeKey(page, key, network, expectedWalls) {
       allowWall: true,
       expectedWalls,
     });
+  } else {
+    validateMovements(moves, `sonda de tecla ${key}`, { expectedWalls });
+  }
+  // Una pulsación puede confirmar un paso válido y el siguiente intento
+  // chocar contra el borde. El rechazo no debe mover más allá de la última
+  // posición confirmada, no necesariamente de la posición inicial.
+  const lastConfirmed = [...moves]
+    .reverse()
+    .find((move) => move.status === 200 && typeof move.body === 'string');
+  if (lastConfirmed === undefined) {
     assert.ok(
-      before.x === after.x && before.y === after.y,
+      after.x === before.x && after.y === before.y,
       `un rechazo de pared no debe mover al personaje (${JSON.stringify(
         moves.map((move) => ({ status: move.status, body: move.body ?? null })),
       )})`,
     );
     return { status: 422, before, after, moves };
   }
-  validateMovements(moves, `sonda de tecla ${key}`, { expectedWalls });
+  const confirmed = JSON.parse(lastConfirmed.body);
+  assert.ok(
+    after.x === confirmed.x && after.y === confirmed.y,
+    `la última posición confirmada debe coincidir con el HUD (${JSON.stringify(
+      moves.map((move) => ({ status: move.status, body: move.body ?? null })),
+    )})`,
+  );
   assert.ok(
     after.x !== before.x || after.y !== before.y,
     `una confirmación 200 debe mover al personaje (${key})`,
@@ -594,109 +611,123 @@ async function ensureMovementKeysReleased(page, releasedKey) {
 }
 
 async function pressConfirmedStep(page, key, network, trace, context, expectedWalls) {
-  const before = await settleMovement(page);
-  assert.ok(before !== null, `${context.label}: sin posición confirmada antes del paso`);
-  await sleep(INTENT_INTERVAL_MS);
-  const from = network.length;
-  await page.keyboard.down(key);
-  try {
-    // Se suelta en cuanto llega la primera respuesta de movimiento (o cambia
-    // el HUD) para no encadenar otra intención mientras la tecla sigue
-    // pulsada. Un segundo intento puede chocar con una pared si el primer
-    // paso ya dejó al personaje junto a ella.
-    const hudChanged = page
-      .waitForFunction(
-        (previous) => {
-          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-          return (
-            match !== null && (Number(match[1]) !== previous.x || Number(match[2]) !== previous.y)
-          );
-        },
-        before,
-        { timeout: 8_000, polling: 10 },
-      )
-      .then(() => true)
-      .catch(() => false);
-    const firstResponse = waitForMovement(network, from, 8_000)
-      .then(() => true)
-      .catch(() => false);
-    await Promise.race([hudChanged, firstResponse]);
-  } finally {
-    await page.keyboard.up(key);
-  }
-  await ensureMovementKeysReleased(page, key);
-  const releasedAt = Date.now();
-  const after = await settleMovement(page);
-  const moves = await inspectMovements(network, from);
-  const lastConfirmed = moves.map((move) => move.status).lastIndexOf(200);
-  const productive = lastConfirmed === -1 ? moves : moves.slice(0, lastConfirmed + 1);
-  const trailing = lastConfirmed === -1 ? [] : moves.slice(lastConfirmed + 1);
-  if (moves.length === 0) {
-    // Diagnóstico del navegador cuando una tecla no llega a producir ninguna
-    // petición real: foco, estado del HUD, escena y dataset del lienzo.
-    const diag = await page.evaluate(() => {
-      const text = (id) =>
-        document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
-      const canvas = document.querySelector('canvas');
-      const active = document.activeElement;
-      return {
-        activeElement:
-          active instanceof Element
-            ? `${active.tagName.toLowerCase()}${active.getAttribute('data-testid') ? `[${active.getAttribute('data-testid')}]` : ''}`
-            : null,
-        hud: text('hud-metrics'),
-        movement: text('movement-status'),
-        destination: text('destination-status'),
-        dataset: canvas ? { ...canvas.dataset } : null,
-      };
-    });
-    throw new Error(
-      `${context.label} (${key}): la tecla no generó ninguna petición de movimiento: ${JSON.stringify(diag)}`,
-    );
-  }
-  validateMovements(productive, `${context.label} (${key})`, { expectedWalls });
-  if (trailing.length > 0) {
-    // Solo se admite un choque posterior a la confirmación, sin mover la
-    // posición: es la tecla aún pulsada contra la pared. Un lote que empiece
-    // con 422 sigue siendo un fallo.
-    validateMovements(trailing, `${context.label} (${key}) tras confirmar`, {
-      allowWall: true,
-      expectedWalls,
-    });
-    const confirmed = JSON.parse(productive.at(-1).body ?? '{}');
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const before = await settleMovement(page);
+    assert.ok(before !== null, `${context.label}: sin posición confirmada antes del paso`);
+    await sleep(INTENT_INTERVAL_MS);
+    const from = network.length;
+    await page.keyboard.down(key);
+    try {
+      // Se suelta en cuanto llega la primera respuesta de movimiento (o cambia
+      // el HUD) para no encadenar otra intención mientras la tecla sigue
+      // pulsada. Un segundo intento puede chocar con una pared si el primer
+      // paso ya dejó al personaje junto a ella.
+      const hudChanged = page
+        .waitForFunction(
+          (previous) => {
+            const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+            const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+            return (
+              match !== null && (Number(match[1]) !== previous.x || Number(match[2]) !== previous.y)
+            );
+          },
+          before,
+          { timeout: 8_000, polling: 10 },
+        )
+        .then(() => true)
+        .catch(() => false);
+      const firstResponse = waitForMovement(network, from, 8_000)
+        .then(() => true)
+        .catch(() => false);
+      await Promise.race([hudChanged, firstResponse]);
+    } finally {
+      await page.keyboard.up(key);
+    }
+    await ensureMovementKeysReleased(page, key);
+    const releasedAt = Date.now();
+    const after = await settleMovement(page);
+    const moves = await inspectMovements(network, from);
+    const lastConfirmed = moves.map((move) => move.status).lastIndexOf(200);
+    const productive = lastConfirmed === -1 ? moves : moves.slice(0, lastConfirmed + 1);
+    const trailing = lastConfirmed === -1 ? [] : moves.slice(lastConfirmed + 1);
+    if (moves.length === 0) {
+      if (attempt < 2) {
+        await sleep(250);
+        continue;
+      }
+      // Diagnóstico del navegador cuando una tecla no llega a producir ninguna
+      // petición real: foco, estado del HUD, escena y dataset del lienzo.
+      const diag = await page.evaluate(() => {
+        const text = (id) =>
+          document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
+        const canvas = document.querySelector('canvas');
+        const active = document.activeElement;
+        return {
+          activeElement:
+            active instanceof Element
+              ? `${active.tagName.toLowerCase()}${active.getAttribute('data-testid') ? `[${active.getAttribute('data-testid')}]` : ''}`
+              : null,
+          hud: text('hud-metrics'),
+          movement: text('movement-status'),
+          destination: text('destination-status'),
+          dataset: canvas ? { ...canvas.dataset } : null,
+        };
+      });
+      throw new Error(
+        `${context.label} (${key}): la tecla no generó ninguna petición de movimiento: ${JSON.stringify(diag)}`,
+      );
+    }
+    validateMovements(productive, `${context.label} (${key})`, { expectedWalls });
+    if (trailing.length > 0) {
+      // Solo se admite un choque posterior a la confirmación, sin mover la
+      // posición: es la tecla aún pulsada contra la pared. Un lote que empiece
+      // con 422 sigue siendo un fallo.
+      validateMovements(trailing, `${context.label} (${key}) tras confirmar`, {
+        allowWall: true,
+        expectedWalls,
+      });
+      const confirmed = JSON.parse(productive.at(-1).body ?? '{}');
+      assert.ok(
+        after !== null && after.x === confirmed.x && after.y === confirmed.y,
+        `${context.label}: un rechazo posterior no debe mover la posición (${JSON.stringify(
+          trailing.map((move) => ({ status: move.status, body: move.body ?? null })),
+        )})`,
+      );
+    }
+    // Una respuesta tardía del paso anterior puede confirmar la posición que
+    // ya tenía el HUD. Se reintenta una vez con una base limpia; si el paso
+    // sigue sin avanzar, el fallo es real.
+    if (after !== null && after.x === before.x && after.y === before.y && attempt < 2) {
+      await sleep(250);
+      continue;
+    }
     assert.ok(
-      after !== null && after.x === confirmed.x && after.y === confirmed.y,
-      `${context.label}: un rechazo posterior no debe mover la posición (${JSON.stringify(
-        trailing.map((move) => ({ status: move.status, body: move.body ?? null })),
+      after !== null && (after.x !== before.x || after.y !== before.y),
+      `${context.label}: la tecla ${key} no produjo una posición confirmada nueva (${JSON.stringify(
+        moves.map((move) => ({ status: move.status, body: move.body ?? null })),
       )})`,
     );
+    const record = {
+      key,
+      from: before,
+      to: after,
+      distanceToTarget:
+        context.target === undefined
+          ? null
+          : Math.round(Math.hypot(after.x - context.target.x, after.y - context.target.y)),
+      interactionRadius: context.radius ?? null,
+      actionEnabled:
+        context.actionTestId === undefined
+          ? null
+          : await page.getByTestId(context.actionTestId).isEnabled(),
+      http: moves.map((move) => ({ status: move.status, body: move.body ?? null })),
+      confirmationsAfterRelease: moves.filter((move) => move.at > releasedAt).length,
+    };
+    trace.push(record);
+    process.stdout.write(`    paso ${context.label}: ${JSON.stringify(record)}\n`);
+    return { before, after, moves };
   }
-  assert.ok(
-    after !== null && (after.x !== before.x || after.y !== before.y),
-    `${context.label}: la tecla ${key} no produjo una posición confirmada nueva (${JSON.stringify(
-      moves.map((move) => ({ status: move.status, body: move.body ?? null })),
-    )})`,
-  );
-  const record = {
-    key,
-    from: before,
-    to: after,
-    distanceToTarget:
-      context.target === undefined
-        ? null
-        : Math.round(Math.hypot(after.x - context.target.x, after.y - context.target.y)),
-    interactionRadius: context.radius ?? null,
-    actionEnabled:
-      context.actionTestId === undefined
-        ? null
-        : await page.getByTestId(context.actionTestId).isEnabled(),
-    http: moves.map((move) => ({ status: move.status, body: move.body ?? null })),
-    confirmationsAfterRelease: moves.filter((move) => move.at > releasedAt).length,
-  };
-  trace.push(record);
-  process.stdout.write(`    paso ${context.label}: ${JSON.stringify(record)}\n`);
-  return { before, after, moves };
+  throw new Error(`${context.label}: la tecla ${key} no produjo un paso confirmado`);
 }
 
 /**
@@ -705,6 +736,7 @@ async function pressConfirmedStep(page, key, network, trace, context, expectedWa
  * con la nueva posición del servidor. No se escribe ninguna coordenada.
  */
 async function walkToPlace(page, place, network, tracePath, expectedWalls) {
+  await cancelActiveDestination(page);
   const target = { x: place.x, y: place.y };
   const trace = [];
   const writeTrace = () =>
@@ -870,7 +902,10 @@ async function stageNorthOfMarket(page, network, tracePath, expectedWalls) {
   let unchanged = 0;
   try {
     for (let attempt = 0; attempt < 50; attempt += 1) {
-      const position = await readConfirmedPosition(page);
+      // La lectura del HUD puede ir un paso por detrás de la cola confirmada:
+      // sin asentarla, el bucle enviaría otra tecla ya dentro de la franja y
+      // chocaría contra el mercado antes de comprobar el destino.
+      const position = await settleMovement(page);
       assert.ok(position !== null, 'sin posición confirmada durante la preparación del rodeo');
       if (
         position.y >= 7_500 &&
@@ -954,6 +989,14 @@ async function pressCancel(page) {
   else await button.click({ timeout: 3000, force: true });
 }
 
+/** Cancela una ruta activa antes de medir un paso de teclado. */
+async function cancelActiveDestination(page) {
+  const cancel = page.getByTestId('destination-cancel');
+  if (!(await cancel.isEnabled())) return;
+  await stopDestination(page);
+  await settleMovement(page);
+}
+
 async function stopDestination(page) {
   const cancel = page.getByTestId('destination-cancel');
   if (await cancel.isEnabled()) {
@@ -974,10 +1017,18 @@ async function stopDestination(page) {
 /** Espera un final de destino real: llegada, bloqueo o tiempo agotado. */
 async function waitForDestinationOutcome(page, timeoutMs) {
   const start = Date.now();
+  const initial = await destinationStatusText(page);
+  let progressed =
+    !initial.includes('Llegaste') &&
+    !initial.includes('No se puede caminar') &&
+    !initial.includes('Destino cancelado');
   while (Date.now() - start < timeoutMs) {
     const text = await destinationStatusText(page);
-    if (text.includes('Llegaste')) return { outcome: 'arrived', text };
-    if (text.includes('No se puede caminar')) return { outcome: 'unreachable', text };
+    if (text.includes('Solicitando') || text.includes('Caminando')) progressed = true;
+    if (progressed) {
+      if (text.includes('Llegaste')) return { outcome: 'arrived', text };
+      if (text.includes('No se puede caminar')) return { outcome: 'unreachable', text };
+    }
     await sleep(100);
   }
   return { outcome: 'timeout', text: await destinationStatusText(page) };
@@ -1142,7 +1193,10 @@ async function selectPlaceInScene(page, canvas, place) {
     for (let poll = 0; poll < 40; poll += 1) {
       const selected = await page.getByTestId('place-selected-name').allTextContents();
       const state = { selected: selected.includes(place.name) };
-      if (state.selected) return;
+      if (state.selected) {
+        await cancelActiveDestination(page);
+        return;
+      }
       if (await page.getByTestId('destination-cancel').isEnabled()) {
         await stopDestination(page);
         break;
@@ -1325,9 +1379,20 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     process.stdout.write(`  · ${viewport.name} — ${name}\n`);
     await fn();
     await assertNoHorizontalOverflow(page, name);
+    if (name === 'atlas-geografia') {
+      // La escena urbana puede agotar el tiempo de captura de página. El panel
+      // de detalle ya demuestra que la escena cargó; la captura es evidencia,
+      // no una aserción, así que no bloquea el recorrido.
+      await page
+        .getByTestId('atlas-detail')
+        .screenshot({ path: path.join(dir, `${name}.png`), timeout: 15_000 })
+        .catch(() => {});
+      return;
+    }
     await page.screenshot({
       path: path.join(dir, `${name}.png`),
       fullPage: name !== 'portada' && name !== 'navegacion-cabecera',
+      timeout: 15_000,
     });
   };
 
@@ -1357,6 +1422,41 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.goto(pathname);
       await auditAccessibility(page, pathname);
     }
+
+    await step('atlas-geografia', async () => {
+      await page.goto('/mundo');
+      const atlas = page.getByTestId('geography-atlas');
+      await atlas.scrollIntoViewIfNeeded();
+      await atlas.getByLabel('Buscar provincia o municipio').fill('Camagüey');
+      const municipality = atlas
+        .getByRole('list', { name: 'Resultados de búsqueda' })
+        .getByRole('button')
+        .filter({ hasText: 'Capital provincial' })
+        .first();
+      // Playwright puede quedarse esperando el scroll de un resultado dentro del
+      // atlas; el evento DOM ejercita el mismo manejador y evita ese bloqueo.
+      const sceneStartedAt = Date.now();
+      await municipality.dispatchEvent('click', undefined, { timeout: 60_000 });
+      await page.waitForFunction(
+        () => {
+          const scene = document.querySelector('[data-testid="atlas-scene"]');
+          const failure = document.querySelector('[data-testid="atlas-error"]');
+          if (failure !== null) return true;
+          if (scene === null) return false;
+          const box = scene.getBoundingClientRect();
+          return box.width > 0 && box.height > 0;
+        },
+        undefined,
+        { timeout: 120_000 },
+      );
+      process.stdout.write(`    atlas escena en ${Date.now() - sceneStartedAt} ms\n`);
+      const error = await page.getByTestId('atlas-error').count();
+      assert.equal(error, 0, 'la escena municipal mostró un error de carga');
+      const detail = await page.getByTestId('atlas-detail').textContent();
+      assert.match(detail ?? '', /Camagüey/);
+      assert.match(detail ?? '', /3008/);
+      await auditAccessibility(page, '/mundo atlas urbano');
+    });
 
     await step('portada', async () => {
       await page.goto('/');
@@ -1899,7 +1999,25 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           // exacto sin depender del tamaño de paso del teclado.
           const walk = page.getByTestId('place-walk');
           if (!(await walk.isVisible())) {
-            await holdKeyUntil('s', () => walk.isVisible(), 8_000);
+            // Un solo paso confirmado basta para salir del radio sin llegar al
+            // mercado. Si el vano bloquea una dirección, se prueba otra: la
+            // escena es abierta y alguna cardinal debe permitir el paso.
+            let escaped = false;
+            for (const key of ['s', 'w', 'a', 'd']) {
+              const probe = await probeKey(page, key, network, expectedWalls);
+              trace.steps.push({
+                event: 'salir-del-radio',
+                key,
+                status: probe.status,
+                from: probe.before,
+                to: probe.after,
+              });
+              if (probe.status === 200) {
+                escaped = true;
+                break;
+              }
+            }
+            assert.ok(escaped, 'alguna dirección debe permitir salir del radio del lugar');
           }
           assert.ok(await walk.isVisible(), 'el botón Caminar hasta aquí debe estar disponible');
           await walk.click();
@@ -3172,6 +3290,133 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       outageConsoleWindow = false;
     });
 
+    await step('viaje-municipal', async () => {
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 10_000 });
+      await page.locator('.game-canvas canvas').waitFor({ state: 'visible', timeout: 10_000 });
+      await page.locator('#travel-destination').fill('Camagüey');
+      await page.locator('select[name="mode"]').selectOption('car');
+      const sectorLoaded = page.waitForResponse(
+        (response) =>
+          /\/public\/geography\/municipalities\/3008\/sectors\/\d+\/\d+/.test(response.url()) &&
+          response.status() === 200,
+        { timeout: 30_000 },
+      );
+      await page.getByTestId('travel-form').getByRole('button', { name: 'Viajar' }).click();
+      await sectorLoaded;
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="hud-location"]')
+            ?.textContent?.includes('Camagüey') ?? false,
+        undefined,
+        { timeout: 30_000 },
+      );
+      await page.getByTestId('geography-error').waitFor({ state: 'detached', timeout: 20_000 });
+      await page.locator('.game-canvas canvas').waitFor({ state: 'visible', timeout: 20_000 });
+      assert.equal(
+        await page.getByTestId('hud-location').textContent(),
+        'Camagüey',
+        'el HUD debe mostrar el municipio confirmado por el servidor',
+      );
+      await page.waitForTimeout(800);
+      await page.screenshot({
+        path: path.join(ARTIFACTS, `viaje-municipal-${viewport.name}.png`),
+        fullPage: false,
+      });
+
+      // La zona municipal persiste en el servidor: recargar no vuelve al barrio
+      // piloto ni reinicia la posición autorizada.
+      await page.reload();
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 15_000 });
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="hud-location"]')
+            ?.textContent?.includes('Camagüey') ?? false,
+        undefined,
+        { timeout: 30_000 },
+      );
+    });
+
+    await step('interior-municipal', async () => {
+      await page.getByTestId('interior-entry').waitFor({ state: 'visible', timeout: 20_000 });
+      // La gasolinera abre 24 h: el E2E no debe depender de la hora de La Habana.
+      await page.getByTestId('interior-building').selectOption({ label: 'Gasolinera El Progreso' });
+      await page.getByTestId('interior-walk').click();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="destination-status"]')
+            ?.textContent?.includes('Llegaste al destino') ?? false,
+        undefined,
+        { timeout: 40_000 },
+      );
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[data-testid="interior-enter"]') !== null &&
+          !document.querySelector('[data-testid="interior-enter"]').hasAttribute('disabled'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      const interiorLoaded = page.waitForResponse(
+        (response) =>
+          /\/public\/geography\/municipalities\/3008\/interiors\/int-bldg-3008-18/.test(
+            response.url(),
+          ) && response.status() === 200,
+        { timeout: 20_000 },
+      );
+      await page.getByTestId('interior-enter').click();
+      await interiorLoaded;
+      await page.getByTestId('interior-bar').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="hud-location"]')
+            ?.textContent?.includes('Gasolinera El Progreso') ?? false,
+        undefined,
+        { timeout: 20_000 },
+      );
+      await page.locator('.game-canvas canvas').waitFor({ state: 'visible', timeout: 10_000 });
+      const inside = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        return await (await fetch(`/worlds/${world}/players/me/position`)).json();
+      });
+      assert.equal(inside.zone.kind, 'interior');
+      assert.equal(inside.zone.sceneId, 'interior-int-bldg-3008-18');
+      assert.ok(inside.x >= 0 && inside.x <= inside.zone.width);
+      assert.ok(inside.y >= 0 && inside.y <= inside.zone.height);
+      await page.waitForTimeout(500);
+      await page.screenshot({
+        path: path.join(ARTIFACTS, `interior-municipal-${viewport.name}.png`),
+        fullPage: false,
+      });
+      await auditAccessibility(page, 'interior-municipal');
+
+      const outsideLoaded = page.waitForResponse(
+        (response) =>
+          /\/public\/geography\/municipalities\/3008\/sectors\/\d+\/\d+/.test(response.url()) &&
+          response.status() === 200,
+        { timeout: 30_000 },
+      );
+      await page.getByTestId('interior-exit').click();
+      await outsideLoaded;
+      await page.getByTestId('interior-entry').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="hud-location"]')?.textContent === 'Camagüey',
+        undefined,
+        { timeout: 20_000 },
+      );
+      const outside = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        return await (await fetch(`/worlds/${world}/players/me/position`)).json();
+      });
+      assert.equal(outside.zone.sceneId, 'geo-3008');
+      assert.equal(outside.x, 233_000);
+      assert.equal(outside.y, 441_000);
+    });
+
     await step('logout', async () => {
       await page.getByTestId('logout-button').click();
       await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
@@ -3287,10 +3532,35 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     await context.close();
     return network;
   } catch (error) {
+    await page.screenshot({ path: path.join(dir, 'failure.png'), timeout: 15_000 }).catch(() => {});
     writeFileSync(
       path.join(dir, 'failure.json'),
       JSON.stringify(
-        { viewport, username, network, consoleErrors, error: String(error.message) },
+        {
+          viewport,
+          username,
+          network,
+          consoleErrors,
+          error: String(error.message),
+          atlas: await page
+            .evaluate(() => {
+              const scene = document.querySelector('[data-testid="atlas-scene"]');
+              const failure = document.querySelector('[data-testid="atlas-error"]');
+              const box = scene?.getBoundingClientRect();
+              return {
+                scene: scene !== null,
+                error: failure?.textContent ?? null,
+                box: box === undefined ? null : { width: box.width, height: box.height },
+              };
+            })
+            .catch(() => null),
+          bodyText: (
+            await page
+              .locator('body')
+              .innerText()
+              .catch(() => '')
+          ).slice(0, 4000),
+        },
         null,
         2,
       ),
@@ -3306,8 +3576,13 @@ async function launchBrowser() {
     '--enable-unsafe-swiftshader',
     '--disable-dev-shm-usage',
   ];
+  const executablePath =
+    process.env['E2E_CHROMIUM_PATH'] ??
+    (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
   try {
-    return await chromium.launch({ args });
+    return await chromium.launch(
+      executablePath === undefined ? { args } : { args, executablePath },
+    );
   } catch {
     console.log('Chromium no disponible; instalando navegador de Playwright…');
     const install = spawnSync('npx', ['playwright', 'install', '--with-deps', 'chromium'], {

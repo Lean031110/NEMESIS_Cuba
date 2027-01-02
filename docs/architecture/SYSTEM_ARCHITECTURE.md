@@ -106,6 +106,8 @@ Migraciones actuales:
 | 0027–0028 | metabolismo y catálogo de alimentos |
 | 0029 | instituciones/cuentas de jugador |
 | 0030 | producción nacional, empresas, empleo, inventario y logística |
+| 0031–0032 | movimiento por destino persistido y reloj mundial continuo |
+| 0033 | zona geográfica del jugador y auditoría de viajes entre municipios |
 
 ## 6. Comunicación
 
