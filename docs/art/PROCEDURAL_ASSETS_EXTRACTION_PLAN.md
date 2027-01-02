@@ -43,6 +43,18 @@ esta propuesta no repite ese trabajo.
 Cada PR se abre desde `main` actualizado, en Draft, con su SHA y sus pruebas.
 Si una PR no puede ser pequeña, se parte otra vez antes de abrirla.
 
+## Entrega inicial (Draft): #197
+
+El primer tramo de la secuencia está abierto como Draft: **#197**
+(`feat/assets-pure-utils-2027-01-02`, head `2e958214`) añade solo `rng`,
+`canonical` y `temp-output` con 15 pruebas unitarias (15/15 PASS en extracción
+local). No modifica `tools/assets-gallery/manifest.json`,
+`owner-rights-authorizations.json`, `owner-approvals.json`,
+`tools/world-content/content/assets/registry.json` ni `assets/generated/`; la
+guarda de salida temporal rechaza escribir en catálogos, registro de derechos y
+assets del juego. Sigue en Draft pendiente de revisión del titular; no cambia
+`distributionReady` ni el gate.
+
 ## Fuera de alcance
 
 - Aprobar visualmente SVG históricos o placeholders por deducción.
