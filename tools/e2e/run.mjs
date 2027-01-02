@@ -1999,23 +1999,25 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           // exacto sin depender del tamaño de paso del teclado.
           const walk = page.getByTestId('place-walk');
           if (!(await walk.isVisible())) {
-            // Un solo paso confirmado hacia el sur basta para salir del radio
-            // sin llegar al mercado: mantener la tecla hasta que el botón
-            // aparezca podía atravesar media escena y dejar un paso residual
-            // bloqueado que marcaba la ruta como inalcanzable.
-            await pressConfirmedStep(
-              page,
-              's',
-              network,
-              trace.steps,
-              {
-                label: 'salir del radio para caminar al centro',
-                target: { x: bodega.x, y: bodega.y },
-                radius: bodega.radius,
-                actionTestId: 'place-action',
-              },
-              expectedWalls,
-            );
+            // Un solo paso confirmado basta para salir del radio sin llegar al
+            // mercado. Si el vano bloquea una dirección, se prueba otra: la
+            // escena es abierta y alguna cardinal debe permitir el paso.
+            let escaped = false;
+            for (const key of ['s', 'w', 'a', 'd']) {
+              const probe = await probeKey(page, key, network, expectedWalls);
+              trace.steps.push({
+                event: 'salir-del-radio',
+                key,
+                status: probe.status,
+                from: probe.before,
+                to: probe.after,
+              });
+              if (probe.status === 200) {
+                escaped = true;
+                break;
+              }
+            }
+            assert.ok(escaped, 'alguna dirección debe permitir salir del radio del lugar');
           }
           assert.ok(await walk.isVisible(), 'el botón Caminar hasta aquí debe estar disponible');
           await walk.click();
