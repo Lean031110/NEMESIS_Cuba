@@ -46,7 +46,14 @@ npm run test:portal
 npm run test:admin
 npm run test:admin-ui
 npm run test:e2e
+npm run assets:check
+npm run test:assets
 ```
+
+Pipeline de recursos gráficos: `tools/assets/` (sin dependencias externas) se
+documenta en `docs/art/`. `npm run assets:check` valida manifiestos, licencias y
+deriva; `npm run test:assets` prueba el pipeline. `assets/library/` y
+`assets/reports/` son salidas del importador: no se editan a mano.
 
 Los laboratorios usan PostgreSQL 17 embebido. Si falla `libpq.so.5`:
 

@@ -947,7 +947,7 @@ describe('validador de assets — aceptación visual del titular', () => {
       expect(asset.ownerVisualReview ?? null).toBe(null);
     }
     const placeholders = registry.assets.filter((entry) => entry.kind === 'code-drawn-placeholder');
-    expect(placeholders.length).toBe(20);
+    expect(placeholders.length).toBe(29);
     for (const entry of placeholders) expect(entry.ownerVisualReview ?? null).toBe(null);
     expect(validateRepository(defaultRoot).errors).toEqual([]);
   });

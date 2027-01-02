@@ -1,0 +1,943 @@
+{
+  "format": "nemesis.art-library/1",
+  "version": "1.0.0",
+  "note": "Manifiesto de la biblioteca de arte. Cada assetId extiende el registro canónico de licencias de tools/world-content/content/assets/registry.json; este archivo no duplica licencias.",
+  "entries": [
+    {
+      "assetId": "prefab-vivienda-economy",
+      "name": "Vivienda ECONOMY (placeholder)",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-vivienda-standard",
+      "name": "Vivienda STANDARD (placeholder)",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-vivienda-family",
+      "name": "Vivienda FAMILY (placeholder)",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-vivienda-upper",
+      "name": "Vivienda UPPER (placeholder)",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-vivienda-luxury",
+      "name": "Vivienda LUXURY (placeholder)",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-bodega",
+      "name": "Bodega",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-cadeca",
+      "name": "CADECA",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-mercado",
+      "name": "Mercado agropecuario",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-escuela",
+      "name": "Escuela",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-consultorio",
+      "name": "Consultorio médico",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-hospital",
+      "name": "Hospital",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-farmacia",
+      "name": "Farmacia",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-postal",
+      "name": "Oficina postal",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-delegacion",
+      "name": "Delegación municipal",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-banco",
+      "name": "Banco",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-restaurante",
+      "name": "Restaurante",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-cafeteria",
+      "name": "Cafetería",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-casa",
+      "name": "Casa",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-parque",
+      "name": "Parque",
+      "category": "prop",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "prefab-transporte",
+      "name": "Terminal de transporte",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "actor-pilot-atlas",
+      "name": "Actor pilot atlas",
+      "category": "character",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "bottom-center",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "street-prop-procedural",
+      "name": "Street prop procedural",
+      "category": "prop",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "coastal-procedural",
+      "name": "Coastal procedural",
+      "category": "terrain",
+      "source": "code-drawn",
+      "review": "integrated",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Placeholder de código. No es arte final aprobado; VIS-001 sigue parcial."
+    },
+    {
+      "assetId": "terrain-procedural-set",
+      "name": "Terrain procedural set",
+      "category": "terrain",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "vegetation-procedural-set",
+      "name": "Vegetation procedural set",
+      "category": "vegetation",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "bottom-center",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "building-modules-procedural",
+      "name": "Building modules procedural",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "bottom-center",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "road-autotile-procedural",
+      "name": "Road autotile procedural",
+      "category": "terrain",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "lighting-overlay-procedural",
+      "name": "Lighting overlay procedural",
+      "category": "fx",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "weather-overlay-procedural",
+      "name": "Weather overlay procedural",
+      "category": "fx",
+      "source": "code-drawn",
+      "review": "waiting_for_krea_art",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "none",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [],
+      "notes": "Generador disponible en tools/assets; aún no consumido por el motor."
+    },
+    {
+      "assetId": "generated-ground-tileset-v001",
+      "name": "Terrenos caribenos",
+      "category": "terrain",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/tilesets/caribbean-ground-v001.svg",
+          "sha256": "17b9f64eecce21d0093685e0b56a84ee1a27594adb26f07bbfcad4384a92680b"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "generated-urban-props-v001",
+      "name": "Mobiliario urbano tropical",
+      "category": "prop",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/props/urban-props-v001.svg",
+          "sha256": "f79a00fe0418fc58fb2b69edd1b36f1d7816ee3ed89ab9d403f1865042499313"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "generated-cuban-buildings-v001",
+      "name": "Fachadas de servicios cubanos",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/buildings/community-buildings-v001.svg",
+          "sha256": "1973ad899b78ca1e4437c46f1308f3ba5033ec360d3d6c29d27fc511d5b582f6"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "generated-citizens-v001",
+      "name": "Ciudadanos poses frontales",
+      "category": "character",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/characters/citizens-front-v001.svg",
+          "sha256": "f56ebcb69855b04513ff629a8f3778d9079d45da5e1dc94ec4a1008c9b37086d"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "terrain-caribbean-v002",
+      "name": "Terrenos caribeños con transiciones",
+      "category": "terrain",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/tilesets/caribbean-terrain-v002.png",
+          "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "props-urban-v002",
+      "name": "Mobiliario, vegetación y ambiente urbano",
+      "category": "prop",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/props/urban-props-v002.png",
+          "sha256": "1e210921d39dcbc2697c7bdf919ccb1bf63f52edf2c3d7497e0c22f7df7f7b03"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "buildings-community-v002",
+      "name": "Prefabs compartidos de servicios y vivienda VIS-001",
+      "category": "building",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/buildings/community-prefabs-v002.png",
+          "sha256": "a48418379519526cbaad6faf5e608708092745607482ea698236c136d380efc6"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "characters-citizens-v002",
+      "name": "Atlas de ciudadanos con animaciones",
+      "category": "character",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/characters/citizens-atlas-v002.png",
+          "sha256": "d50a5fb13c1512f3404c0a688665ddcbe74622f4712dbcd6fcab5c38fe62aa39"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "vehicles-cuban-v001",
+      "name": "Vehículos cubanos originales",
+      "category": "vehicle",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/vehicles/vehicles-v001.png",
+          "sha256": "aa756a09d2dc17c05458b9e405c1f80b3b9f4a3092abb111640d1b5658423d95"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "interiors-furniture-v001",
+      "name": "Muebles reutilizables de vivienda, comercio e institución",
+      "category": "prop",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/interiors/furniture-atlas-v001.png",
+          "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "effects-ambient-v001",
+      "name": "Efectos ambientales ligeros",
+      "category": "fx",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/effects/ambient-fx-v001.png",
+          "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "ui-icons-v001",
+      "name": "Iconografía de teléfono, HUD y economía",
+      "category": "ui",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/ui/icons-v001.png",
+          "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476"
+        }
+      ],
+      "notes": "Atlas generado por tools/asset-production; estado draft en el registro canónico. No aprobado."
+    },
+    {
+      "assetId": "characters-citizens-core-v002",
+      "name": "Atlas de ciudadanos — núcleo autorizado",
+      "category": "character",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/characters/citizens-atlas-core-v002.png",
+          "sha256": "ef04476009bc723fe55b5a0d49f49e62d666edf9fe7269d2e3c34c8628c60cb6"
+        }
+      ],
+      "notes": "Ficha de arte añadida al integrar #172; el estado de derechos y aprobación vive solo en el registro canónico."
+    },
+    {
+      "assetId": "characters-citizens-spare-v002",
+      "name": "Atlas de ciudadanos — variantes de reserva",
+      "category": "character",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/characters/citizens-atlas-spare-v002.png",
+          "sha256": "7e369f53f3417903af62e88530a926ec9a2a13a82d4cf3a20393c881e2c29b0c"
+        }
+      ],
+      "notes": "Ficha de arte añadida al integrar #172; el estado de derechos y aprobación vive solo en el registro canónico."
+    },
+    {
+      "assetId": "effects-ambient-core-v001",
+      "name": "Efectos ambientales — núcleo autorizado",
+      "category": "fx",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/effects/ambient-fx-core-v001.png",
+          "sha256": "37bb03c22a3c80a0ef92889c757c149aaa8e967dfacf1898202985ee1d9d7404"
+        }
+      ],
+      "notes": "Ficha de arte añadida al integrar #172; el estado de derechos y aprobación vive solo en el registro canónico."
+    },
+    {
+      "assetId": "effects-ambient-future-v001",
+      "name": "Efectos ambientales — variantes futuras",
+      "category": "fx",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/effects/ambient-fx-future-v001.png",
+          "sha256": "a94f91c0c9f11d6b88be2d02a4d6d26b1a5b07a6984560f693fcc41fdf50c8da"
+        }
+      ],
+      "notes": "Ficha de arte añadida al integrar #172; el estado de derechos y aprobación vive solo en el registro canónico."
+    },
+    {
+      "assetId": "ui-icons-world-v001",
+      "name": "Iconografía del mundo",
+      "category": "ui",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/ui/icons-world-v001.png",
+          "sha256": "ed11b0f67e98863247a2c88d4a8adb672d5ce37ce21ef04733b7f9b57c9c80e5"
+        }
+      ],
+      "notes": "Ficha de arte añadida al integrar #172; el estado de derechos y aprobación vive solo en el registro canónico."
+    },
+    {
+      "assetId": "ui-icons-phone-v001",
+      "name": "Iconografía de teléfono",
+      "category": "ui",
+      "source": "code-drawn",
+      "review": "pending_review",
+      "render": {
+        "projection": "top_down_oblique_3_4",
+        "anchorRule": "pending",
+        "footprint": null,
+        "footprintSource": "pending"
+      },
+      "variants": [],
+      "animations": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": "assets/generated/ui/icons-phone-v001.png",
+          "sha256": "cd1ac60e61c1c0781ac7277c0899d519098403e4a57d1760c30daf3100e84ba6"
+        }
+      ],
+      "notes": "Ficha de arte añadida al integrar #172; el estado de derechos y aprobación vive solo en el registro canónico."
+    }
+  ]
+}

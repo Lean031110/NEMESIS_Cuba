@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nemesis-cuba.local/schemas/city-plan.schema.json",
+  "title": "NÉMESIS CUBA — Plan de ciudad y carreteras",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "seed", "grid", "nodes", "segments", "blocks", "stats"],
+  "properties": {
+    "format": { "const": "nemesis.city-plan/1" },
+    "seed": { "type": "string", "minLength": 1 },
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["columns", "rows", "spacing", "streetWidth", "sidewalkWidth", "blockInset"],
+      "properties": {
+        "columns": { "type": "integer", "minimum": 2 },
+        "rows": { "type": "integer", "minimum": 2 },
+        "spacing": { "type": "integer", "minimum": 1 },
+        "streetWidth": { "type": "integer", "minimum": 1 },
+        "sidewalkWidth": { "type": "integer", "minimum": 0 },
+        "blockInset": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "water": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "width", "height"],
+          "properties": {
+            "x": { "type": "integer", "minimum": 0 },
+            "y": { "type": "integer", "minimum": 0 },
+            "width": { "type": "integer", "minimum": 1 },
+            "height": { "type": "integer", "minimum": 1 }
+          }
+        }
+      ]
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "column",
+          "row",
+          "x",
+          "y",
+          "roundabout",
+          "mask",
+          "piece",
+          "autotile",
+          "degree"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "column": { "type": "integer", "minimum": 0 },
+          "row": { "type": "integer", "minimum": 0 },
+          "x": { "type": "integer", "minimum": 0 },
+          "y": { "type": "integer", "minimum": 0 },
+          "roundabout": { "type": "boolean" },
+          "mask": { "type": "integer", "minimum": 0, "maximum": 15 },
+          "piece": {
+            "enum": [
+              "isolated",
+              "dead_end",
+              "straight",
+              "corner",
+              "t_junction",
+              "cross",
+              "roundabout"
+            ]
+          },
+          "autotile": { "type": "integer", "minimum": 0, "maximum": 15 },
+          "degree": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "from", "to", "orientation", "width", "bridge"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "from": { "type": "string", "minLength": 1 },
+          "to": { "type": "string", "minLength": 1 },
+          "orientation": { "enum": ["horizontal", "vertical"] },
+          "width": { "type": "integer", "minimum": 1 },
+          "bridge": { "type": "boolean" }
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "x", "y", "width", "height", "zone", "parcels"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "x": { "type": "integer", "minimum": 0 },
+          "y": { "type": "integer", "minimum": 0 },
+          "width": { "type": "integer", "minimum": 1 },
+          "height": { "type": "integer", "minimum": 1 },
+          "zone": { "enum": ["residential", "commercial", "industrial", "green"] },
+          "parcels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "x", "y", "width", "height", "zone", "variation"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "x": { "type": "integer", "minimum": 0 },
+                "y": { "type": "integer", "minimum": 0 },
+                "width": { "type": "integer", "minimum": 1 },
+                "height": { "type": "integer", "minimum": 1 },
+                "zone": { "enum": ["residential", "commercial", "industrial", "green"] },
+                "variation": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodes", "segments", "blocks", "parcels", "bridges", "roundabouts", "deadEnds"],
+      "properties": {
+        "nodes": { "type": "integer", "minimum": 0 },
+        "segments": { "type": "integer", "minimum": 0 },
+        "blocks": { "type": "integer", "minimum": 0 },
+        "parcels": { "type": "integer", "minimum": 0 },
+        "bridges": { "type": "integer", "minimum": 0 },
+        "roundabouts": { "type": "integer", "minimum": 0 },
+        "deadEnds": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

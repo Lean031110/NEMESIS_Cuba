@@ -1,0 +1,14 @@
+{
+  "name": "@nemesis/asset-tools",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Procedural asset engine: importación, validación, normalización, registro y generación gráfica de NÉMESIS CUBA.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node cli.mjs check"
+  }
+}

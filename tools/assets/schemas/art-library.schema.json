@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nemesis-cuba.local/schemas/art-library.schema.json",
+  "title": "NÉMESIS CUBA — Biblioteca de arte",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "entries"],
+  "properties": {
+    "format": { "const": "nemesis.art-library/1" },
+    "version": { "type": "string", "minLength": 1 },
+    "note": { "type": "string" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assetId",
+          "name",
+          "category",
+          "source",
+          "review",
+          "render",
+          "variants",
+          "animations",
+          "dependencies",
+          "files"
+        ],
+        "properties": {
+          "assetId": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "sourceId": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "category": {
+            "enum": [
+              "terrain",
+              "vegetation",
+              "building",
+              "prop",
+              "vehicle",
+              "character",
+              "ui",
+              "fx",
+              "animation"
+            ]
+          },
+          "source": { "enum": ["code-drawn", "krea", "external"] },
+          "review": {
+            "enum": [
+              "pending_review",
+              "waiting_for_krea_art",
+              "approved",
+              "needs_revision",
+              "rejected",
+              "integrated"
+            ]
+          },
+          "render": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["projection"],
+            "properties": {
+              "projection": { "const": "top_down_oblique_3_4" },
+              "anchor": {
+                "anyOf": [
+                  { "type": "null" },
+                  {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": { "type": "integer", "minimum": 0 }
+                  }
+                ]
+              },
+              "anchorRule": {
+                "enum": ["none", "bottom-center", "top-left", "center", "pending"]
+              },
+              "footprint": {
+                "anyOf": [
+                  { "type": "null" },
+                  {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": { "type": "integer", "minimum": 1 }
+                  }
+                ]
+              },
+              "footprintSource": { "type": "string" }
+            },
+            "anyOf": [{ "required": ["anchor"] }, { "required": ["anchorRule"] }]
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "file": { "type": "string", "minLength": 1 },
+                "description": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
+              }
+            }
+          },
+          "animations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "dependencies": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path"],
+              "properties": {
+                "path": { "type": "string", "minLength": 1 },
+                "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+              }
+            }
+          },
+          "notes": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "styleReference": { "type": "string" }
+        }
+      }
+    }
+  }
+}

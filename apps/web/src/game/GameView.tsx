@@ -112,6 +112,7 @@ export function GameView({
   const appearanceRef = useRef(appearance);
   appearanceRef.current = appearance;
   const unauthorizedRef = useRef(onUnauthorized);
+  const clockRef = useRef<number | null>(clockMs ?? null);
   const activeRef = useRef(active);
   const selectNpcRef = useRef(onSelectNpc);
   selectNpcRef.current = onSelectNpc;
@@ -123,6 +124,7 @@ export function GameView({
   restRef.current = onRest;
   unauthorizedRef.current = onUnauthorized;
   activeRef.current = active;
+  clockRef.current = clockMs ?? null;
   selectPlaceRef.current = onSelectPlace;
   confirmedRef.current = onConfirmedPosition;
   const [nearDoor, setNearDoor] = useState<DoorInfo | null>(null);
@@ -266,6 +268,7 @@ export function GameView({
       (door) => openInterior(door),
     );
     scene.resting = !!life?.siesta;
+    scene.setWorldTimeMs(clockRef.current);
     sceneRef.current = scene;
     openInteriorRef.current = openInterior;
     const interiorScene = new InteriorScene({
@@ -327,6 +330,11 @@ export function GameView({
     };
     // La escena se monta una vez; los NPC llegan por `setNpcs`.
   }, [api]);
+
+  // Reloj confirmado por el servidor: solo cambia el tinte ambiental.
+  useEffect(() => {
+    sceneRef.current?.setWorldTimeMs(clockMs ?? null);
+  }, [clockMs]);
 
   useEffect(() => {
     if (!active) return;

@@ -6,6 +6,7 @@
  * arquetipo (VIS-001) y las capas siguen la plantilla.
  */
 import { footDepth } from '../presentation';
+import { regionKeyFor, type RegionObject } from '../assets/regionVisibility';
 import type Phaser from 'phaser';
 import { GAME_ASSETS } from '../assets';
 import { atlasRowFor, ensureAtlasFrames, frameIndexFor, readAtlas } from '../textureAtlas';
@@ -93,6 +94,8 @@ export function drawTerritoryScene(scene: Phaser.Scene, input: unknown) {
   const height = px(config.size.height);
 
   const labels: Phaser.GameObjects.Text[] = [];
+  const lamps: { x: number; y: number }[] = [];
+  const statics: { key: string; object: RegionObject }[] = [];
   let terrainTextured = false;
   for (const layer of template.layers) {
     switch (layer) {
@@ -109,17 +112,17 @@ export function drawTerritoryScene(scene: Phaser.Scene, input: unknown) {
         drawCoastal(scene, config, terrainTextured);
         break;
       case 'buildings':
-        drawBuildings(scene, config);
+        drawBuildings(scene, config, statics);
         break;
       case 'street-furniture':
-        drawDecorations(scene, config);
+        drawDecorations(scene, config, lamps, statics);
         break;
       case 'interaction-points':
         drawInteractionPoints(scene, config, labels);
         break;
     }
   }
-  return labels;
+  return { labels, lamps, statics };
 }
 
 export const TILE_SCALE = 2;
@@ -438,7 +441,11 @@ function drawCoastalFeature(
   g.fillStyle(0x8f6b4f, 1).fillRect(x, y + JETTY_HEIGHT_PX - 2, feature.length * pixelsPerUnit, 2);
 }
 
-function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+function drawBuildings(
+  scene: Phaser.Scene,
+  config: TerritorySceneConfig,
+  statics: { key: string; object: RegionObject }[],
+): void {
   const key = GAME_ASSETS.buildings.key;
   const ready = ensureAtlasFrames(scene, key);
   const atlas = readAtlas(scene, key);
@@ -447,14 +454,16 @@ function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void 
     const { building, rect, depth, prefabId } = placement;
     const frame = frameIndexFor(atlas, prefabId) ?? frameIndexFor(atlas, placement.archetype);
     if (texture !== null && frame !== null && texture.has(String(frame))) {
-      scene.add
+      const image = scene.add
         .image(rect.x, rect.y, key, String(frame))
         .setOrigin(0, 0)
         .setDisplaySize(rect.width, rect.height)
         .setDepth(depth);
+      statics.push({ key: regionKeyFor(rect.x, rect.y + rect.height), object: image });
     } else {
       const g = scene.add.graphics().setDepth(depth);
       drawPrefab(g, building.archetype, rect);
+      statics.push({ key: regionKeyFor(rect.x, rect.y + rect.height), object: g });
     }
   }
 }
@@ -498,7 +507,12 @@ export function planDecorationPlacements(
   });
 }
 
-function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+function drawDecorations(
+  scene: Phaser.Scene,
+  config: TerritorySceneConfig,
+  lamps: { x: number; y: number }[],
+  statics: { key: string; object: RegionObject }[],
+): void {
   const propKey = GAME_ASSETS.props.key;
   const propsReady = ensureAtlasFrames(scene, propKey);
   const propsAtlas = readAtlas(scene, propKey);
@@ -525,30 +539,36 @@ function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): voi
   for (const placement of planDecorationPlacements(config, lookup)) {
     const { decoration, x, y, depth, plan } = placement;
     if (plan.kind === 'prop') {
-      scene.add
+      const image = scene.add
         .image(x, y, propKey, plan.frame)
         .setOrigin(0.5, plan.placement.pivotY)
         .setScale(TILE_SCALE)
         .setDepth(depth);
+      statics.push({ key: regionKeyFor(x, y), object: image });
+      // Posición de la bombilla, no del poste: la capa nocturna enciende aquí.
+      if (decoration.kind === 'lamp') lamps.push({ x: x + 1, y });
       continue;
     }
     if (plan.kind === 'vehicle') {
       if (shadowFrame !== null && effectsReady) {
-        scene.add
+        const shadow = scene.add
           .image(x + 1, y + 1, effectsKey, String(shadowFrame))
           .setOrigin(0.5, 0.5)
           .setDisplaySize(34, 12)
           .setDepth(placement.shadowDepth);
+        statics.push({ key: regionKeyFor(x, y), object: shadow });
       }
-      scene.add
+      const vehicle = scene.add
         .image(x, y, vehicleKey, plan.frame)
         .setOrigin(0.5, 28 / 32)
         .setScale(TILE_SCALE)
         .setDepth(depth);
+      statics.push({ key: regionKeyFor(x, y), object: vehicle });
       continue;
     }
     const g = scene.add.graphics().setDepth(depth);
     drawDecoration(g, decoration, x, y);
+    statics.push({ key: regionKeyFor(x, y), object: g });
   }
 }
 

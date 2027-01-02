@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nemesis-cuba.local/schemas/krea-delivery.schema.json",
+  "title": "NÉMESIS CUBA — Entrega artística de Krea",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "name",
+    "category",
+    "source",
+    "status",
+    "image",
+    "license",
+    "provenance",
+    "styleReference",
+    "render",
+    "variants",
+    "animations"
+  ],
+  "properties": {
+    "format": { "const": "nemesis.krea-delivery/1" },
+    "id": { "type": "string", "pattern": "^nem\\.[a-z0-9]+(?:[._-][a-z0-9]+)*$" },
+    "name": { "type": "string", "minLength": 1 },
+    "category": {
+      "enum": [
+        "terrain",
+        "vegetation",
+        "building",
+        "prop",
+        "vehicle",
+        "character",
+        "ui",
+        "fx",
+        "animation"
+      ]
+    },
+    "source": { "const": "krea" },
+    "status": {
+      "enum": ["pending_review", "approved", "needs_revision", "rejected", "integrated"]
+    },
+    "image": { "type": "string", "minLength": 1 },
+    "license": { "enum": ["pending_verification", "verified", "rejected"] },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["author", "originUrl", "licenseId"],
+      "properties": {
+        "author": { "type": "string", "minLength": 1 },
+        "originUrl": { "type": "string", "pattern": "^https://" },
+        "licenseId": { "type": "string", "minLength": 1 },
+        "licenseFile": { "type": "string", "minLength": 1 }
+      }
+    },
+    "styleReference": { "type": "string", "minLength": 1 },
+    "dimensions": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1 }
+        }
+      ]
+    },
+    "render": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projection"],
+      "properties": {
+        "projection": { "const": "top_down_oblique_3_4" },
+        "anchor": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "integer", "minimum": 0 }
+            }
+          ]
+        },
+        "footprint": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "integer", "minimum": 1 }
+            }
+          ]
+        }
+      }
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "image"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "image": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "animations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "notes": { "type": "string" }
+  }
+}
