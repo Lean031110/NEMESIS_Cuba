@@ -527,26 +527,31 @@ async function probeKey(page, key, network, expectedWalls) {
       allowWall: true,
       expectedWalls,
     });
-    // Una pulsación puede confirmar un paso válido y el siguiente intento
-    // chocar contra el borde. El rechazo no debe mover más allá de la última
-    // posición confirmada, no necesariamente de la posición inicial.
-    const lastConfirmed = [...moves]
-      .reverse()
-      .find((move) => move.status === 200 && typeof move.body === 'string');
-    let expected = before;
-    if (lastConfirmed !== undefined) {
-      const confirmed = JSON.parse(lastConfirmed.body);
-      expected = { x: confirmed.x, y: confirmed.y };
-    }
+  } else {
+    validateMovements(moves, `sonda de tecla ${key}`, { expectedWalls });
+  }
+  // Una pulsación puede confirmar un paso válido y el siguiente intento
+  // chocar contra el borde. El rechazo no debe mover más allá de la última
+  // posición confirmada, no necesariamente de la posición inicial.
+  const lastConfirmed = [...moves]
+    .reverse()
+    .find((move) => move.status === 200 && typeof move.body === 'string');
+  if (lastConfirmed === undefined) {
     assert.ok(
-      after.x === expected.x && after.y === expected.y,
+      after.x === before.x && after.y === before.y,
       `un rechazo de pared no debe mover al personaje (${JSON.stringify(
         moves.map((move) => ({ status: move.status, body: move.body ?? null })),
       )})`,
     );
     return { status: 422, before, after, moves };
   }
-  validateMovements(moves, `sonda de tecla ${key}`, { expectedWalls });
+  const confirmed = JSON.parse(lastConfirmed.body);
+  assert.ok(
+    after.x === confirmed.x && after.y === confirmed.y,
+    `la última posición confirmada debe coincidir con el HUD (${JSON.stringify(
+      moves.map((move) => ({ status: move.status, body: move.body ?? null })),
+    )})`,
+  );
   assert.ok(
     after.x !== before.x || after.y !== before.y,
     `una confirmación 200 debe mover al personaje (${key})`,
