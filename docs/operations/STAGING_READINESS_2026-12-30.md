@@ -1,4 +1,4 @@
-# Estado verificado de staging — 2026-12-30 (revisado 2027-01-01)
+# Estado verificado de staging — 2026-12-30 (revisado 2027-01-02)
 
 Documento de comprobación, no de intención. Solo se afirma lo que se pudo leer
 o ejecutar. Lo que no se pudo verificar se marca como **NO VERIFICADO** o
@@ -10,16 +10,27 @@ respaldadas por evidencia de solo lectura.
 | Concepto | Estado | Evidencia |
 |---|---|---|
 | Migraciones 0001–0032 aplicadas en la base que usa el backend | **VERIFICADO (solo lectura)** | `GET /ready` de Render y del Worker: `{"status":"ready","database":"ok","migrations":{"applied":32,"expected":32},"kernel":"READY"}` |
-| Historial legado 0018/0019 reconciliado (`schema_migration_legacy`) | **PENDIENTE / NO DEMOSTRADO** | Ningún GET público expone las filas legadas. El último informe de solo lectura del titular mantiene la reconciliación de la historia legada 0018/0019 como pendiente. No hay evidencia de solo lectura que demuestre lo contrario. |
+| Historial legado 0018/0019 reconciliado (`schema_migration_legacy`) | **VERIFICADO (solo lectura, 2027-01-02)** | Consola de Neon en modo lectura sobre la rama `staging` (`br-misty-sky-bdjuwvex`): `0018_public_portal.sql → 0025` y `0019_admin_presence_editorial.sql → 0026`, archivadas el 2026-12-30T22:30:18Z. Los logs de arranque de Render del 2-ene informan `32 migraciones already applied, 0 pending`. No se ejecutó SQL ni escritura alguna. |
 | Backend operativo | **VERIFICADO (solo lectura)** | `GET /health/live` 200, `GET /ready` 200 (`kernel: READY`), `/public/status` 200 a través del Worker (`32 migraciones aplicadas y verificadas`, 9 módulos listos) |
-| Backend desplegado desde el `main` actual | **NO VERIFICADO / NO REALIZADO** | No se desplegó Render en este ciclo. Los GET públicos no muestran el commit desplegado y `/release.json` directo en Render responde 403. `autoDeployTrigger: off` en `render.yaml` y el Blueprint no se sincroniza. |
-| Worker público con bundle nuevo | **PENDIENTE** | `GET /release.json` devuelve HTML del SPA: el marcador no existe en lo publicado. El Worker sirve la versión anterior hasta que se ejecute un despliegue manual autorizado con el gate de derechos abierto. |
+| Backend desplegado desde el `main` actual | **NO REALIZADO** | El deploy live del servicio `srv-dcdjqi6k1f9s738rt16g` sigue en `77ba3931`, 18 commits por detrás de `main@61009d39` (panel de Render, solo lectura). `autoDeployTrigger: off` en `render.yaml` y el Blueprint no se sincroniza. |
+| Worker público con bundle nuevo | **VERIFICADO** | Run `53308003681`: versión **7** (`5bb3a70b-30b2-4717-9970-93ac3b11a3ac`), deployment `6f4d2158-632c-4746-a62b-b7473161afce`, 100 % de tráfico. `GET /release.json` declara `commit: 61009d39`. El run quedó en `failure` por el smoke E2E remoto (dos `503`), no por el despliegue. |
 
 Que el backend informe `applied: 32` solo prueba que las 32 migraciones
-canónicas figuran como aplicadas en la base consultada. **No prueba** que las
-filas legadas `0018_public_portal.sql` y `0019_admin_presence_editorial.sql`
-estén archivadas en `schema_migration_legacy`, ni que un ensayo o una
-reconciliación se hayan ejecutado sobre la rama activa.
+canónicas figuran como aplicadas en la base consultada. La evidencia de las
+filas legadas viene aparte: la lectura de `schema_migration_legacy` en la rama
+`staging` muestra las dos entradas archivadas, y el endpoint de Neon que usa
+Render (`ep-lingering-term-bd271k1j`) mapea a esa misma rama del proyecto
+`nemesis-cuba-test`. Con eso, el **esquema** de la capa de datos está confirmado;
+lo que sigue sin desplegarse es el **código** del backend.
+
+Las cuatro capas —Worker, backend de Render, base de datos y Blueprint— se
+gestionan por separado; el detalle está en
+[DEPLOY_STAGING_PREFLIGHT.md](./DEPLOY_STAGING_PREFLIGHT.md) §2.
+
+Nota de coherencia: `CLOUDFLARE_DEPLOYMENT.md` §8 todavía contiene la viñeta
+«Worker: sin bundle nuevo publicado», que esta tabla deja sin efecto. Su
+corrección vive en la PR #195, que es la única que edita ese archivo, para no
+tocar el mismo documento desde dos ramas.
 
 Las versiones anteriores de este documento y del bloque 0.0a de
 `CURRENT_STATUS.md` afirmaban un ensayo (`rehearsal PASS`), una reconciliación
@@ -90,10 +101,21 @@ ninguna de las dos se hizo aquí.
 El gate `tools/assets-gallery/distribution-gate.mjs` exige que los 8 packs
 runtime tengan `status: approved`, `licenseStatus: rights-cleared`,
 `distributionReady: true`, `reviewedBy`, `reviewedAt` y `licenseEvidence`
-coherentes en manifiesto y registro, además de hashes correctos. En `main` esos
-packs siguen en `draft` y `owner-review-required`. La PR #172 propone aprobar
-exactamente ocho recursos runtime; su fusión e integración se rigen por la
-autorización expresa del titular.
+coherentes en manifiesto y registro, además de hashes correctos.
+
+**Actualización 2027-01-02:** #172 se integró en `main` el 2027-01-01
+(`7f23f299ac82`). Sobre `main@61009d39` el gate **PASA**:
+
+```text
+$ node tools/assets-gallery/distribution-gate.mjs
+DISTRIBUTION GATE PASS — 8 recursos de ejecución aprobados con evidencia de derechos.
+```
+
+El registro tiene 8 recursos `approved`/`rights-cleared` y 30
+`draft`/`owner-review-required` que no son de ejecución. Por tanto el gate ya
+**no** bloquea el despliegue; la afirmación anterior («8 packs en `draft`
+detienen el job») queda retirada. El gate sigue siendo obligatorio y volverá a
+fallar si se añade un recurso runtime sin aprobación.
 
 El workflow `deploy-cloudflare.yml` es manual y protegido: `workflow_dispatch`
 desde `main`, solo por `Lean031110` y con `confirm_deploy=true`, después de los
@@ -103,9 +125,12 @@ checks obligatorios, el gate de derechos, el smoke y la verificación del bundle
 
 1. Confirmar con evidencia de solo lectura (o ejecutar con autorización) la
    reconciliación de la historia legada 0018/0019. **Pendiente.**
-2. Integrar los derechos de assets autorizados (#172) sin abrir el gate a otros
-   recursos.
+2. Derechos de assets autorizados (#172): **integrado** el 2027-01-01; el gate
+   pasa con 8 recursos runtime. Mantener el gate cerrado a cualquier recurso
+   nuevo sin aprobación del titular.
 3. Sincronizar el Blueprint de Render solo con decisión del propietario; no se
    sincroniza en esta fase.
-4. Desplegar desde `main` con autorización explícita; no se hace en esta fase.
+4. Desplegar desde `main` con autorización explícita: el **Worker** ya se
+   desplegó el 2027-01-02 (versión 7, `61009d39`); el **backend de Render**
+   sigue en `77ba3931` y su publicación es una acción del titular.
    El Worker público sigue sin bundle nuevo hasta entonces.
