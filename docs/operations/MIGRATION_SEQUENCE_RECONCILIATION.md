@@ -137,7 +137,12 @@ Pruebas que debe exigir cualquier opción antes de fusionar:
 
 ## 3. Secuencia canónica propuesta
 
-**Opción A (recomendada): #143 → #139 → #142**
+**Opción A (secuencia probada): #143 → #139 → #142**
+
+> La §7.4, añadida tras re-ejecutar el laboratorio el 2027-01-02, recomienda como
+> menor riesgo integrar #143 y **aparcar #139** hasta decidir el modelo de zona.
+> Eso reduciría #142 a `0034`–`0041`. La elección sigue pendiente del titular;
+> este documento no la decide.
 
 | Orden de integración | PR | Archivo origen | Nombre canónico | Versión |
 | --- | --- | --- | --- | --- |
