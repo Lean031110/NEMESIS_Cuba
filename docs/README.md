@@ -237,7 +237,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 
 ## 7. Novedades de la revisión 2026-12-03
 
-> **HISTORICAL_SNAPSHOT.** Esta sección registra una entrega documental/migración del 2026-12-03; sus ramas, recuentos, PR y estados de CI son los observados entonces. No sustituyen el inventario de `main` del 2026-12-17.
+> **HISTORICAL_SNAPSHOT.** Esta sección registra una entrega documental/migración del 2026-12-03; sus ramas, recuentos, PR y estados de CI son los observados entonces. No sustituyen el estado vigente de `main` en [CURRENT_STATUS](status/CURRENT_STATUS.md).
 
 - Índice reconstruido con registro 01–46 y estados documentales.
 - Documento 02 armonizado con el modelo de tres saldos (25) y con la separación Némesis Bank / BCN / Tesorería (04, 37).
