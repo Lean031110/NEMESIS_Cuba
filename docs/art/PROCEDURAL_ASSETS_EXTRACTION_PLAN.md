@@ -1,8 +1,8 @@
 # Propuesta de extracción incremental del generador procedural (#149)
 
 **Estado:** propuesta para revisión del titular. No aprueba arte, no cambia el
-catálogo runtime y no modifica derechos. **Base:** `main@48c12738` (#172 ya
-integrado).
+catálogo runtime y no modifica derechos. **Base:** `main@61009d39ca2a724f5e8c7eb2e3f7cef4ad313eba`
+(#172 ya integrado). **Revisión:** 2027-01-02.
 
 ## Problema
 
@@ -47,6 +47,37 @@ Si una PR no puede ser pequeña, se parte otra vez antes de abrirla.
 
 - Aprobar visualmente SVG históricos o placeholders por deducción.
 - Marcar los cuatro SVG históricos como `rights-cleared` o integrados.
-- Fusionar #170 (sus hashes y rutas ya están en `main` desde #172; el grant del
-  titular consta en `coveredButNotClearedHere`).
+- Fusionar #170 sin comparar antes su contenido con `main`; véase §Relación con #170.
 - Cambiar el gate de distribución, Settings, despliegue o secretos.
+
+## Relación con #170 (no se recomienda cerrarla sin decisión)
+
+#170 (`legal/assets-owner-rights-clearance-2026-12-30`, head `4eb45c94`, base
+`77ba3931`, `mergeable_state=dirty`) no es idéntica a lo que ya está en `main`.
+Comparación de solo lectura al 2027-01-02:
+
+| Dato | `main@61009d39` | #170 |
+| --- | --- | --- |
+| Assets en `tools/assets-gallery/manifest.json` | 18 (8 `approved`, 10 `draft`) | 12 (todos `draft`) |
+| Assets en el registro canónico | 38 (8 `approved`, 30 `draft`) | 32 (todos `draft`) |
+| `licenseStatus=rights-cleared` | 8 | 12 |
+| `distributionReady=true` | 8 | 0 |
+| Rutas y SHA-256 de los 12 assets de #170 | coinciden con `main` | coinciden con `main` |
+
+Los 12 assets de #170 son un **subconjunto** de los 18 de `main`: mismos paths y
+mismos SHA-256, incluidos los cuatro SVG históricos. #170 no añade assets nuevos;
+lo único que aporta es marcar 12 como `rights-cleared` (los 8 runtime ya lo están
+por #172 y los 4 SVG no). Pero también:
+
+- omite 6 assets que `main` ya tiene (core/spare/phone/future);
+- si se fusionara tal cual, haría retroceder los recuentos del manifiesto y del
+  registro;
+- deja los 12 en `status=draft` y `distributionReady=false`, así que no autoriza
+  distribución ni sustituye la revisión del titular.
+
+**Recomendación:** no cerrar #170 por «duplicada» sin más. Si el titular quiere
+conservar la evidencia de derechos de los 4 SVG, extraerla en una PR documental
+pequeña sobre `main`, con hashes y procedencia verificados, sin reemplazar el
+manifiesto ni el registro completos. Si no se necesita esa evidencia, cerrarla
+es una decisión del titular, no del agente. En ningún caso se cambia
+`rights-cleared`, `approved` o `distributionReady` en esta PR.
