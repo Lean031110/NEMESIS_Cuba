@@ -27,6 +27,11 @@ Las cuatro capas —Worker, backend de Render, base de datos y Blueprint— se
 gestionan por separado; el detalle está en
 [DEPLOY_STAGING_PREFLIGHT.md](./DEPLOY_STAGING_PREFLIGHT.md) §2.
 
+Nota de coherencia: `CLOUDFLARE_DEPLOYMENT.md` §8 todavía contiene la viñeta
+«Worker: sin bundle nuevo publicado», que esta tabla deja sin efecto. Su
+corrección vive en la PR #195, que es la única que edita ese archivo, para no
+tocar el mismo documento desde dos ramas.
+
 Las versiones anteriores de este documento y del bloque 0.0a de
 `CURRENT_STATUS.md` afirmaban un ensayo (`rehearsal PASS`), una reconciliación
 aplicada (`active staging RECONCILED PASS`) y un deploy live con identificadores
