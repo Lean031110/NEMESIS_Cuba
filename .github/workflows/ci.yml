@@ -44,7 +44,7 @@ jobs:
       - name: Validación técnica de assets
         run: |
           node tools/assets-gallery/validate.mjs
-          node --test tools/assets-gallery/validate.test.mjs tools/assets-gallery/distribution-gate.test.mjs
+          node --test tools/assets/tests/*.test.mjs tools/assets-gallery/validate.test.mjs tools/assets-gallery/distribution-gate.test.mjs
 
       - name: Determinismo del productor de assets
         run: |
