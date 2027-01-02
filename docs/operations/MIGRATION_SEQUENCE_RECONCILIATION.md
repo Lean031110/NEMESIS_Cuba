@@ -1,10 +1,11 @@
 # Reconciliación de la secuencia de migraciones (#143, #142 y #139)
 
-**Fecha:** 2027-01-01
-**Base auditada:** `main` = `48c12738437fac519e99a8767ad2809501b4be18` (0001–0032)
+**Fecha:** 2027-01-02
+**Base auditada:** `main` = `61009d39ca2a724f5e8c7eb2e3f7cef4ad313eba` (0001–0032)
 **Estado:** auditoría y plan. Ninguna de las tres PR se ha fusionado ni modificado.
 **Límites:** no se tocó Neon ni ninguna base real. Las pruebas usan PostgreSQL
-desechable (17 y 18) con datos sintéticos.
+desechable (17 y 18) con datos sintéticos. **No se decide el modelo de zona ni
+se renumera ninguna migración en este documento.**
 
 ---
 
@@ -18,10 +19,10 @@ desechable (17 y 18) con datos sintéticos.
 
 | PR | Rama | HEAD | Archivo en la PR | Versión que ocupa | Contenido | Dependencias |
 | --- | --- | --- | --- | --- | --- | --- |
-| #143 | `feat/national-geography-complete` | `9ce85c3a` | `0033_player_geography_zone.sql` | `0033` | Añade `municipality_code` y `scene_id` a `world_player_state` (backfill `2301` / `barrio-primer-encuentro`), crea `player_geography_travel` y su índice. | `world_player_state` (0003/0031). Aditiva. |
-| #139 | `integration/base-ready-v1` | `97a7c318` | `0033_player_zone.sql` | `0033` | Añade `zone_id` a `world_player_state` (default `barrio-primer-encuentro`) y normaliza filas. | `world_player_state`. Aditiva. |
-| #139 | `integration/base-ready-v1` | `97a7c318` | `0034_route_zone.sql` | `0034` | Añade `zone_id` a `player_movement_route` y su índice. | `player_movement_route` (0031). Aditiva. |
-| #142 | `feat/ai-native-intelligences-2026-12-25` | `6590d0e6` | `0033_npc_dialogue.sql` | `0033` | `npc_dialogue_session`, `npc_dialogue_turn`. | `npc_agent` (0008). |
+| #143 | `feat/national-geography-complete` | `3c466cf2d614` | `0033_player_geography_zone.sql` | `0033` | Añade `municipality_code` y `scene_id` a `world_player_state` (backfill `2301` / `barrio-primer-encuentro`), crea `player_geography_travel` y su índice. | `world_player_state` (0003/0031). Aditiva. |
+| #139 | `integration/base-ready-v1` | `97a7c318963e` (base `387e84ac`) | `0033_player_zone.sql` | `0033` | Añade `zone_id` a `world_player_state` (default `barrio-primer-encuentro`) y normaliza filas. | `world_player_state`. Aditiva. |
+| #139 | `integration/base-ready-v1` | `97a7c318963e` (base `387e84ac`) | `0034_route_zone.sql` | `0034` | Añade `zone_id` a `player_movement_route` y su índice. | `player_movement_route` (0031). Aditiva. |
+| #142 | `feat/ai-native-intelligences-2026-12-25` | `1f43da0a9e67` | `0033_npc_dialogue.sql` | `0033` | `npc_dialogue_session`, `npc_dialogue_turn`. | `npc_agent` (0008). |
 | #142 | id. | id. | `0034_npc_social_bonds.sql` | `0034` | `npc_social_bond`, `npc_social_encounter`. | `npc_agent`. |
 | #142 | id. | id. | `0035_world_narrative.sql` | `0035` | `world_narrative_state`. | `world`/`game_world_clock`. |
 | #142 | id. | id. | `0036_world_safety_heartbeat.sql` | `0036` | `world_safety_heartbeat`. | `world`. |
@@ -29,6 +30,14 @@ desechable (17 y 18) con datos sintéticos.
 | #142 | id. | id. | `0038_state_intelligence.sql` | `0038` | `state_service_request`, decisiones y snapshots. | `world`, `character`. |
 | #142 | id. | id. | `0039_npc_employment_households.sql` | `0039` | `npc_household`, `npc_household_member`, turnos. | `npc_agent`, `npc_provision` (0022/0030). |
 | #142 | id. | id. | `0040_npc_activity_buying.sql` | `0040` | Sustituye la restricción `npc_agent_activity_kind_check` para añadir `buying`. | `npc_agent` (0008, 0020). |
+
+Estado de las fuentes al 2027-01-02: #143 y #142 tienen base `61009d39` y
+`mergeable_state=clean`; #139 conserva base `387e84ac` y
+`mergeable_state=dirty`. Los fixtures del laboratorio son **byte a byte
+idénticos** a las migraciones de esos tres heads (comparado con `diff`), aunque
+el campo `head` de `fixtures/manifest.json` sigue citando los heads originales
+(`9ce85c3a` y `6590d0e6`). Se actualizará la procedencia cuando el titular
+apruebe la secuencia; no se toca aquí.
 
 Todas las migraciones nuevas son aditivas o amplían restricciones. Ninguna usa
 `DROP TABLE` ni borra datos. Los consumidores son los stores y rutas de cada PR
@@ -51,20 +60,70 @@ propio `0033`.
 
 ### 2.2 Solapamiento funcional entre #139 y #143
 
-Ambas PR amplían la zona jugable más allá del primer barrio y ambas modifican
-`world_player_state`:
+Ambas PR amplían la zona jugable más allá del primer barrio, ambas escriben en
+`world_player_state` y ambas compiten por las mismas rutas de movimiento. La
+diferencia no es solo de nombres de columna:
 
-- #139 persiste `zone_id` (barrio/zona) en jugador y rutas, y adapta
-  `services/api/src/player-store.ts`.
-- #143 persiste `municipio` y `scene_id`, añade viaje municipal autoritativo y
-  adapta `services/api` y `/juego`.
+| Aspecto | #143 (`3c466cf2`) | #139 (`97a7c318`) |
+| --- | --- | --- |
+| Columnas en `world_player_state` | `municipality_code` (`^[0-9]{4}$`) y `scene_id` | `zone_id` (texto 1–64) |
+| Unidad de ubicación | Municipio + escena/mapa municipal | Zona/barrio del registro cerrado `AUTHORITATIVE_NEIGHBORHOODS` |
+| Transición de ubicación | `POST /worlds/:worldId/players/me/travel` con `{destination, mode}`; valida geometría municipal | `POST /worlds/:worldId/players/me/zone` con `{zoneId, sequence}`; valida contra el registro de zonas |
+| Historial de viaje | Tabla `player_geography_travel` (origen, destino, modo, distancia, duración, transportes) | No añade historial; el viaje queda en la ruta de movimiento |
+| Rutas | No añade `zone_id` a `player_movement_route` | Añade `zone_id` a `player_movement_route` y su índice |
+| Consumidores de servidor | `services/api/src/geography.ts` (rutas públicas y viaje), `geography-zone.ts`, `app.ts` | `services/api/src/player-store.ts`, `movement.ts`, `app.ts` |
+| Consumidores de web | `GameView.tsx` (formulario «Viajar»), `httpMovementApi.ts`, `movementClient.ts`, `NeighborhoodScene.ts`, `zoneClient.ts` | `GameView.tsx`, `httpMovementApi.ts`, `movementClient.ts`, `NeighborhoodScene.ts`, `WorldApp.tsx` |
+| Contrato de movimiento | Mantiene `POST /movement` y `/movement/destination`; añade `/travel` | Cambia el cuerpo de movimiento a `{zoneId, sequence}` y añade `/zone` |
 
-Las columnas SQL son compatibles entre sí (distintos nombres, ambas aditivas),
-pero el código que las consume compite por las mismas rutas y modelos. **No se
-deben fusionar ambas sin una decisión explícita de modelo de zona.** La
-numeración resuelta no elimina ese conflicto de producto.
+Las columnas SQL son compatibles entre sí (nombres distintos, ambas aditivas),
+pero el código que las consume compite por las mismas rutas y modelos:
+`services/api/src/app.ts`, `movement.ts`, `player-store.ts`,
+`apps/web/src/game/GameView.tsx`, `movementClient.ts` y `NeighborhoodScene.ts`
+aparecen en ambas PR. **No se deben fusionar ambas sin una decisión explícita de
+modelo de ubicación.** La numeración resuelta no elimina ese conflicto de
+producto.
 
-### 2.3 Guardas y documentación
+### 2.3 Opción técnica a evaluar (no decidida)
+
+Para que el titular elija con datos, la opción con menos duplicación es tratar
+#143 como fuente canónica de ubicación:
+
+1. `municipality_code` + `scene_id` identifican la ubicación autoritativa y
+   `player_geography_travel` conserva el historial del viaje intermunicipal.
+2. `zone_id` de #139 se deriva de `scene_id` (o se conserva como clave de
+   validación de movimiento equivalente) y `player_movement_route.zone_id` se
+   rellena con esa misma clave. No se mantienen dos verdades de ubicación.
+3. `/travel` es la única transición intermunicipal. `/zone` solo se conserva si
+   resuelve un cambio de escena intra-municipal que `/travel` no cubra; si no,
+   se retira antes de fusionar #139.
+4. El cliente no calcula ubicación: recibe `municipalityCode`, `sceneId` y
+   `zoneId` coherentes del servidor y solo dibuja.
+
+La opción simétrica (si el titular prefiere `zone_id` como canónico) es alinear
+`scene_id` a `zone_id` y dejar `player_geography_travel` como historial. En
+ambas, la decisión de producto es la misma: **una sola clave de ubicación
+autoritativa**, no dos columnas que puedan divergir.
+
+Pruebas que debe exigir cualquier opción antes de fusionar:
+
+1. Migración desde `0032` con jugador, ruta y viaje sintéticos: defaults
+   correctos, sin nulos y sin pérdida de posición, dirección ni versión.
+2. `POST /travel` y `POST /zone` (si sobrevive) exigen `If-Match` e
+   `Idempotency-Key`; sin `If-Match` responden 428; una repetición con la misma
+   clave devuelve el mismo resultado y no incrementa la versión dos veces.
+3. `GET /movement` devuelve `municipalityCode`, `sceneId` y `zoneId`
+   coherentes; una ruta nueva guarda la misma clave que el estado; un viaje
+   cierra la ruta anterior y actualiza el estado en una sola transacción.
+4. Rechazo de municipio/escena/zona desconocidos, geometría inválida,
+   secuencia no monotónica y petición de otro `worldId`/jugador.
+5. Cliente: el formulario de viaje y el control de movimiento leen la misma
+   respuesta del servidor; ninguna posición se inventa en el cliente.
+6. Rollback: retirar solo tablas/columnas/índices nuevos; en #142, restaurar la
+   restricción `npc_agent_activity_kind_check` previa a `buying`.
+7. Repetición del laboratorio `tools/migrations/sequence-lab/run.mjs` en PG17 y
+   PG18 con los SQL definitivos, no solo con los fixtures actuales.
+
+### 2.4 Guardas y documentación
 
 - `tools/ci/workflow-consistency.test.mjs` anuncia hoy `0001 → 0032` y compara
   con la última migración de `db/migrations`; al integrar la primera PR con
@@ -152,10 +211,13 @@ Comprobaciones ejecutadas por el laboratorio:
 5. Rollback atómico: un error dentro de `0043` deja el historial en `0042`, sin
    tabla nueva ni cambio de restricción.
 
-Evidencia de esta sesión (2027-01-01): el laboratorio pasa en PostgreSQL 17 y 18
-embebidos (versiones impresas en la salida), exit 0. La evidencia de CI se
-publica en los artefactos `pg17-evidence` y `pg18-evidence` del job «Laboratorio
-PG17/PG18», que ejecuta el paso «Secuencia canónica 0033 → 0043».
+Evidencia registrada el 2027-01-01: el laboratorio pasó en PostgreSQL 17 y 18
+embebidos (versiones impresas en la salida), exit 0. **No se repitió en la
+revisión del 2027-01-02**: los fixtures se compararon con `diff` contra los
+heads actuales y son idénticos, pero el laboratorio no se volvió a ejecutar en
+esta sesión. La evidencia de CI se publica en los artefactos `pg17-evidence` y
+`pg18-evidence` del job «Laboratorio PG17/PG18», que ejecuta el paso «Secuencia
+canónica 0033 → 0043».
 
 ## 6. Pasos de integración cuando el titular apruebe
 
