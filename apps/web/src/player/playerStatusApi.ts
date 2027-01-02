@@ -1,3 +1,8 @@
+import type {
+  EconomyWalletView,
+  WalletBalances as ContractWalletBalances,
+  WorldClockView,
+} from '@nemesis/contracts';
 import type { ApiClient, ApiResult } from '../api/client';
 import { apiClient } from '../api/defaultClient';
 import { asRecord, readNumber, readString } from '../api/validation';
@@ -20,27 +25,11 @@ export interface LifeSnapshot {
   readonly worldTimeMs: number;
 }
 
-export interface WalletBalances {
-  readonly CUP: number;
-  readonly NEM: number;
-  readonly 'CUP-R': number;
-}
+export type WalletBalances = ContractWalletBalances;
+export type { WorldClockView } from '@nemesis/contracts';
 
 /** Forma de `GET /worlds/:id/economy/me`. Importes en unidades menores. */
-export interface WalletView {
-  readonly worldId: string;
-  readonly characterId: string;
-  readonly balances: WalletBalances;
-}
-
-/** Forma de `GET /worlds/:id/world-clock`. */
-export interface WorldClockView {
-  readonly worldId: string;
-  readonly worldTimeMs: number;
-  readonly tick: number;
-  readonly tickMs: number;
-  readonly version: number;
-}
+export type WalletView = EconomyWalletView;
 
 export interface PlayerStatusLoad {
   readonly life: ApiResult<LifeSnapshot>;
